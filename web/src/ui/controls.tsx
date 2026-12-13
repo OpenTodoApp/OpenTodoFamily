@@ -1,0 +1,105 @@
+import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from 'react'
+import { X } from 'lucide-react'
+import { useMessages } from '../i18n'
+
+const kinds = {
+  main: 'bg-act text-on-act',
+  plain: 'bg-well text-ink',
+  quiet: 'text-link',
+}
+
+export function Button({
+  kind = 'plain',
+  className = '',
+  ...props
+}: ComponentProps<'button'> & { kind?: keyof typeof kinds }) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={`min-h-11 rounded-xl px-4 py-2 font-medium active:opacity-80 disabled:opacity-50 ${kinds[kind]} ${className}`}
+    />
+  )
+}
+
+export function Chips<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string
+  options: { value: T; label: string }[]
+  value: T | undefined
+  onChange: (value: T) => void
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          aria-pressed={o.value === value}
+          onClick={() => onChange(o.value)}
+          className="min-h-11 rounded-xl border border-line bg-card px-4 py-2 aria-pressed:border-act aria-pressed:bg-act aria-pressed:text-on-act"
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function TextField({ label, hint, ...props }: ComponentProps<'input'> & { label: string; hint?: string }) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-sm font-medium text-soft">{label}</span>
+      <input
+        {...props}
+        placeholder={hint}
+        className="min-h-12 w-full rounded-xl border border-edge bg-card px-4 py-2 placeholder:text-soft"
+      />
+    </label>
+  )
+}
+
+/** A sheet from the bottom of a phone, a box in the middle of a larger screen. */
+export function Sheet({ title, onClose, children }: { title: ReactNode; onClose: () => void; children: ReactNode }) {
+  const t = useMessages()
+  const ref = useRef<HTMLDialogElement>(null)
+  const id = useId()
+  useEffect(() => {
+    const dialog = ref.current
+    if (dialog && !dialog.open) dialog.showModal()
+    return () => dialog?.close()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={id}
+      onCancel={(e) => {
+        e.preventDefault()
+        onClose()
+      }}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+      className="m-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-page text-ink sm:m-auto sm:max-w-xl sm:rounded-2xl"
+    >
+      <div className="flex flex-col gap-5 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <header className="flex items-start justify-between gap-3">
+          <h2 id={id} className="min-w-0 pt-1 text-lg font-semibold break-words">
+            {title}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t.close}
+            className="grid size-11 shrink-0 place-items-center rounded-full text-soft"
+          >
+            <X aria-hidden className="size-5" strokeWidth={1.75} />
+          </button>
+        </header>
+        {children}
+      </div>
+    </dialog>
+  )
+}

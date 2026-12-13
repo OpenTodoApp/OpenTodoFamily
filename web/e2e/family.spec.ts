@@ -1,0 +1,237 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+
+const open = (page: Page, query: string, screen = 'today') => page.goto(`/?lang=en&${query}#/${screen}`)
+const group = (page: Page, name: string) =>
+  page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true }) })
+const tablet = { width: 1180, height: 820 }
+
+test.describe('Today on a phone', () => {
+  test('starts with what is mine, then what is anyone’s', async ({ page }) => {
+    await open(page, 'sample=flatmates')
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Yours', 'Who can?', 'Also today', 'Next days'])
+    await expect(group(page, 'Yours').getByRole('listitem')).toHaveCount(1)
+  })
+
+  test('a chore is taken, and Undo gives it back', async ({ page }) => {
+    await open(page, 'sample=flatmates')
+    await page.getByRole('button', { name: 'I’ll take it: Dishes' }).click()
+    await expect(group(page, 'Yours')).toContainText('Dishes')
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(group(page, 'Who can?')).toContainText('Dishes')
+  })
+
+  test('a double tap ticks one chore, not the next one too', async ({ page }) => {
+    await open(page, 'sample=generations')
+    const mine = group(page, 'Yours').getByRole('listitem')
+    await expect(mine).toHaveCount(2)
+    await mine.first().getByRole('button', { name: /^Done/ }).dblclick()
+    await expect(mine).toHaveCount(1)
+    await expect(group(page, 'Done today').getByRole('listitem')).toHaveCount(1)
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(mine).toHaveCount(2)
+    await expect(mine.first()).toContainText('parcel')
+  })
+
+  test('"I can’t today" asks nothing and names no one', async ({ page }) => {
+    await open(page, 'sample=flatmates')
+    await page.getByRole('button', { name: /^Water the plants/ }).click()
+    await page.getByRole('button', { name: 'I can’t today' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(group(page, 'Who can?')).toContainText('Water the plants')
+    await expect(page.getByRole('status')).not.toContainText('Ari')
+  })
+
+  test('late is plain words in the ordinary colour', async ({ page }) => {
+    await open(page, 'sample=flatmates')
+    const late = page.getByText('from yesterday')
+    const date = page.locator('header p')
+    const colour = (l: typeof late) => l.evaluate((e) => getComputedStyle(e).color)
+    expect(await colour(late)).toBe(await colour(date))
+  })
+
+  test('done is explained one tap away', async ({ page }) => {
+    await open(page, 'sample=flatmates')
+    await expect(page.getByText('sink empty')).toHaveCount(0)
+    await page.getByRole('button', { name: /^Dishes/ }).click()
+    await expect(page.getByRole('dialog')).toContainText('sink empty')
+    await page.getByRole('button', { name: 'Close' }).click()
+    await page.getByRole('button', { name: /^Take the glass down/ }).click()
+    await expect(page.getByRole('dialog')).not.toContainText('Done means')
+  })
+
+  test('a chore needs only its name', async ({ page }) => {
+    await open(page, 'sample=river')
+    await page.getByRole('button', { name: 'New chore' }).click()
+    await page.getByLabel('What?').fill('Fix the gate')
+    await page.keyboard.press('Enter')
+    await expect(group(page, 'Who can?')).toContainText('Fix the gate')
+  })
+
+  test('an empty day says so', async ({ page }) => {
+    await open(page, 'sample=river')
+    const tick = page.getByRole('button', { name: /^Done:/ })
+    for (let left = await tick.count(); left > 0; left--) {
+      await tick.first().focus()
+      await page.keyboard.press('Enter')
+      await expect(tick).toHaveCount(left - 1)
+    }
+    await expect(page.getByText('All done for today.')).toBeVisible()
+  })
+})
+
+test.describe('Shopping', () => {
+  test('one line becomes three things, each in its aisle', async ({ page }) => {
+    await page.goto('/?lang=it&sample=centre#/shopping')
+    await page.getByLabel('Cosa serve?').fill('latte, 6 uova e pane')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('checkbox')).toHaveCount(3)
+    await expect(group(page, 'Latticini e uova').getByRole('checkbox')).toHaveText([/latte/, /uova.*6/])
+    await page.getByLabel('Cosa serve?').fill('Latte')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('checkbox')).toHaveCount(3)
+  })
+
+  test('a double tap takes one thing', async ({ page }) => {
+    await open(page, 'sample=generations', 'shopping')
+    await group(page, 'Fruit and veg').getByRole('checkbox').first().dblclick()
+    await expect(group(page, 'Taken').getByRole('checkbox')).toHaveCount(1)
+    await expect(group(page, 'Fruit and veg').getByRole('checkbox')).toHaveCount(2)
+  })
+
+  test('an item is taught its aisle', async ({ page }) => {
+    await open(page, 'sample=centre', 'shopping')
+    const field = page.getByLabel('What do we need?')
+    await field.fill('tahini')
+    await page.keyboard.press('Enter')
+    await page.getByRole('button', { name: 'Aisle of tahini' }).click()
+    await page.getByRole('button', { name: 'Cupboard' }).click()
+    await page.getByRole('checkbox').click()
+    await expect(group(page, 'Taken')).toContainText('tahini')
+    await field.fill('Tahini')
+    await page.keyboard.press('Enter')
+    await expect(group(page, 'Cupboard')).toContainText('tahini')
+  })
+})
+
+test.describe('Areas', () => {
+  test('one person asks, the other accepts', async ({ page }) => {
+    await open(page, 'sample=flatmates&as=sam', 'home')
+    await page.getByRole('button', { name: /^Bathroom/ }).click()
+    await page.getByRole('group', { name: 'Hand it to' }).getByRole('button', { name: 'Ari' }).click()
+    await expect(page.getByRole('dialog')).toContainText('Waiting for Ari')
+    await page.getByRole('button', { name: 'Close' }).click()
+    await page.getByRole('button', { name: 'Change' }).click()
+    await page.getByRole('group', { name: 'You are' }).getByRole('button', { name: 'Ari' }).click()
+    await page.getByRole('button', { name: 'Close' }).click()
+    await page.getByRole('link', { name: 'Today' }).click()
+    await expect(group(page, 'Also today')).toContainText('Clean the bathroom')
+    await page.getByRole('button', { name: 'I will' }).click()
+    await expect(group(page, 'Yours')).toContainText('Clean the bathroom')
+  })
+
+  test('a home without areas hears nothing of them', async ({ page }) => {
+    await open(page, 'sample=river')
+    await page.getByRole('button', { name: 'New chore' }).click()
+    await page.getByText('More').click()
+    await expect(page.getByText('Area', { exact: true })).toHaveCount(0)
+  })
+})
+
+test.describe('The shared tablet', () => {
+  test.use({ viewport: tablet })
+
+  test('asks who did a chore that is anyone’s', async ({ page }) => {
+    await open(page, 'sample=generations&shared=1')
+    await page.getByRole('button', { name: 'Done: Empty the dishwasher' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Bo' }).click()
+    await expect(group(page, 'Done today').getByRole('img', { name: 'Bo' })).toBeVisible()
+  })
+
+  test('forgets the question after ten seconds', async ({ page }) => {
+    await page.clock.install()
+    await open(page, 'sample=generations&shared=1')
+    await page.getByRole('button', { name: 'Done: Empty the dishwasher' }).click()
+    await page.clock.runFor(9_000)
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.clock.runFor(1_500)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(group(page, 'Who can?')).toContainText('Empty the dishwasher')
+  })
+
+  test('an area is accepted only with the right face', async ({ page }) => {
+    await open(page, 'sample=generations&shared=1')
+    const request = page.getByText('Ari, Toni would like you')
+    for (const [name, left] of [
+      ['Kai', 1],
+      ['Ari', 0],
+    ] as const) {
+      await page.getByRole('button', { name: 'I will' }).click()
+      await page.getByRole('dialog').getByRole('button', { name }).click()
+      await expect(request).toHaveCount(left)
+    }
+  })
+})
+
+test.describe('The demo', () => {
+  test('sends nothing, and works without a network', async ({ page, context, baseURL }) => {
+    const elsewhere: string[] = []
+    page.on('request', (r) => !r.url().startsWith(baseURL!) && !r.url().startsWith('data:') && elsewhere.push(r.url()))
+    await open(page, 'sample=flatmates')
+    await page.evaluate(() => document.fonts.ready)
+    await context.setOffline(true)
+    await page.getByRole('button', { name: 'I’ll take it: Dishes' }).click()
+    await page.getByRole('link', { name: 'Shopping' }).click()
+    await page.getByRole('checkbox').first().click()
+    await page.getByRole('link', { name: 'Today' }).click()
+    await expect(group(page, 'Yours')).toContainText('Dishes')
+    expect(elsewhere).toEqual([])
+  })
+
+  test('keeps what was done after a reload, and starts again when asked', async ({ page }) => {
+    await open(page, 'sample=flatmates')
+    await page.getByRole('button', { name: 'I’ll take it: Dishes' }).click()
+    await page.reload()
+    await expect(group(page, 'Yours')).toContainText('Dishes')
+    await page.getByRole('button', { name: 'Change' }).click()
+    await page.getByRole('button', { name: 'Start again' }).click()
+    await expect(group(page, 'Who can?')).toContainText('Dishes')
+  })
+
+  test('opens even with a broken saved copy', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('family-demo-choice', '{"sample":"__proto__","as":7}'))
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  })
+})
+
+for (const [kind, viewport, shared] of [
+  ['phone', { width: 390, height: 844 }, 0],
+  ['tablet', tablet, 1],
+] as const)
+  for (const colorScheme of ['light', 'dark'] as const)
+    test.describe(`Everyone can use it: ${kind}, ${colorScheme}`, () => {
+      test.use({ viewport, colorScheme, contextOptions: { reducedMotion: 'reduce' } })
+      for (const sample of ['generations', 'crowd'])
+        for (const screen of ['today', 'shopping', 'home'])
+          test(`${sample} ${screen}`, async ({ page }) => {
+            await open(page, `sample=${sample}&shared=${shared}`, screen)
+            await page.getByRole('heading', { level: 1 }).waitFor()
+            const audit = async () =>
+              (await new AxeBuilder({ page }).analyze()).violations.map(
+                (v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`,
+              )
+            expect(await audit()).toEqual([])
+            expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+            const small = await page.locator('button:visible, main a:visible, nav a:visible').evaluateAll((all) =>
+              all
+                .map((e) => ({ name: e.getAttribute('aria-label') ?? e.textContent, box: e.getBoundingClientRect() }))
+                .filter(({ box }) => box.width < 43.5 || box.height < 43.5)
+                .map(({ name, box }) => `${name} ${box.width}×${box.height}`),
+            )
+            expect(small).toEqual([])
+            if (screen !== 'today') return
+            await page.getByRole('button', { name: 'New chore' }).click()
+            expect(await audit()).toEqual([])
+          })
+    })

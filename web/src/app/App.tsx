@@ -1,0 +1,127 @@
+import { House, Plus, ShoppingBasket, Sun, type LucideIcon } from 'lucide-react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { dayOf } from '../household/days'
+import type { HouseholdStore } from '../household/store'
+import { catalogues, MessagesContext, type Lang } from '../i18n'
+import { ToastArea } from '../ui/Toast'
+import { AddChore } from './AddChore'
+import { SessionContext } from './context'
+import { Home } from './Home'
+import { Shopping } from './Shopping'
+import { Today } from './Today'
+
+const screens = { today: Today, shopping: Shopping, home: Home }
+type Screen = keyof typeof screens
+const icons: Record<Screen, LucideIcon> = { today: Sun, shopping: ShoppingBasket, home: House }
+
+const here = (): Screen => {
+  const name = location.hash.replace(/^#\/?/, '')
+  return name in screens ? (name as Screen) : 'today'
+}
+
+function useScreen() {
+  const [screen, setScreen] = useState(here)
+  useEffect(() => {
+    const follow = () => {
+      setScreen(here())
+      scrollTo(0, 0)
+    }
+    addEventListener('hashchange', follow)
+    return () => removeEventListener('hashchange', follow)
+  }, [])
+  return screen
+}
+
+/** The current day, also on a tablet that nobody reloads for weeks. */
+function useToday() {
+  const [today, setToday] = useState(() => dayOf(new Date()))
+  useEffect(() => {
+    const look = () => setToday(dayOf(new Date()))
+    const timer = setInterval(look, 30_000)
+    document.addEventListener('visibilitychange', look)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', look)
+    }
+  }, [])
+  return today
+}
+
+const barFrame =
+  'pointer-events-none fixed inset-x-0 bottom-0 mx-auto *:pointer-events-auto flex max-w-2xl gap-2 px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))]'
+const railFrame = 'fixed inset-y-0 left-0 flex w-28 flex-col justify-center gap-6 border-r border-line px-3'
+
+export interface AppProps {
+  store: HouseholdStore
+  personId: string
+  shared: boolean
+  lang: Lang
+  /** One line above everything. */
+  banner?: ReactNode
+}
+
+export function App({ store, personId, shared, lang, banner }: AppProps) {
+  const t = catalogues[lang]
+  const screen = useScreen()
+  const today = useToday()
+  const session = useMemo(() => ({ store, personId, shared, today }), [store, personId, shared, today])
+  useEffect(() => {
+    document.documentElement.lang = lang
+    document.documentElement.toggleAttribute('data-shared', shared)
+  }, [lang, shared])
+  const Current = screens[screen]
+  const [adding, setAdding] = useState(false)
+  return (
+    <MessagesContext value={t}>
+      <SessionContext value={session}>
+        <ToastArea>
+          <div className={shared ? 'pl-28' : ''}>{banner}</div>
+          <main
+            className={`mx-auto px-5 pt-5 ${shared ? 'pb-24 pl-33' : 'max-w-2xl pb-[calc(8rem+env(safe-area-inset-bottom))]'}`}
+          >
+            <header className={shared ? 'mb-4 flex items-baseline gap-4' : 'mb-5'}>
+              <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">{t[screen]}</h1>
+              {screen === 'today' && <p className="text-soft first-letter:uppercase">{t.date(today)}</p>}
+            </header>
+            <Current key={`${personId} ${shared}`} />
+          </main>
+          <div className={shared ? railFrame : barFrame}>
+            <nav
+              aria-label={t.nav}
+              className={shared ? '' : 'flex-1 rounded-full border border-line bg-card p-1 shadow-lg'}
+            >
+              <ul className={shared ? 'flex flex-col gap-2' : 'flex'}>
+                {(Object.keys(screens) as Screen[]).map((s) => {
+                  const Icon = icons[s]
+                  return (
+                    <li key={s} className="flex-1">
+                      <a
+                        href={`#/${s}`}
+                        aria-current={s === screen ? 'page' : undefined}
+                        className={`flex h-14 flex-col items-center justify-center gap-0.5 text-xs text-soft aria-[current]:bg-well aria-[current]:font-medium aria-[current]:text-ink ${shared ? 'rounded-xl' : 'rounded-full'}`}
+                      >
+                        <Icon aria-hidden className="size-5.5" strokeWidth={1.75} />
+                        {t[s]}
+                      </a>
+                    </li>
+                  )
+                })}
+              </ul>
+            </nav>
+            {screen === 'today' && (
+              <button
+                type="button"
+                aria-label={t.newChore}
+                onClick={() => setAdding(true)}
+                className="grid size-16 shrink-0 place-items-center self-center rounded-full bg-act text-on-act shadow-lg"
+              >
+                <Plus aria-hidden className="size-6" strokeWidth={1.75} />
+              </button>
+            )}
+          </div>
+          {adding && <AddChore onClose={() => setAdding(false)} />}
+        </ToastArea>
+      </SessionContext>
+    </MessagesContext>
+  )
+}
