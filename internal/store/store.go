@@ -1,0 +1,149 @@
+// Package store keeps what OpenTodo cannot: who is signed in on which device, their encrypted OpenTodo tokens, and which
+// lists belong to the household. Chores and shopping are never stored here.
+package store
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"net/url"
+	"os"
+	"path/filepath"
+
+	_ "modernc.org/sqlite" // the "sqlite" driver
+)
+
+// Store is safe for use by several goroutines.
+type Store struct {
+	db  *sql.DB
+	key *Key
+}
+
+// ErrNotFound says that there is no such row.
+var ErrNotFound = errors.New("not found")
+
+// migrations run in order, once each. Add to the end; never change one that was released.
+var migrations = []string{
+	`CREATE TABLE settings (name TEXT PRIMARY KEY, value BLOB NOT NULL) STRICT;
+	 CREATE TABLE people (
+	   id TEXT PRIMARY KEY, -- the OpenTodo user
+	   name TEXT NOT NULL,
+	   token BLOB NOT NULL, -- sealed for this person
+	   token_id TEXT NOT NULL
+	 ) STRICT;
+	 CREATE TABLE sign_ins (
+	   id INTEGER PRIMARY KEY,
+	   secret_hash BLOB NOT NULL UNIQUE,
+	   person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+	   shared INTEGER NOT NULL,
+	   device TEXT NOT NULL,
+	   created_at INTEGER NOT NULL,
+	   used_at INTEGER NOT NULL
+	 ) STRICT;
+	 CREATE INDEX sign_ins_person ON sign_ins(person_id);`,
+}
+
+const (
+	databaseFile = "family.db"
+	keyFile      = "secret.key"
+	keyCheck     = "key_check"
+)
+
+// Open opens or creates the database in dir. keyPath is the key's file, or empty for one beside the database, which is
+// created with a new database only. created says that a key was made just now.
+func Open(ctx context.Context, dir, keyPath string) (s *Store, created bool, err error) {
+	path := filepath.Join(dir, databaseFile)
+	_, statErr := os.Stat(path)
+	fresh := errors.Is(statErr, os.ErrNotExist)
+	if statErr != nil && !fresh {
+		return nil, false, statErr
+	}
+	own := keyPath == ""
+	if own {
+		keyPath = filepath.Join(dir, keyFile)
+	}
+	key, err := ReadKey(keyPath)
+	if errors.Is(err, ErrNoKey) && own && fresh {
+		key, err = CreateKey(keyPath)
+		created = true
+	}
+	if errors.Is(err, ErrNoKey) {
+		return nil, false, fmt.Errorf("%s is missing: put back the key this database was made with, "+
+			"or move %s away to start again, and everyone signs in anew", keyPath, path)
+	}
+	if err != nil {
+		return nil, false, err
+	}
+
+	query := url.Values{"_pragma": {"busy_timeout(5000)", "foreign_keys(1)", "journal_mode(WAL)", "secure_delete(1)"}, "_txlock": {"immediate"}}
+	db, err := sql.Open("sqlite", "file:"+(&url.URL{Path: path}).EscapedPath()+"?"+query.Encode())
+	if err != nil {
+		return nil, false, err
+	}
+	db.SetMaxOpenConns(1) // a handful of small rows: one connection is simplest, and quick enough
+	s = &Store{db: db, key: key}
+	if err := s.prepare(ctx); err != nil {
+		return nil, false, errors.Join(err, db.Close())
+	}
+	return s, created, os.Chmod(path, 0o600)
+}
+
+func (s *Store) prepare(ctx context.Context) error {
+	var version int
+	if err := s.db.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version); err != nil {
+		return err
+	}
+	if version > len(migrations) {
+		return fmt.Errorf("the database is from a newer version of the app (%d, this one knows %d)", version, len(migrations))
+	}
+	if version > 0 { // before anything is changed
+		sealed, err := s.setting(ctx, keyCheck)
+		if err != nil {
+			return err
+		}
+		if _, err := s.key.open(sealed, keyCheck); err != nil {
+			return errors.New("the key file is not the one this database was made with: put the right one back")
+		}
+	}
+	for i, migration := range migrations[version:] {
+		err := s.inTx(ctx, func(tx *sql.Tx) error {
+			if _, err := tx.ExecContext(ctx, migration); err != nil {
+				return err
+			}
+			if version+i == 0 {
+				if _, err := tx.ExecContext(ctx, "INSERT INTO settings VALUES (?, ?)", keyCheck, s.key.seal(keyCheck, keyCheck)); err != nil {
+					return err
+				}
+			}
+			_, err := tx.ExecContext(ctx, fmt.Sprintf("PRAGMA user_version = %d", version+i+1))
+			return err
+		})
+		if err != nil {
+			return fmt.Errorf("migration %d: %w", version+i+1, err)
+		}
+	}
+	return nil
+}
+
+// Close closes the database.
+func (s *Store) Close() error { return s.db.Close() }
+
+func (s *Store) inTx(ctx context.Context, do func(*sql.Tx) error) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	if err := do(tx); err != nil {
+		return errors.Join(err, tx.Rollback())
+	}
+	return tx.Commit()
+}
+
+func (s *Store) setting(ctx context.Context, name string) (value []byte, err error) {
+	err = s.db.QueryRowContext(ctx, "SELECT value FROM settings WHERE name = ?", name).Scan(&value)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = ErrNotFound
+	}
+	return value, err
+}

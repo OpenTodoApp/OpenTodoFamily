@@ -1,0 +1,113 @@
+// Command opentodofamily serves the app of one household, on top of a workspace of an OpenTodo server.
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/server"
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/store"
+	"github.com/OpenTodoApp/OpenTodoFamily/web"
+)
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if err := run(ctx, os.Args[1:], os.Getenv); err != nil {
+		fmt.Fprintln(os.Stderr, "opentodofamily:", err)
+		stop()
+		os.Exit(1)
+	}
+}
+
+func run(ctx context.Context, args []string, getenv func(string) string) error {
+	switch {
+	case len(args) == 0:
+		return serve(ctx, getenv)
+	case len(args) == 1 && args[0] == "healthcheck":
+		return healthcheck(ctx, getenv)
+	default:
+		return errors.New("usage: opentodofamily [healthcheck]")
+	}
+}
+
+func serve(ctx context.Context, getenv func(string) string) error {
+	set, err := readSettings(getenv)
+	if err != nil {
+		return err
+	}
+	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	if set.openTodoURL.Scheme == "http" {
+		// A name that does not resolve yet is not a reason to stay down: the two servers may start together.
+		if inside, err := private(ctx, set.openTodoURL.Hostname()); err == nil && !inside {
+			return errors.New("OTF_OPENTODO_URL must use https: passwords and tokens would cross the internet unprotected")
+		}
+	}
+	st, created, err := store.Open(ctx, set.dataDir, set.keyPath)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = st.Close() }()
+	if created {
+		log.Warn("made a key for the stored tokens: do not keep secret.key in the same backup as family.db", "folder", set.dataDir)
+	}
+
+	srv := &http.Server{
+		Handler:           server.New(server.Config{PublicURL: set.publicURL, OpenTodoURL: set.openTodoURL, Store: st, App: web.App(), Log: log, Now: time.Now}),
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		IdleTimeout:       2 * time.Minute,
+		MaxHeaderBytes:    16 << 10,
+		ErrorLog:          slog.NewLogLogger(log.Handler(), slog.LevelDebug),
+	}
+	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", set.addr)
+	if err != nil {
+		return err
+	}
+	log.Info("ready", "address", set.publicURL.String(), "listening", listener.Addr().String())
+	failed := make(chan error, 1)
+	go func() { failed <- srv.Serve(listener) }()
+	select {
+	case err := <-failed:
+		return err
+	case <-ctx.Done():
+	}
+	grace, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return srv.Shutdown(grace)
+}
+
+// healthcheck asks the server in the same container whether it is up; the image has no shell and no curl.
+func healthcheck(ctx context.Context, getenv func(string) string) error {
+	addr := getenv("OTF_ADDR")
+	if addr == "" {
+		addr = ":8080"
+	}
+	_, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	r, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://127.0.0.1:"+port+"/healthz", nil)
+	if err != nil {
+		return err
+	}
+	answer, err := http.DefaultClient.Do(r)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = answer.Body.Close() }()
+	if answer.StatusCode != http.StatusOK {
+		return fmt.Errorf("the server answers %s", answer.Status)
+	}
+	return nil
+}

@@ -1,0 +1,326 @@
+package server
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/store"
+)
+
+var (
+	errNotSetUp    = &failure{http.StatusConflict, "not_set_up", "This home is not connected yet."}
+	errNoMatch     = &failure{http.StatusUnauthorized, "no_match", "The email and the password do not match."}
+	errWrongCode   = &failure{http.StatusUnauthorized, "wrong_code", "That code is not right, or it is too old."}
+	errOutside     = &failure{http.StatusForbidden, "outside", "This account is not part of this home."}
+	errTokenWrong  = &failure{http.StatusUnauthorized, "token_wrong", "OpenTodo does not accept this token."}
+	errTokenWide   = &failure{http.StatusUnprocessableEntity, "token_wide", "This token reaches further than this home. Make one limited to the home's workspace."}
+	errTokenReads  = &failure{http.StatusUnprocessableEntity, "token_reads", "This token cannot change anything. Make one with full access, limited to the home's workspace."}
+	errUnreachable = &failure{http.StatusBadGateway, "unreachable", "OpenTodo does not answer. Try again in a moment."}
+	errNoTokens    = &failure{http.StatusForbidden, "no_token", "OpenTodo does not let this account make a token. Open OpenTodo first, it may ask for something."}
+)
+
+// tokenName is what people see in OpenTodo's list of tokens.
+const tokenName = "OpenTodoFamily"
+
+// device is what a sign-in says about the screen it happens on.
+type device struct {
+	Device string `json:"device"`
+	Shared bool   `json:"shared"`
+}
+
+func (s *Server) signInRoutes() {
+	const why = "the way in; attempts are limited"
+	s.handle("GET /api/status", public("says only whether the home is set up and who is asking"), s.status)
+	s.handle("POST /api/sign-in", public(why), s.signIn)
+	s.handle("POST /api/sign-in/code", public(why), s.signInCode)
+	s.handle("POST /api/sign-in/token", public(why), s.signInToken)
+	s.handle("POST /api/sign-out", signedIn, s.signOut)
+	s.handle("GET /api/devices", signedIn, s.devices)
+	s.handle("DELETE /api/devices/{id}", signedIn, s.endDevice)
+}
+
+func (s *Server) status(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	workspace, err := s.Store.Workspace(r.Context())
+	if err != nil {
+		return err
+	}
+	answer := map[string]any{"setUp": workspace != "", "openTodo": s.OpenTodoURL.String()}
+	if v != nil {
+		answer["me"] = map[string]any{"id": v.person.ID, "name": v.person.Name, "shared": v.signIn.Shared}
+	}
+	s.answer(w, http.StatusOK, answer)
+	return nil
+}
+
+// limited runs a sign-in attempt, which counts against the address unless it returns no failure of its own.
+func (s *Server) limited(w http.ResponseWriter, r *http.Request, attempt func() error) error {
+	forgive, wait := s.limit.try(clientAddress(r), s.Now())
+	if forgive == nil {
+		seconds := int((wait + time.Second - 1) / time.Second)
+		w.Header().Set("Retry-After", strconv.Itoa(seconds))
+		return &failure{http.StatusTooManyRequests, "wait", fmt.Sprintf("Too many attempts. Try again in %d seconds.", seconds)}
+	}
+	err := attempt()
+	var f *failure
+	if err == nil || errors.As(err, &f) && f.status != http.StatusUnauthorized {
+		forgive()
+	}
+	return err
+}
+
+func (s *Server) signIn(w http.ResponseWriter, r *http.Request, _ *visitor) error {
+	var in struct {
+		Email    string `json:"email"`
+		Password string `json:"password"`
+		device
+	}
+	if err := read(r, &in); err != nil {
+		return err
+	}
+	return s.limited(w, r, func() error {
+		got, err := s.openTodo.SignIn(r.Context(), strings.TrimSpace(in.Email), in.Password)
+		if err != nil {
+			return refused(err, errNoMatch)
+		}
+		if got.Challenge != "" {
+			s.answer(w, http.StatusOK, map[string]string{"challenge": got.Challenge})
+			return nil
+		}
+		return s.enter(w, r, got, in.device)
+	})
+}
+
+func (s *Server) signInCode(w http.ResponseWriter, r *http.Request, _ *visitor) error {
+	var in struct {
+		Challenge string `json:"challenge"`
+		Code      string `json:"code"`
+		Recovery  bool   `json:"recovery"`
+		device
+	}
+	if err := read(r, &in); err != nil {
+		return err
+	}
+	return s.limited(w, r, func() error {
+		got, err := s.openTodo.SecondFactor(r.Context(), in.Challenge, strings.TrimSpace(in.Code), in.Recovery)
+		if err != nil {
+			return refused(err, errWrongCode)
+		}
+		return s.enter(w, r, got, in.device)
+	})
+}
+
+// refused turns what OpenTodo said to a sign-in into what the person reads.
+func refused(err error, otherwise *failure) error {
+	var e *opentodo.Error
+	switch {
+	case errors.Is(err, opentodo.ErrUnreachable):
+		return errUnreachable
+	case errors.As(err, &e) && e.Status == http.StatusTooManyRequests:
+		return &failure{http.StatusTooManyRequests, "wait", "OpenTodo asks to wait a minute before trying again."}
+	case errors.As(err, &e):
+		return otherwise
+	}
+	return err
+}
+
+// enter turns a password session into a token for this home, and closes the session whatever happens.
+func (s *Server) enter(w http.ResponseWriter, r *http.Request, got *opentodo.SignIn, d device) error {
+	ctx := r.Context()
+	// What was begun in OpenTodo is cleaned up there even when the person has closed the page.
+	after, cancel := context.WithTimeout(context.WithoutCancel(ctx), 20*time.Second)
+	defer cancel()
+	defer func() {
+		if err := got.Session.SignOut(after); err != nil {
+			s.Log.Warn("a session stays open in OpenTodo until it expires", "error", err)
+		}
+	}()
+	workspace, err := s.Store.Workspace(ctx)
+	if err != nil {
+		return err
+	}
+	if workspace == "" {
+		return errNotSetUp
+	}
+	list, err := got.Session.Workspaces(ctx)
+	if err != nil {
+		return refused(err, errNoTokens)
+	}
+	if !has(list, workspace) {
+		return errOutside
+	}
+	token, err := got.Session.NewToken(ctx, tokenName, workspace)
+	if err != nil {
+		return refused(err, errNoTokens)
+	}
+	secret, old, err := s.Store.Create(ctx, store.Person{ID: got.User.ID, Name: got.User.Name, Token: token.Secret, TokenID: token.ID}, d.name(), d.Shared, s.Now())
+	revoke := token.ID
+	if err == nil {
+		revoke = ""
+		if old != nil {
+			revoke = old.TokenID
+		}
+	}
+	if revoke != "" {
+		if err := got.Session.RevokeToken(after, revoke); err != nil && !opentodo.IsStatus(err, http.StatusNotFound) {
+			s.Log.Warn("an unused token stays in OpenTodo", "error", err)
+		}
+	}
+	if err != nil {
+		return err
+	}
+	return s.welcome(w, secret)
+}
+
+func has(list []opentodo.Workspace, id string) bool {
+	for _, w := range list {
+		if w.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+func (d device) name() string {
+	name := strings.TrimSpace(d.Device)
+	if name == "" {
+		return "?"
+	}
+	for utf8.RuneCountInString(name) > 60 {
+		_, size := utf8.DecodeLastRuneInString(name)
+		name = name[:len(name)-size]
+	}
+	return name
+}
+
+func (s *Server) welcome(w http.ResponseWriter, secret string) error {
+	http.SetCookie(w, s.cookie(secret))
+	s.answer(w, http.StatusOK, map[string]bool{"signedIn": true})
+	return nil
+}
+
+func (s *Server) signInToken(w http.ResponseWriter, r *http.Request, _ *visitor) error {
+	var in struct {
+		Token string `json:"token"`
+		device
+	}
+	if err := read(r, &in); err != nil {
+		return err
+	}
+	return s.limited(w, r, func() error {
+		ctx := r.Context()
+		workspace, err := s.Store.Workspace(ctx)
+		if err != nil {
+			return err
+		}
+		if workspace == "" {
+			return errNotSetUp
+		}
+		secret := strings.TrimSpace(in.Token)
+		if secret == "" || strings.ContainsFunc(secret, func(r rune) bool { return r <= ' ' || r > '~' }) {
+			return errTokenWrong
+		}
+		caller := s.openTodo.WithToken(secret)
+		me, err := caller.Me(ctx)
+		if err != nil {
+			return refused(err, errTokenWrong)
+		}
+		list, err := caller.Workspaces(ctx)
+		if err != nil {
+			return refused(err, errTokenWrong)
+		}
+		switch {
+		case len(list) > 1 || len(list) == 1 && list[0].Default:
+			return errTokenWide
+		case !has(list, workspace):
+			return errOutside
+		}
+		writes, err := caller.Writes(ctx)
+		if err != nil {
+			return refused(err, errTokenWrong)
+		}
+		if !writes {
+			return errTokenReads
+		}
+		cookie, _, err := s.Store.Create(ctx, store.Person{ID: me.ID, Name: me.Name, Token: secret}, in.name(), in.Shared, s.Now())
+		if err != nil {
+			return err
+		}
+		return s.welcome(w, cookie)
+	})
+}
+
+func (s *Server) signOut(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	if _, err := s.Store.End(r.Context(), v.person.ID, v.signIn.ID); err != nil && !errors.Is(err, store.ErrNotFound) {
+		return err
+	}
+	gone := s.cookie("")
+	gone.MaxAge = -1
+	http.SetCookie(w, gone)
+	s.answer(w, http.StatusOK, map[string]bool{"signedIn": false})
+	return nil
+}
+
+func (s *Server) devices(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	list, err := s.Store.List(r.Context(), v.person.ID, s.Now())
+	if err != nil {
+		return err
+	}
+	type item struct {
+		ID     int64  `json:"id"`
+		Device string `json:"device"`
+		Shared bool   `json:"shared"`
+		UsedAt int64  `json:"usedAt"`
+		This   bool   `json:"this"`
+	}
+	devices := make([]item, 0, len(list))
+	for _, d := range list {
+		devices = append(devices, item{d.ID, d.Device, d.Shared, d.UsedAt.UnixMilli(), d.ID == v.signIn.ID})
+	}
+	s.answer(w, http.StatusOK, map[string]any{"devices": devices})
+	return nil
+}
+
+func (s *Server) endDevice(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	if v.signIn.Shared {
+		return errNotHere
+	}
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		return errNotFound
+	}
+	if _, err := s.Store.End(r.Context(), v.person.ID, id); errors.Is(err, store.ErrNotFound) {
+		return errNotFound
+	} else if err != nil {
+		return err
+	}
+	s.answer(w, http.StatusOK, map[string]bool{"ended": true})
+	return nil
+}
+
+// errNotHere keeps whoever stands in the kitchen from signing out someone's phone.
+var errNotHere = &failure{http.StatusForbidden, "not_here", "Do this on your own phone, not on the shared screen."}
+
+// asPerson runs a call to OpenTodo with a person's own token. When OpenTodo no longer accepts it, that person has to sign
+// in again, and nobody else.
+func (s *Server) asPerson(ctx context.Context, v *visitor, call func(*opentodo.Caller) error) error {
+	err := call(s.openTodo.WithToken(v.person.Token))
+	switch {
+	case opentodo.IsStatus(err, http.StatusUnauthorized):
+		if err := s.Store.EndPerson(ctx, v.person.ID); err != nil {
+			return err
+		}
+		return errSignedOut
+	case errors.Is(err, opentodo.ErrUnreachable):
+		return errUnreachable
+	case opentodo.IsStatus(err, http.StatusNotFound):
+		return errNotFound
+	}
+	return err
+}
