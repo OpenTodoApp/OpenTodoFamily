@@ -1,0 +1,195 @@
+# OpenTodoFamily: piano finale
+
+14 dicembre 2026
+
+**La casa è di tutti. Anche il ricordarsene.**
+
+Una webapp semplice per chi vive insieme. Usa un workspace di OpenTodo: chi vuole tutto apre OpenTodo, gli altri aprono Family, e vedono le stesse cose.
+
+## 1. Cosa abbiamo deciso
+
+| Tema | Decisione |
+| --- | --- |
+| Prodotto | App separata e facoltativa, con un suo indirizzo scelto dall'admin |
+| Dati | Nel workspace OpenTodo creato dall'admin. Family conserva solo accessi, token e configurazione |
+| Famiglia | Un gruppo che cambia nel tempo. Nessun numero prestabilito di adulti o bambini, nessun genere |
+| Ruoli | Configurabili: nome libero e permessi scelti dalla famiglia |
+| Dispositivi | Prima il telefono; sul tablet condiviso è la stessa app con più spazio |
+| Aspetto | Direzione B, "calda": volti e colori delle persone in primo piano |
+| Stack | Go, SQLite, React, TypeScript, Vite, Tailwind, Dexie; un container |
+| Strumenti | CLI, MCP, API e Home Assistant sono quelli di OpenTodo |
+| Licenza | AGPL-3.0. Repository locale finché la tappa 2 non funziona |
+| Lingue | Codice, commit e documentazione in inglese. App in italiano e inglese |
+
+## 2. Principi
+
+1. **Un problema alla volta.** Il primo avvio porta alla spesa o a tre faccende.
+2. **Le cose si prendono, non si ricevono.** Una faccenda nasce "di chiunque".
+3. **Si cede tutto, anche il ricordarsene.**
+4. **Niente colpa.** Niente rosso, classifiche o serie da non interrompere.
+5. **L'app propone, una persona conferma.**
+6. **Si può sempre andare via.** I dati restano in OpenTodo, leggibili.
+
+Una funzione che non alleggerisce qualcuno resta fuori.
+
+## 3. Versione 1
+
+### Oggi
+- Cosa tocca a me, cosa è di chiunque, cosa c'è più tardi.
+- "Lo prendo io", "Non riesco oggi", Annulla.
+- Faccende di una persona, a turno o di chiunque. Frequenze fisse o elastiche.
+- "Fatto significa…", facoltativo.
+
+I turni usano quelli di OpenTodo tra persone con account. Tra persone senza account arrivano dopo.
+
+### Spesa
+- Più voci in una volta: "latte, 6 uova e pane".
+- Corsie riordinabili, nessun doppione.
+- In negozio: schermo acceso dove il browser lo permette, voci prese in fondo, funziona senza rete.
+
+### Ambiti
+- Una parte della casa: Cucina, Animali, Bucato.
+- La tiene una persona, più persone o chiunque.
+- Chi la tiene riceve faccende e promemoria. "Passa a…" trasferisce tutto, se l'altra persona accetta.
+- Facoltativi: all'inizio c'è solo "Casa".
+
+### Persone e ruoli
+- Con o senza account: nome, disegno, colore.
+- Un ruolo è un nome più dei permessi: gestire persone e ruoli, modificare faccende, approvare premi.
+- Proposte iniziali: Adulto, Bambino, Ospite. Si rinominano, si eliminano, se ne aggiungono.
+- Almeno una persona con account può sempre gestire.
+- Immagini grandi o testo: lo sceglie la persona, non il ruolo.
+
+### Visibilità
+- Per lista: tutti, un ruolo, solo alcuni, tutti tranne, solo io.
+- Il tablet condiviso mostra solo ciò che vedono tutti.
+
+### Notifiche
+- Un riepilogo al giorno e "tocca a te". Mai su una cosa già fatta.
+
+## 4. Versione 1.1
+
+### Cena, per prima
+- Una riga in Oggi: "Stasera: pasta al forno · cucina Sam".
+- Propone i piatti di casa, partendo da quelli che mancano da un po'.
+- Ingredienti nella spesa, dopo aver tolto quelli che ci sono già.
+- Settimana facoltativa. "Avanzi" e "pizza fuori" sono risposte valide.
+
+### Stelle, spente all'inizio
+- **Insieme**, proposto per primo: tutte verso un obiettivo comune.
+- **Personali:** ognuno raccoglie le sue e sceglie un premio, approvato da chi ha il permesso.
+- Il valore si decide prima. Non si tolgono per punizione. Nessuna classifica. Niente soldi.
+
+### Poi
+- Quindici minuti a settimana: cosa pesa, cosa passa di mano.
+- "Non ci sono" e turni tra persone senza account.
+- Link senza account per chi aiuta ogni tanto.
+
+## 5. Più avanti e mai
+
+**Più avanti, se servono:** testo, email, foto o voce da confermare; ricette da un link; calendario in sola lettura; più case per la stessa persona. L'AI solo con un fornitore scelto dall'admin, spenta di base.
+
+**Mai:** dispensa, budget, posizione delle persone, chat, carte e paghette, assistente autonomo.
+
+## 6. Dove stanno i dati in OpenTodo
+
+| In Family | In OpenTodo |
+| --- | --- |
+| Casa | Workspace |
+| Faccende | Un progetto "Faccende", condiviso con tutti |
+| Ambito | Una sezione di "Faccende" |
+| Chi tiene un ambito | Una voce senza data nella sezione "Chi tiene cosa": titolo, cosa comprende, persona |
+| Persona con account | Membro del workspace; assegnatario vero delle faccende |
+| Persona senza account | Una voce nel progetto "Persone"; campo "Chi" sulle faccende |
+| Ruoli e permessi | Progetto "Persone", modificabile solo da chi gestisce; un gruppo del workspace per la visibilità |
+| Spesa | Lista riutilizzabile, corsie come sezioni |
+| Altre liste | Un progetto ciascuna, condiviso con chi la vede |
+| Cena | Progetto "Cene": una voce con data, ingredienti nella descrizione |
+| Stelle | Campo numerico; totale = faccende completate meno premi presi |
+
+## 7. Architettura
+
+    Telefono / tablet    PWA React + Dexie
+            | HTTPS, cookie di sessione
+    OpenTodoFamily       Go + SQLite
+            | REST, un token per persona limitato al workspace
+    OpenTodo             tutti i dati di casa
+
+Le persone entrano con email e password di OpenTodo. Il tablet usa un account proprio, per esempio "Cucina". Con solo SSO o passkey, per ora, si incolla un token.
+
+### Cosa hanno mostrato le prove
+Su un server OpenTodo temporaneo:
+
+| Risultato | Conseguenza |
+| --- | --- |
+| Login da server a server e token limitato per persona funzionano | Nessun CORS, e il nome di chi agisce è quello giusto |
+| Un membro può prendere e lasciare una faccenda | "Lo prendo io" è un'assegnazione vera |
+| Il token limitato **non può** condividere liste, creare gruppi o invitare | Queste azioni chiedono di nuovo la password. Family apre una sessione, agisce e la chiude, senza conservare un token più potente |
+| Le liste non condivise restano invisibili, anche a chi possiede il workspace | "Tutti tranne…" si appoggia a OpenTodo |
+| Due spunte di fila completano due volte, anche con frequenza elastica | Ogni spunta porta la data vista; il server le mette in fila e scarta la seconda |
+| Il token limitato non può usare le rotte delle singole occorrenze | Vedi sotto |
+
+Gli ambiti sono sezioni e non progetti per questo: così crearne uno non chiede la password.
+
+### Una piccola modifica a OpenTodo, consigliata
+Permettere ai token limitati di usare `/tasks/{id}/occurrences/{date}/…`. Serve a due cose:
+- scartare le doppie spunte anche quando una arriva da OpenTodo;
+- prendere **solo la faccenda di oggi**. Cambiando la serie, chi prende "Piatti" oggi se la ritrova anche domani.
+
+Passa da OpenSpec, come ogni modifica a OpenTodo. Finché non c'è, o per le frequenze elastiche che quella rotta non accetta, è Family a rimettere la faccenda "di chiunque" dopo la spunta.
+
+## 8. Sicurezza
+
+- Token cifrati su disco, mai inviati al browser. La chiave sta fuori dal database.
+- Password usata e dimenticata: mai salvata, mai nei log.
+- Cookie `HttpOnly`, `Secure`, `SameSite`; controllo dell'origine; limite ai tentativi; disconnessione per dispositivo.
+- Ogni rotta richiede l'accesso, salvo eccezioni dichiarate. Un test le controlla tutte.
+- Visibilità e permessi decisi dal server, non dall'interfaccia.
+- Chiamate solo all'OpenTodo configurato e, per le notifiche, ai servizi push dei browser, senza contenuti leggibili da loro.
+- CSP rigida, nessuna risorsa esterna, nessuna telemetria.
+- Container senza root, filesystem in sola lettura.
+
+**Limite dichiarato:** chi ha un account può aprire OpenTodo, dove valgono solo lettura e modifica per progetto. I permessi più fini valgono in Family.
+
+## 9. Codice e CI/CD
+
+- Un solo modulo parla con OpenTodo. Ogni bug corretto lascia un test. Ogni dipendenza si giustifica.
+- Spec OpenSpec per le funzioni, non per ogni correzione.
+- Conventional Commits controllati sul titolo della PR; solo squash merge; SemVer automatico.
+- `main` protetto e sempre rilasciabile.
+
+| Quando | Controlli |
+| --- | --- |
+| A ogni PR, sotto i 5 minuti | Formato, lint, tipi, test Go e web, contratto con un OpenTodo vero, segreti |
+| Dalla tappa 3 | Playwright su telefono e tablet, accessibilità, screenshot, peso della pagina |
+| Ogni notte | Contratto con OpenTodo minimo supportato, ultimo e `main` |
+| Prima di pubblicare | CodeQL, `govulncheck`, scansione immagine, firma, SBOM, threat model |
+
+Un rilascio parte solo quando una persona approva la sua PR. L'admin decide quando aggiornare.
+
+## 10. Tappe
+
+| | Cosa | Si va avanti se |
+| --- | --- | --- |
+| **1** | Prototipo con dati finti: Oggi, Spesa, passaggio di un ambito | Chi non l'ha mai visto aggiunge il latte e prende una faccenda senza aiuto |
+| **2** | Filo completo: login, "Lo prendo io", Oggi di OpenTodo, tablet. CI di base | La stessa faccenda è giusta in tutti e tre i posti, anche con doppio tocco |
+| **3** | Spesa vera, anche senza rete | Una spesa intera in un negozio, senza chat e senza voci perse |
+| **4** | Persone, ruoli, ambiti, visibilità, notifiche | Una sorpresa resta tale su tablet, notifiche e conteggi |
+| **5** | Due settimane normali in una casa vera | Vedi sotto |
+| **6** | Pubblicazione della versione 1 | Installazione riuscita seguendo solo la guida |
+
+Le tappe 2, 3 e 4 possono procedere prima della prova in casa, che resta obbligatoria per pubblicare.
+
+Ogni tappa è una o più change OpenSpec in `openspec/changes/`. Si scrive per intero solo quella che sta per iniziare; le altre quando la tappa precedente è superata. La prima è `prototype-today-and-shopping`.
+
+Da provare già nella tappa 2, perché può cambiare il piano: **notifiche su un iPhone vero**, con Family sulla schermata Home e l'app chiusa.
+
+## 11. Come capiamo se funziona
+
+Chiedendo alle persone, senza telemetria, dopo due settimane:
+- almeno due persone la usano, oltre a chi l'ha installata;
+- più di una persona aggiunge e prende faccende;
+- la spesa non passa più dalla chat;
+- qualcuno dice: "non devo più ricordarlo io".
+
+Se la usa solo chi l'ha installata, ci fermiamo e capiamo perché prima di aggiungere funzioni.

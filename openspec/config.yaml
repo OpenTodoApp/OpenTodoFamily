@@ -1,0 +1,43 @@
+schema: spec-driven
+
+# Constraints that guide every OpenSpec artifact. The map of the whole product is PLAN.md.
+context: |
+  OpenTodoFamily is a separate, optional, self-hosted web app for people who live together.
+  It uses one workspace of an OpenTodo server. Promise: the home belongs to everyone, and so
+  does remembering it. Every change respects these principles:
+  - It takes work off someone. A feature that does not stays out.
+  - A family is a group of people that changes over time: no preset number of adults or
+    children, no gender, no kinship. Roles exist and are configurable (free name, permissions).
+  - Chores start as anyone's and people take them; whoever hands an area over stops being
+    reminded of it.
+  - No blame: no red overdue state, no ranking, no streak to lose, nothing taken away.
+  - The phone comes first (390 px); the shared tablet is the same app with more room.
+  - Simple, not trivial: no OpenTodo vocabulary (project, workspace, field, token) on a
+    screen people use every day. A screen that needs an explanation is redesigned.
+  - Household data lives in OpenTodo, readable there. Family stores only sign-ins, encrypted
+    tokens and configuration. No own CLI, MCP or public API.
+  - Privacy: no telemetry, no third-party resources, tokens never reach the browser.
+  Stack: Go (standard library HTTP) and SQLite; React, TypeScript, Vite, Tailwind, Dexie;
+  one container. Artifacts, code and commits are in English; the app is in Italian and English.
+
+rules:
+  proposal:
+    - State what is out of scope and which stage of PLAN.md the change advances
+    - Flag a change to how data is laid out in OpenTodo, or a new minimum OpenTodo version, as **BREAKING**
+  specs:
+    - Describe what a person notices, not the implementation
+    - A requirement that changes data says what happens offline, on a double tap and on Undo
+    - A requirement about lists, people or chores says what the shared tablet shows
+    - Every new server route needs a signed-out scenario and an error scenario
+  design:
+    - Say where each piece of data lives in OpenTodo and that it stays readable there
+    - Name every new dependency with its licence, size and what it replaces
+    - For a screen, name its one main action and how it looks at 390 px and on the tablet
+  tasks:
+    - Each task names the test, command or observable behaviour that verifies it
+    - A task that changes a screen is looked at on phone and tablet, light and dark
+
+operations:
+  archive:
+    guidance:
+      - Confirm `openspec validate --all --strict` passes after archiving

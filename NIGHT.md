@@ -1,0 +1,34 @@
+# Lavoro della notte
+
+Stato al 14 dicembre, ore 1. Un blocco si chiude quando le sue verifiche passano; poi commit e push su `main`, e si passa al successivo.
+
+| | Blocco | Cosa si vede alla fine | Change e attività |
+| --- | --- | --- | --- |
+| A | Contratto in CI | Ogni push prova il server contro un OpenTodo vero | `connect-to-opentodo` 3.3 |
+| B | Dati di casa, lettura | Persone, faccende, ambiti e spesa letti da OpenTodo | 4.1 |
+| C | Dati di casa, modifiche | Prendo, restituisco, spunto: una volta sola anche in due insieme | 4.2, 4.3, 4.4 |
+| D | Aggiornamento dal vivo | Il tablet segue il telefono entro due secondi | 4.5, 4.6 |
+| E | Primo avvio | Codice, scelta dello spazio, anteprima, creazione delle liste | 5.2 |
+| F | Schermate vere | Dall'installazione vuota a Oggi, dal telefono | 6.1, 6.2, 6.3 |
+| G | Installazione | Immagine, Compose con i due server, guida, sicurezza | 5.3, 5.4 |
+| H | Spesa senza rete | Una spesa intera in aereo, senza voci perse | Tappa 3, change da scrivere |
+| I | Ruoli e visibilità | Ruoli con nomi liberi; una sorpresa resta tale | Tappa 4, change da scrivere |
+| J | Notifiche | Solo quelle utili, senza dettagli sullo schermo bloccato | Tappa 4, change da scrivere |
+
+A–G completano la tappa 2 e vengono prima. H, I e J in quest'ordine, se resta notte. Se avanza ancora: rilettura critica di tutto il codice e delle schermate.
+
+## Dipende dal proprietario
+
+- **Demo online (5.5):** un token API di Coolify in `~/.config/opentodofamily/coolify.env`. Appena c'è, la demo passa davanti agli altri blocchi.
+- La prova in casa e l'iPhone vero (6.4): di giorno. Non bloccano il resto.
+
+## Regole
+
+- Push solo su questo repository, solo con i controlli verdi. Nessuna release.
+- Nessuna modifica al repository OpenTodo, nessun uso di dati o account veri.
+- Un'attività si spunta solo se la sua verifica è passata davvero.
+- Dopo due tentativi diversi scrivo qui il problema, lascio l'attività aperta e passo a un blocco che non ne dipende.
+
+## Diario
+
+**14 dicembre, ore 1.** Prototipo finito, tranne la demo online: 78 prove sulle regole, 44 nel browser, anche contro il container. Stile rifatto vicino a OpenTodo: suoi colori, icone Lucide ovunque, anche per le persone. Server: avvio, permessi, token cifrati, client di OpenTodo, ingresso con password, secondo fattore o token; ogni scenario provato contro un OpenTodo vero.
