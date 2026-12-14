@@ -1,4 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
+import { once } from 'node:events'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { expect, test as base, type Browser, type BrowserContext, type Page } from '@playwright/test'
 import { password, startHouse, type House, type OpenTodoPerson } from './house.ts'
 import { share } from './share.ts'
@@ -340,6 +343,72 @@ test('meals: chosen in the kitchen, cooked from a recipe written in OpenTodo', a
     const at = tasks.find((x) => x.title === 'Apple')!.section_id
     expect(sections.find((x) => x.id === at)!.name).toBe('Snack')
   }).toPass()
+})
+
+test('calendars: added on a phone, seen in the kitchen', async ({ browser, home }) => {
+  const aris = await enter(browser, home, home.ari)
+  const settings = `${home.url}/#/settings`
+  const { calendars } = await aris.evaluate(() => fetch('/api/household').then((r) => r.json()))
+  if (!calendars) {
+    // An OpenTodo from before shared calendars: nothing speaks of them.
+    await aris.goto(settings)
+    await expect(aris.getByRole('heading', { name: 'Language' })).toBeVisible()
+    await expect(aris.getByText('Calendars')).toHaveCount(0)
+    return
+  }
+  const day = new Date().toLocaleDateString('sv').replaceAll('-', '')
+  const school = createServer((r, answer) => {
+    if (r.url !== '/bo.ics') return void answer.writeHead(404).end()
+    const event = `BEGIN:VEVENT\r\nUID:1\r\nDTSTAMP:20260101T000000Z\r\nSUMMARY:Dentist\r\nDTSTART:${day}T153000\r\nDTEND:${day}T160000\r\nEND:VEVENT\r\n` // prettier-ignore
+    answer.end(`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:test\r\n${event}END:VCALENDAR\r\n`)
+  }).listen(0, '127.0.0.1')
+  await once(school, 'listening')
+  const at = `http://127.0.0.1:${(school.address() as AddressInfo).port}`
+  await home.ari.call('PUT', '/settings/webhooks', { allowPrivate: true })
+
+  await aris.getByRole('link', { name: 'Home' }).click()
+  await aris.getByRole('button', { name: 'Add', exact: true }).click()
+  await aris.getByLabel('Name').fill('Bo')
+  await aris.getByRole('dialog').getByRole('button', { name: 'Add' }).click()
+  const kitchen = await enter(browser, home, home.sam, tablet, true)
+  await aris.goto(settings)
+  await aris.getByRole('button', { name: 'New calendar' }).click()
+  const sheet = aris.getByRole('dialog')
+  await sheet.getByLabel('Address').fill(`${at}/wrong.ics`)
+  await sheet.getByLabel('Name').fill('School')
+  await sheet.getByRole('button', { name: 'Bo' }).click()
+  await audit(aris)
+  await sheet.getByRole('button', { name: 'Add' }).click()
+  await expect(sheet.getByRole('alert')).toHaveText('No calendar could be read at this address.')
+  await sheet.getByLabel('Address').fill(`${at}/bo.ics`)
+  await sheet.getByRole('button', { name: 'Add' }).click()
+  await expect(group(aris, 'Calendars').getByRole('button', { name: /^School/ })).toBeVisible()
+  const events = (page: Page) => page.getByRole('region', { name: 'Calendars' })
+  await expect(events(kitchen)).toContainText('15:30Dentist', { timeout: 15_000 })
+  await expect(events(kitchen).getByRole('img', { name: 'Bo' })).toBeVisible()
+  await audit(kitchen)
+  await aris.getByRole('link', { name: 'Today' }).click()
+  await expect(events(aris)).toContainText('Dentist')
+
+  // Sam may say whose it is, and nothing else; nobody is told the address.
+  const sams = await enter(browser, home, home.sam)
+  await sams.goto(settings)
+  await group(sams, 'Calendars')
+    .getByRole('button', { name: /^School/ })
+    .click()
+  await expect(sams.getByRole('dialog').getByRole('button', { name: 'Remove' })).toHaveCount(0)
+  expect(await sams.evaluate(() => fetch('/api/household').then((r) => r.text()))).not.toContain('bo.ics')
+  expect(await aris.evaluate(() => JSON.stringify(localStorage))).not.toContain('bo.ics')
+
+  await aris.goto(settings)
+  await group(aris, 'Calendars')
+    .getByRole('button', { name: /^School/ })
+    .click()
+  await sheet.getByRole('button', { name: 'Remove' }).click()
+  await expect(events(kitchen)).toHaveCount(0, { timeout: 15_000 })
+  await aris.getByRole('button', { name: 'Undo' }).click()
+  await expect(events(kitchen)).toContainText('Dentist', { timeout: 15_000 })
+  school.close()
 })
 
 test('sections: added and filled on one phone, removed and undone on another', async ({ browser, home }) => {

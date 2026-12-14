@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addArea, answerArea, changeArea, hold, passArea, removeArea, takeBackArea } from './areas'
+import { changeCalendar, eventsOn, removeCalendar } from './calendars'
 import { addChore, changeChore, dayFor, giveBack, monthly, removeChore, take, tick, usualHolder, whose } from './chores'
 import { addDays, addMonth, daysBetween } from './days'
 import {
@@ -56,6 +57,8 @@ const home = (over: Partial<Household> = {}): Household => ({
   meals: [],
   mealtimes: ['breakfast', 'lunch', 'dinner'].map((id) => ({ id, name: id, key: '' })),
   recipes: [],
+  calendars: [],
+  events: [],
   aisleMemory: {},
   ownerId: 'ari',
   roles: [],
@@ -617,5 +620,57 @@ describe('turns and being away', () => {
     expect(state(setAway(taken, 'ari', null, today).household)).toBe('ari sam')
     expect(state(setAway(round({ day: addDays(today, 8) }), 'ari', week, today).household)).toBe('ari -')
     expect(setAway(round(), 'ari', { from: week.to, to: today }, today).household.people[0].away).toBeUndefined()
+  })
+})
+
+describe('calendars', () => {
+  const calendars = [
+    { id: 'bo', name: 'School', personId: 'sam', mine: true },
+    { id: 'town', name: 'Bins', personId: null, mine: false },
+  ]
+  const event = (from: string, to: string, title = 'It') => ({ id: title, calendarId: 'bo', title, from, to })
+  const on = (day: string, ...events: ReturnType<typeof event>[]) =>
+    eventsOn(home({ calendars, events }), day).map((e) =>
+      [e.event.title, e.from, e.until && `until ${e.until}`].filter(Boolean).join(' '),
+    )
+
+  it('puts whole days first, then goes by time, with the person', () => {
+    const events = [
+      event(`${today}T15:30`, `${today}T16:00`, 'Dentist'),
+      event(`${today}T09:00`, `${today}T09:30`, 'Visit'),
+      { ...event(today, '2026-12-15', 'Glass'), calendarId: 'town' },
+      event('2026-12-15T09:00', '2026-12-15T10:00', 'Tomorrow'),
+    ]
+    expect(on(today, ...events)).toEqual(['Glass', 'Visit 9:00', 'Dentist 15:30'])
+    expect(eventsOn(home({ calendars, events }), today).map((e) => e.personId)).toEqual([null, 'sam', 'sam'])
+  })
+  it('shows a moment at the time it has here', () => {
+    const at = new Date(2026, 11, 14, 15, 30)
+    const z = (d: Date) => `${d.toISOString().slice(0, 16)}Z`
+    expect(on(today, event(z(at), z(new Date(+at + 3_600_000))))).toEqual(['It 15:30'])
+  })
+  it('counts the days of what lasts several, and not the one it ends before', () => {
+    const trip = event('2026-12-14', '2026-12-17')
+    expect(['2026-12-13', '2026-12-14', '2026-12-16', '2026-12-17'].map((d) => on(d, trip).length)).toEqual([
+      0, 1, 1, 0,
+    ])
+    expect(on(today, event(today, today))).toEqual(['It'])
+  })
+  it('says until when what began before goes on', () => {
+    const night = event('2026-12-13T22:00', '2026-12-15T10:00')
+    expect(on('2026-12-13', night)).toEqual(['It 22:00'])
+    expect(on('2026-12-14', night)).toEqual(['It'])
+    expect(on('2026-12-15', night)).toEqual(['It until 10:00'])
+    expect(on('2026-12-15', event('2026-12-14T20:00', '2026-12-15T00:00'))).toEqual([])
+  })
+  it('lets anyone say whose one is, and only its maker rename or remove it', () => {
+    const h = home({ calendars, events: [event(today, '2026-12-15')] })
+    const given = changeCalendar(h, 'town', { name: 'Mine', person: 'ari' })
+    expect(given.household.calendars![1]).toMatchObject({ name: 'Bins', personId: 'ari' })
+    expect(given.undo(given.household).calendars).toEqual(calendars)
+    expect(removeCalendar(h, 'town').household).toBe(h)
+    const gone = removeCalendar(h, 'bo')
+    expect([gone.household.calendars!.length, gone.household.events]).toEqual([1, []])
+    expect(gone.undo(gone.household).events).toHaveLength(1)
   })
 })

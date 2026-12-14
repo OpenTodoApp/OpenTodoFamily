@@ -156,6 +156,26 @@ export interface Recipe {
   text: string
 }
 
+/** One that the home looks at. Its address is never sent here. */
+export interface Calendar {
+  id: string
+  name: string
+  /** Whose it is, or null when it is everyone's. */
+  personId: string | null
+  /** Whether whoever asks added it. */
+  mine: boolean
+}
+
+/** `from` and `to` are days for a whole day, `to` being the day after; else times, in the device's zone or ending in Z. */
+export interface CalendarEvent {
+  id: string
+  calendarId: string
+  title: string
+  place?: string
+  from: string
+  to: string
+}
+
 export interface Household {
   id: string
   name: string
@@ -177,6 +197,10 @@ export interface Household {
   /** The meals the home plans, such as breakfast. */
   mealtimes: Section[]
   recipes: Recipe[]
+  /** Null when the OpenTodo of this home does not share any. */
+  calendars: Calendar[] | null
+  /** Those of these days. */
+  events: CalendarEvent[]
   /** The aisle a person chose for an item, by its `itemKey`. */
   aisleMemory: Record<string, string>
   /** Lists that are gone from OpenTodo. */

@@ -49,7 +49,7 @@ func (s *Store) SetOpenTodoAddress(ctx context.Context, address *url.URL) error 
 // Disconnect forgets the workspace, all that belongs to it, and everyone's sign-in.
 func (s *Store) Disconnect(ctx context.Context) error {
 	return s.inTx(ctx, func(tx *sql.Tx) error {
-		for _, table := range []string{"people", "stand_ins", "shared_lists"} { // sign-ins and notices go with the people
+		for _, table := range []string{"people", "stand_ins", "shared_lists", "calendars"} { // sign-ins and notices go with the people
 			if _, err := tx.ExecContext(ctx, "DELETE FROM "+table); err != nil {
 				return err
 			}
@@ -177,6 +177,40 @@ func (s *Store) SetSharedList(ctx context.Context, listID string, l SharedList) 
 		return err
 	}
 	_, err = s.db.ExecContext(ctx, "INSERT OR REPLACE INTO shared_lists (list_id, people, everyone) VALUES (?, ?, ?)", listID, string(people), l.Everyone)
+	return err
+}
+
+// CalendarsOf says whose the calendars are, by calendar.
+func (s *Store) CalendarsOf(ctx context.Context) (all map[string]string, err error) {
+	rows, err := s.db.QueryContext(ctx, "SELECT calendar_id, person_id FROM calendars")
+	if err != nil {
+		return nil, err
+	}
+	defer func() { err = errors.Join(err, rows.Close()) }()
+	all = map[string]string{}
+	for rows.Next() {
+		var calendar, person string
+		if err := rows.Scan(&calendar, &person); err != nil {
+			return nil, err
+		}
+		all[calendar] = person
+	}
+	return all, rows.Err()
+}
+
+// SetCalendarOf writes whose a calendar is. With nil it is everyone's.
+func (s *Store) SetCalendarOf(ctx context.Context, calendarID string, personID *string) error {
+	if personID == nil {
+		_, err := s.db.ExecContext(ctx, "DELETE FROM calendars WHERE calendar_id = ?", calendarID)
+		return err
+	}
+	_, err := s.db.ExecContext(ctx, "INSERT OR REPLACE INTO calendars (calendar_id, person_id) VALUES (?, ?)", calendarID, *personID)
+	return err
+}
+
+// PassCalendars gives the calendars of one person to another.
+func (s *Store) PassCalendars(ctx context.Context, from, to string) error {
+	_, err := s.db.ExecContext(ctx, "UPDATE calendars SET person_id = ? WHERE person_id = ?", to, from)
 	return err
 }
 

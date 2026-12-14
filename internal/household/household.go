@@ -9,7 +9,8 @@
 //   - a role is a task of its section "Roles";
 //   - a thing to buy is a task of the shopping project, whose sections are the aisles;
 //   - a meal is a task of the meals project, with the dish as its title, and a recipe is a note there;
-//   - every other project of the workspace is a list, and OpenTodo decides who sees it.
+//   - every other project of the workspace is a list, and OpenTodo decides who sees it;
+//   - a calendar is one that someone shared with the workspace. Whose it is, only this app knows.
 package household
 
 import (
@@ -77,6 +78,10 @@ type Household struct {
 	Lists []List `json:"lists"`
 	// Bought is what was ticked a while ago: it says in which aisle things were.
 	Bought []Bought `json:"bought"`
+	// Calendars is nil when this OpenTodo does not share them.
+	Calendars []Calendar `json:"calendars"`
+	// Events are those of these days, by when they begin.
+	Events []Event `json:"events"`
 	// Missing names the lists that were deleted or archived in OpenTodo: "chores", "people", "shopping", "meals"; and "roles".
 	Missing []string `json:"missing"`
 }
@@ -204,13 +209,16 @@ type source struct {
 	notes                    []opentodo.Note // of the meals project
 	standIns                 map[string]store.StandIn
 	shared                   map[string]store.SharedList
-	members                  []string // the accounts that are in the home
+	calendars                []opentodo.Calendar // nil when there cannot be any
+	events                   []opentodo.Event
+	calendarOf               map[string]string // the person, by calendar
+	members                  []string          // the accounts that are in the home
 }
 
 // ErrGone says that the workspace itself is out of reach.
 var ErrGone = errors.New("the workspace cannot be reached by this person")
 
-func fetch(ctx context.Context, c *opentodo.Caller, workspaceID string, l Lists) (*source, error) {
+func fetch(ctx context.Context, c *opentodo.Caller, workspaceID string, l Lists, now time.Time) (*source, error) {
 	var s source
 	var projects []opentodo.Project
 	var workspaces []opentodo.Workspace
@@ -227,6 +235,7 @@ func fetch(ctx context.Context, c *opentodo.Caller, workspaceID string, l Lists)
 			}
 			return err
 		},
+		func() error { return s.fetchEvents(ctx, c, workspaceID, now) },
 	)
 	if err != nil {
 		return nil, err
@@ -293,7 +302,7 @@ func text(t opentodo.Task, field string) string {
 func (s *source) household(l Lists, now time.Time) *Household {
 	h := &Household{
 		ID: s.workspace.ID, Name: s.workspace.Name, OwnerID: s.workspace.OwnerID, Roles: s.roles(l),
-		Chores: []Chore{}, Completions: []Completion{}, Areas: []Area{}, Aisles: []Section{}, Shopping: []Item{}, Meals: []Meal{}, Mealtimes: []Section{}, Recipes: []Recipe{}, Lists: []List{}, Bought: []Bought{}, Missing: []string{},
+		Chores: []Chore{}, Completions: []Completion{}, Areas: []Area{}, Aisles: []Section{}, Shopping: []Item{}, Meals: []Meal{}, Mealtimes: []Section{}, Recipes: []Recipe{}, Lists: []List{}, Bought: []Bought{}, Events: []Event{}, Missing: []string{},
 	}
 	h.People, h.Outside = s.persons(l, h.Roles, now.Format(time.DateOnly))
 	for _, list := range []struct{ id, name string }{{l.Chores, "chores"}, {l.People, "people"}, {l.Shopping, "shopping"}, {l.Meals, "meals"}} {
@@ -309,6 +318,7 @@ func (s *source) household(l Lists, now time.Time) *Household {
 	s.addShopping(h, l, now)
 	s.addMeals(h, l, now)
 	s.addRecipes(h)
+	s.addCalendars(h)
 	return h
 }
 

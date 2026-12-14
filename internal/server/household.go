@@ -96,6 +96,9 @@ type action struct {
 	Mealtime    string   `json:"mealtime"`
 	// Away is nil when the person is here.
 	Away *household.Away `json:"away"`
+	// Address is a calendar's. It is passed on and not kept.
+	Address  string `json:"address"`
+	Calendar string `json:"calendar"`
 }
 
 var actionID = regexp.MustCompile(`^[A-Za-z0-9-]{8,64}$`)
@@ -119,6 +122,7 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 	role := household.Role{Name: a.Name, People: a.People, Chores: a.Chores}
 	look := household.PersonInput{Name: a.Name, Icon: a.Icon, Hue: a.Hue}
 	recipe := household.RecipeInput{Name: a.Name, Ingredients: a.Ingredients, Text: a.Text}
+	calendar := household.CalendarInput{Name: a.Name, PersonID: a.Person}
 	switch h := s.home; a.Type {
 	case "take":
 		return h.Take(ctx, by, a.Chore, person)
@@ -185,6 +189,12 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 		return h.ChangeRecipe(ctx, by, a.Recipe, recipe)
 	case "removeRecipe":
 		return h.RemoveRecipe(ctx, by, a.Recipe)
+	case "addCalendar":
+		return h.AddCalendar(ctx, by, a.Address, calendar)
+	case "changeCalendar":
+		return h.ChangeCalendar(ctx, by, a.Calendar, calendar)
+	case "removeCalendar":
+		return h.RemoveCalendar(ctx, by, a.Calendar)
 	case "addPerson":
 		return h.AddPerson(ctx, by, a.ID, look)
 	case "changePerson":

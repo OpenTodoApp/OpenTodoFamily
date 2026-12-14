@@ -105,13 +105,25 @@ export interface AppProps extends WithServer {
   repair?: () => void
 }
 
-export function App({ store, personId, shared, lang, banner, settings, repair, share, admit, invite }: AppProps) {
+export function App({
+  store,
+  personId,
+  shared,
+  lang,
+  banner,
+  settings,
+  repair,
+  share,
+  admit,
+  invite,
+  addCalendar,
+}: AppProps) {
   const t = catalogues[lang]
   const { screen, at } = useScreen()
   const today = useToday()
   const session = useMemo(
-    () => ({ store, personId, shared, today, repair, share, admit, invite }),
-    [store, personId, shared, today, repair, share, admit, invite],
+    () => ({ store, personId, shared, today, repair, share, admit, invite, addCalendar }),
+    [store, personId, shared, today, repair, share, admit, invite, addCalendar],
   )
   const fresh = useSyncExternalStore(store.subscribe, store.fresh)
   const waits = useSyncExternalStore(store.subscribe, store.waits)

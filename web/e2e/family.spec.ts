@@ -461,6 +461,41 @@ test.describe('Meals', () => {
   })
 })
 
+test.describe('Calendars', () => {
+  const events = (page: Page) => page.getByRole('region', { name: 'Calendars' }).getByRole('listitem')
+
+  test('say what there is today, whole days first, with whose it is', async ({ page }) => {
+    await open(page, 'sample=generations')
+    await expect(events(page)).toHaveText([/All day.*Glass bins/, /11:00.*Appointment/, /15:30.*Dentist.*Green Street/])
+    await expect(events(page).last().getByRole('img', { name: 'Bo' })).toBeVisible()
+    await expect(events(page).first().getByRole('img')).toHaveCount(0)
+  })
+
+  test('a home without any says nothing', async ({ page }) => {
+    await open(page, 'sample=river')
+    await expect(group(page, 'Yours')).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Calendars' })).toHaveCount(0)
+  })
+
+  test('whose one is, is said in Settings, and removing it can be undone', async ({ page }) => {
+    await open(page, 'sample=generations', 'settings')
+    const calendars = group(page, 'Calendars')
+    await calendars.getByRole('button', { name: /^Bin days/ }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Kai' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
+    await expect(calendars.getByRole('img', { name: 'Kai' })).toBeVisible()
+    await calendars.getByRole('button', { name: /^Appointments/ }).click()
+    await expect(page.getByRole('dialog').getByLabel('Name')).toHaveCount(0)
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Remove' })).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await calendars.getByRole('button', { name: /^Bo’s school/ }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click()
+    await expect(calendars.getByRole('button')).toHaveCount(2)
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(calendars.getByRole('button')).toHaveCount(3)
+  })
+})
+
 test.describe('The shared tablet', () => {
   test.use({ viewport: tablet })
 

@@ -175,6 +175,7 @@ export function Live() {
           share={view.store.share}
           admit={view.store.admit}
           invite={view.store.invite}
+          addCalendar={view.store.addCalendar}
         />
       )}
     </MessagesContext>

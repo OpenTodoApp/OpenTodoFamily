@@ -4,6 +4,7 @@ import { mealtimes } from '../household/sections'
 import { useMessages, type Lang } from '../i18n'
 import { Chips } from '../ui/controls'
 import { Face } from '../ui/Face'
+import { Calendars } from './Calendars'
 import { useSession } from './context'
 import { chooseLook, readLook, type Look } from './look'
 import { PersonSheet } from './PersonSheet'
@@ -132,6 +133,7 @@ export function Settings({
       {deviceFor}
       {!shared && openTodo && <Group title="OpenTodo">{openTodo}</Group>}
       <Meals />
+      <Calendars />
       {notifications}
       <Group title={t.look}>
         <Chips

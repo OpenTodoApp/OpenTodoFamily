@@ -1,6 +1,7 @@
 import { createContext, useContext, useSyncExternalStore } from 'react'
 import type { Doing } from '../household/actions'
 import { may, type Permission } from '../household/roles'
+import type { CalendarInput } from '../household/calendars'
 import type { HouseholdStore } from '../household/store'
 import { sees } from '../household/lists'
 import type { Day, Seers } from '../household/types'
@@ -28,11 +29,15 @@ export type Admit = (admission: { people: string[]; as: string } & Proof) => Pro
 /** Makes a link that lets one person in. */
 export type Invite = (proof: Proof) => Promise<{ challenge?: string; link?: string }>
 
+/** Lets OpenTodo read a calendar for everyone. Throws an error with a `code` when it cannot. */
+export type AddCalendar = (input: CalendarInput & { address: string }) => Promise<void>
+
 /** What needs a server, and sometimes a password. The demo has neither. */
 export interface WithServer {
   share?: Share
   admit?: Admit
   invite?: Invite
+  addCalendar?: AddCalendar
 }
 
 export interface Session extends WithServer {

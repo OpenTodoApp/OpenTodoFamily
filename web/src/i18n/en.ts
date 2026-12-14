@@ -113,6 +113,15 @@ export const en = {
   up: (c: string) => `${c}: earlier`,
   down: (c: string) => `${c}: later`,
 
+  calendars: 'Calendars',
+  newCalendar: 'New calendar',
+  calendarAddress: 'Address',
+  calendarHow: 'Google, Apple, Outlook and many schools give a calendar an address, often ending in .ics.',
+  calendarName: 'Name',
+  whoseCalendar: 'Whose is it?',
+  allDay: 'All day',
+  untilTime: (time: string) => `until ${time}`,
+
   /** Offered where a home adds one. */
   mealtimes: ['Breakfast', 'Lunch', 'Snack', 'Packed lunch', 'Dinner'],
   newMealtime: 'Another meal',
@@ -292,7 +301,7 @@ export const en = {
 
     address: 'Address of OpenTodo',
     addressIntro: 'Where is your OpenTodo?',
-    answers: (version: string) => `Connected, version ${version}`,
+    answers: (version: string) => (version ? `Connected, version ${version}` : 'Connected'),
     silent: 'It does not answer',
     open: 'Open OpenTodo',
     changeAddress: 'Change the address',
@@ -376,6 +385,11 @@ export const en = {
     address_old: 'This OpenTodo is too old. It must be 1.18 or later.',
     address_other: 'This home is not in the OpenTodo at that address.',
     address_fixed: 'The address is set on the server, in OTF_OPENTODO_URL.',
+    calendar_address: 'That is not the address of a calendar.',
+    calendar_private: 'OpenTodo does not open addresses in the home network, unless its owner allows it.',
+    calendar_unread: 'No calendar could be read at this address.',
+    calendar_limit: 'You have as many calendars in OpenTodo as it allows.',
+    calendars_off: 'Your OpenTodo does not share calendars.',
     push_blocked: 'This browser blocks them. Allow them in its settings.',
     push_failed: 'It did not work. Try again later.',
     push_unknown: 'They do not work with this browser.',

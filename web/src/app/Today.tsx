@@ -10,6 +10,7 @@ import { Face, FacePicker } from '../ui/Face'
 import { useSay } from '../ui/Toast'
 import { useOneTap } from '../ui/useOneTap'
 import { ChoreForm } from './ChoreForm'
+import { Events } from './Calendars'
 import { DayMeals } from './MealSheet'
 import { AreaRequests } from './Home'
 import { FirstChores } from './FirstChores'
@@ -266,6 +267,7 @@ export function Today() {
       <div className="flex flex-col gap-6">
         <AreaRequests />
         <Gone list="chores" />
+        <Events />
         <Meals />
         {starting && allowed('chores') && <FirstChores />}
         {due.length === 0 && !(starting && allowed('chores')) && (

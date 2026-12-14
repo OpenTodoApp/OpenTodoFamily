@@ -64,6 +64,10 @@ var migrations = []string{
 	   told_on TEXT NOT NULL -- the day of the last daily one
 	 ) STRICT;`,
 	`ALTER TABLE stand_ins ADD COLUMN away INTEGER NOT NULL DEFAULT 0; -- the app chose the stand-in, as its holder is away`,
+	`CREATE TABLE calendars ( -- whose a calendar of OpenTodo is; those that are everyone's are not here
+	   calendar_id TEXT PRIMARY KEY,
+	   person_id TEXT NOT NULL
+	 ) STRICT;`,
 }
 
 const (

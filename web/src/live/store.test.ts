@@ -34,6 +34,8 @@ const start: Sent = {
   meals: [],
   mealtimes: [],
   recipes: [],
+  calendars: [],
+  events: [],
   bought: [{ name: 'Tahini', sectionId: 'a1' }],
   missing: [],
 }

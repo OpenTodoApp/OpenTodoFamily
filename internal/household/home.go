@@ -114,11 +114,15 @@ func (m *Home) view(ctx context.Context, by Actor) (*view, error) {
 	if err != nil {
 		return nil, err
 	}
-	src, err := fetch(ctx, by.Caller, workspace, lists)
+	calendarOf, err := m.Store.CalendarsOf(ctx)
 	if err != nil {
 		return nil, err
 	}
-	src.standIns, src.shared = standIns, shared
+	src, err := fetch(ctx, by.Caller, workspace, lists, m.Now())
+	if err != nil {
+		return nil, err
+	}
+	src.standIns, src.shared, src.calendarOf = standIns, shared, calendarOf
 	members, err := m.membersOf(ctx, src.workspace)
 	if err != nil {
 		return nil, err

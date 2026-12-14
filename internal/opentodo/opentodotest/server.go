@@ -185,3 +185,9 @@ func (s *Server) EnableSecondFactor(t *testing.T, p *Person, code func(secret st
 	s.Post(t, *p, "/mfa/totp/confirm", map[string]string{"code": code(setup.Secret, time.Now())}, nil)
 	return setup.Secret
 }
+
+// AllowPrivate lets OpenTodo open addresses on this computer, as its owner can.
+func (s *Server) AllowPrivate(t *testing.T) {
+	t.Helper()
+	s.call(t, http.MethodPut, s.Ari, "/settings/webhooks", map[string]bool{"allowPrivate": true}, nil)
+}

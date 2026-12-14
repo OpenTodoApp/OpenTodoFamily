@@ -3,7 +3,7 @@ import { dayOf } from '../household/days'
 import { sectionsOf } from '../household/sections'
 import { itemKey } from '../household/shopping'
 import { listeners, type HouseholdStore } from '../household/store'
-import type { Admit, Invite, Share } from '../app/context'
+import { newId, type AddCalendar, type Admit, type Invite, type Share } from '../app/context'
 import type { Household } from '../household/types'
 import { received, Refused, type Call, type Sent } from './api'
 import type { Kept } from './copy'
@@ -19,6 +19,7 @@ export interface RemoteStore extends HouseholdStore {
   /** Brings people into the home. Only with a network. */
   admit: Admit
   invite: Invite
+  addCalendar: AddCalendar
 }
 
 export interface Start {
@@ -228,6 +229,17 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
         fresh = true
         show()
         return {}
+      } catch (e) {
+        void refresh()
+        throw e
+      }
+    },
+    addCalendar: async (input) => {
+      try {
+        base = take(await call('POST', '/actions', { type: 'addCalendar', id: newId(), ...input }))
+        answers++
+        fresh = true
+        show()
       } catch (e) {
         void refresh()
         throw e

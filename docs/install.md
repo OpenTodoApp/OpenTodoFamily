@@ -92,8 +92,8 @@ counts):
 
 ## Backup
 
-Chores, shopping, meals, recipes, people and areas are in OpenTodo: back that up. This server keeps only who is signed in and which
-lists it uses. If its data is lost, set it up again with the same workspace and choose "Use it" for each list.
+Chores, shopping, meals, recipes, people and areas are in OpenTodo: back that up. This server keeps only who is signed in, which
+lists it uses, and whose each calendar is. If its data is lost, set it up again with the same workspace and choose "Use it" for each list.
 
 A copy of the database is useless without `secret.key`, so keep the two apart.
 
@@ -121,6 +121,17 @@ When everyone who takes turns has an account, OpenTodo hands the chore over by i
 order is in the field **Turns** of the chore, and this server hands over, also while nobody has the app open.
 
 Whoever is away has the days in the field **Away** in the list People. "Today" is the server's, see `TZ` above.
+
+## Calendars
+
+They need an OpenTodo that can share calendars, which comes after 1.18.0. With an older one, Settings does not mention them.
+
+In **Settings → Calendars**, add a calendar by its address, often called secret or iCal address and ending in `.ics`, and say
+whose it is. OpenTodo reads it, usually once an hour, and everyone here sees its events in Today. Nothing is ever written to it.
+
+The address stays with the person who added it, in their OpenTodo account: nobody else sees it, and the calendar goes when
+they leave the workspace. One shared with the workspace in OpenTodo itself shows here too. OpenTodo does not open addresses
+in your own network unless its owner allows it, in **Settings → Integrations → Webhooks**.
 
 ## Stop using it
 

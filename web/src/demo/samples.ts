@@ -70,6 +70,17 @@ const recipes = (list: [string, string, string?][]) =>
     text: text ?? '',
   }))
 
+/** `[calendar, title, start, end, place]`, the hours being today's; without them it is the whole day. */
+const events = (today: Day, list: [string, string, string?, string?, string?][]) =>
+  list.map(([calendarId, title, from, to, place], i) => ({
+    id: `e${i}`,
+    calendarId,
+    title,
+    place,
+    from: from ? `${today}T${from}` : today,
+    to: to ? `${today}T${to}` : addDays(today, 1),
+  }))
+
 const base = (lang: Lang) => ({
   completions: [],
   aisles: sectionIds.map((id, i) => ({ id, name: aisleNames[lang][i], key: id })),
@@ -85,6 +96,8 @@ const base = (lang: Lang) => ({
       : { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner' },
   ),
   recipes: [],
+  calendars: [],
+  events: [],
   missing: [],
 })
 
@@ -155,6 +168,8 @@ const flatmates: Build = (today, lang) => {
         s('250 g lenticchie, 1 cipolla, pomodori, latte di cocco', '250 g lentils, 1 onion, tomatoes, coconut milk'),
       ],
     ]),
+    calendars: [{ id: 'sam', name: s('Uscite', 'Going out'), personId: 'sam', mine: false }],
+    events: events(today, [['sam', s('Cena con Noor', 'Dinner with Noor'), '20:00', '22:30']]),
     lists: [
       {
         id: 'gift',
@@ -328,6 +343,16 @@ const generations: Build = (today, lang) => {
           'Mix everything, the apples last. 180° for 45 minutes.',
         ),
       ],
+    ]),
+    calendars: [
+      { id: 'school', name: s('Scuola di Bo', 'Bo’s school'), personId: 'bo', mine: true },
+      { id: 'noor', name: s('Appuntamenti', 'Appointments'), personId: 'noor', mine: false },
+      { id: 'town', name: s('Raccolta rifiuti', 'Bin days'), personId: null, mine: true },
+    ],
+    events: events(today, [
+      ['town', s('Vetro', 'Glass bins')],
+      ['school', s('Dentista', 'Dentist'), '15:30', '16:00', s('Via Verdi 3', '3 Green Street')],
+      ['noor', s('Visita', 'Appointment'), '11:00', '11:30'],
     ]),
     lists: [
       {

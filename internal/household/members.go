@@ -205,6 +205,9 @@ func (m *Home) become(ctx context.Context, by Actor, v *view, from *Person, to P
 			return err
 		}
 	}
+	if err := m.Store.PassCalendars(ctx, from.ID, to.ID); err != nil {
+		return err
+	}
 	if to.entry != "" { // from when the account was in the home before
 		if err := by.Caller.DeleteTask(ctx, to.entry); err != nil && !opentodo.IsStatus(err, 404) {
 			return err
