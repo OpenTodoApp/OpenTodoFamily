@@ -62,8 +62,9 @@ tick their own chores there.
 
 ## Why it is different
 
-- **It is your OpenTodo.** A chore you take here is in your Today there, beside the rest of your life. Chores, lists, meals
-  and recipes are ordinary tasks and notes in one workspace. Stop using this app and they all stay, readable.
+- **It is your OpenTodo.** A chore you take here is in your Today there; under All workspaces, beside the rest of your
+  life. Chores, lists, meals and recipes are ordinary tasks and notes in one workspace. Stop using this app and they all
+  stay, readable.
 - **Any home.** A couple, flatmates, three generations, a family you put together yourselves. Nothing assumes who you are to each other.
 - **Private.** Your server, no telemetry, nothing loaded from third parties. Notifications are optional and show no details
   on a locked screen.

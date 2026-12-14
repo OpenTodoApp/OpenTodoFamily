@@ -236,7 +236,7 @@ export function Today() {
     </Button>
   )
   const column = (key: string, title: React.ReactNode, chores: Chore[]) => (
-    <div key={key} className="w-44 shrink-0 grow basis-44 snap-start">
+    <div key={key} className="w-40 shrink-0 grow basis-40 snap-start">
       <Group title={title}>{chores.map((c) => row(c))}</Group>
     </div>
   )
