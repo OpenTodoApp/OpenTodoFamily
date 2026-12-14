@@ -59,6 +59,17 @@ export interface Status {
   setUp: boolean
   me?: Me
 }
+export interface Connection {
+  /** Where this server finds OpenTodo. */
+  address: string
+  /** Where a phone finds it, or empty. */
+  link: string
+  /** The address is set on the server, not here. */
+  fixed: boolean
+  /** Missing when OpenTodo does not answer. */
+  version?: string
+  email?: string
+}
 export interface Device {
   id: number
   device: string

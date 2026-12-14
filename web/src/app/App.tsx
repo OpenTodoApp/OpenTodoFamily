@@ -1,8 +1,9 @@
-import { CloudOff, House, ListChecks, Plus, Sun, type LucideIcon } from 'lucide-react'
+import { CloudOff, House, ListChecks, Plus, Settings, Sun, type LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { dayOf } from '../household/days'
 import type { HouseholdStore } from '../household/store'
 import { catalogues, MessagesContext, useMessages, type Lang } from '../i18n'
+import { Face } from '../ui/Face'
 import { ToastArea } from '../ui/Toast'
 import { ChoreForm } from './ChoreForm'
 import { SessionContext, useSession, type Share } from './context'
@@ -12,12 +13,14 @@ import { Today } from './Today'
 
 const screens = { today: Today, lists: Lists, home: Home }
 type Screen = keyof typeof screens
+/** Settings are rare: they open from the face at the top, not from the bar. */
+type Place = Screen | 'settings'
 const icons: Record<Screen, LucideIcon> = { today: Sun, lists: ListChecks, home: House }
 
 /** `#/lists/<id>`: the screen, and what is open on it. */
-const here = (): { screen: Screen; at?: string } => {
+const here = (): { screen: Place; at?: string } => {
   const [name, at] = location.hash.replace(/^#\/?/, '').split('/')
-  return { screen: Object.hasOwn(screens, name) ? (name as Screen) : 'today', at }
+  return { screen: name === 'settings' || Object.hasOwn(screens, name) ? (name as Place) : 'today', at }
 }
 
 function useScreen() {
@@ -72,6 +75,22 @@ function NewChore() {
   )
 }
 
+/** Who is using this, and the way to the settings. A shared screen is nobody's. */
+function ToSettings() {
+  const t = useMessages()
+  const { person, personId, shared } = useSession()
+  const me = shared ? undefined : person(personId)
+  return (
+    <a
+      href="#/settings"
+      aria-label={me ? t.settingsOf(me.name) : t.settings}
+      className="-mt-1 grid size-11 shrink-0 place-items-center rounded-full text-soft"
+    >
+      {me ? <Face person={me} size="m" hidden /> : <Settings aria-hidden className="size-6" strokeWidth={1.75} />}
+    </a>
+  )
+}
+
 export interface AppProps {
   store: HouseholdStore
   personId: string
@@ -79,18 +98,19 @@ export interface AppProps {
   lang: Lang
   /** One line above everything. */
   banner?: ReactNode
-  openSettings?: () => void
+  /** The settings screen. */
+  settings: ReactNode
   repair?: () => void
   share?: Share
 }
 
-export function App({ store, personId, shared, lang, banner, openSettings, repair, share }: AppProps) {
+export function App({ store, personId, shared, lang, banner, settings, repair, share }: AppProps) {
   const t = catalogues[lang]
   const { screen, at } = useScreen()
   const today = useToday()
   const session = useMemo(
-    () => ({ store, personId, shared, today, openSettings, repair, share }),
-    [store, personId, shared, today, openSettings, repair, share],
+    () => ({ store, personId, shared, today, repair, share }),
+    [store, personId, shared, today, repair, share],
   )
   const fresh = useSyncExternalStore(store.subscribe, store.fresh)
   const waits = useSyncExternalStore(store.subscribe, store.waits)
@@ -98,7 +118,7 @@ export function App({ store, personId, shared, lang, banner, openSettings, repai
     document.documentElement.lang = lang
     document.documentElement.toggleAttribute('data-shared', shared)
   }, [lang, shared])
-  const Current = screens[screen]
+  const Current = screen === 'settings' ? undefined : screens[screen]
   return (
     <MessagesContext value={t}>
       <SessionContext value={session}>
@@ -115,11 +135,14 @@ export function App({ store, personId, shared, lang, banner, openSettings, repai
           <main
             className={`mx-auto px-5 pt-5 ${shared ? 'pb-24 pl-33' : 'max-w-2xl pb-[calc(8rem+env(safe-area-inset-bottom))]'}`}
           >
-            <header className={shared ? 'mb-4 flex items-baseline gap-4' : 'mb-5'}>
-              <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">{t[screen]}</h1>
-              {screen === 'today' && <p className="text-soft first-letter:uppercase">{t.date(today)}</p>}
+            <header className={`flex items-start justify-between gap-3 ${shared ? 'mb-4' : 'mb-5'}`}>
+              <div className={shared ? 'flex items-baseline gap-4' : ''}>
+                <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">{t[screen]}</h1>
+                {screen === 'today' && <p className="text-soft first-letter:uppercase">{t.date(today)}</p>}
+              </div>
+              {screen !== 'settings' && <ToSettings />}
             </header>
-            <Current key={`${personId} ${shared}`} at={at} />
+            {Current ? <Current key={`${personId} ${shared}`} at={at} /> : settings}
           </main>
           <div className={shared ? railFrame : barFrame}>
             <nav

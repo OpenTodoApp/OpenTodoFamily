@@ -289,4 +289,11 @@ func (u *undos) take(id string, now time.Time) household.Undo {
 	return undo
 }
 
+// forget is for when the home itself is gone.
+func (u *undos) forget() {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	u.made = nil
+}
+
 func secret() string { return rand.Text() }

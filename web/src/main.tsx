@@ -1,6 +1,9 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { readLook, showLook } from './app/look'
 import './index.css'
+
+showLook(readLook())
 
 // The samples are in the demo build only.
 const demo = import.meta.env.MODE === 'demo'

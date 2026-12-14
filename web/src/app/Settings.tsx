@@ -1,0 +1,147 @@
+import { Coffee, ExternalLink, Heart } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { useMessages, type Lang } from '../i18n'
+import { Chips } from '../ui/controls'
+import { Face } from '../ui/Face'
+import { useSession } from './context'
+import { chooseLook, readLook, type Look } from './look'
+import { PersonSheet } from './PersonSheet'
+
+const repo = 'https://github.com/OpenTodoApp/OpenTodoFamily'
+
+export function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="px-1 text-sm font-medium text-soft">{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+/** A link out of the app. Nothing is loaded from there until someone opens it. */
+export function Away({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={className ?? 'flex min-h-12 items-center justify-between gap-3 px-4 py-2'}
+    >
+      {children}
+      {!className && <ExternalLink aria-hidden className="size-4 shrink-0 text-soft" strokeWidth={1.75} />}
+    </a>
+  )
+}
+
+function Me({ email }: { email?: string }) {
+  const t = useMessages()
+  const { person, personId } = useSession()
+  const [changing, setChanging] = useState(false)
+  const me = person(personId)
+  if (!me) return null
+  return (
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => setChanging(true)}
+        className="flex items-center gap-4 rounded-card bg-card p-4 text-left"
+      >
+        <Face person={me} size="l" hidden />
+        <span className="min-w-0 flex-1">
+          <span className="block text-lg font-semibold break-words">{me.name}</span>
+          {email && <span className="block break-all text-soft">{email}</span>}
+          <span className="sr-only">{t.yourFace}</span>
+        </span>
+      </button>
+      {changing && <PersonSheet person={me} onClose={() => setChanging(false)} />}
+    </>
+  )
+}
+
+/** One column, the same in the demo and in a home, which fills in what only it has. */
+export function Settings({
+  lang,
+  setLang,
+  email,
+  openTodo,
+  notifications,
+  devices,
+  signOut,
+}: {
+  lang: Lang
+  setLang: (lang: Lang) => void
+  email?: string
+  openTodo?: ReactNode
+  notifications?: ReactNode
+  devices?: ReactNode
+  signOut?: ReactNode
+}) {
+  const t = useMessages()
+  const { shared } = useSession()
+  const [look, setLook] = useState(readLook)
+  const button = 'flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-2 font-medium active:opacity-80'
+  return (
+    <div className="flex max-w-2xl flex-col gap-8">
+      {!shared && <Me email={email} />}
+      {!shared && openTodo && <Group title="OpenTodo">{openTodo}</Group>}
+      {notifications}
+      <Group title={t.look}>
+        <Chips
+          label={t.look}
+          value={look}
+          options={(Object.keys(t.looks) as Look[]).map((l) => ({ value: l, label: t.looks[l] }))}
+          onChange={(l) => {
+            chooseLook(l)
+            setLook(l)
+          }}
+        />
+      </Group>
+      <Group title={t.language}>
+        <Chips
+          label={t.language}
+          value={lang}
+          options={[
+            { value: 'it', label: 'Italiano' },
+            { value: 'en', label: 'English' },
+          ]}
+          onChange={setLang}
+        />
+      </Group>
+      {devices}
+      <Group title={t.about}>
+        <ul className="divide-y divide-line overflow-hidden rounded-card bg-card">
+          <li className="flex min-h-12 items-center justify-between gap-3 px-4 py-2">
+            {t.version}
+            <span className="text-soft">{__APP_VERSION__}</span>
+          </li>
+          {[
+            [t.guide, `${repo}#readme`],
+            [t.report, `${repo}/issues`],
+            [t.source, repo],
+            ['Discord', 'https://discord.gg/mmSsuCRduD'],
+            ['open-todo.app', 'https://open-todo.app'],
+          ].map(([label, href]) => (
+            <li key={label}>
+              <Away href={href}>{label}</Away>
+            </li>
+          ))}
+        </ul>
+      </Group>
+      <Group title={t.support}>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Away href="https://buymeacoffee.com/pixari" className={`bg-coffee text-on-coffee ${button}`}>
+            <Coffee aria-hidden className="size-5" strokeWidth={1.75} />
+            {t.coffee}
+          </Away>
+          <Away href="https://github.com/sponsors/pixari" className={`border border-line bg-card ${button}`}>
+            <Heart aria-hidden className="size-5" strokeWidth={1.75} />
+            {t.sponsor}
+          </Away>
+        </div>
+        <p className="px-1 text-sm text-soft">{t.thanks}</p>
+      </Group>
+      {signOut}
+    </div>
+  )
+}

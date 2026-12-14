@@ -24,11 +24,15 @@ import (
 type Config struct {
 	// PublicURL is the address people open.
 	PublicURL *url.URL
-	// OpenTodoURL is the address of the OpenTodo server.
+	// OpenTodoURL is the address of the OpenTodo server, or nil when nobody has given it yet.
 	OpenTodoURL *url.URL
-	Store       *store.Store
-	App         fs.FS
-	Log         *slog.Logger
+	// AddressFixed says that the address is in the server's own settings, where the app cannot change it.
+	AddressFixed bool
+	// OpenTodoLink is where people open OpenTodo, when that is not OpenTodoURL.
+	OpenTodoLink *url.URL
+	Store        *store.Store
+	App          fs.FS
+	Log          *slog.Logger
 	// Now is the clock; nothing else here asks for the time.
 	Now func() time.Time
 }
@@ -44,6 +48,7 @@ type Server struct {
 	undos    undos
 	live     live
 	setup    setup
+	change   changeCode
 	push     *push.Sender // nil until needed
 	pushLock sync.Mutex
 
@@ -89,6 +94,7 @@ func New(c Config) *Server {
 	s.setupRoutes()
 	s.householdRoutes()
 	s.notifyRoutes()
+	s.connectionRoutes()
 	return s
 }
 

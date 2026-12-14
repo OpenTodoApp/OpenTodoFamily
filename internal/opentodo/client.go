@@ -12,26 +12,35 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"sync/atomic"
 	"time"
 )
 
 // Client talks to one OpenTodo server and to no other address.
 type Client struct {
-	base *url.URL
+	base atomic.Pointer[url.URL]
 	http *http.Client
 }
 
 // maxAnswer is far more than the largest household's lists.
 const maxAnswer = 64 << 20
 
-// New makes a client for the server at base.
+// New makes a client for the server at base, which is nil when it is not known yet.
 func New(base *url.URL) *Client {
-	return &Client{base: base, http: &http.Client{
+	c := &Client{http: &http.Client{
 		Timeout: 15 * time.Second,
 		// A redirect could lead a password or a token to another server, so none is followed.
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}}
+	c.base.Store(base)
+	return c
 }
+
+// Base is the address of the server, or nil.
+func (c *Client) Base() *url.URL { return c.base.Load() }
+
+// Move makes this client, and everyone who uses it, talk to another address.
+func (c *Client) Move(base *url.URL) { c.base.Store(base) }
 
 // Error is a refusal by OpenTodo.
 type Error struct {
@@ -79,7 +88,11 @@ func (c *Caller) do(ctx context.Context, method, path string, query url.Values, 
 		}
 		payload = bytes.NewReader(text)
 	}
-	u := c.client.base.JoinPath("/api/v1", path)
+	base := c.client.Base()
+	if base == nil {
+		return nil, fmt.Errorf("%w: its address is not known", ErrUnreachable)
+	}
+	u := base.JoinPath("/api/v1", path)
 	u.RawQuery = query.Encode()
 	r, err := http.NewRequestWithContext(ctx, method, u.String(), payload)
 	if err != nil {

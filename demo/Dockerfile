@@ -5,7 +5,8 @@ WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-fund --no-audit
 COPY web/ ./
-RUN npm run build:demo
+ARG SOURCE_COMMIT
+RUN SOURCE_COMMIT=$SOURCE_COMMIT npm run build:demo
 
 FROM nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
 COPY demo/nginx.conf /etc/nginx/conf.d/default.conf

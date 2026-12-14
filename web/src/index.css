@@ -1,5 +1,17 @@
 @import 'tailwindcss';
 
+/* Dark as the device says, unless this device was told otherwise in the settings. For :root only. */
+@custom-variant night {
+  @media (prefers-color-scheme: dark) {
+    &:not([data-look='light']) {
+      @slot;
+    }
+  }
+  &[data-look='dark'] {
+    @slot;
+  }
+}
+
 @font-face {
   font-family: 'Family Inter';
   src: url('./assets/fonts/InterVariable-latin.woff2') format('woff2');
@@ -10,6 +22,12 @@
 /* OpenTodo's own colours (its web/src/index.css), so that the two apps look related. */
 :root {
   color-scheme: light dark;
+  &[data-look='light'] {
+    color-scheme: light;
+  }
+  &[data-look='dark'] {
+    color-scheme: dark;
+  }
   --page: #eef0f2;
   --card: #ffffff;
   --well: #e7e9ec;
@@ -46,8 +64,8 @@
   --slate: #e8eaee;
   --on-slate: #384250;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
+:root {
+  @variant night {
     --page: #0d0e10;
     --card: #141518;
     --well: #25272c;
@@ -98,6 +116,8 @@
   --color-act: var(--act);
   --color-on-act: var(--on-act);
   --color-link: var(--link);
+  --color-coffee: #ffdd00;
+  --color-on-coffee: #0f0a1f;
   --radius-card: 1rem;
 }
 

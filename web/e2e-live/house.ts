@@ -43,7 +43,16 @@ export default function build() {
   return () => rmSync(dirname(out), { recursive: true, force: true })
 }
 
-export async function startHouse({ port, host = '127.0.0.1' }: { port?: number; host?: string } = {}) {
+export async function startHouse({
+  port,
+  host = '127.0.0.1',
+  tellAddress = true,
+}: {
+  port?: number
+  host?: string
+  /** Whether the server is started with the address of OpenTodo, or asks for it. */
+  tellAddress?: boolean
+} = {}) {
   const openTodo = process.env.OTF_TEST_OPENTODO
   if (!openTodo) throw new Error('set OTF_TEST_OPENTODO to an OpenTodo binary; scripts/get-opentodo.sh fetches one')
   if (!process.env.FAMILY_BINARY) build()
@@ -79,7 +88,7 @@ export async function startHouse({ port, host = '127.0.0.1' }: { port?: number; 
   }
   let todoServer = await startTodo()
   const familyServer = run(family, {
-    OTF_OPENTODO_URL: todo,
+    OTF_OPENTODO_URL: tellAddress ? todo : '',
     OTF_PUBLIC_URL: url,
     OTF_DATA_DIR: join(data, 'family'),
     OTF_ADDR: `${host === '127.0.0.1' ? host : '0.0.0.0'}:${familyPort}`,
@@ -119,8 +128,9 @@ export async function startHouse({ port, host = '127.0.0.1' }: { port?: number; 
     ari,
     sam,
     invite: async (name: string) => join2(name, await invite()),
-    /** The code that the server printed for whoever sets it up. */
-    setupCode: () => /code=([A-Z0-9-]{14})/.exec(log)?.[1] ?? '',
+    openTodo: todo,
+    /** The code that the server printed last, for whoever sets it up or changes the connection. */
+    code: () => [...log.matchAll(/code=([A-Z0-9-]{14})/g)].at(-1)?.[1] ?? '',
     log: () => log,
     stopOpenTodo: () => stop(todoServer),
     startOpenTodo: async () => void (todoServer = await startTodo()),
@@ -136,8 +146,9 @@ export async function startHouse({ port, host = '127.0.0.1' }: { port?: number; 
         if (!answer.ok) throw new Error(`${path}: ${JSON.stringify(got)}`)
         return got
       }
-      const code = /code=([A-Z0-9-]{14})/.exec(log)![1]
-      const { setup } = await post('/setup/start', { setupCode: code, email: ari.email, password })
+      const setupCode = [...log.matchAll(/code=([A-Z0-9-]{14})/g)].at(-1)![1]
+      if (!tellAddress) await post('/setup/address', { setupCode, address: todo })
+      const { setup } = await post('/setup/start', { setupCode, email: ari.email, password })
       await post('/setup/finish', { setup, workspace: workspace.id, lang: 'en', device: 'Setup' })
     },
     stop: async () => {
@@ -150,9 +161,9 @@ export async function startHouse({ port, host = '127.0.0.1' }: { port?: number; 
 export type House = Awaited<ReturnType<typeof startHouse>>
 
 if (import.meta.main) {
-  const house = await startHouse({ port: Number(process.env.PORT ?? 5181), host: process.env.HOST })
+  const house = await startHouse({ port: Number(process.env.PORT ?? 5181), host: process.env.HOST, tellAddress: false })
   console.log(
-    `${house.url}\n  code      ${house.setupCode()}\n  people    ari@example.com, sam@example.com\n  password  ${password}`,
+    `${house.url}\n  code      ${house.code()}\n  people    ari@example.com, sam@example.com\n  password  ${password}`,
   )
   if (process.argv.includes('--ready')) await house.setUp()
   process.on('SIGINT', () => void house.stop().then(() => process.exit()))

@@ -20,7 +20,7 @@ async function enter(page: Page, shared = false) {
 }
 const openSettings = async (page: Page) => {
   await page.getByRole('link', { name: 'Home' }).click()
-  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('link', { name: 'Settings', exact: true }).click()
 }
 const shown = (page: Page) =>
   page.evaluate(async () => {
@@ -62,20 +62,19 @@ test('turned on, received, opened and turned off', async ({ browser }) => {
     return route.fulfill({ json: { on: true } })
   })
   await openSettings(page)
-  const sheet = page.getByRole('dialog')
-  await sheet.getByRole('button', { name: 'Turn on' }).click()
-  await expect(sheet.getByRole('alert')).toHaveText('It did not work. Try again later.')
+  const settings = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Notifications' }) })
+  await settings.getByRole('button', { name: 'Turn on' }).click()
+  await expect(settings.getByRole('alert')).toHaveText('It did not work. Try again later.')
   refuse = false
-  await sheet.getByRole('button', { name: 'Turn on' }).click()
-  await expect(sheet.getByRole('button', { name: '8:00', exact: true })).toHaveAttribute('aria-pressed', 'true')
-  await sheet.getByRole('button', { name: '18:00' }).click()
-  await expect(sheet.getByRole('button', { name: '18:00' })).toHaveAttribute('aria-pressed', 'true')
+  await settings.getByRole('button', { name: 'Turn on' }).click()
+  await expect(settings.getByRole('button', { name: '8:00', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await settings.getByRole('button', { name: '18:00' }).click()
+  await expect(settings.getByRole('button', { name: '18:00' })).toHaveAttribute('aria-pressed', 'true')
   expect(sent.map((s) => s.hour)).toEqual([8, 18])
   expect(sent[0].zone).toBeTruthy()
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([])
-  await sheet.getByRole('button', { name: 'Turn off' }).click()
-  await expect(sheet.getByRole('button', { name: 'Turn on' })).toBeVisible()
-  await sheet.getByRole('button', { name: 'Close' }).click()
+  await settings.getByRole('button', { name: 'Turn off' }).click()
+  await expect(settings.getByRole('button', { name: 'Turn on' })).toBeVisible()
 
   // What the server sends is shown as it is, and goes when the app is opened.
   const cdp = await context.newCDPSession(page)

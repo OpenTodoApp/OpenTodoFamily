@@ -13,6 +13,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/server"
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/store"
 	"github.com/OpenTodoApp/OpenTodoFamily/web"
@@ -45,10 +46,10 @@ func serve(ctx context.Context, getenv func(string) string) error {
 		return err
 	}
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
-	if set.openTodoURL.Scheme == "http" {
-		// A name that does not resolve yet is not a reason to stay down: the two servers may start together.
-		if inside, err := private(ctx, set.openTodoURL.Hostname()); err == nil && !inside {
-			return errors.New("OTF_OPENTODO_URL must use https: passwords and tokens would cross the internet unprotected")
+	fixed := set.openTodoURL != nil
+	if fixed {
+		if err := opentodo.CheckPlain(ctx, set.openTodoURL); err != nil {
+			return fmt.Errorf("OTF_OPENTODO_URL %w", err)
 		}
 	}
 	st, created, err := store.Open(ctx, set.dataDir, set.keyPath)
@@ -60,7 +61,12 @@ func serve(ctx context.Context, getenv func(string) string) error {
 		log.Warn("made a key for the stored tokens: do not keep secret.key in the same backup as family.db", "folder", set.dataDir)
 	}
 
-	app := server.New(server.Config{PublicURL: set.publicURL, OpenTodoURL: set.openTodoURL, Store: st, App: web.App(), Log: log, Now: time.Now})
+	if !fixed {
+		if set.openTodoURL, err = st.OpenTodoAddress(ctx); err != nil {
+			return err
+		}
+	}
+	app := server.New(server.Config{PublicURL: set.publicURL, OpenTodoURL: set.openTodoURL, AddressFixed: fixed, OpenTodoLink: set.openTodoLink, Store: st, App: web.App(), Log: log, Now: time.Now})
 	srv := &http.Server{
 		Handler:           app,
 		ReadHeaderTimeout: 10 * time.Second,

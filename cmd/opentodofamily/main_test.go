@@ -18,9 +18,10 @@ func env(pairs ...string) func(string) string {
 
 func TestWrongSettingsAreNamed(t *testing.T) {
 	for name, values := range map[string][]string{
-		"OTF_OPENTODO_URL": {"", "todo.example.com", "ftp://x", "https://u:p@x", "https://x/path", "http://1.1.1.1"},
-		"OTF_PUBLIC_URL":   {"", "family", "https://x?y=1"},
-		"OTF_ADDR":         {"8080"},
+		"OTF_OPENTODO_LINK": {"todo.example.com"},
+		"OTF_OPENTODO_URL":  {"todo.example.com", "ftp://x", "https://u:p@x", "https://x/path", "http://1.1.1.1"},
+		"OTF_PUBLIC_URL":    {"", "family", "https://x?y=1"},
+		"OTF_ADDR":          {"8080"},
 	} {
 		for _, v := range values {
 			err := run(context.Background(), nil, env("OTF_DATA_DIR", t.TempDir(), name, v))
@@ -32,11 +33,17 @@ func TestWrongSettingsAreNamed(t *testing.T) {
 }
 
 func TestStartsAnswersAndStops(t *testing.T) {
+	for name, address := range map[string]string{"with OpenTodo's address": "http://127.0.0.1:1", "without": ""} {
+		t.Run(name, func(t *testing.T) { startAnswerStop(t, address) })
+	}
+}
+
+func startAnswerStop(t *testing.T, openTodo string) {
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
-	e := env("OTF_DATA_DIR", t.TempDir(), "OTF_ADDR", l.Addr().String())
+	e := env("OTF_DATA_DIR", t.TempDir(), "OTF_ADDR", l.Addr().String(), "OTF_OPENTODO_URL", openTodo)
 	_ = l.Close()
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)

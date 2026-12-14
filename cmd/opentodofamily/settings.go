@@ -1,18 +1,17 @@
 package main
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"net"
-	"net/netip"
 	"net/url"
-	"strings"
+
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
 )
 
 type settings struct {
-	openTodoURL, publicURL *url.URL
-	dataDir, keyPath, addr string
+	openTodoURL, openTodoLink, publicURL *url.URL
+	dataDir, keyPath, addr               string
 }
 
 // readSettings reads the OTF_ variables through getenv and names every one that is wrong.
@@ -23,42 +22,33 @@ func readSettings(getenv func(string) string) (settings, error) {
 		}
 		return value
 	}
-	openTodo, err1 := address("OTF_OPENTODO_URL", getenv("OTF_OPENTODO_URL"), "the address of your OpenTodo server")
+	optional := func(name string) (*url.URL, error) {
+		if getenv(name) == "" {
+			return nil, nil
+		}
+		return address(name, getenv(name), "")
+	}
+	openTodo, err1 := optional("OTF_OPENTODO_URL") // else the app asks for it
+	link, err4 := optional("OTF_OPENTODO_LINK")
 	public, err2 := address("OTF_PUBLIC_URL", getenv("OTF_PUBLIC_URL"), "the address people open this app at")
 	s := settings{
-		openTodoURL: openTodo, publicURL: public,
+		openTodoURL: openTodo, openTodoLink: link, publicURL: public,
 		dataDir: or(getenv("OTF_DATA_DIR"), "/data"), keyPath: getenv("OTF_SECRET_KEY_FILE"), addr: or(getenv("OTF_ADDR"), ":8080"),
 	}
 	var err3 error
 	if _, _, err := net.SplitHostPort(s.addr); err != nil {
 		err3 = fmt.Errorf("OTF_ADDR must look like :8080, not %q", s.addr)
 	}
-	return s, errors.Join(err1, err2, err3)
+	return s, errors.Join(err1, err2, err3, err4)
 }
 
 func address(name, value, what string) (*url.URL, error) {
 	if value == "" {
 		return nil, fmt.Errorf("%s is missing: set it to %s, such as https://example.com", name, what)
 	}
-	u, err := url.Parse(strings.TrimRight(value, "/"))
-	if err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
-		return nil, fmt.Errorf("%s must be an address with nothing after the host, such as https://example.com", name)
+	u, err := opentodo.ParseAddress(value)
+	if err != nil {
+		return nil, fmt.Errorf("%s %w", name, err)
 	}
 	return u, nil
-}
-
-// private says whether every address of host is inside the home or the machine, where http is acceptable.
-func private(ctx context.Context, host string) (bool, error) {
-	found, err := net.DefaultResolver.LookupNetIP(ctx, "ip", host)
-	if err != nil {
-		return false, err
-	}
-	tailscale := netip.MustParsePrefix("100.64.0.0/10")
-	for _, ip := range found {
-		ip = ip.Unmap()
-		if !ip.IsPrivate() && !ip.IsLoopback() && !tailscale.Contains(ip) {
-			return false, nil
-		}
-	}
-	return true, nil
 }

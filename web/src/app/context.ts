@@ -26,8 +26,6 @@ export interface Session {
   /** A screen the whole home shares, such as a tablet in the kitchen. */
   shared: boolean
   today: Day
-  /** Opens what concerns this device; the demo has nothing there. */
-  openSettings?: () => void
   /** Makes the lists that are gone from OpenTodo again. */
   repair?: () => void
   /** Says who sees a list in OpenTodo; the demo has no OpenTodo and needs no password. */

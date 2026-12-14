@@ -37,6 +37,7 @@ func (s *Server) setupRoutes() {
 	const why = "there is no household to protect yet, and it needs the code from the log or the owner's password"
 	s.handle("POST /api/setup/start", public(why), s.setupStart)
 	s.handle("POST /api/setup/code", public(why), s.setupCode)
+	s.handle("POST /api/setup/address", public("there is no household yet, and it needs the code from the log"), s.setupAddress)
 	s.handle("POST /api/setup/plan", public("needs the secret that start gave"), s.setupPlan)
 	s.handle("POST /api/setup/finish", public("needs the secret that start gave"), s.setupFinish)
 }
@@ -51,10 +52,22 @@ func (s *Server) SetupCode(ctx context.Context) (string, error) {
 	s.setup.mu.Lock()
 	defer s.setup.mu.Unlock()
 	if s.setup.code == "" {
-		text := secret()
-		s.setup.code = text[:4] + "-" + text[4:8] + "-" + text[8:12]
+		s.setup.code = logCode()
 	}
 	return s.setup.code, nil
+}
+
+// logCode is made to be read in a log and typed.
+func logCode() string {
+	text := secret()
+	return text[:4] + "-" + text[4:8] + "-" + text[8:12]
+}
+
+func sameCode(a, b string) bool {
+	plain := func(c string) []byte {
+		return []byte(strings.ToUpper(strings.NewReplacer("-", "", " ", "").Replace(c)))
+	}
+	return subtle.ConstantTimeCompare(plain(a), plain(b)) == 1
 }
 
 func (s *Server) connected(ctx context.Context) (bool, error) {
@@ -68,10 +81,7 @@ func (s *Server) checkCode(ctx context.Context, code string) error {
 	if err != nil {
 		return err
 	}
-	plain := func(c string) []byte {
-		return []byte(strings.ToUpper(strings.NewReplacer("-", "", " ", "").Replace(c)))
-	}
-	if want != "" && subtle.ConstantTimeCompare(plain(code), plain(want)) != 1 {
+	if want != "" && !sameCode(code, want) {
 		return errSetupCode
 	}
 	return nil
@@ -91,7 +101,13 @@ func (s *Server) setupStart(w http.ResponseWriter, r *http.Request, _ *visitor) 
 			return err
 		}
 		if in.Email == "" { // asks about the code alone
-			s.answer(w, http.StatusOK, map[string]bool{"ok": true})
+			answer := map[string]any{"ok": true}
+			if connected, err := s.connected(r.Context()); err != nil {
+				return err
+			} else if !connected { // a stranger learns nothing about a home that is there
+				answer["fixed"], answer["address"] = s.AddressFixed, s.address()
+			}
+			s.answer(w, http.StatusOK, answer)
 			return nil
 		}
 		got, err := s.openTodo.SignIn(r.Context(), strings.TrimSpace(in.Email), in.Password)
@@ -125,6 +141,36 @@ func (s *Server) setupCode(w http.ResponseWriter, r *http.Request, _ *visitor) e
 			return refused(err, errWrongCode)
 		}
 		return s.setupOpen(w, r, got)
+	})
+}
+
+// setupAddress says where OpenTodo is, before anyone signs in to it.
+func (s *Server) setupAddress(w http.ResponseWriter, r *http.Request, _ *visitor) error {
+	var in struct {
+		SetupCode string `json:"setupCode"`
+		Address   string `json:"address"`
+	}
+	if err := read(r, &in); err != nil {
+		return err
+	}
+	return s.limited(w, r, func() error {
+		if connected, err := s.connected(r.Context()); err != nil {
+			return err
+		} else if connected {
+			return errSetupOver
+		}
+		if err := s.checkCode(r.Context(), in.SetupCode); err != nil {
+			return err
+		}
+		found, err := s.lookAt(r.Context(), in.Address)
+		if err != nil {
+			return err
+		}
+		if err := s.moveTo(r.Context(), found); err != nil {
+			return err
+		}
+		s.answer(w, http.StatusOK, map[string]bool{"ok": true})
+		return nil
 	})
 }
 
@@ -170,6 +216,16 @@ func (s *Server) setupOpen(w http.ResponseWriter, r *http.Request, got *opentodo
 	s.setup.mu.Unlock()
 	s.answer(w, http.StatusOK, map[string]any{"setup": id, "workspaces": list})
 	return nil
+}
+
+// forget makes the next setup need a new code, and those that are under way end soon.
+func (p *setup) forget() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.code = ""
+	for _, o := range p.open {
+		o.until = time.Time{}
+	}
 }
 
 // endSetups closes the sessions of those who began and did not finish in time.

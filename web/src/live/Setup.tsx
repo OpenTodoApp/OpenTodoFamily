@@ -4,6 +4,7 @@ import { useMessages, type Lang } from '../i18n'
 import { CodeFields } from '../ui/CodeFields'
 import { Button, Chips, TextField } from '../ui/controls'
 import { call } from './api'
+import { AddressField } from './Connection'
 import { deviceName } from './device'
 import { Page, StepForm, useStep } from './form'
 import { SharedChoice } from './SignIn'
@@ -35,6 +36,7 @@ export function Setup({
   const step = useStep()
   const [setupCode, setSetupCode] = useState('')
   const [known, setKnown] = useState(again)
+  const [where, setWhere] = useState<string>()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [challenge, setChallenge] = useState('')
@@ -64,8 +66,9 @@ export function Setup({
           go={t.door.next}
           onSubmit={() =>
             step.run(async () => {
-              await call('POST', '/setup/start', { setupCode })
+              const got = await call<{ fixed?: boolean; address?: string }>('POST', '/setup/start', { setupCode })
               setKnown(true)
+              if (!got.fixed) setWhere(got.address ?? '')
             })
           }
         >
@@ -78,6 +81,25 @@ export function Setup({
             spellCheck={false}
             required
           />
+        </StepForm>
+      </Page>
+    )
+  }
+
+  if (where !== undefined) {
+    return (
+      <Page title={t.door.addressIntro}>
+        <StepForm
+          step={step}
+          go={t.door.next}
+          onSubmit={() =>
+            step.run(async () => {
+              await call('POST', '/setup/address', { setupCode, address: where })
+              setWhere(undefined)
+            })
+          }
+        >
+          <AddressField value={where} set={setWhere} />
         </StepForm>
       </Page>
     )

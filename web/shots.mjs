@@ -8,12 +8,12 @@ for (const scheme of ['light', 'dark'])
     ['phone', { width: 390, height: 844 }, 'shared=0'],
     ['tablet', { width: 1180, height: 820 }, 'shared=1'],
   ])
-    for (const screen of ['today', 'lists', 'home']) {
+    for (const screen of ['today', 'lists', 'home', 'settings']) {
       const page = await browser.newPage({ viewport, colorScheme: scheme })
       page.on('pageerror', (e) => console.log('ERROR', screen, e.message))
       await page.goto(`${base}/?sample=generations&lang=it&${q}#/${screen}`)
       await page.getByRole('heading', { level: 1 }).waitFor()
-      await page.screenshot({ path: `${out}/${kind}-${screen}-${scheme}.png` })
+      await page.screenshot({ path: `${out}/${kind}-${screen}-${scheme}.png`, fullPage: screen === 'settings' })
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
       if (wide > 0) console.log('too wide', kind, screen, wide)
       await page.close()

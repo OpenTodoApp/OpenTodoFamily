@@ -22,8 +22,8 @@ OPENTODO_SETUP_TOKEN=choose-a-long-password
 docker compose up -d --build
 ```
 
-Already have OpenTodo, version 1.18 or later? Take the `opentodo` service out of `compose.yaml` and add
-`OPENTODO_URL=https://your-opentodo-address` to `.env`; the other two OpenTodo lines can go.
+Already have OpenTodo, version 1.18 or later? Take the `opentodo` service out of `compose.yaml`; its two lines in `.env`
+can go.
 
 ## 2. Prepare OpenTodo
 
@@ -39,7 +39,7 @@ Open the OpenTodoFamily address. It asks for a code that only the server's log h
 docker compose logs family | grep code=
 ```
 
-Sign in with your OpenTodo account, choose the workspace, and look at the lists it is going to make there. That is all.
+Then it asks where your OpenTodo is: give the address you opened in step 2. Sign in with your OpenTodo account, choose the workspace, and look at the lists it is going to make there. That is all.
 
 Everyone else opens the same address and signs in with their own account. Whoever joins the workspace later finds the
 lists the next time its owner signs in.
@@ -60,12 +60,23 @@ The proxy must pass on the `Host` and `X-Forwarded-For` headers, as Caddy does, 
 Each person turns notifications on for their own phone, in the app's settings. On an iPhone, add the app to the Home
 Screen first and open it from there. The server must be able to reach the internet for them.
 
-## Settings
+## Change the connection
+
+The face at the top of every screen opens the settings. Under **OpenTodo** are its address, its version and whether it
+answers. Two things can be changed there, each with a new code from the server's log, found as in step 3 (the last one
+counts):
+
+- **Change the address**, when the same OpenTodo moved. Nobody has to sign in again.
+- **Disconnect**, to connect another workspace or another OpenTodo. Everyone signs in again; nothing is deleted in
+  OpenTodo.
+
+## Settings of the server
 
 | Variable | Default | |
 | --- | --- | --- |
 | `OTF_PUBLIC_URL` | required | the address people open; changes from any other are refused |
-| `OTF_OPENTODO_URL` | required | your OpenTodo, as this server reaches it; `http` only inside your network |
+| `OTF_OPENTODO_URL` | asked in the app | your OpenTodo, as this server reaches it; `http` only inside your network. Set here, it cannot be changed in the app |
+| `OTF_OPENTODO_LINK` | the address of OpenTodo | what "Open OpenTodo" opens, when phones reach it at another address than this server |
 | `OTF_DATA_DIR` | `/data` | the database and, unless moved, the key |
 | `OTF_SECRET_KEY_FILE` | `secret.key` in the data folder | the key that encrypts the stored tokens |
 | `OTF_ADDR` | `:8080` | where it listens |

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { App } from '../app/App'
+import { Settings } from '../app/Settings'
 import { dayOf } from '../household/days'
 import { browserStore } from '../household/store'
 import type { Household } from '../household/types'
@@ -88,6 +89,13 @@ export function Demo() {
         personId={choice.as}
         shared={choice.shared}
         lang={lang}
+        settings={
+          <Settings
+            lang={lang}
+            setLang={(l) => choose({ lang: l })}
+            openTodo={<p className="rounded-card bg-card p-4">{t.door.inDemo}</p>}
+          />
+        }
         banner={
           <aside
             aria-label={t.demoTitle}

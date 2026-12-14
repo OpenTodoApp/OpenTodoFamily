@@ -5,7 +5,7 @@ import { en } from './i18n/en'
 import { it as italian } from './i18n/it'
 
 const css = readFileSync('src/index.css', 'utf8')
-const [lightCss, darkCss] = css.split('@media (prefers-color-scheme: dark)')
+const [lightCss, darkCss] = css.split('@variant night {')
 const read = (text: string) =>
   Object.fromEntries([...text.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})/g)].map((m) => [m[1], m[2]]))
 const light = read(lightCss)

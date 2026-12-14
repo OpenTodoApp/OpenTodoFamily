@@ -24,4 +24,11 @@ To try it without a server:
 cd web && npm ci && npm run dev:demo
 ```
 
-To work on it: [web/README.md](web/README.md) for the app, `scripts/check-go.sh` for the server.
+## Support
+
+OpenTodo and OpenTodoFamily are free and made by one person. If they help you:
+[GitHub Sponsors](https://github.com/sponsors/pixari) · [Buy me a coffee](https://buymeacoffee.com/pixari)
+
+## Work on it
+
+[web/README.md](web/README.md) for the app, `scripts/check-go.sh` for the server.

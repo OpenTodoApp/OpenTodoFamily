@@ -1,5 +1,5 @@
 # OpenTodo and OpenTodoFamily side by side. docs/install.md goes through it step by step.
-# Already running OpenTodo? Leave its service out and set OPENTODO_URL in .env to its address.
+# Already running OpenTodo? Leave its service out: the app asks for its address.
 services:
   opentodo:
     image: ghcr.io/opentodoapp/opentodo:1.18.0
@@ -11,12 +11,13 @@ services:
     volumes: ['opentodo:/data']
 
   family:
-    build: .
+    build:
+      context: .
+      args: [SOURCE_COMMIT]
     restart: unless-stopped
     ports: ['8081:8080']
     environment:
       OTF_PUBLIC_URL: ${FAMILY_ADDRESS:?set it in .env}
-      OTF_OPENTODO_URL: ${OPENTODO_URL:-http://opentodo:8080}
     volumes: ['family:/data']
     read_only: true
     cap_drop: [ALL]

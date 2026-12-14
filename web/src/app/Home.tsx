@@ -187,7 +187,7 @@ const faceFrame = 'flex w-full min-w-0 flex-col items-center gap-1 rounded-xl py
 
 export function Home() {
   const t = useMessages()
-  const { household, person, personId, shared, openSettings, allowed } = useSession()
+  const { household, person, personId, shared, allowed } = useSession()
   const roleOf = (p: Person) => household.roles.find((r) => r.id === p.roleId)?.name
   const [looking, setLooking] = useState<string | null>()
   const [open, setOpen] = useState<string>()
@@ -263,11 +263,14 @@ export function Home() {
           </Button>
         )}
       </section>
-      {openSettings && (
-        <Button kind="quiet" onClick={openSettings} className="-mt-4 -ml-4 flex items-center gap-2 self-start">
+      {!shared && (
+        <a
+          href="#/settings"
+          className="-mt-4 flex min-h-11 items-center gap-2 self-start px-1 font-medium text-link active:opacity-80"
+        >
           <Settings aria-hidden className="size-5" strokeWidth={1.75} />
           {t.settings}
-        </Button>
+        </a>
       )}
       {looking !== undefined && (
         <PersonSheet person={person(looking) ?? undefined} onClose={() => setLooking(undefined)} />

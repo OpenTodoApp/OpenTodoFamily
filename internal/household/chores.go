@@ -225,6 +225,29 @@ func (m *Home) RestoreHolders(ctx context.Context, open *opentodo.Client) error 
 	return errors.Join(errs...)
 }
 
+// RestoreAll puts every usual holder back now, before the home is disconnected and nobody remembers them.
+func (m *Home) RestoreAll(ctx context.Context, by Actor) error {
+	all, err := m.Store.StandIns(ctx)
+	if err != nil {
+		return err
+	}
+	var lists Lists
+	if err := m.Store.Lists(ctx, &lists); err != nil {
+		return err
+	}
+	var errs []error
+	for id := range all {
+		unlock := m.locks.lock(id)
+		err := m.restore(ctx, by.Caller, lists, id)
+		unlock()
+		if errors.Is(err, opentodo.ErrUnreachable) {
+			return err // the others would wait in vain too
+		}
+		errs = append(errs, err)
+	}
+	return errors.Join(errs...)
+}
+
 func (m *Home) restoreIfOver(ctx context.Context, c *opentodo.Caller, l Lists, in store.StandIn) error {
 	defer m.locks.lock(in.ChoreID)()
 	t, err := c.Task(ctx, in.ChoreID)

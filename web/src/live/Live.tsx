@@ -9,13 +9,17 @@ import { call, received, Refused, type Me, type Sent, type Status } from './api'
 import { dropCopy, readCopy, writeCopy, type Kept } from './copy'
 import { Page } from './form'
 import { change, clearShown, forget, readNotifications } from './notifications'
-import { Settings } from './Settings'
+import { OpenTodo, useConnection } from './Connection'
+import { LiveSettings } from './Settings'
 import { Setup } from './Setup'
 import { SignIn } from './SignIn'
 import { follow, remoteStore, type RemoteStore } from './store'
 
 type View =
-  { at: 'loading' | 'away' | 'signIn' } | { at: 'setup'; again: boolean } | { at: 'home'; me: Me; store: RemoteStore }
+  | { at: 'loading' | 'signIn' }
+  | { at: 'away'; me?: Me }
+  | { at: 'setup'; again: boolean }
+  | { at: 'home'; me: Me; store: RemoteStore }
 
 const langKey = 'family-lang'
 const firstLang = (): Lang => {
@@ -28,11 +32,16 @@ const firstLang = (): Lang => {
   return browserLang()
 }
 
+/** OpenTodo may be silent because it moved: whoever is signed in can say where it is now. */
+function AwayConnection({ onChanged }: { onChanged: () => Promise<void> }) {
+  const connection = useConnection(false)
+  return <OpenTodo {...connection} onChanged={onChanged} onEnded={() => void onChanged()} />
+}
+
 /** The app of a real home: whatever has to come first, and then the household. */
 export function Live() {
   const [lang, chooseLang] = useState(firstLang)
   const [view, setView] = useState<View>({ at: 'loading' })
-  const [settings, setSettings] = useState(false)
   const t = catalogues[lang]
 
   const enter = useCallback((me: Me, household: Household, waiting: Kept[]) => {
@@ -44,6 +53,11 @@ export function Live() {
         onSignedOut: () => {
           writeCopy({ me, waiting: readCopy()?.waiting ?? [] })
           setView({ at: 'signIn' })
+          // The home itself may have been disconnected.
+          void call<Status>('GET', '/status').then(
+            (now) => !now.setUp && setView({ at: 'setup', again: false }),
+            () => {},
+          )
         },
       },
       call,
@@ -56,10 +70,11 @@ export function Live() {
     const copy = readCopy()
     // What was here last time is shown at once, and then compared with the server.
     const early = copy?.household && enter(copy.me, copy.household, copy.waiting)
+    let me: Me | undefined
     try {
       const status = await call<Status>('GET', '/status')
       if (!status.setUp) return setView({ at: 'setup', again: false })
-      const { me } = status
+      me = status.me
       if (!me) {
         if (copy) writeCopy({ me: copy.me, waiting: copy.waiting })
         return setView({ at: 'signIn' })
@@ -71,7 +86,7 @@ export function Live() {
     } catch (e) {
       if (e instanceof Refused && e.status === 401) setView({ at: 'signIn' })
       else if (early) void early.refresh()
-      else setView({ at: 'away' })
+      else setView({ at: 'away', me })
     }
   }, [enter])
   useEffect(() => {
@@ -109,7 +124,6 @@ export function Live() {
         .then((set) => (set.on ? change(next, set.hour ?? -1) : undefined))
         .catch(() => {}) // they go on in the language from before
   }
-  const openSettings = useMemo(() => () => setSettings(true), [])
   const repair = useMemo(() => () => setView({ at: 'setup', again: true }), [])
 
   return (
@@ -119,6 +133,7 @@ export function Live() {
           <Button kind="main" onClick={() => void open()}>
             {t.tryAgain}
           </Button>
+          {view.me && !view.me.shared && <AwayConnection onChanged={open} />}
         </Page>
       )}
       {view.at === 'signIn' && <SignIn onDone={open} />}
@@ -131,23 +146,23 @@ export function Live() {
           personId={view.me.id}
           shared={view.me.shared}
           lang={lang}
-          openSettings={openSettings}
+          settings={
+            <LiveSettings
+              home={view.store.get().name}
+              lang={lang}
+              setLang={setLang}
+              shared={view.me.shared}
+              onSignedOut={() => {
+                void forget()
+                dropCopy()
+                history.replaceState(null, '', location.pathname)
+                setView({ at: 'signIn' })
+                void open()
+              }}
+            />
+          }
           repair={repair}
           share={view.store.share}
-        />
-      )}
-      {settings && view.at === 'home' && (
-        <Settings
-          lang={lang}
-          setLang={setLang}
-          shared={view.me.shared}
-          onClose={() => setSettings(false)}
-          onSignedOut={() => {
-            setSettings(false)
-            void forget()
-            dropCopy()
-            setView({ at: 'signIn' })
-          }}
         />
       )}
     </MessagesContext>

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { problem, useMessages, type Lang } from '../i18n'
-import { Button, Chips, Sheet } from '../ui/controls'
+import { Group, Settings } from '../app/Settings'
+import { Button, Chips } from '../ui/controls'
 import { call, Refused, type Device } from './api'
+import { OpenTodo, useConnection } from './Connection'
 import { deviceName } from './device'
 import { useStep } from './form'
 import { can, change, hours, readNotifications, turnOff, turnOn, type Hour, type Notifications } from './notifications'
@@ -26,8 +28,7 @@ function NotificationSettings({ lang }: { lang: Lang }) {
       }
     })
   return (
-    <div className="flex flex-col gap-2">
-      <h3 className="text-sm font-medium text-soft">{t.notifications}</h3>
+    <Group title={t.notifications}>
       {possible === 'homeScreen' && <p>{t.notifyHomeScreen}</p>}
       {possible === 'blocked' && <p>{t.errors.push_blocked}</p>}
       {possible === 'yes' && set && !set.on && (
@@ -68,71 +69,74 @@ function NotificationSettings({ lang }: { lang: Lang }) {
         </>
       )}
       {error && possible !== 'blocked' && <p role="alert">{error}</p>}
-    </div>
+    </Group>
   )
 }
 
-export function Settings({
-  lang,
-  setLang,
-  shared,
-  onSignedOut,
-  onClose,
-}: {
-  lang: Lang
-  setLang: (lang: Lang) => void
-  shared: boolean
-  onSignedOut: () => void
-  onClose: () => void
-}) {
+function Devices({ failed }: { failed: (e: unknown) => void }) {
   const t = useMessages()
-  const [devices, setDevices] = useState<Device[]>()
-  const [error, setError] = useState<string>()
-  const failed = (e: unknown) => setError(e instanceof Refused && !e.unreachable ? problem(t, e.code) : t.noAnswer)
+  const [devices, setDevices] = useState<Device[]>([])
   useEffect(() => {
-    if (shared) return
     call<{ devices: Device[] }>('GET', '/devices').then((got) => setDevices(got.devices), failed)
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, when it opens
   }, [])
   const end = (d: Device) =>
-    call('DELETE', `/devices/${d.id}`).then(() => setDevices((all) => all?.filter((x) => x.id !== d.id)), failed)
+    call('DELETE', `/devices/${d.id}`).then(() => setDevices((all) => all.filter((x) => x.id !== d.id)), failed)
+  if (!devices.length) return null
   return (
-    <Sheet title={t.settings} onClose={onClose}>
-      <div>
-        <h3 className="mb-2 text-sm font-medium text-soft">{t.language}</h3>
-        <Chips
-          label={t.language}
-          value={lang}
-          options={[
-            { value: 'it', label: 'Italiano' },
-            { value: 'en', label: 'English' },
-          ]}
-          onChange={setLang}
-        />
-      </div>
-      {!shared && <NotificationSettings lang={lang} />}
-      {!!devices?.length && (
-        <div>
-          <h3 className="mb-2 text-sm font-medium text-soft">{t.devices}</h3>
-          <ul className="divide-y divide-line rounded-card bg-card">
-            {devices.map((d) => (
-              <li key={d.id} className="flex min-h-14 items-center gap-3 py-1 pr-1 pl-4">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate">{d.device}</span>
-                  <span className="block text-sm text-soft">{d.this ? t.thisDevice : t.usedOn(d.usedAt)}</span>
-                </span>
-                {!d.this && (
-                  <Button kind="quiet" aria-label={`${t.signOut}: ${d.device}`} onClick={() => void end(d)}>
-                    {t.signOut}
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {error && <p role="alert">{error}</p>}
-      <Button onClick={() => call('POST', '/sign-out', {}).then(onSignedOut, failed)}>{t.signOut}</Button>
-    </Sheet>
+    <Group title={t.devices}>
+      <ul className="divide-y divide-line rounded-card bg-card">
+        {devices.map((d) => (
+          <li key={d.id} className="flex min-h-14 items-center gap-3 py-1 pr-1 pl-4">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate">{d.device}</span>
+              <span className="block text-sm text-soft">{d.this ? t.thisDevice : t.usedOn(d.usedAt)}</span>
+            </span>
+            {!d.this && (
+              <Button kind="quiet" aria-label={`${t.signOut}: ${d.device}`} onClick={() => void end(d)}>
+                {t.signOut}
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Group>
+  )
+}
+
+/** The settings of a real home. */
+export function LiveSettings({
+  home,
+  lang,
+  setLang,
+  shared,
+  onSignedOut,
+}: {
+  home: string
+  lang: Lang
+  setLang: (lang: Lang) => void
+  shared: boolean
+  /** Also when the home itself was disconnected. */
+  onSignedOut: () => void
+}) {
+  const t = useMessages()
+  const connection = useConnection(shared)
+  const [error, setError] = useState<string>()
+  const failed = (e: unknown) => setError(e instanceof Refused && !e.unreachable ? problem(t, e.code) : t.noAnswer)
+  return (
+    <Settings
+      lang={lang}
+      setLang={setLang}
+      email={connection.now?.email}
+      openTodo={<OpenTodo {...connection} home={home} onEnded={onSignedOut} />}
+      notifications={!shared && <NotificationSettings lang={lang} />}
+      devices={!shared && <Devices failed={failed} />}
+      signOut={
+        <>
+          {error && <p role="alert">{error}</p>}
+          <Button onClick={() => call('POST', '/sign-out', {}).then(onSignedOut, failed)}>{t.signOut}</Button>
+        </>
+      }
+    />
   )
 }

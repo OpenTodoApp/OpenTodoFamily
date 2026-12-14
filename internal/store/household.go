@@ -2,8 +2,10 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
+	"net/url"
 	"time"
 )
 
@@ -22,6 +24,39 @@ func (s *Store) Workspace(ctx context.Context) (string, error) {
 func (s *Store) SetWorkspace(ctx context.Context, id string) error {
 	_, err := s.db.ExecContext(ctx, "INSERT INTO settings VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value", workspaceSetting, []byte(id))
 	return err
+}
+
+const addressSetting = "opentodo_address"
+
+// OpenTodoAddress returns the address that was given in the app, or nil.
+func (s *Store) OpenTodoAddress(ctx context.Context) (*url.URL, error) {
+	address, err := s.setting(ctx, addressSetting)
+	if errors.Is(err, ErrNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return url.Parse(string(address))
+}
+
+// SetOpenTodoAddress remembers where OpenTodo is.
+func (s *Store) SetOpenTodoAddress(ctx context.Context, address *url.URL) error {
+	_, err := s.db.ExecContext(ctx, "INSERT INTO settings VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value", addressSetting, []byte(address.String()))
+	return err
+}
+
+// Disconnect forgets the workspace, all that belongs to it, and everyone's sign-in.
+func (s *Store) Disconnect(ctx context.Context) error {
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		for _, table := range []string{"people", "stand_ins", "shared_lists"} { // sign-ins and notices go with the people
+			if _, err := tx.ExecContext(ctx, "DELETE FROM "+table); err != nil {
+				return err
+			}
+		}
+		_, err := tx.ExecContext(ctx, "DELETE FROM settings WHERE name IN (?, ?)", workspaceSetting, listsSetting)
+		return err
+	})
 }
 
 const listsSetting = "lists"

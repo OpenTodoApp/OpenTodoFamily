@@ -276,7 +276,7 @@ for (const [kind, viewport, shared] of [
     test.describe(`Everyone can use it: ${kind}, ${colorScheme}`, () => {
       test.use({ viewport, colorScheme, contextOptions: { reducedMotion: 'reduce' } })
       for (const sample of ['generations', 'crowd'])
-        for (const screen of ['today', 'lists', 'home'])
+        for (const screen of ['today', 'lists', 'home', 'settings'])
           test(`${sample} ${screen}`, async ({ page }) => {
             await open(page, `sample=${sample}&shared=${shared}`, screen)
             await page.getByRole('heading', { level: 1 }).waitFor()
@@ -301,3 +301,44 @@ for (const [kind, viewport, shared] of [
             expect(await audit()).toEqual([])
           })
     })
+
+test.describe('Settings', () => {
+  test('say who this is, and open from every screen', async ({ page }) => {
+    for (const screen of ['today', 'lists', 'home']) {
+      await open(page, 'sample=flatmates&as=sam', screen)
+      await page.getByRole('link', { name: 'Sam: settings' }).click()
+      await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
+      await expect(page.getByRole('button', { name: /^Sam/ })).toBeVisible()
+    }
+  })
+
+  test('light or dark is kept on this device', async ({ page }) => {
+    const background = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)
+    await page.emulateMedia({ colorScheme: 'light' })
+    await open(page, 'sample=flatmates', 'settings')
+    const light = await background()
+    await page.getByRole('button', { name: 'Dark' }).click()
+    const dark = await background()
+    expect(dark).not.toBe(light)
+    await page.reload()
+    expect(await background()).toBe(dark)
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.getByRole('button', { name: 'Light' }).click()
+    expect(await background()).toBe(light)
+    await page.getByRole('button', { name: 'Automatic' }).click()
+    expect(await background()).toBe(dark)
+  })
+
+  test('the version, and where to support the project', async ({ page }) => {
+    const elsewhere: string[] = []
+    page.on('request', (r) => new URL(r.url()).hostname === '127.0.0.1' || elsewhere.push(r.url()))
+    await open(page, 'sample=flatmates', 'settings')
+    await expect(group(page, 'About')).toContainText(/Version\d+\.\d+\.\d+/)
+    for (const [name, href] of [
+      ['Buy me a coffee', 'https://buymeacoffee.com/pixari'],
+      ['Sponsor on GitHub', 'https://github.com/sponsors/pixari'],
+    ])
+      await expect(page.getByRole('link', { name })).toHaveAttribute('href', href)
+    if (!process.env.BASE_URL) expect(elsewhere).toEqual([])
+  })
+})

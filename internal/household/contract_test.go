@@ -236,6 +236,17 @@ func TestHousehold(t *testing.T) {
 		f.wantDone("Bins", now+" Sam")
 	})
 
+	t.Run("the home is disconnected", func(t *testing.T) {
+		f := in(t)
+		id := f.add(ChoreInput{Title: "Windows", Repeat: daily})
+		f.must(f.home.Take(ctx, f.sam, id, sam))
+		f.ok(f.home.RestoreAll(ctx, f.ari))
+		f.want("Windows", now+" anyone")
+		if task, _ := f.ari.Caller.Task(ctx, id); task.AssigneeID != "" {
+			f.Error("it would be Sam's for ever")
+		}
+	})
+
 	t.Run("ticked on the tablet as someone without an account", func(t *testing.T) {
 		f := in(t)
 		id := f.add(ChoreInput{Title: "Table", Repeat: daily, HolderID: &f.bo})

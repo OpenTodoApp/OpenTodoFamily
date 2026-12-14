@@ -16,11 +16,12 @@ account. It holds no password and no household data: that is in OpenTodo.
 | **Another website** open in someone's browser | Changes are accepted only from the app's own address. The cookie is `HttpOnly` and `SameSite`, and `Secure` over https. A strict content policy; nothing is loaded from elsewhere; no framing. |
 | **Someone with a copy of the database** | Tokens are encrypted and tied to their person; sign-ins are stored as hashes. The key is a separate file. |
 | **Someone with the whole disk** | Has the key too, and so the tokens. Keep the key elsewhere with `OTF_SECRET_KEY_FILE`, and revoke the tokens in OpenTodo if it happens. |
+| **A member of the home** who would send everyone's access elsewhere | The address of OpenTodo is changed, and the home disconnected, only with a code from the server's log, new each time; a wrong one sends nothing anywhere. Set `OTF_OPENTODO_URL` and the app cannot change the address at all. |
 | **An OpenTodo user from outside the home** | Refused at sign-in, and nothing about the home is shown. |
 | **Whoever stands at the shared screen** | Can do daily things for the home. Cannot sign out other devices, change areas, or add people. |
 | **A member of the home** | Acts with their own token, so OpenTodo's own rules decide. They can also open OpenTodo, where everything shared with them can be changed, their role included: roles keep a home tidy, they do not keep anyone out. |
 
-The server contacts the OpenTodo address in its settings and, for phones where someone turned notifications on, the push
+The server contacts the OpenTodo address it was given, the one being tried when someone with the code changes it, and, for phones where someone turned notifications on, the push
 service of that browser: Apple's, Google's, Mozilla's or Microsoft's, and no other address. It follows no redirects. There
 is no telemetry.
 
@@ -49,6 +50,7 @@ still learns that this server wrote to that phone, and when. The browser's addre
   app open.
 - Signing out on a person's last device forgets their token here. The token itself **stays valid in OpenTodo** until it
   is revoked there, or until the person signs in again: an access token is not allowed to revoke itself.
+- Disconnecting the home forgets all tokens here in the same way: revoke those called "OpenTodoFamily" in OpenTodo.
 - The password is used once to sign in to OpenTodo, and that session is closed at the end. Setup keeps it open for at
   most fifteen minutes, in memory; if this server is stopped meanwhile, it ends when OpenTodo lets it expire.
 - On plain `http` inside a home network, whoever controls that network can read what passes. Use https if that matters.
