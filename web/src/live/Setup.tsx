@@ -78,6 +78,7 @@ export default function Setup({
         >
           <TextField
             label={t.door.setupCode}
+            hint={t.door.setupCodeHint}
             value={setupCode}
             onChange={(e) => setSetupCode(e.target.value)}
             autoCapitalize="characters"

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"cmp"
 	"context"
 	"crypto/subtle"
 	"net/http"
@@ -28,7 +29,7 @@ type setupSession struct {
 const setupFor = 15 * time.Minute
 
 var (
-	errSetupCode = &failure{http.StatusUnauthorized, "setup_code", "That is not the code in the server's log."}
+	errSetupCode = &failure{http.StatusUnauthorized, "setup_code", "That is not the code of this server."}
 	errSetupOver = &failure{http.StatusGone, "setup_over", "This took too long. Start again."}
 	errNotOwner  = &failure{http.StatusForbidden, "not_owner", "Only the owner of the workspace can do this."}
 )
@@ -42,8 +43,8 @@ func (s *Server) setupRoutes() {
 	s.handle("POST /api/setup/finish", public("needs the secret that start gave"), s.setupFinish)
 }
 
-// SetupCode is what the first person types to prove that they run the server. It is new at each start, and empty once the
-// home is connected.
+// SetupCode is what the first person types to prove that they run the server: the one they chose, or a new one at each
+// start. It is empty once the home is connected.
 func (s *Server) SetupCode(ctx context.Context) (string, error) {
 	connected, err := s.connected(ctx)
 	if err != nil || connected {
@@ -52,9 +53,23 @@ func (s *Server) SetupCode(ctx context.Context) (string, error) {
 	s.setup.mu.Lock()
 	defer s.setup.mu.Unlock()
 	if s.setup.code == "" {
-		s.setup.code = logCode()
+		s.setup.code = cmp.Or(s.Config.SetupCode, logCode())
 	}
 	return s.setup.code, nil
+}
+
+// LogSetupCode writes the code where whoever runs this server finds it, unless they chose it themselves.
+func (s *Server) LogSetupCode(ctx context.Context) error {
+	code, err := s.SetupCode(ctx)
+	if err != nil || code == "" {
+		return err
+	}
+	if s.Config.SetupCode != "" {
+		s.Log.Info("this home is not connected yet: open the address and enter the code you set in OTF_SETUP_CODE")
+		return nil
+	}
+	s.Log.Info("this home is not connected yet: open the address and enter this code", "code", code)
+	return nil
 }
 
 // logCode is made to be read in a log and typed.
@@ -343,6 +358,13 @@ func (s *Server) setupFinish(w http.ResponseWriter, r *http.Request, _ *visitor)
 	if err := s.home.Prepare(r.Context(), got.Session, in.Workspace, in.Lang, in.Use); err != nil {
 		s.Log.Warn("setup did not finish; run again, it goes on from here", "error", err)
 		return refused(err, errSetupOver)
+	}
+	if connected, err := s.connected(r.Context()); err != nil {
+		return err
+	} else if !connected {
+		if err := s.learn(r); err != nil {
+			return err
+		}
 	}
 	if err := s.Store.SetWorkspace(r.Context(), in.Workspace); err != nil {
 		return err

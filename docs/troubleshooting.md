@@ -1,9 +1,15 @@
 # When something does not work
 
+## Starting
+
+**"cannot write to /data."** The folder of your server that holds the data belongs to someone else. The message has the
+command that puts it right. A Docker volume does not have this problem.
+
 ## Connecting the home
 
 **Where is the code?** In the log of this server: `docker compose logs family | grep code=`. It is new at each start, so the
-last one counts. Once the home is connected there is none.
+last one counts. Once the home is connected there is none. You can choose your own with
+[`OTF_SETUP_CODE`](server.md#settings).
 
 **"There is no OpenTodo at this address, as far as the server can see."** This server has to reach OpenTodo, not only your
 browser. `localhost` is the container itself: use the computer's address, such as `http://192.168.1.10:8080`.
@@ -16,6 +22,9 @@ browser. `localhost` is the container itself: use the computer's address, such a
 do this step.
 
 ## Signing in
+
+**"Open the app at its own address."** It answers only where the home was connected, or at `OTF_PUBLIC_URL`. Changed the
+address, or moved to https? Set [`OTF_PUBLIC_URL`](server.md#settings) to the new one and start again.
 
 **"This account is not part of this home."** Being in the workspace is not enough. Someone in the home adds the person, in
 [Home → Add](using.md#people).

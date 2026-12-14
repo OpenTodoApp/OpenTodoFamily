@@ -2,6 +2,7 @@
 package server
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -13,6 +14,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
@@ -24,8 +26,12 @@ import (
 
 // Config is what a Server needs.
 type Config struct {
-	// PublicURL is the address people open.
+	// PublicURL is the address people open, or nil when it was not set: then it is the one where the home is connected.
 	PublicURL *url.URL
+	// LearnedURL is that one, if the home was connected before.
+	LearnedURL *url.URL
+	// SetupCode replaces the one in the log, if it is not empty.
+	SetupCode string
 	// OpenTodoURL is the address of the OpenTodo server, or nil when nobody has given it yet.
 	OpenTodoURL *url.URL
 	// AddressFixed says that the address is in the server's own settings, where the app cannot change it.
@@ -42,6 +48,7 @@ type Config struct {
 // Server is the http.Handler of the app.
 type Server struct {
 	Config
+	public   atomic.Pointer[url.URL]
 	mux      *http.ServeMux
 	routes   []route
 	openTodo *opentodo.Client
@@ -91,6 +98,7 @@ const (
 // New makes the server.
 func New(c Config) *Server {
 	s := &Server{Config: c, mux: http.NewServeMux(), openTodo: opentodo.New(c.OpenTodoURL), pollEvery: pollEvery, tellAfter: tellAfter, closing: make(chan struct{}), look: make(chan struct{}, 1)}
+	s.public.Store(cmp.Or(c.PublicURL, c.LearnedURL))
 	s.home = &household.Home{Store: c.Store, Now: c.Now, Tell: s.tellSoon}
 	s.handle("GET /healthz", public("the container's health check"), s.health)
 	s.handle("/", public("the app's files hold no data"), s.app)
@@ -132,7 +140,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Referrer-Policy", "no-referrer")
 	h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
-	if s.PublicURL.Scheme == "https" { // browsers ignore both over http
+	if s.secure() { // browsers ignore both over http
 		h.Set("Cross-Origin-Opener-Policy", "same-origin")
 		h.Set("Strict-Transport-Security", "max-age=31536000")
 	}
@@ -148,8 +156,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
-		if r.Header.Get("Origin") != origin(s.PublicURL) {
-			s.fail(w, r, errOrigin)
+		if err := s.ownOrigin(r); err != nil {
+			s.fail(w, r, err)
 			return
 		}
 		limit := int64(maxBody)
@@ -163,8 +171,47 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func origin(u *url.URL) string { return u.Scheme + "://" + u.Host }
 
+func (s *Server) secure() bool {
+	u := s.public.Load()
+	return u != nil && u.Scheme == "https"
+}
+
+// ownOrigin refuses changes that another site asks a browser for. Without a set address, setup may come from anywhere
+// until a home is connected: it needs the code, which another site does not have. Connecting then fixes the address.
+func (s *Server) ownOrigin(r *http.Request) error {
+	from := r.Header.Get("Origin")
+	if u := s.public.Load(); u != nil && from == origin(u) {
+		return nil
+	}
+	if s.PublicURL == nil && strings.HasPrefix(r.URL.Path, "/api/setup/") {
+		if connected, err := s.connected(r.Context()); err != nil {
+			return err
+		} else if _, err := opentodo.ParseAddress(from); err == nil && !connected {
+			return nil
+		}
+	}
+	return errOrigin
+}
+
+// learn keeps the address where the home is being connected, when none was set.
+func (s *Server) learn(r *http.Request) error {
+	if s.PublicURL != nil {
+		return nil
+	}
+	u, err := opentodo.ParseAddress(r.Header.Get("Origin"))
+	if err != nil {
+		return errOrigin
+	}
+	if err := s.Store.SetPublicAddress(r.Context(), u); err != nil {
+		return err
+	}
+	s.public.Store(u)
+	s.Log.Info("people open this app here; set OTF_PUBLIC_URL to change it", "address", u.String())
+	return nil
+}
+
 func (s *Server) cookieName() string {
-	if s.PublicURL.Scheme == "https" {
+	if s.secure() {
 		return "__Host-family" // the browser takes it only over https and for this host alone
 	}
 	return "family"
@@ -173,7 +220,7 @@ func (s *Server) cookieName() string {
 func (s *Server) cookie(secret string) *http.Cookie {
 	return &http.Cookie{
 		Name: s.cookieName(), Value: secret, Path: "/", MaxAge: int(store.Lasts / time.Second),
-		HttpOnly: true, Secure: s.PublicURL.Scheme == "https", SameSite: http.SameSiteLaxMode,
+		HttpOnly: true, Secure: s.secure(), SameSite: http.SameSiteLaxMode,
 	}
 }
 
@@ -203,7 +250,7 @@ func (f *failure) Error() string { return f.Code }
 var (
 	errSignedOut = &failure{http.StatusUnauthorized, "signed_out", "Sign in first."}
 	errNotFound  = &failure{http.StatusNotFound, "not_found", "There is no such thing here."}
-	errOrigin    = &failure{http.StatusForbidden, "wrong_address", "Open the app at its own address, the one in OTF_PUBLIC_URL."}
+	errOrigin    = &failure{http.StatusForbidden, "wrong_address", "Open the app at its own address, or set OTF_PUBLIC_URL to this one."}
 	errTooLarge  = &failure{http.StatusRequestEntityTooLarge, "too_large", "That is too much at once."}
 	errUnclear   = &failure{http.StatusBadRequest, "unclear", "The request could not be read."}
 	errInternal  = &failure{http.StatusInternalServerError, "internal", "Something went wrong. Try again."}

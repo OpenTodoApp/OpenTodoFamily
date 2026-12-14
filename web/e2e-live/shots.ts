@@ -9,7 +9,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   const shot = (name: string) => page.screenshot({ path: `${out}/live-${name}-${colorScheme}.png` })
   await page.goto(house.url)
   if (colorScheme === 'light') {
-    await page.getByLabel('Codice nel log del server').fill(await house.code())
+    await page.getByLabel('Codice di installazione').fill(await house.code())
     await shot('1-code')
     await page.getByRole('button', { name: 'Avanti' }).click()
     await page.getByLabel('Indirizzo di OpenTodo').fill(house.openTodo)
@@ -50,7 +50,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   await page.screenshot({ path: `${out}/live-9-settings-${colorScheme}.png`, fullPage: true })
   await page.getByRole('button', { name: 'Cambia indirizzo' }).click()
   await page.getByRole('button', { name: 'Avanti' }).click()
-  await page.getByLabel('Codice nel log del server').waitFor()
+  await page.getByLabel('Codice di installazione').waitFor()
   await shot('10-address')
   await page.close()
 }

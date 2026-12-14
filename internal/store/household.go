@@ -46,6 +46,26 @@ func (s *Store) SetOpenTodoAddress(ctx context.Context, address *url.URL) error 
 	return err
 }
 
+const publicSetting = "public_address"
+
+// PublicAddress returns the address where the home was connected, or nil.
+func (s *Store) PublicAddress(ctx context.Context) (*url.URL, error) {
+	address, err := s.setting(ctx, publicSetting)
+	if errors.Is(err, ErrNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return url.Parse(string(address))
+}
+
+// SetPublicAddress remembers where people open the app.
+func (s *Store) SetPublicAddress(ctx context.Context, address *url.URL) error {
+	_, err := s.db.ExecContext(ctx, "INSERT INTO settings VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value", publicSetting, []byte(address.String()))
+	return err
+}
+
 // Disconnect forgets the workspace, all that belongs to it, and everyone's sign-in.
 func (s *Store) Disconnect(ctx context.Context) error {
 	return s.inTx(ctx, func(tx *sql.Tx) error {

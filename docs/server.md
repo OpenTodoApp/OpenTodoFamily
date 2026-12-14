@@ -4,7 +4,8 @@
 
 | Variable | Default | |
 | --- | --- | --- |
-| `OTF_PUBLIC_URL` | required | the address people open; changes from any other are refused |
+| `OTF_PUBLIC_URL` | where you connected the home | the address people open; changes from any other are refused. Set it to move to another, such as from `http` to `https` |
+| `OTF_SETUP_CODE` | a new one in the log | the code that setup asks for, if you want to choose it: 12 characters or more |
 | `OTF_OPENTODO_URL` | asked in the app | your OpenTodo, as this server reaches it; `http` only inside your network. Set here, it cannot be changed in the app |
 | `OTF_OPENTODO_LINK` | the address of OpenTodo | what "Open OpenTodo" opens, when phones reach it at another address than this server |
 | `OTF_DATA_DIR` | `/data` | the database and, unless moved, the key |

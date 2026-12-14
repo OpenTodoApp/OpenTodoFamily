@@ -82,6 +82,7 @@ function ConnectionSheet({
             </code>
             <TextField
               label={t.door.setupCode}
+              hint={t.door.setupCodeHint}
               value={code}
               onChange={(e) => setCode(e.target.value)}
               autoCapitalize="characters"

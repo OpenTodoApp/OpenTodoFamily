@@ -67,7 +67,7 @@ test('from an empty server to Today, on a phone', async ({ browser, house }) => 
   await page.goto(house.url)
   await expect(page.getByRole('heading', { name: 'Welcome home' })).toBeVisible()
   await audit(page)
-  const code = page.getByLabel('Code from the server’s log')
+  const code = page.getByLabel('Setup code')
   await code.fill('AAAA-BBBB-CCCC')
   await page.getByRole('button', { name: 'Next' }).click()
   await expect(page.getByRole('alert')).toContainText('not the code')
@@ -920,6 +920,39 @@ test('what is typed on a new list stays when a slow server names it', async ({ b
   await expect(page.getByRole('checkbox', { name: 'tent' })).toBeVisible()
 })
 
+test('installed without an address and with a code of one’s own', async ({ browser }) => {
+  const house = await startHouse({ settings: { OTF_PUBLIC_URL: '', OTF_SETUP_CODE: 'our house, our code' } })
+  try {
+    const page = await (await browser.newContext(phone)).newPage()
+    const from = (Origin: string, path: string, data: object) =>
+      page.request.post(`${house.url}/api/${path}`, { headers: { Origin }, data })
+    const who = { email: house.ari.email, password, device: 'Phone' }
+    // Nothing but setup is open, and that needs the code.
+    expect((await from(house.url, 'sign-in', who)).status()).toBe(403)
+    expect((await from('https://evil.example', 'setup/start', { setupCode: 'AAAA-AAAA-AAAA' })).status()).toBe(401)
+    expect(house.log()).not.toContain('our house')
+
+    await page.goto(house.url)
+    await page.getByLabel('Setup code').fill('our house, our code')
+    await page.getByRole('button', { name: 'Next' }).click()
+    await page.getByLabel('Email').fill(house.ari.email)
+    await page.getByLabel('Password').fill(password)
+    await page.getByRole('button', { name: 'Next' }).click()
+    await page.getByRole('button', { name: 'Connect' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
+
+    // Now the address is fixed, also after a restart.
+    for (const again of [false, true]) {
+      if (again) await house.update()
+      expect((await from('https://evil.example', 'setup/start', { setupCode: '' })).status()).toBe(403)
+      expect((await from('https://evil.example', 'sign-in', who)).status()).toBe(403)
+      expect((await from(house.url, 'sign-in', who)).status()).toBe(200)
+    }
+  } finally {
+    await house.stop()
+  }
+})
+
 test('OpenTodo is connected, moved and disconnected from the app', async ({ browser }) => {
   const house = await startHouse({ tellAddress: false })
   // The same OpenTodo at a second address.
@@ -928,7 +961,7 @@ test('OpenTodo is connected, moved and disconnected from the app', async ({ brow
   try {
     const page = await (await browser.newContext(phone)).newPage()
     const connect = async () => {
-      await page.getByLabel('Code from the server’s log').fill(await house.code())
+      await page.getByLabel('Setup code').fill(await house.code())
       await page.getByRole('button', { name: 'Next' }).click()
       await expect(page.getByRole('heading', { name: 'Where is your OpenTodo?' })).toBeVisible()
     }
@@ -958,17 +991,17 @@ test('OpenTodo is connected, moved and disconnected from the app', async ({ brow
     await sheet.getByRole('button', { name: 'Next' }).click()
     await sheet.getByLabel('Address of OpenTodo').fill(moved)
     await audit(page)
-    await sheet.getByLabel('Code from the server’s log').fill('AAAA-AAAA-AAAA')
+    await sheet.getByLabel('Setup code').fill('AAAA-AAAA-AAAA')
     await sheet.getByRole('button', { name: 'Save' }).click()
     await expect(sheet.getByRole('alert')).toContainText('not the code')
-    await sheet.getByLabel('Code from the server’s log').fill(await house.code())
+    await sheet.getByLabel('Setup code').fill(await house.code())
     await sheet.getByRole('button', { name: 'Save' }).click()
     await expect(sheet).toHaveCount(0)
     await expect(card).toContainText(moved)
 
     await page.getByRole('button', { name: 'Disconnect' }).click()
     await sheet.getByRole('button', { name: 'Next' }).click()
-    await sheet.getByLabel('Code from the server’s log').fill(await house.code())
+    await sheet.getByLabel('Setup code').fill(await house.code())
     await sheet.getByRole('button', { name: 'Disconnect' }).click()
     await expect(page.getByRole('heading', { name: 'Welcome home' })).toBeVisible()
     await connect()

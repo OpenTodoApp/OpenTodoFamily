@@ -20,7 +20,8 @@ func TestWrongSettingsAreNamed(t *testing.T) {
 	for name, values := range map[string][]string{
 		"OTF_OPENTODO_LINK": {"todo.example.com"},
 		"OTF_OPENTODO_URL":  {"todo.example.com", "ftp://x", "https://u:p@x", "https://x/path", "http://1.1.1.1"},
-		"OTF_PUBLIC_URL":    {"", "family", "https://x?y=1"},
+		"OTF_PUBLIC_URL":    {"family", "https://x?y=1"},
+		"OTF_SETUP_CODE":    {"short", "1234-5678-90"},
 		"OTF_ADDR":          {"8080"},
 	} {
 		for _, v := range values {

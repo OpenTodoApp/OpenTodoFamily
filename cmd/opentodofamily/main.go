@@ -2,6 +2,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -66,7 +67,20 @@ func serve(ctx context.Context, getenv func(string) string) error {
 			return err
 		}
 	}
-	app := server.New(server.Config{PublicURL: set.publicURL, OpenTodoURL: set.openTodoURL, AddressFixed: fixed, OpenTodoLink: set.openTodoLink, Store: st, App: web.App(), Log: log, Now: time.Now})
+	learned, err := st.PublicAddress(ctx)
+	if err != nil {
+		return err
+	}
+	if workspace, err := st.Workspace(ctx); err != nil {
+		return err
+	} else if workspace != "" && set.publicURL == nil && learned == nil {
+		return errors.New("OTF_PUBLIC_URL is missing: set it to the address people open this app at, such as https://family.example.com")
+	}
+	people := "wherever the home is connected"
+	if u := cmp.Or(set.publicURL, learned); u != nil {
+		people = u.String()
+	}
+	app := server.New(server.Config{PublicURL: set.publicURL, LearnedURL: learned, SetupCode: set.setupCode, OpenTodoURL: set.openTodoURL, AddressFixed: fixed, OpenTodoLink: set.openTodoLink, Store: st, App: web.App(), Log: log, Now: time.Now})
 	srv := &http.Server{
 		Handler:           app,
 		ReadHeaderTimeout: 10 * time.Second,
@@ -79,13 +93,9 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	if err != nil {
 		return err
 	}
-	log.Info("ready", "address", set.publicURL.String(), "listening", listener.Addr().String())
-	code, err := app.SetupCode(ctx)
-	if err != nil {
+	log.Info("ready", "address", people, "listening", listener.Addr().String())
+	if err := app.LogSetupCode(ctx); err != nil {
 		return err
-	}
-	if code != "" {
-		log.Info("this home is not connected yet: open the address and enter this code", "code", code)
 	}
 	srv.RegisterOnShutdown(app.Close)
 	go app.Run(ctx)

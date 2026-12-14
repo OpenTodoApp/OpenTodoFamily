@@ -49,6 +49,7 @@ export async function startHouse({
   tellAddress = true,
   keep,
   release,
+  settings = {},
 }: {
   port?: number
   host?: string
@@ -58,6 +59,8 @@ export async function startHouse({
   keep?: string
   /** A released server to begin with, until `update`. */
   release?: string
+  /** More variables for the server, or other values for those it gets here. */
+  settings?: Record<string, string>
 } = {}) {
   const openTodo = process.env.OTF_TEST_OPENTODO
   if (!openTodo) throw new Error('set OTF_TEST_OPENTODO to an OpenTodo binary; scripts/get-opentodo.sh fetches one')
@@ -112,6 +115,7 @@ export async function startHouse({
       OTF_PUBLIC_URL: url,
       OTF_DATA_DIR: join(data, 'family'),
       OTF_ADDR: `${host === '127.0.0.1' ? host : '0.0.0.0'}:${familyPort}`,
+      ...settings,
     })
     await up(`http://127.0.0.1:${familyPort}/healthz`).catch((e) => Promise.reject(new Error(`${e.message}\n${log}`)))
     return child

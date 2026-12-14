@@ -108,7 +108,8 @@ func (s *Server) withCode(w http.ResponseWriter, r *http.Request, v *visitor, co
 	return s.limited(w, r, func() error {
 		s.change.mu.Lock()
 		defer s.change.mu.Unlock()
-		if s.change.code == "" || s.Now().After(s.change.until) || !sameCode(code, s.change.code) {
+		chosen := s.Config.SetupCode != "" && sameCode(code, s.Config.SetupCode)
+		if !chosen && (s.change.code == "" || s.Now().After(s.change.until) || !sameCode(code, s.change.code)) {
 			return errSetupCode
 		}
 		err := do()
@@ -207,11 +208,9 @@ func (s *Server) endConnection(w http.ResponseWriter, r *http.Request, v *visito
 		s.undos.forget()
 		s.setup.forget()
 		s.live.tell("")
-		code, err := s.SetupCode(context.WithoutCancel(ctx))
-		if err != nil {
+		if err := s.LogSetupCode(context.WithoutCancel(ctx)); err != nil {
 			return err
 		}
-		s.Log.Info("this home was disconnected: to connect one, open the address and enter this code", "code", code)
 		gone := s.cookie("")
 		gone.MaxAge = -1
 		http.SetCookie(w, gone)

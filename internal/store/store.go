@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -94,6 +95,9 @@ func Open(ctx context.Context, dir, keyPath string) (s *Store, created bool, err
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, false, err
 	}
+	if err := writable(dir); err != nil {
+		return nil, false, err
+	}
 	path := filepath.Join(dir, databaseFile)
 	_, statErr := os.Stat(path)
 	fresh := errors.Is(statErr, os.ErrNotExist)
@@ -128,6 +132,20 @@ func Open(ctx context.Context, dir, keyPath string) (s *Store, created bool, err
 		return nil, false, errors.Join(err, db.Close())
 	}
 	return s, created, os.Chmod(path, 0o600)
+}
+
+// writable says what to do when the folder belongs to someone else, as a folder of the host does that Docker made.
+func writable(dir string) error {
+	f, err := os.CreateTemp(dir, ".try-")
+	if errors.Is(err, fs.ErrPermission) {
+		me := fmt.Sprintf("%d:%d", os.Getuid(), os.Getgid())
+		return fmt.Errorf("cannot write to %s, because this app runs as user %s and the folder is not theirs. "+
+			"If it is a folder of your server, run there: sudo chown -R %s <the folder>. Or use a Docker volume instead", dir, me, me)
+	}
+	if err != nil {
+		return err
+	}
+	return errors.Join(f.Close(), os.Remove(f.Name()))
 }
 
 func (s *Store) prepare(ctx context.Context) error {

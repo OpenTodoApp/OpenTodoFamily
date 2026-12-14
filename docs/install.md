@@ -61,8 +61,8 @@ volumes:
   family:
 ```
 
-Keep the volume as it is. With a folder such as `/DATA/AppData/opentodofamily` in its place the app cannot write there,
-and stops with `permission denied`.
+Keep the volume as it is. If you use a folder such as `/DATA/AppData/opentodofamily` in its place, give it to the app
+first: `sudo chown -R 65532:65532 /DATA/AppData/opentodofamily`.
 
 Commands go in the terminal of ZimaOS, or over SSH, with `sudo` in front: `sudo docker logs family 2>&1 | grep code=` shows
 the code for step 3.
@@ -80,6 +80,8 @@ Open the OpenTodoFamily address. It asks for a code that only the server's log h
 ```sh
 docker compose logs family | grep code=   # or: docker logs family 2>&1 | grep code=
 ```
+
+No access to the log? Set `OTF_SETUP_CODE` to a code of your own, of 12 characters or more.
 
 Then it asks where your OpenTodo is: give the address you opened in step 2. Sign in with your OpenTodo account, choose the
 workspace, say which of its members live with you, and look at the lists it is going to make there. That is all.
