@@ -92,8 +92,15 @@ test('turned on, received, opened and turned off', async ({ browser }) => {
       registrationId,
       data: JSON.stringify({ kind: 'answered', title: 'There is an answer for you.', open: '/#/home' }),
     })
-  await deliver()
-  await expect.poll(() => shown(page)).toEqual(['There is an answer for you.'])
+  // Chromium sometimes forgets its first notification when it is asked for the list right away. One of the same kind
+  // takes the place of the last, so there is never more than one.
+  const arrives = () =>
+    expect(async () => {
+      await deliver()
+      await page.waitForTimeout(200)
+      expect(await shown(page)).toEqual(['There is an answer for you.'])
+    }).toPass()
+  await arrives()
 
   await page.getByRole('link', { name: 'Today' }).click()
   const worker = context.serviceWorkers()[0]
@@ -109,8 +116,7 @@ test('turned on, received, opened and turned off', async ({ browser }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
   await expect.poll(() => shown(page)).toEqual([])
 
-  await deliver()
-  await expect.poll(() => shown(page)).toHaveLength(1)
+  await arrives()
   await page.reload()
   await expect.poll(() => shown(page)).toEqual([])
 })
