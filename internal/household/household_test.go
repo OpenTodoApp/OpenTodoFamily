@@ -106,7 +106,7 @@ func TestOddData(t *testing.T) {
 	if c := h.Completions; len(c) != 2 || c[0].ChoreID != "days" || c[0].Day != "2026-02-28" || *c[0].PersonID != "ari" || c[1].PersonID != nil {
 		t.Errorf("completions: %+v", c)
 	}
-	if len(h.Shopping) != 2 || h.Shopping[0].AisleID != "rest" || h.Shopping[1].Quantity != "2" || !slices.Equal(h.Bought, []Bought{{"Kale", "veg"}}) {
+	if len(h.Shopping) != 2 || h.Shopping[0].SectionID != "" || h.Shopping[1].Quantity != "2" || !slices.Equal(h.Bought, []Bought{{"Kale", "veg"}}) {
 		t.Errorf("shopping: %+v %+v", h.Shopping, h.Bought)
 	}
 }

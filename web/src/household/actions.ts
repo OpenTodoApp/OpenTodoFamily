@@ -3,7 +3,8 @@ import { addChore, changeChore, giveBack, removeChore, take, tick, type ChoreInp
 import { addList, addToList, removeItem, removeList, renameList, shareList, tickListItem } from './lists'
 import { addPerson, changePerson, removePerson, type PersonInput } from './people'
 import { addRole, changeRole, giveRole, removeRole, type RoleInput } from './roles'
-import { addShopping, moveItem, orderAisles, tickItem, type Entry, type Placed } from './shopping'
+import { addSection, moveItem, orderSections, removeSection, renameSection } from './sections'
+import { addShopping, tickItem, type Entry, type Placed } from './shopping'
 import type { Change, Day, Household, Seers } from './types'
 
 /** Everything a person can do. The server reads the same shape, in internal/server/household.go. */
@@ -29,8 +30,13 @@ type Doing =
   | { type: 'renameList'; list: string; name: string }
   | { type: 'removeList'; list: string }
   | { type: 'addToList'; list: string; entries: Entry[] }
-  | { type: 'moveItem'; item: string; aisle: string }
-  | { type: 'orderAisles'; order: string[] }
+  /** An empty `section` is none. */
+  | { type: 'moveItem'; item: string; section: string }
+  /** An empty `list` is Shopping. */
+  | { type: 'addSection'; list: string; name: string }
+  | { type: 'renameSection'; list: string; section: string; name: string }
+  | { type: 'removeSection'; list: string; section: string }
+  | { type: 'orderSections'; list: string; order: string[] }
   | ({ type: 'addPerson' } & PersonInput)
   | ({ type: 'changePerson'; person: string } & PersonInput)
   | { type: 'removePerson'; person: string }
@@ -98,9 +104,15 @@ export function apply(h: Household, a: Action, { me, now }: By): Change {
     case 'addToList':
       return addToList(h, a.id, a.list, a.entries)
     case 'moveItem':
-      return moveItem(h, a.item, a.aisle)
-    case 'orderAisles':
-      return orderAisles(h, a.order)
+      return moveItem(h, a.item, a.section)
+    case 'addSection':
+      return addSection(h, a.id, a.list, a.name)
+    case 'renameSection':
+      return renameSection(h, a.list, a.section, a.name)
+    case 'removeSection':
+      return removeSection(h, a.list, a.section)
+    case 'orderSections':
+      return orderSections(h, a.list, a.order)
     case 'addPerson':
       return addPerson(h, a.id, a)
     case 'changePerson':

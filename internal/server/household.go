@@ -74,7 +74,7 @@ type action struct {
 	Area     string               `json:"area"`
 	Item     string               `json:"item"`
 	List     string               `json:"list"`
-	Aisle    string               `json:"aisle"`
+	Section  string               `json:"section"`
 	On       bool                 `json:"on"`
 	Name     string               `json:"name"`
 	Includes string               `json:"includes"`
@@ -94,7 +94,8 @@ var actionID = regexp.MustCompile(`^[A-Za-z0-9-]{8,64}$`)
 // everyday is what a shared screen may do: the things of every day, and nothing about who lives here or looks after what.
 var everyday = map[string]bool{
 	"take": true, "giveBack": true, "tick": true, "addChore": true, "changeChore": true, "removeChore": true, "answer": true,
-	"addShopping": true, "tickItem": true, "moveItem": true, "orderAisles": true, "addToList": true, "removeItem": true,
+	"addShopping": true, "tickItem": true, "moveItem": true, "addToList": true, "removeItem": true,
+	"addSection": true, "renameSection": true, "removeSection": true, "orderSections": true,
 }
 
 func (s *Server) do(ctx context.Context, by household.Actor, a action) (household.Undo, error) {
@@ -139,7 +140,7 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 	case "tickItem":
 		return h.TickItem(ctx, by, a.Item, a.On)
 	case "moveItem":
-		return h.MoveItem(ctx, by, a.Item, a.Aisle)
+		return h.MoveItem(ctx, by, a.Item, a.Section)
 	case "removeItem":
 		return h.RemoveItem(ctx, by, a.Item)
 	case "addList":
@@ -153,8 +154,14 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 		return h.RemoveList(ctx, by, a.List)
 	case "addToList":
 		return h.AddToList(ctx, by, a.ID, a.List, a.Entries)
-	case "orderAisles":
-		return h.OrderAisles(ctx, by, a.Order)
+	case "addSection":
+		return h.AddSection(ctx, by, a.ID, a.List, a.Name)
+	case "renameSection":
+		return h.RenameSection(ctx, by, a.List, a.Section, a.Name)
+	case "removeSection":
+		return h.RemoveSection(ctx, by, a.List, a.Section)
+	case "orderSections":
+		return h.OrderSections(ctx, by, a.List, a.Order)
 	case "addPerson":
 		return h.AddPerson(ctx, by, a.ID, look)
 	case "changePerson":

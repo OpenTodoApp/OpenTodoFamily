@@ -29,7 +29,7 @@ const start: Sent = {
   ],
   shopping: [],
   lists: [],
-  bought: [{ name: 'Tahini', aisleId: 'a1' }],
+  bought: [{ name: 'Tahini', sectionId: 'a1' }],
   missing: [],
 }
 
@@ -147,7 +147,7 @@ describe('the household from the server', () => {
   it('lets a person go on with something the server has not named yet', async () => {
     const { s, store } = open()
     s.set({ hold: true })
-    store.act({ id: 'add-1', type: 'addShopping', entries: [{ name: 'milk', aisleId: 'a1' }] }, by)
+    store.act({ id: 'add-1', type: 'addShopping', entries: [{ name: 'milk', sectionId: 'a1' }] }, by)
     const shown = store.get().shopping[0].id
     store.act({ id: 'tick-1', type: 'tickItem', item: shown, on: true }, by)
     expect(store.get().shopping[0].tickedAt).toBeDefined()
@@ -183,7 +183,7 @@ describe('the household from the server', () => {
 })
 
 describe('shopping without a network', () => {
-  const add = (id: string, name: string): Action => ({ id, type: 'addShopping', entries: [{ name, aisleId: 'a1' }] })
+  const add = (id: string, name: string): Action => ({ id, type: 'addShopping', entries: [{ name, sectionId: 'a1' }] })
   const open = (s: ReturnType<typeof server>, waiting: Kept[] = []) => {
     let kept: Kept[] = []
     const refused = vi.fn<(code: string) => void>()

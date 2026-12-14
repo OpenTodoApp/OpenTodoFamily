@@ -11,18 +11,18 @@ import (
 
 // words are the names a person sees in OpenTodo.
 type words struct {
-	chores, people, shopping, holders, roles     string
-	who, asked, drawing, colour, quantity, other string
-	role, may, mayPeople, mayChores              string
-	choresNote, peopleNote                       string
-	aisles                                       map[string]string
+	chores, people, shopping, holders, roles string
+	who, asked, drawing, colour, quantity    string
+	role, may, mayPeople, mayChores          string
+	choresNote, peopleNote                   string
+	aisles                                   map[string]string
 }
 
 var languages = map[string]words{
 	"en": {
 		chores: "Chores", people: "People", shopping: "Shopping", holders: "Who looks after what", roles: "Roles",
 		role: "Role", may: "May change", mayPeople: "people", mayChores: "chores",
-		who: "Who", asked: "Handing over", drawing: "Drawing", colour: "Colour", quantity: "Quantity", other: "Other",
+		who: "Who", asked: "Handing over", drawing: "Drawing", colour: "Colour", quantity: "Quantity",
 		choresNote: "The home's chores. OpenTodoFamily shows them too.",
 		peopleNote: "People of the home, and how OpenTodoFamily shows them.",
 		aisles: map[string]string{"produce": "Fruit and veg", "bakery": "Bakery", "dairy": "Dairy and eggs", "meat": "Meat and fish",
@@ -31,7 +31,7 @@ var languages = map[string]words{
 	"it": {
 		chores: "Faccende", people: "Persone", shopping: "Spesa", holders: "Chi si occupa di cosa", roles: "Ruoli",
 		role: "Ruolo", may: "Può cambiare", mayPeople: "persone", mayChores: "faccende",
-		who: "Chi", asked: "Passaggio", drawing: "Disegno", colour: "Colore", quantity: "Quantità", other: "Altro",
+		who: "Chi", asked: "Passaggio", drawing: "Disegno", colour: "Colore", quantity: "Quantità",
 		choresNote: "Le faccende di casa. Si vedono anche in OpenTodoFamily.",
 		peopleNote: "Le persone di casa, e come le mostra OpenTodoFamily.",
 		aisles: map[string]string{"produce": "Frutta e verdura", "bakery": "Pane", "dairy": "Latticini e uova", "meat": "Carne e pesce",
@@ -112,6 +112,10 @@ func (m *Home) Prepare(ctx context.Context, c *opentodo.Caller, workspaceID, lan
 	if err != nil {
 		return err
 	}
+	sections, err := c.Sections(ctx)
+	if err != nil {
+		return err
+	}
 	there := func(id string) bool {
 		return slices.ContainsFunc(projects, func(p opentodo.Project) bool {
 			return p.ID == id && usable(p) && p.WorkspaceID == workspaceID
@@ -133,6 +137,9 @@ func (m *Home) Prepare(ctx context.Context, c *opentodo.Caller, workspaceID, lan
 				}
 			}
 			*l.id = id
+			if l.name == "shopping" {
+				lists.Aisled = slices.ContainsFunc(sections, func(s opentodo.Section) bool { return s.ProjectID == id && s.DeletedAt == nil })
+			}
 		} else if *l.id, err = create(ctx, "project-"+l.name, workspaceID, func(ctx context.Context) (string, bool, error) {
 			p, err := c.CreateProject(ctx, opentodo.Project{Name: l.label, Description: l.note, WorkspaceID: workspaceID, Reusable: l.reusable})
 			if err != nil {
@@ -141,16 +148,14 @@ func (m *Home) Prepare(ctx context.Context, c *opentodo.Caller, workspaceID, lan
 			return p.ID, usable(*p), nil
 		}); err != nil {
 			return err
+		} else if l.name == "shopping" {
+			lists.Aisled = false
 		}
 		if err := save(); err != nil {
 			return err
 		}
 	}
 
-	sections, err := c.Sections(ctx)
-	if err != nil {
-		return err
-	}
 	section := func(project, name, aisle string, position float64) (string, error) {
 		for _, s := range sections {
 			if s.ProjectID == project && s.DeletedAt == nil && (aisle != "" && s.Aisle == aisle || aisle == "" && s.Aisle == "" && same(s.Name, name)) {
@@ -173,13 +178,14 @@ func (m *Home) Prepare(ctx context.Context, c *opentodo.Caller, workspaceID, lan
 		return err
 	}
 	for i, aisle := range aisleOrder {
+		if lists.Aisled {
+			break // an aisle that was removed stays removed
+		}
 		if _, err := section(lists.Shopping, w.aisles[aisle], aisle, float64(i+1)); err != nil {
 			return err
 		}
 	}
-	if _, err := section(lists.Shopping, w.other, "", float64(len(aisleOrder)+1)); err != nil {
-		return err
-	}
+	lists.Aisled = true
 
 	fields, err := c.Fields(ctx)
 	if err != nil {

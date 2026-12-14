@@ -6,7 +6,7 @@ The home belongs to everyone, and so does remembering it. A simple app for peopl
 of your own [OpenTodo](https://github.com/OpenTodoApp/OpenTodo) server.
 
 - **Today**: what is yours, and what anyone could take. One tap takes it, for today only.
-- **Shopping**: write "milk, 6 eggs and bread" and it is sorted by aisle. No duplicates.
+- **Shopping**: write "milk, 6 eggs and bread" and it is sorted by aisle, and the aisles are yours to change. No duplicates.
 - **Lists**: a suitcase for everyone, or a present that only you see. Whoever may not see a list finds no trace of it.
 - **Home**: who lives here, with or without an account, and who looks after what.
 - **Notifications**, if you want them: someone asks you, someone answers, and once a day if you have chores. No details on

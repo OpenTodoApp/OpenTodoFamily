@@ -1,5 +1,6 @@
-import { Lock, Pencil, Plus, X } from 'lucide-react'
+import { Lock, Pencil, Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { grouped } from '../household/sections'
 import { splitLine } from '../household/shopping'
 import type { List } from '../household/types'
 import { useMessages } from '../i18n'
@@ -8,6 +9,7 @@ import { useOneTap } from '../ui/useOneTap'
 import { useSession } from './context'
 import { AddField, ItemRow } from './items'
 import { ListSheet } from './ListSheet'
+import { ItemEnd, SectionOf, SectionsButton } from './sections'
 import { Shopping } from './Shopping'
 import { useScreenOn } from './useScreenOn'
 
@@ -85,14 +87,7 @@ function OneList({ list }: { list: List }) {
       oneTap={oneTap}
       onTick={(on) => say(on ? t.ticked(i.name) : t.back(i.name), act({ type: 'tickItem', item: i.id, on }))}
     >
-      <button
-        type="button"
-        aria-label={t.off(i.name)}
-        onClick={() => say(t.notOnList(i.name), act({ type: 'removeItem', item: i.id }))}
-        className="grid size-12 shrink-0 place-items-center rounded-full text-soft"
-      >
-        <X aria-hidden className="size-4" strokeWidth={1.75} />
-      </button>
+      <ItemEnd item={i} sections={list.sections} />
     </ItemRow>
   )
 
@@ -101,23 +96,28 @@ function OneList({ list }: { list: List }) {
       <div className="flex flex-col gap-6 pb-20">
         <div className="-mt-3 -mb-4 flex min-h-11 items-center justify-between">
           <p className="px-1 text-soft">{open.length > 0 && t.left(open.length)}</p>
-          {list.by === personId && !shared && (
-            <button
-              type="button"
-              aria-label={t.changeList(list.name)}
-              onClick={() => setChanging(true)}
-              className="grid size-11 place-items-center rounded-full text-soft"
-            >
-              <Pencil aria-hidden className="size-5" strokeWidth={1.75} />
-            </button>
-          )}
+          <div className="flex">
+            <SectionsButton list={list.id} />
+            {list.by === personId && !shared && (
+              <button
+                type="button"
+                aria-label={t.changeList(list.name)}
+                onClick={() => setChanging(true)}
+                className="grid size-11 place-items-center rounded-full text-soft"
+              >
+                <Pencil aria-hidden className="size-5" strokeWidth={1.75} />
+              </button>
+            )}
+          </div>
         </div>
         {open.length === 0 && (
           <p className="rounded-card bg-card p-6 text-center text-soft">{ticked.length ? t.listDone : t.listEmpty}</p>
         )}
-        {open.length > 0 && (
-          <ul className="divide-y divide-line overflow-hidden rounded-card bg-card">{open.map(row)}</ul>
-        )}
+        {grouped(list.sections, open).map(({ section, items }) => (
+          <SectionOf key={section?.id ?? ''} name={section?.name ?? (list.sections.length ? t.noSection : undefined)}>
+            {items.map(row)}
+          </SectionOf>
+        ))}
         {ticked.length > 0 && (
           <section className="flex flex-col gap-1">
             <h2 className="px-1 text-sm font-medium text-soft">{t.listTicked}</h2>

@@ -163,6 +163,30 @@ test('shopping: written on one phone, ticked on another, and undone', async ({ b
   await audit(aris)
 })
 
+test('sections: added and filled on one phone, removed and undone on another', async ({ browser, home }) => {
+  const [aris, sams] = [await enter(browser, home, home.ari), await enter(browser, home, home.sam)]
+  for (const page of [aris, sams]) await page.getByRole('link', { name: 'Lists' }).click()
+  await aris.getByLabel('What do we need?').fill('milk, tahini')
+  await aris.keyboard.press('Enter')
+  await expect(group(aris, 'Other')).toContainText('tahini')
+  await aris.getByRole('button', { name: 'Aisles' }).click()
+  await aris.getByLabel('New aisle').fill('For the cat')
+  await aris.keyboard.press('Enter')
+  await aris.getByRole('button', { name: 'For the cat: earlier' }).click() // before the server has named it
+  await aris.getByLabel('Name of Dairy and eggs').fill('Fridge')
+  await aris.keyboard.press('Enter')
+  await aris.getByRole('button', { name: 'Close' }).click()
+  await aris.getByRole('button', { name: 'Where tahini goes' }).click()
+  await aris.getByRole('button', { name: 'For the cat' }).click()
+  await expect(group(sams, 'For the cat')).toContainText('tahini')
+  await expect(group(sams, 'Fridge')).toContainText('milk')
+  await sams.getByRole('button', { name: 'Aisles' }).click()
+  await sams.getByRole('button', { name: 'Remove For the cat' }).click()
+  await expect(group(aris, 'Other')).toContainText('tahini')
+  await sams.getByRole('dialog').getByRole('button', { name: 'Undo' }).click()
+  await expect(group(aris, 'For the cat')).toContainText('tahini')
+})
+
 test('OpenTodo goes away and comes back', async ({ browser, home }) => {
   const page = await enter(browser, home, home.sam)
   await addChore(page, 'Dishes')

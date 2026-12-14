@@ -13,7 +13,7 @@ export const sees = (l: List, personId: string, shared: boolean) =>
 
 export function addList(h: Household, id: string, name: string, seers: Seers, me: string): Change {
   if (!clean(name)) return nothing(h)
-  const made: List = { id, name: clean(name), by: me, ...seers, items: [] }
+  const made: List = { id, name: clean(name), by: me, ...seers, sections: [], items: [] }
   return {
     household: { ...h, lists: [...h.lists, made] },
     undo: (now) => ({ ...now, lists: now.lists.filter((l) => l.id !== id) }),
@@ -66,7 +66,7 @@ export function addToList(h: Household, id: string, listId: string, entries: Ent
       items = [...items, { id: `${id}-${n}`, name }]
       before.set(`${id}-${n}`, null)
     } else if (known.tickedAt !== undefined) {
-      items = items.map((i) => (i === known ? { id: i.id, name: i.name } : i))
+      items = items.map((i) => (i === known ? { ...i, tickedAt: undefined } : i))
       before.set(known.id, known)
     }
   })
@@ -103,7 +103,7 @@ export function tickListItem(h: Household, itemId: string, ticked: boolean, now:
   const list = h.lists.find((l) => l.items.some((i) => i.id === itemId))
   const item = list?.items.find((i) => i.id === itemId)
   if (!list || !item || (item.tickedAt !== undefined) === ticked) return nothing(h)
-  const next: ListItem = { id: item.id, name: item.name, ...(ticked && { tickedAt: now }) }
+  const next: ListItem = { ...item, tickedAt: ticked ? now : undefined }
   const swap = (x: Household, from: ListItem, to: ListItem) =>
     put(x, list.id, (l) => ({ ...l, items: l.items.map((i) => (i === from ? to : i)) }))
   return { household: swap(h, item, next), undo: (x) => swap(x, next, item) }

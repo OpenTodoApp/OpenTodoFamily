@@ -17,7 +17,7 @@ interface Choice {
 }
 
 const choiceKey = 'family-demo-choice'
-const homeKey = (c: Choice) => `family-demo-${c.sample}-${c.lang}`
+const homeKey = (c: Choice) => `family-demo-2-${c.sample}-${c.lang}`
 
 /** Storage may be full, switched off or hold something old; the demo works without it. */
 const read = (key: string): unknown => {
@@ -57,7 +57,6 @@ function openStore(choice: Choice, anew: boolean) {
   const today = dayOf(new Date())
   const saved = anew ? null : (read(key) as { day: string; household: Household } | null)
   const household = saved?.day === today ? saved.household : samples[choice.sample](today, choice.lang)
-  household.lists ??= [] // left here by the version before lists
   const save = (h: Household) => write(key, { day: today, household: h })
   save(household)
   return browserStore(household, save)

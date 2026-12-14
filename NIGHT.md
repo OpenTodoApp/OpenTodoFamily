@@ -68,3 +68,7 @@ Deciso: una valigia non sta nella spesa. La seconda voce della barra diventa «L
 **14 dicembre: versione per computer.** Da 1024 px in su la barra sta a sinistra, come sul tablet, e Oggi, Spesa e Casa usano due colonne. **Demo:** l'accesso a Coolify funziona, ma il token non può creare applicazioni su quel server (serve un amministratore): la crea il proprietario, poi la pubblico io.
 
 **14 dicembre: la demo è online,** su https://demo-family.open-todo.app. L'applicazione l'ha creata il proprietario in Coolify; corretto il Dockerfile (`/demo/Dockerfile`), pubblicata, e provata con i test del browser sul sito vero. Coolify la collega a GitHub. 5.5 si spunta quando il proprietario l'ha aperta da un telefono vero.
+
+**14 dicembre: le sezioni delle liste** (change `sections-of-lists`, chiesta dal proprietario). Le corsie della Spesa si aggiungono, si rinominano, si tolgono e si ordinano; lo stesso per le sezioni di ogni altra lista, e sono le stesse in OpenTodo. Nove corsie sono pronte all'inizio; una tolta non torna. «Altro» non è più una sezione, ma il posto di ciò che non ne ha: così togliere una corsia non perde niente. Chi vede una lista può cambiarne le sezioni, anche dal tablet, perché si annulla.
+
+**Demo:** ogni visitatore aveva già una casa sua, tenuta solo nel suo browser e nuova ogni giorno; la scritta in alto non lo diceva, ora sì, e una prova lo controlla con due visitatori. Una sandbox con un server vero, come quella di OpenTodo, servirebbe solo per mostrare due dispositivi insieme: non costruita, decide il proprietario.

@@ -80,7 +80,7 @@ func TestFromSetupToTheThread(t *testing.T) {
 		}
 		var h household.Household
 		decode(t, ask(s, "GET", "/api/household", "", cookieOf(done)), &h)
-		if len(h.Aisles) != 10 || len(h.People) != 2 || len(h.Missing) != 0 {
+		if len(h.Aisles) != 9 || len(h.People) != 2 || len(h.Missing) != 0 {
 			t.Errorf("%+v", h)
 		}
 		if c, err := s.SetupCode(ctx); c != "" || err != nil {

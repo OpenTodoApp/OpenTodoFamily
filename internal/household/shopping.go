@@ -10,11 +10,11 @@ import (
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
 )
 
-// Entry is one thing of a line such as "milk, 6 eggs". The app has split it and knows the aisle.
+// Entry is one thing of a line such as "milk, 6 eggs". The app has split it and knows the section.
 type Entry struct {
-	Name     string `json:"name"`
-	Quantity string `json:"quantity"`
-	AisleID  string `json:"aisleId"`
+	Name      string `json:"name"`
+	Quantity  string `json:"quantity"`
+	SectionID string `json:"sectionId"`
 }
 
 // maxEntries is more than anyone types at once.
@@ -37,8 +37,8 @@ func (m *Home) AddShopping(ctx context.Context, by Actor, key string, entries []
 			return nil, errEmpty
 		}
 		p := map[string]any{"title": e.Name, "project_id": v.lists.Shopping, "reuse": true, "fields": map[string]any{v.lists.Quantity: orNull(e.Quantity)}}
-		if slices.ContainsFunc(v.Aisles, func(a Aisle) bool { return a.ID == e.AisleID }) {
-			p["section_id"] = e.AisleID
+		if slices.ContainsFunc(v.Aisles, func(a Section) bool { return a.ID == e.SectionID }) {
+			p["section_id"] = e.SectionID
 		}
 		got, err := by.Caller.CreateTask(opentodo.WithKey(ctx, fmt.Sprintf("%s-%d", key, i)), p)
 		if err != nil {
@@ -131,54 +131,4 @@ func (m *Home) RemoveItem(ctx context.Context, by Actor, id string) (Undo, error
 			return gone(err)
 		}, nil
 	})
-}
-
-// MoveItem puts a thing in an aisle, where it also comes back next time.
-func (m *Home) MoveItem(ctx context.Context, by Actor, id, aisleID string) (Undo, error) {
-	return m.onItem(ctx, by, id, func(v *view, t *opentodo.Task) (Undo, error) {
-		if t.ProjectID != v.lists.Shopping {
-			return nil, errMissing // only the shopping list has aisles
-		}
-		if aisleID != "" && !slices.ContainsFunc(v.Aisles, func(a Aisle) bool { return a.ID == aisleID }) {
-			return nil, errMissing
-		}
-		was := t.SectionID
-		if _, err := by.Caller.PatchTask(ctx, id, map[string]any{"section_id": orNull(aisleID)}); err != nil {
-			return nil, gone(err)
-		}
-		return func(ctx context.Context, by Actor) error {
-			_, err := m.MoveItem(ctx, by, id, was)
-			return err
-		}, nil
-	})
-}
-
-// OrderAisles puts the aisles in the order of the shop. ids must be all of them.
-func (m *Home) OrderAisles(ctx context.Context, by Actor, ids []string) (Undo, error) {
-	defer m.locks.lock("aisles")()
-	v, err := m.view(ctx, by)
-	if err != nil {
-		return nil, err
-	}
-	was := make([]string, 0, len(v.Aisles))
-	for _, a := range v.Aisles {
-		was = append(was, a.ID)
-	}
-	a, b := slices.Sorted(slices.Values(was)), slices.Sorted(slices.Values(ids))
-	if !slices.Equal(a, b) {
-		return nil, errTaken // someone added or removed one
-	}
-	for i, id := range ids {
-		at := slices.IndexFunc(v.Aisles, func(a Aisle) bool { return a.ID == id })
-		if v.Aisles[at].position == float64(i+1) {
-			continue
-		}
-		if _, err := by.Caller.PatchSection(ctx, id, map[string]any{"position": i + 1}); err != nil {
-			return nil, gone(err)
-		}
-	}
-	return func(ctx context.Context, by Actor) error {
-		_, err := m.OrderAisles(ctx, by, was)
-		return err
-	}, nil
 }

@@ -36,10 +36,10 @@ const phrases: Record<string, string> = {
   'olive oil': 'pantry',
 }
 
-/** Where an item is in the store: where a person put it last time, or else a guess. */
+/** Where an item is in the store: where a person put it last time, or else a guess. Empty is in no aisle. */
 export function aisleOf(h: Household, key: string): string {
-  const remembered = h.aisles.find((a) => a.id === h.aisleMemory[key])
-  const guess = phrases[key] ?? known[key] ?? known[key.split(' ')[0]] ?? ''
-  const aisle = remembered ?? h.aisles.find((a) => a.key === guess) ?? h.aisles.find((a) => a.key === '')
-  return aisle?.id ?? h.aisles.at(-1)?.id ?? ''
+  const there = (id: string) => (h.aisles.some((a) => a.id === id) ? id : '')
+  if (Object.hasOwn(h.aisleMemory, key)) return there(h.aisleMemory[key])
+  const guess = phrases[key] ?? known[key] ?? known[key.split(' ')[0]]
+  return h.aisles.find((a) => a.key && a.key === guess)?.id ?? ''
 }

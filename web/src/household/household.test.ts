@@ -5,7 +5,8 @@ import { addDays, addMonth, daysBetween } from './days'
 import { addList, addToList, removeItem, removeList, renameList, sees, shareList, tickListItem } from './lists'
 import { addPerson, changePerson, removePerson } from './people'
 import { addRole, changeRole, giveRole, may, removeRole } from './roles'
-import { addShopping, moveItem, orderAisles, parseLine, placed, shoppingView, tickItem } from './shopping'
+import { addSection, grouped, moveItem, orderSections, removeSection, renameSection, sectionsOf } from './sections'
+import { addShopping, parseLine, placed, shoppingView, tickItem } from './shopping'
 import type { Chore, Household } from './types'
 
 const now = new Date(2026, 11, 14, 12).getTime()
@@ -33,11 +34,7 @@ const home = (over: Partial<Household> = {}): Household => ({
   aisleMemory: {},
   ownerId: 'ari',
   roles: [],
-  aisles: ['produce', 'dairy', 'bakery', 'pantry', 'other'].map((id) => ({
-    id,
-    name: id,
-    key: id === 'other' ? '' : id,
-  })),
+  aisles: ['produce', 'dairy', 'bakery', 'pantry'].map((id) => ({ id, name: id, key: id })),
   missing: [],
   ...over,
 })
@@ -260,15 +257,15 @@ describe('shopping', () => {
     h = tickItem(h, h.shopping[0].id, true, 5000).household
     const c = shop(h, 'tahina')
     expect(c.household.shopping).toEqual([
-      { id: h.shopping[0].id, name: 'tahina', quantity: undefined, aisleId: 'pantry' },
+      { id: h.shopping[0].id, name: 'tahina', quantity: undefined, sectionId: 'pantry' },
     ])
     expect(c.undo(c.household)).toEqual(h)
   })
   it('remembers an aisle for an item that is added anew', () => {
     let h = shop(home(), 'tahina').household
-    expect(h.shopping[0].aisleId).toBe('other')
+    expect(h.shopping[0].sectionId).toBe('')
     h = { ...moveItem(h, h.shopping[0].id, 'pantry').household, shopping: [] }
-    expect(shop(h, 'Tahina').household.shopping[0].aisleId).toBe('pantry')
+    expect(shop(h, 'Tahina').household.shopping[0].sectionId).toBe('pantry')
   })
   it('takes back a whole line, but not what was ticked since', () => {
     const c = shop(home(), 'latte, pane')
@@ -284,11 +281,61 @@ describe('shopping', () => {
   })
   it('follows the order of the store', () => {
     let h = shop(home(), 'pane, mele, latte').household
-    const order = () => shoppingView(h).aisles.map((g) => g.aisle.id)
+    const order = () => shoppingView(h).sections.map((g) => g.section?.id)
     expect(order()).toEqual(['produce', 'dairy', 'bakery'])
-    h = orderAisles(h, ['produce', 'bakery', 'dairy', 'pantry', 'other']).household
+    h = orderSections(h, '', ['produce', 'bakery', 'dairy', 'pantry']).household
     expect(order()).toEqual(['produce', 'bakery', 'dairy'])
-    expect(orderAisles(h, ['bakery']).household).toBe(h)
+    expect(orderSections(h, '', ['bakery']).household).toBe(h)
+  })
+})
+
+describe('sections', () => {
+  const withList = () => {
+    const h = addList(home(), 'bag', 'Bag', { with: [], everyone: false }, 'ari').household
+    return addToList(addShopping(h, 's', placed(h, 'socks, hat')).household, 'b', 'bag', [
+      { name: 'socks' },
+      { name: 'hat' },
+    ]).household
+  }
+  const where = (h: Household, list: string) =>
+    grouped(sectionsOf(h, list)!, list ? h.lists[0].items : h.shopping).map(
+      (g) => `${g.section?.name ?? '-'}: ${g.items.map((i) => i.name).join()}`,
+    )
+  it.each([
+    ['', 's-0'],
+    ['bag', 'b-0'],
+  ])('can be added, renamed, removed and undone (list "%s")', (list, socks) => {
+    let h = addSection(withList(), 'wool', list, ' Wool  things ').household
+    expect(addSection(h, 'x', list, 'wool THINGS').household).toBe(h)
+    expect(addSection(h, 'x', list, ' ').household).toBe(h)
+    expect(where(h, list)).toEqual(['-: socks,hat'])
+    h = moveItem(h, socks, 'wool').household
+    expect(where(h, list)).toEqual(['Wool things: socks', '-: hat'])
+    const renamed = renameSection(h, list, 'wool', 'Warm')
+    expect(where(renamed.household, list)[0]).toBe('Warm: socks')
+    expect(renamed.undo(renamed.household)).toEqual(h)
+    const removed = removeSection(h, list, 'wool')
+    expect(where(removed.household, list)).toEqual(['-: socks,hat'])
+    expect(removed.undo(removed.household)).toEqual(h)
+    expect(moveItem(removed.household, socks, 'wool').household).toBe(removed.household)
+    const back = moveItem(h, socks, '')
+    expect(where(back.household, list)).toEqual(['-: socks,hat'])
+    expect(back.undo(back.household)).toEqual(h)
+  })
+  it('refuses the name of another section', () => {
+    const h = home()
+    expect(renameSection(h, '', 'dairy', 'Bakery').household).toBe(h)
+  })
+  it('keeps what belongs in an aisle when its name changes, and forgets an aisle that is gone', () => {
+    const h = renameSection(home(), '', 'dairy', 'Fridge').household
+    expect(placed(h, 'milk')[0].sectionId).toBe('dairy')
+    expect(placed(removeSection(h, '', 'dairy').household, 'milk')[0].sectionId).toBe('')
+  })
+  it('keeps the section of a thing that is ticked and comes back', () => {
+    let h = addSection(withList(), 'wool', 'bag', 'Wool').household
+    h = moveItem(h, 'b-0', 'wool').household
+    h = tickListItem(h, 'b-0', true, now).household
+    expect(where(addToList(h, 'c', 'bag', [{ name: 'Socks' }]).household, 'bag')[0]).toBe('Wool: socks')
   })
 })
 

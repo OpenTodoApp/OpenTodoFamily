@@ -415,7 +415,7 @@ func TestHousehold(t *testing.T) {
 			}
 		}
 		key := f.key()
-		entries := []Entry{{Name: "milk", AisleID: aisle("dairy")}, {Name: "eggs", Quantity: "6", AisleID: aisle("dairy")}, {Name: "tahini"}}
+		entries := []Entry{{Name: "milk", SectionID: aisle("dairy")}, {Name: "eggs", Quantity: "6", SectionID: aisle("dairy")}, {Name: "tahini"}}
 		undo := f.must(f.home.AddShopping(ctx, f.sam, key, entries))
 		f.must(f.home.AddShopping(ctx, f.sam, key, entries)) // sent again
 		want("6 eggs, milk, tahini")
@@ -442,23 +442,11 @@ func TestHousehold(t *testing.T) {
 		want("(6 eggs), milk, tahini")
 		f.must(f.home.MoveItem(ctx, f.sam, id("tahini"), aisle("pantry")))
 		f.must(f.home.TickItem(ctx, f.sam, id("tahini"), true))
-		f.must(f.home.AddShopping(ctx, f.sam, f.key(), []Entry{{Name: "tahini", AisleID: aisle("produce")}}))
+		f.must(f.home.AddShopping(ctx, f.sam, f.key(), []Entry{{Name: "tahini", SectionID: aisle("produce")}}))
 		for _, i := range f.read().Shopping {
-			if i.Name == "tahini" && i.AisleID != aisle("pantry") {
+			if i.Name == "tahini" && i.SectionID != aisle("pantry") {
 				f.Error("it forgot the aisle")
 			}
-		}
-		ids := []string{}
-		for _, a := range f.read().Aisles {
-			ids = append(ids, a.ID)
-		}
-		slices.Reverse(ids)
-		f.must(f.home.OrderAisles(ctx, f.ari, ids))
-		if h := f.read(); h.Aisles[0].ID != ids[0] || len(h.Aisles) != 10 {
-			f.Errorf("%+v", h.Aisles)
-		}
-		if _, err := f.home.OrderAisles(ctx, f.ari, ids[1:]); err == nil {
-			f.Error("an aisle can get lost")
 		}
 	})
 
@@ -686,7 +674,7 @@ func TestSetupCanStopAnywhere(t *testing.T) {
 	}
 	sections, _ := ot.Ari.Session.Sections(ctx)
 	fields, _ := ot.Ari.Session.Fields(ctx)
-	if len(sections) != 12 || len(fields) != 7 {
+	if len(sections) != 11 || len(fields) != 7 {
 		t.Errorf("%d sections, %d fields", len(sections), len(fields))
 	}
 	seen, _ := ot.Sam.Session.Projects(ctx)
@@ -697,14 +685,57 @@ func TestSetupCanStopAnywhere(t *testing.T) {
 	if err := ot.Ari.Session.PatchProject(ctx, chores, map[string]any{"deleted_at": time.Now().UnixMilli()}); err != nil {
 		t.Fatal(err)
 	}
-	if h, err := home.Read(ctx, Actor{ID: ot.Ari.ID, Caller: ot.Ari.Session}); err != nil || !slices.Equal(h.Missing, []string{"chores"}) || len(h.Aisles) != 10 {
+	if h, err := home.Read(ctx, Actor{ID: ot.Ari.ID, Caller: ot.Ari.Session}); err != nil || !slices.Equal(h.Missing, []string{"chores"}) || len(h.Aisles) != 9 {
 		t.Errorf("%+v, %v", h, err)
 	}
 	if err := home.Prepare(ctx, ot.Ari.Session, ot.WorkspaceID, "it", nil); err != nil {
 		t.Fatal(err)
 	}
-	if h, err := home.Read(ctx, Actor{ID: ot.Ari.ID, Caller: ot.Ari.Session}); err != nil || len(h.Missing) != 0 {
+	ari := Actor{ID: ot.Ari.ID, Caller: ot.Ari.Session}
+	h, err := home.Read(ctx, ari)
+	if err != nil || len(h.Missing) != 0 {
+		t.Fatalf("%+v, %v", h, err)
+	}
+	// The aisles are only a start: one that was removed stays removed.
+	if _, err := home.RemoveSection(ctx, ari, "", h.Aisles[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := home.Prepare(ctx, ot.Ari.Session, ot.WorkspaceID, "it", nil); err != nil {
+		t.Fatal(err)
+	}
+	if h, err := home.Read(ctx, ari); err != nil || len(h.Aisles) != 8 {
 		t.Errorf("%+v, %v", h, err)
+	}
+}
+
+// A shopping list that was divided before keeps its own sections; one without any gets the first aisles.
+func TestPrepareKeepsSections(t *testing.T) {
+	for _, own := range []int{0, 1} {
+		ot := opentodotest.Start(t)
+		s, _, err := store.Open(ctx, t.TempDir(), "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		home := &Home{Store: s, Now: time.Now}
+		if err := s.SetWorkspace(ctx, ot.WorkspaceID); err != nil {
+			t.Fatal(err)
+		}
+		p, err := ot.Ari.Session.CreateProject(ctx, opentodo.Project{Name: "Groceries", WorkspaceID: ot.WorkspaceID})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for range own {
+			if _, err := ot.Ari.Session.CreateSection(ctx, opentodo.Section{ProjectID: p.ID, Name: "Market"}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := home.Prepare(ctx, ot.Ari.Session, ot.WorkspaceID, "en", map[string]string{"shopping": p.ID}); err != nil {
+			t.Fatal(err)
+		}
+		h, err := home.Read(ctx, Actor{ID: ot.Ari.ID, Caller: ot.Ari.Session})
+		if want := map[int]int{0: 9, 1: 1}[own]; err != nil || len(h.Aisles) != want {
+			t.Errorf("%d sections before: %+v, %v", own, h.Aisles, err)
+		}
 	}
 }
 

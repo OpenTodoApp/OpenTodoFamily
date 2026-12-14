@@ -14,7 +14,7 @@ const bo: Person = { id: 'bo', name: 'Bo', icon: 'turtle', hue: 'teal', account:
 const luce: Person = { id: 'luce', name: 'Luce', icon: 'star', hue: 'yellow', account: false }
 const kai: Person = { id: 'kai', name: 'Kai', icon: 'bike', hue: 'blue', account: true }
 
-const aisleIds = ['produce', 'bakery', 'dairy', 'meat', 'pantry', 'frozen', 'drinks', 'household', 'personal', 'other']
+const sectionIds = ['produce', 'bakery', 'dairy', 'meat', 'pantry', 'frozen', 'drinks', 'household', 'personal']
 const aisleNames: Record<Lang, string[]> = {
   it: [
     'Frutta e verdura',
@@ -26,7 +26,6 @@ const aisleNames: Record<Lang, string[]> = {
     'Bevande',
     'Per la casa',
     'Igiene',
-    'Altro',
   ],
   en: [
     'Fruit and veg',
@@ -38,7 +37,6 @@ const aisleNames: Record<Lang, string[]> = {
     'Drinks',
     'For the home',
     'Personal care',
-    'Other',
   ],
 }
 
@@ -47,14 +45,15 @@ const things = (id: string, names: string[], ticked: number) =>
 
 /** `[name, aisle, quantity]` */
 type Item = [string, string, string?]
-const items = (list: Item[]) => list.map(([name, aisleId, quantity], i) => ({ id: `s${i}`, name, aisleId, quantity }))
+const items = (list: Item[]) =>
+  list.map(([name, sectionId, quantity], i) => ({ id: `s${i}`, name, sectionId, quantity }))
 const chores = (list: Omit<Chore, 'id'>[]): Chore[] => list.map((c, i) => ({ ...c, id: `c${i}` }))
 
 type Build = (today: Day, lang: Lang) => Household
 
 const base = (lang: Lang) => ({
   completions: [],
-  aisles: aisleIds.map((id, i) => ({ id, name: aisleNames[lang][i], key: id === 'other' ? '' : id })),
+  aisles: sectionIds.map((id, i) => ({ id, name: aisleNames[lang][i], key: id })),
   aisleMemory: {},
   roles: [],
   lists: [],
@@ -125,6 +124,7 @@ const flatmates: Build = (today, lang) => {
         by: 'ari',
         with: [],
         everyone: false,
+        sections: [],
         items: things('g', [s('Vaso di terracotta', 'Clay pot'), s('Semi di basilico', 'Basil seeds')], 0),
       },
     ],
@@ -210,7 +210,7 @@ const generations: Build = (today, lang) => {
       [s('yogurt senza lattosio', 'lactose-free yogurt'), 'dairy', '4'],
       [s('ceci', 'chickpeas'), 'pantry'],
       [s('pasta', 'pasta'), 'pantry', '2'],
-      [s('crocchette per il gatto', 'cat food'), 'other'],
+      [s('crocchette per il gatto', 'cat food'), ''],
       [s('detersivo', 'detergent'), 'household'],
     ]),
     lists: [
@@ -220,6 +220,7 @@ const generations: Build = (today, lang) => {
         by: 'ari',
         with: [],
         everyone: false,
+        sections: [],
         items: things(
           'g',
           [s('Guanti da giardino', 'Gardening gloves'), s('Biglietto', 'Card'), s('Cioccolato', 'Chocolate')],
@@ -232,6 +233,7 @@ const generations: Build = (today, lang) => {
         by: 'toni',
         with: ['noor', 'ari', 'kai'],
         everyone: true,
+        sections: [],
         items: things(
           'b',
           [
@@ -319,7 +321,7 @@ const crowd: Build = (today, lang) => {
         repeat: daily,
       })),
     ),
-    shopping: items(Array.from({ length: 40 }, (_, i): Item => [`thing ${i}`, aisleIds[i % aisleIds.length]])),
+    shopping: items(Array.from({ length: 40 }, (_, i): Item => [`thing ${i}`, sectionIds[i % sectionIds.length]])),
   }
 }
 

@@ -38,7 +38,7 @@ export const call: Call = async (method, path, body) => {
 
 /** What the server sends: an undated chore has no day, and the aisles of bought things are a list. */
 export interface Sent extends Omit<Household, 'aisleMemory'> {
-  bought: { name: string; aisleId: string }[]
+  bought: { name: string; sectionId: string }[]
 }
 
 export function received(sent: Sent, today: Day, key: (name: string) => string): Household {
@@ -46,7 +46,7 @@ export function received(sent: Sent, today: Day, key: (name: string) => string):
   return {
     ...h,
     chores: h.chores.map((c) => (c.day ? c : { ...c, day: today })),
-    aisleMemory: Object.fromEntries([...bought, ...h.shopping].map((i) => [key(i.name), i.aisleId])),
+    aisleMemory: Object.fromEntries([...bought, ...h.shopping].map((i) => [key(i.name), i.sectionId])),
   }
 }
 

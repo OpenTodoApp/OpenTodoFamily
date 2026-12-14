@@ -19,9 +19,10 @@ type List struct {
 	// By is who made it, and alone can rename, share or remove it.
 	By string `json:"by"`
 	// With are those who see it too, or null when it was shared in OpenTodo, which does not say with whom.
-	With     []string `json:"with"`
-	Everyone bool     `json:"everyone"`
-	Items    []Item   `json:"items"`
+	With     []string  `json:"with"`
+	Everyone bool      `json:"everyone"`
+	Sections []Section `json:"sections"`
+	Items    []Item    `json:"items"`
 	position float64
 }
 
@@ -59,7 +60,7 @@ func (s *source) lists(h *Household, l Lists, by Actor) []List {
 			continue
 		}
 		known, written := s.shared[id]
-		list := List{ID: id, Name: strings.TrimSpace(p.Name), By: cmp.Or(p.OwnerID, by.ID), Everyone: known.Everyone, Items: []Item{}, position: p.Position}
+		list := List{ID: id, Name: strings.TrimSpace(p.Name), By: cmp.Or(p.OwnerID, by.ID), Everyone: known.Everyone, Sections: s.sectionsOf(id), Items: []Item{}, position: p.Position}
 		others := h.accounts(list.By)
 		switch {
 		case p.OwnerID == "": // never shared
@@ -79,7 +80,7 @@ func (s *source) lists(h *Household, l Lists, by Actor) []List {
 			if t.DeletedAt != nil || t.ParentID != "" || t.SeriesID != "" {
 				continue
 			}
-			i := Item{ID: t.ID, Name: t.Title}
+			i := Item{ID: t.ID, Name: t.Title, SectionID: sectionOf(list.Sections, t)}
 			if t.CompletedAt != nil {
 				i.TickedAt = int64(*t.CompletedAt)
 			}

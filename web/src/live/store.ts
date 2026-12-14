@@ -1,5 +1,6 @@
 import { apply, type Action } from '../household/actions'
 import { dayOf } from '../household/days'
+import { sectionsOf } from '../household/sections'
 import { itemKey } from '../household/shopping'
 import { listeners, type HouseholdStore } from '../household/store'
 import type { Share } from '../app/context'
@@ -72,10 +73,13 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
   }
   const rename = (action: Action): Action => {
     const copy = { ...action } as Record<string, unknown>
-    for (const field of ['chore', 'area', 'item', 'person', 'aisle', 'role', 'list']) {
+    for (const field of ['chore', 'area', 'item', 'person', 'section', 'role', 'list']) {
       const id = named.get(copy[field] as string)
       if (id) copy[field] = id
     }
+    const now = (id: string) => named.get(id) ?? id
+    if (action.type === 'orderSections') copy.order = action.order.map(now)
+    if (action.type === 'addShopping') copy.entries = action.entries.map((e) => ({ ...e, sectionId: now(e.sectionId) }))
     return copy as Action
   }
   /** Finds what an action added in the server's answer, where it has another id. */
@@ -93,6 +97,7 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
     if (action.type === 'addList') match((h) => h.lists, (l) => l.name) // prettier-ignore
     if (action.type === 'addToList')
       match((h) => h.lists.find((l) => l.id === action.list)?.items ?? [], (i) => itemKey(i.name)) // prettier-ignore
+    if (action.type === 'addSection') match((h) => sectionsOf(h, action.list) ?? [], (s) => s.name) // prettier-ignore
     if (action.type === 'addChore') match((h) => h.chores, (c) => c.title) // prettier-ignore
     if (action.type === 'addArea') match((h) => h.areas, (a) => a.name) // prettier-ignore
     if (action.type === 'addRole') match((h) => h.roles, (r) => r.name) // prettier-ignore

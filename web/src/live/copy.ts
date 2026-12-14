@@ -17,7 +17,7 @@ export interface Copy {
 }
 
 const key = 'family-home'
-const version = 3
+const version = 4
 
 /** Storage may be full, forbidden or hold something old; the app then works while it stays open. */
 export function readCopy(): Copy | undefined {

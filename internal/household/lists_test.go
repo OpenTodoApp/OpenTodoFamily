@@ -100,7 +100,7 @@ func TestLists(t *testing.T) {
 	gone := f.must(f.home.RemoveItem(ctx, f.sam, book))
 	want(f.sam, "Present for Ari", "made by Sam")
 	f.ok(gone(ctx, f.sam))
-	if _, err := f.home.MoveItem(ctx, f.sam, book, ""); err != errMissing {
+	if _, err := f.home.MoveItem(ctx, f.sam, book, "nowhere"); err != errMissing {
 		t.Error(err)
 	}
 

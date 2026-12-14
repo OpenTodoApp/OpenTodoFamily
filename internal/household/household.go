@@ -36,6 +36,7 @@ type Lists struct {
 	Drawing, Colour          string // fields of People
 	Role, May                string // fields of People
 	Quantity                 string // field of Shopping
+	Aisled                   bool   // the first aisles were made; from then on they are the home's own
 	Lang                     string // the language of the words written in OpenTodo
 }
 
@@ -55,7 +56,7 @@ type Household struct {
 	Chores      []Chore      `json:"chores"`
 	Completions []Completion `json:"completions"`
 	Areas       []Area       `json:"areas"`
-	Aisles      []Aisle      `json:"aisles"`
+	Aisles      []Section    `json:"aisles"`
 	Shopping    []Item       `json:"shopping"`
 	// Lists are the others, as far as the person may see them.
 	Lists []List `json:"lists"`
@@ -129,27 +130,27 @@ type Passing struct {
 	To   string `json:"to"`
 }
 
-// Aisle is a part of the shop. Key is OpenTodo's fixed word for it, such as "produce".
-type Aisle struct {
+// Section is a part of a list, such as an aisle of the shop. Key is OpenTodo's fixed word for an aisle, such as "produce".
+type Section struct {
 	ID       string `json:"id"`
 	Name     string `json:"name"`
 	Key      string `json:"key"`
 	position float64
 }
 
-// Item is a thing to buy.
+// Item is a thing to buy, or on another list. Without a SectionID it is in no section.
 type Item struct {
-	ID       string `json:"id"`
-	Name     string `json:"name"`
-	Quantity string `json:"quantity,omitempty"`
-	AisleID  string `json:"aisleId"`
-	TickedAt int64  `json:"tickedAt,omitempty"`
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Quantity  string `json:"quantity,omitempty"`
+	SectionID string `json:"sectionId"`
+	TickedAt  int64  `json:"tickedAt,omitempty"`
 }
 
 // Bought remembers an item's aisle.
 type Bought struct {
-	Name    string `json:"name"`
-	AisleID string `json:"aisleId"`
+	Name      string `json:"name"`
+	SectionID string `json:"sectionId"`
 }
 
 // Someone is written in "Who" when nobody says who did a chore.
@@ -244,7 +245,7 @@ func text(t opentodo.Task, field string) string {
 func (s *source) household(l Lists, now time.Time) *Household {
 	h := &Household{
 		ID: s.workspace.ID, Name: s.workspace.Name, OwnerID: s.workspace.OwnerID, Roles: s.roles(l),
-		Chores: []Chore{}, Completions: []Completion{}, Areas: []Area{}, Aisles: []Aisle{}, Shopping: []Item{}, Lists: []List{}, Bought: []Bought{}, Missing: []string{},
+		Chores: []Chore{}, Completions: []Completion{}, Areas: []Area{}, Aisles: []Section{}, Shopping: []Item{}, Lists: []List{}, Bought: []Bought{}, Missing: []string{},
 	}
 	h.People = s.persons(l, h.Roles)
 	for _, list := range []struct{ id, name string }{{l.Chores, "chores"}, {l.People, "people"}, {l.Shopping, "shopping"}} {
@@ -459,35 +460,38 @@ func (r *Repeat) rule() string {
 	return rule
 }
 
-func (s *source) addShopping(h *Household, l Lists, now time.Time) {
-	for _, section := range s.sections {
-		if section.ProjectID == l.Shopping && section.DeletedAt == nil {
-			h.Aisles = append(h.Aisles, Aisle{section.ID, strings.TrimSpace(section.Name), section.Aisle, section.Position})
+// sectionsOf gives the sections of a list in their order.
+func (s *source) sectionsOf(projectID string) []Section {
+	all := []Section{}
+	for _, o := range s.sections {
+		if o.ProjectID == projectID && o.DeletedAt == nil {
+			all = append(all, Section{o.ID, strings.TrimSpace(o.Name), o.Aisle, o.Position})
 		}
 	}
-	slices.SortStableFunc(h.Aisles, func(a, b Aisle) int { return cmp.Compare(a.position, b.position) })
-	// What has no aisle, as when it was added in OpenTodo, goes with the things that fit nowhere.
-	other := ""
-	if i := slices.IndexFunc(h.Aisles, func(a Aisle) bool { return a.Key == "" }); i >= 0 {
-		other = h.Aisles[i].ID
-	} else if len(h.Aisles) > 0 {
-		other = h.Aisles[len(h.Aisles)-1].ID
+	slices.SortStableFunc(all, func(a, b Section) int { return cmp.Compare(a.position, b.position) })
+	return all
+}
+
+// sectionOf is where a thing is, or "" when it is in no section that is still there.
+func sectionOf(sections []Section, t opentodo.Task) string {
+	if slices.ContainsFunc(sections, func(s Section) bool { return s.ID == t.SectionID }) {
+		return t.SectionID
 	}
+	return ""
+}
+
+func (s *source) addShopping(h *Household, l Lists, now time.Time) {
+	h.Aisles = s.sectionsOf(l.Shopping)
 	items := slices.Clone(s.shopping)
 	slices.SortStableFunc(items, func(a, b opentodo.Task) int { return cmp.Compare(a.Position, b.Position) })
 	for _, t := range items {
 		if t.DeletedAt != nil || t.ParentID != "" {
 			continue
 		}
-		i := Item{ID: t.ID, Name: t.Title, Quantity: text(t, l.Quantity), AisleID: other}
-		if slices.ContainsFunc(h.Aisles, func(a Aisle) bool { return a.ID == t.SectionID }) {
-			i.AisleID = t.SectionID
-		}
+		i := Item{ID: t.ID, Name: t.Title, Quantity: text(t, l.Quantity), SectionID: sectionOf(h.Aisles, t)}
 		if t.CompletedAt != nil {
 			if now.Sub(t.CompletedAt.Time()) > recent {
-				if t.SectionID != "" {
-					h.Bought = append(h.Bought, Bought{i.Name, i.AisleID})
-				}
+				h.Bought = append(h.Bought, Bought{i.Name, i.SectionID})
 				continue
 			}
 			i.TickedAt = int64(*t.CompletedAt)

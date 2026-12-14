@@ -81,10 +81,11 @@ export interface Area {
   passing?: { from: string; to: string }
 }
 
-export interface Aisle {
+/** A part of a list, such as an aisle of the store. */
+export interface Section {
   id: string
   name: string
-  /** What kind of things it has, such as "produce"; empty for things that fit nowhere else. */
+  /** What a ready-made aisle has, such as "produce", also under another name; empty for a section of one's own. */
   key: string
 }
 
@@ -92,7 +93,8 @@ export interface ShoppingItem {
   id: string
   name: string
   quantity?: string
-  aisleId: string
+  /** Empty for what is in no aisle. */
+  sectionId: string
   /** When it was ticked, in milliseconds. */
   tickedAt?: number
 }
@@ -106,6 +108,7 @@ export interface Seers {
 export interface ListItem {
   id: string
   name: string
+  sectionId?: string
   /** When it was ticked, in milliseconds. */
   tickedAt?: number
 }
@@ -116,6 +119,7 @@ export interface List extends Seers {
   name: string
   /** Who made it, and alone can change its name, who sees it, or remove it. */
   by: string
+  sections: Section[]
   items: ListItem[]
 }
 
@@ -129,7 +133,7 @@ export interface Household {
   chores: Chore[]
   completions: Completion[]
   areas: Area[]
-  aisles: Aisle[]
+  aisles: Section[]
   shopping: ShoppingItem[]
   lists: List[]
   /** The aisle a person chose for an item, by its `itemKey`. */
