@@ -1,0 +1,19 @@
+# Changelog
+
+What changed for the people who use or run OpenTodoFamily. Versions follow [Semantic Versioning](https://semver.org);
+until 1.0, a new 0.x may need a step, and it is written here.
+
+## 0.1.0 - 2026-12-14
+
+The first release, and early work: it is tested against a real OpenTodo, and has not lived in a real home yet.
+
+- **Today:** what is yours and what anyone could take, on your phone and on a screen for the whole home.
+- **Chores** that repeat, go round in turns, and find someone else while you are away.
+- **Shopping** sorted by aisle, also without a network, and lists that everyone or only some can see.
+- **Meals** for the days ahead, with who cooks, and recipes whose ingredients go on the shopping list.
+- **Home:** people with and without an account, who looks after what, and roles if you want any.
+- **Notifications**, off until you turn them on, with no details on a locked screen.
+- **Calendars** in Today, with an OpenTodo after 1.20.0. Older ones cannot share calendars yet.
+- English and Italian, light and dark.
+
+It needs OpenTodo 1.18 or later. The image is for amd64 and arm64.

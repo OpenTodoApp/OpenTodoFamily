@@ -30,8 +30,8 @@
 <p align="center">Sam takes the bins and dinner. The kitchen knows.</p>
 
 > [!NOTE]
-> **Early work.** It runs and is tested against a real OpenTodo, but it has not lived in a real home yet, and there is no
-> release. [Tell us](https://github.com/OpenTodoApp/OpenTodoFamily/issues) what yours would need.
+> **Early work.** It runs and is tested against a real OpenTodo, but it has not lived in a real home yet.
+> [Tell us](https://github.com/OpenTodoApp/OpenTodoFamily/issues) what yours would need.
 
 ## What it does
 
@@ -76,8 +76,14 @@ English and Italian, light and dark.
 
 **Just looking?** The [demo](https://demo-family.open-todo.app) needs no account, and what you do there stays in your browser.
 
-**For your home** you need Docker on a computer that stays on, and about ten minutes. One `docker compose up` starts
-OpenTodo and OpenTodoFamily together; if you already have OpenTodo 1.18 or later, it uses yours.
+**For your home** you need Docker on a computer that stays on, such as a small server or a Raspberry Pi, and about ten
+minutes. One `docker compose up` starts OpenTodo and OpenTodoFamily together. Already have OpenTodo 1.18 or later? Start
+only this one beside it:
+
+```sh
+docker run -d --name family --restart unless-stopped -p 8081:8080 \
+  -e OTF_PUBLIC_URL=http://192.168.1.10:8081 -v family:/data ghcr.io/opentodoapp/opentodofamily
+```
 
 **[Install it, step by step →](docs/install.md)**
 

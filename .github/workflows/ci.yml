@@ -4,10 +4,11 @@ on:
     types: [opened, edited, synchronize, reopened]
   push:
     branches: [main]
+  workflow_call: # release.yml
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   title:
@@ -88,11 +89,7 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build -t opentodofamily .
-      - run: |
-          docker run -d --name family --read-only --cap-drop ALL --security-opt no-new-privileges \
-            -e OTF_PUBLIC_URL=http://127.0.0.1:8080 -e OTF_OPENTODO_URL=http://127.0.0.1:9 opentodofamily
-          for _ in $(seq 20); do docker exec family /opentodofamily healthcheck && exit 0; sleep 1; done
-          docker logs family; exit 1
+      - run: ./scripts/check-image.sh opentodofamily
   specs:
     name: Specs
     runs-on: ubuntu-latest

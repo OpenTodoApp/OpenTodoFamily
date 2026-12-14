@@ -1,21 +1,20 @@
-# OpenTodo and OpenTodoFamily side by side. docs/install.md goes through it step by step.
+# OpenTodo and OpenTodoFamily side by side, step by step:
+# https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/install.md
 # Already running OpenTodo? Leave its service out: the app asks for its address.
 services:
   opentodo:
-    image: ghcr.io/opentodoapp/opentodo:1.20.0
+    image: ghcr.io/opentodoapp/opentodo:stable
     restart: unless-stopped
-    ports: ['8080:8080']
+    ports: ['${OPENTODO_PORT:-8080}:8080']
     environment:
       OPENTODO_BASE_URL: ${OPENTODO_ADDRESS:?set it in .env}
       OPENTODO_SETUP_TOKEN: ${OPENTODO_SETUP_TOKEN:?set it in .env}
     volumes: ['opentodo:/data']
 
   family:
-    build:
-      context: .
-      args: [SOURCE_COMMIT]
+    image: ghcr.io/opentodoapp/opentodofamily:${OPENTODOFAMILY_VERSION:-latest}
     restart: unless-stopped
-    ports: ['8081:8080']
+    ports: ['${FAMILY_PORT:-8081}:8080']
     environment:
       OTF_PUBLIC_URL: ${FAMILY_ADDRESS:?set it in .env}
       TZ: ${TZ:-UTC}

@@ -4,13 +4,15 @@ You need a computer that stays on, with Docker, and ten minutes.
 
 ## 1. Start both servers
 
+Make a folder and download the Compose file of the latest release into it:
+
 ```sh
-git clone https://github.com/OpenTodoApp/OpenTodoFamily.git
-cd OpenTodoFamily
+mkdir opentodofamily && cd opentodofamily
+curl -LO https://github.com/OpenTodoApp/OpenTodoFamily/releases/latest/download/compose.yaml
 ```
 
 Write a file called `.env` there. Replace `192.168.1.10` with your computer's address on the home network, and the
-password with one of your own:
+password with one of your own, of 16 characters or more:
 
 ```sh
 OPENTODO_ADDRESS=http://192.168.1.10:8080
@@ -19,11 +21,23 @@ OPENTODO_SETUP_TOKEN=choose-a-long-password
 ```
 
 ```sh
-docker compose up -d --build
+docker compose up -d
 ```
 
-Already have OpenTodo, version 1.18 or later? Take the `opentodo` service out of `compose.yaml`; its two lines in `.env`
-can go.
+Is one of those ports taken? Change it in the address, and add `OPENTODO_PORT` or `FAMILY_PORT` with the same number.
+
+### Already have OpenTodo?
+
+Version 1.18 or later will do. Start only this one, and go on with step 3:
+
+```sh
+docker run -d --name family --restart unless-stopped -p 8081:8080 \
+  -e OTF_PUBLIC_URL=http://192.168.1.10:8081 -e TZ=Europe/Rome -v family:/data \
+  ghcr.io/opentodoapp/opentodofamily
+```
+
+In Coolify, Portainer and the like: the image is `ghcr.io/opentodoapp/opentodofamily`, the port 8080, the volume `/data`,
+and `OTF_PUBLIC_URL` is the address people open.
 
 ## 2. Prepare OpenTodo
 
@@ -36,7 +50,7 @@ small children, are added in OpenTodoFamily.
 Open the OpenTodoFamily address. It asks for a code that only the server's log has:
 
 ```sh
-docker compose logs family | grep code=
+docker compose logs family | grep code=   # or: docker logs family 2>&1 | grep code=
 ```
 
 Then it asks where your OpenTodo is: give the address you opened in step 2. Sign in with your OpenTodo account, choose the workspace, say which of its members live with you, and look at the lists it is going to make there. That is all.
@@ -100,8 +114,14 @@ A copy of the database is useless without `secret.key`, so keep the two apart.
 ## Update
 
 ```sh
-git pull && docker compose up -d --build
+docker compose pull && docker compose up -d
 ```
+
+[What changed](../CHANGELOG.md) is written for each version. To stay on one, write `OPENTODOFAMILY_VERSION=0.1.0` in `.env`.
+Started it with `docker run`? Pull the image, remove the container with `docker rm -f family`, and run the same command
+again: everything is in the volume.
+
+**Installed before 0.1.0, from a clone?** `git pull`, then the two commands above, in the same folder. Your data stays.
 
 When a new version needs a new list in OpenTodo, it is made the next time the owner of the workspace signs in, or at once
 with "Make it" where the app misses it.
