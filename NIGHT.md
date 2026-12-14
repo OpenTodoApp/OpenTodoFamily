@@ -102,3 +102,5 @@ Deciso: di chi è un calendario lo tiene Family, perché in OpenTodo non vorrebb
 **14 dicembre:** `compose.yaml` e la CI passano da OpenTodo 1.18.0 a 1.20.0, che corregge problemi di sicurezza. Provate tutte le prove contro la 1.20.0; la 1.18 resta la minima. La casa locale usa la 1.20.0, con una copia dei dati di prima.
 
 **Blog:** articolo su OpenTodoFamily con un video di 46 secondi, girato dall'app vera con OpenTodo 1.20.0 (OpenTodoWebsite #229; si rifà con `scripts/posts/opentodofamily.mjs`). Girandolo è uscito un difetto: su un tablet da cucina la colonna della terza persona era tagliata. Corretto.
+
+**0.1.0, la prima release**, voluta dall'utente. Immagine `ghcr.io/opentodoapp/opentodofamily` per amd64 e arm64 (24,6 MB), pubblicata da un tag su `main` dopo tutta la CI. Installata da zero seguendo la guida, senza login a GitHub: due server su un indirizzo di casa, casa collegata nel browser, contenitore rifatto, ancora tutti dentro. arm64 è partita in emulazione, non su un Raspberry Pi vero. Per la prossima: versione in `web/package.json`, voce in `CHANGELOG.md`, tag `vX.Y.Z`.
