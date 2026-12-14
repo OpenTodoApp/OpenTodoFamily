@@ -1,6 +1,14 @@
 package household
 
 import (
+	"bytes"
+	"cmp"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/http/httputil"
+	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -51,6 +59,32 @@ func (f *fixture) doneInOpenTodo(id string) {
 	f.ok(err)
 }
 
+// ticksNewOnes is Ari's OpenTodo, where Ari finishes a task the moment it is made.
+func ticksNewOnes(f *fixture) *opentodo.Caller {
+	_, token := f.ot.Token(f.T, f.ot.Ari)
+	proxy := httputil.NewSingleHostReverseProxy(f.ot.URL)
+	proxy.ModifyResponse = func(r *http.Response) error {
+		if r.Request.Method != http.MethodPost || r.StatusCode >= 300 {
+			return nil
+		}
+		body, err := io.ReadAll(r.Body)
+		r.Body = io.NopCloser(bytes.NewReader(body))
+		var made struct {
+			ID   string `json:"id"`
+			Task struct {
+				ID string `json:"id"`
+			} `json:"task"`
+		}
+		_ = json.Unmarshal(body, &made)
+		f.doneInOpenTodo(cmp.Or(made.Task.ID, made.ID))
+		return err
+	}
+	s := httptest.NewServer(proxy)
+	f.Cleanup(s.Close)
+	u, _ := url.Parse(s.URL)
+	return opentodo.New(u).WithToken(token.Secret)
+}
+
 func TestTurns(t *testing.T) {
 	f := setUp(t)
 	ari, sam, bo, now := f.ari.ID, f.sam.ID, f.bo, day(0)
@@ -97,6 +131,12 @@ func TestTurns(t *testing.T) {
 		f.settle()
 		has(id, title, day(3)+" "+next, next)
 	}
+
+	// Finished in OpenTodo right after it was made, before we had written down whose turn it is.
+	early := f.ari
+	early.Caller = ticksNewOnes(f)
+	f.must(f.home.AddChore(ctx, early, f.key(), ChoreInput{Title: "Early", Day: now, Repeat: daily, Turns: []string{ari, bo, sam}}))
+	has(f.find("Early").ID, "Early", day(1)+" Bo", "Bo")
 
 	// Whoever did it had a turn.
 	id := f.add(ChoreInput{Title: "Table", Repeat: daily, Turns: []string{bo, sam, ari}, HolderID: &sam})

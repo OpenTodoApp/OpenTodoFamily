@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/store"
 )
 
 func is(a, b *string) bool { return a == b || a != nil && b != nil && *a == *b }
@@ -315,6 +316,14 @@ func (m *Home) addChore(ctx context.Context, by Actor, v *view, key string, in C
 	made, err := by.Caller.CreateTask(opentodo.WithKey(ctx, key), p)
 	if err != nil {
 		return "", nil, gone(err)
+	}
+	defer m.locks.lock(made.ID)()
+	// Whose turn it is, as it was made: someone may finish it in OpenTodo before it is read again.
+	if _, known := v.src.standIns[made.ID]; !known && in.Turns != nil && text(*made, v.lists.Turns) != "" {
+		turn := store.StandIn{ChoreID: made.ID, Day: dayOf(made), AssigneeID: made.AssigneeID, Who: text(*made, v.lists.Who), PersonID: by.ID}
+		if err := m.Store.SetStandIn(ctx, turn); err != nil {
+			return "", nil, err
+		}
 	}
 	if err := m.settle(ctx, by, made.ID); err != nil {
 		return "", nil, err
