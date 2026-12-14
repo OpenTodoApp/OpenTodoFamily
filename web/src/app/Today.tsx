@@ -1,138 +1,17 @@
 import { Check } from 'lucide-react'
-import { createContext, useContext, useState } from 'react'
+import { useState } from 'react'
 import { dayFor, whose } from '../household/chores'
-import { daysBetween } from '../household/days'
-import { inOrder } from '../household/turns'
 import type { Chore, Person } from '../household/types'
 import { useMessages } from '../i18n'
-import { Button, Sheet } from '../ui/controls'
 import { Face } from '../ui/Face'
-import { Tick } from '../ui/Tick'
-import { useOneTap } from '../ui/useOneTap'
-import { ChoreForm } from './ChoreForm'
 import { Events } from './Calendars'
 import { NearDates } from './Dates'
 import { DayMeals } from './MealSheet'
 import { AreaRequests } from './Area'
 import { FirstChores } from './FirstChores'
 import { Gone } from './Gone'
-import { useChoreActions, WhoDidIt } from './ticking'
+import { Group, useChoreRows } from './chores'
 import { useSession } from './context'
-
-function ChoreRow({
-  chore,
-  onTick,
-  onOpen,
-  children,
-}: {
-  chore: Chore
-  onTick?: () => void
-  onOpen: () => void
-  children?: React.ReactNode
-}) {
-  const t = useMessages()
-  const { household, today, shared } = useSession()
-  const oneTap = useOneTapOfList()
-  const days = daysBetween(chore.day, today)
-  const when = days > 0 ? t.since(days, chore.day) : days < 0 ? t.on(-days, chore.day) : undefined
-  const below = [household.areas.find((a) => a.id === chore.areaId)?.name, when].filter(Boolean).join(' · ')
-  return (
-    <li className="flex min-h-14 items-center pr-3">
-      {onTick ? (
-        <Tick label={t.tick(chore.title)} onClick={(e) => oneTap(e) && onTick()} />
-      ) : (
-        <span className="w-4 shrink-0" />
-      )}
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        onClick={onOpen}
-        className="min-h-14 min-w-0 flex-1 rounded-xl py-2 text-left"
-      >
-        {/* The columns of a shared screen are narrow: a little smaller, its large letters still read from afar. */}
-        <span className={`block break-words ${shared ? 'text-sm text-balance hyphens-auto' : ''}`}>{chore.title}</span>
-        {below && <span className={`block text-soft ${shared ? 'text-xs' : 'text-sm'}`}>{below}</span>}
-      </button>
-      {children}
-    </li>
-  )
-}
-
-const OneTapContext = createContext<ReturnType<typeof useOneTap>>(() => true)
-const useOneTapOfList = () => useContext(OneTapContext)
-
-function Group({ title, children }: { title: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <section className="flex flex-col gap-2">
-      <h2 className="px-1 text-sm font-medium text-soft">{title}</h2>
-      <ul className="divide-y divide-line overflow-hidden rounded-card bg-card">{children}</ul>
-    </section>
-  )
-}
-
-function ChoreDetails({ chore, onClose }: { chore: Chore; onClose: () => void }) {
-  const t = useMessages()
-  const { person, personId, household, today, shared, allowed } = useSession()
-  const actions = useChoreActions()
-  const [editing, setEditing] = useState(false)
-  const owner = person(whose(chore))
-  const area = household.areas.find((a) => a.id === chore.areaId)
-  const days = daysBetween(today, chore.day)
-  if (editing) return <ChoreForm chore={chore} onClose={onClose} />
-  return (
-    <Sheet title={chore.title} onClose={onClose}>
-      <div className="flex items-center gap-3">
-        {owner && <Face person={owner} hidden />}
-        <p>
-          {[owner?.name ?? t.anyone, area?.name, days > 0 ? t.on(days, chore.day) : undefined]
-            .filter(Boolean)
-            .join(' · ')}
-        </p>
-      </div>
-      {chore.turns && (
-        <p className="-mt-3 text-soft">
-          {t.nextTurns(
-            inOrder(chore)
-              .slice(1)
-              .flatMap((id) => person(id)?.name ?? []),
-          )}
-        </p>
-      )}
-      {chore.doneMeans && (
-        <div className="rounded-card bg-card p-4">
-          <h3 className="mb-1 text-sm font-medium text-soft">{t.doneMeans}</h3>
-          <p className="whitespace-pre-line">{chore.doneMeans}</p>
-        </div>
-      )}
-      {!shared && days <= 0 && whose(chore) === personId && (
-        <Button
-          onClick={() => {
-            actions.giveBack(chore)
-            onClose()
-          }}
-        >
-          {t.cannot}
-        </Button>
-      )}
-      {!shared && days <= 0 && whose(chore) === null && (
-        <Button
-          kind="main"
-          onClick={() => {
-            actions.take(chore)
-            onClose()
-          }}
-        >
-          {t.take}
-        </Button>
-      )}
-      {allowed('chores') && (
-        <Button kind="quiet" onClick={() => setEditing(true)} className="-my-2 -ml-4 self-start">
-          {t.change}
-        </Button>
-      )}
-    </Sheet>
-  )
-}
 
 function Meals() {
   const t = useMessages()
@@ -147,41 +26,11 @@ function Meals() {
 
 export function Today() {
   const t = useMessages()
-  const { household, personId, person, today, shared, allowed, store } = useSession()
-  const actions = useChoreActions()
-  const oneTap = useOneTap()
-  const [open, setOpen] = useState<string>()
-  const [asking, setAsking] = useState<string>()
+  const { household, personId, person, today, shared, allowed } = useSession()
+  const { row, face, taker, around } = useChoreRows()
   const [starting] = useState(household.chores.length === 0 && !household.missing.includes('chores'))
-  const [stopAsking] = useState(() => () => setAsking(undefined))
   const day = dayFor(household, personId, today)
   const due = [...day.mine, ...day.anyones, ...day.others]
-  const opened = household.chores.find((c) => c.id === (open && store.idNow(open)) && !c.finished)
-  const asked = household.chores.find((c) => c.id === (asking && store.idNow(asking)) && !c.finished)
-
-  const row = (c: Chore, end?: React.ReactNode, tickable = true) => {
-    const owner = whose(c)
-    const onTick = () => (shared && owner === null ? setAsking(c.id) : actions.tick(c, owner ?? personId))
-    return (
-      <ChoreRow key={c.id} chore={c} onOpen={() => setOpen(c.id)} onTick={tickable ? onTick : undefined}>
-        {end}
-      </ChoreRow>
-    )
-  }
-  const face = (c: Chore) => {
-    const p = person(whose(c))
-    return p && <Face person={p} />
-  }
-  const taker = (c: Chore) => (
-    <Button
-      kind="quiet"
-      aria-label={t.takeNamed(c.title)}
-      onClick={(e) => oneTap(e) && actions.take(c)}
-      className="-mr-2 shrink-0 text-sm"
-    >
-      {t.take}
-    </Button>
-  )
   const column = (key: string, title: React.ReactNode, chores: Chore[]) => (
     <div key={key} className="w-40 shrink-0 grow basis-40 snap-start">
       <Group title={title}>{chores.map((c) => row(c))}</Group>
@@ -209,55 +58,51 @@ export function Today() {
     </section>
   )
 
-  return (
-    <OneTapContext value={oneTap}>
-      <div className="flex flex-col gap-6">
-        <AreaRequests />
-        <Gone list="chores" />
-        <NearDates />
-        <Events />
-        <Meals />
-        {starting && allowed('chores') && <FirstChores />}
-        {due.length === 0 && !(starting && allowed('chores')) && (
-          <p className="rounded-card bg-card p-6 text-center text-soft">{t.empty}</p>
-        )}
-        {shared ? (
-          <div className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-2">
-            {day.anyones.length > 0 &&
-              column(
-                'anyone',
-                <span className="flex min-h-11 items-center text-base text-ink">{t.anyones}</span>,
-                day.anyones,
-              )}
-            {busy.map(([p, chores]) =>
-              column(
-                p.id,
-                <span className="flex items-center gap-3 text-base text-ink">
-                  <Face person={p} size="m" hidden />
-                  {p.name}
-                </span>,
-                chores,
-              ),
+  return around(
+    <div className="flex flex-col gap-6">
+      <AreaRequests />
+      <Gone list="chores" />
+      <NearDates />
+      <Events />
+      <Meals />
+      {starting && allowed('chores') && <FirstChores />}
+      {due.length === 0 && !(starting && allowed('chores')) && (
+        <p className="rounded-card bg-card p-6 text-center text-soft">{t.empty}</p>
+      )}
+      {shared ? (
+        <div className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-2">
+          {day.anyones.length > 0 &&
+            column(
+              'anyone',
+              <span className="flex min-h-11 items-center text-base text-ink">{t.anyones}</span>,
+              day.anyones,
             )}
+          {busy.map(([p, chores]) =>
+            column(
+              p.id,
+              <span className="flex items-center gap-3 text-base text-ink">
+                <Face person={p} size="m" hidden />
+                {p.name}
+              </span>,
+              chores,
+            ),
+          )}
+        </div>
+      ) : (
+        // On a computer what is mine or could be is on the left, the rest beside it.
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8 lg:*:min-w-0 lg:*:flex-1 *:empty:hidden">
+          <div className="flex flex-col gap-6">
+            {day.mine.length > 0 && <Group title={t.mine}>{day.mine.map((c) => row(c))}</Group>}
+            {day.anyones.length > 0 && <Group title={t.anyones}>{day.anyones.map((c) => row(c, taker(c)))}</Group>}
           </div>
-        ) : (
-          // On a computer what is mine or could be is on the left, the rest beside it.
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8 lg:*:min-w-0 lg:*:flex-1 *:empty:hidden">
-            <div className="flex flex-col gap-6">
-              {day.mine.length > 0 && <Group title={t.mine}>{day.mine.map((c) => row(c))}</Group>}
-              {day.anyones.length > 0 && <Group title={t.anyones}>{day.anyones.map((c) => row(c, taker(c)))}</Group>}
-            </div>
-            <div className="flex flex-col gap-6">
-              {day.others.length > 0 && <Group title={t.others}>{day.others.map((c) => row(c, face(c)))}</Group>}
-              {day.later.length > 0 && <Group title={t.later}>{day.later.map((c) => row(c, face(c), false))}</Group>}
-              {done}
-            </div>
+          <div className="flex flex-col gap-6">
+            {day.others.length > 0 && <Group title={t.others}>{day.others.map((c) => row(c, face(c)))}</Group>}
+            {day.later.length > 0 && <Group title={t.later}>{day.later.map((c) => row(c, face(c), false))}</Group>}
+            {done}
           </div>
-        )}
-        {shared && done}
-      </div>
-      {opened && <ChoreDetails chore={opened} onClose={() => setOpen(undefined)} />}
-      {asked && <WhoDidIt chore={asked} onClose={stopAsking} />}
-    </OneTapContext>
+        </div>
+      )}
+      {shared && done}
+    </div>,
   )
 }

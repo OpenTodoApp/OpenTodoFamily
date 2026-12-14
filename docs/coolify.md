@@ -30,6 +30,14 @@ volumes:
 `SERVICE_URL_FAMILY_8080` tells Coolify to send the domain to port 8080, and Coolify fills in `SERVICE_URL_FAMILY` with that
 domain. Change the time zone if yours is another.
 
+### From the Git repository instead
+
+This builds the newest code, before it is released, so it can change under you.
+
+1. Choose **+ New → Public Repository**, with `https://github.com/OpenTodoApp/OpenTodoFamily` and the branch `main`.
+2. Choose the build pack **Docker Compose**, and write `/coolify.yaml` as its location. The `compose.yaml` that Coolify
+   proposes is for a computer at home: it starts an OpenTodo too, and stops for want of `.env`.
+
 ## 2. Give it a domain
 
 Under **Compose resources** open **Family**, then **Manage Domains**. Replace the address Coolify made up with yours, such as
@@ -65,7 +73,11 @@ meals are in OpenTodo: that is the backup that matters.
 
 ## If something is wrong
 
-- **No Available Server.** The domain must be on the service `family`, and `SERVICE_URL_FAMILY_8080` in the Compose file.
+- **No Available Server.** The domain works, and no healthy container is behind it. Just started it? Wait a minute. Otherwise
+  look in the logs: `OTF_PUBLIC_URL is missing` or `must be an address with nothing after the host` means that the domain
+  is missing, has no `https://`, or that there are two. Correct it, then stop the service and deploy it.
+- **"required variable FAMILY_ADDRESS is missing a value".** That is `compose.yaml` of the repository. The
+  location must be `/coolify.yaml`.
 - **"Open the app at its own address."** You opened another address than `SERVICE_URL_FAMILY` in **Environment
   Variables**. After changing the domain, restart the service.
 - **It asks for the code again after each deploy.** The volume is missing: check that `/data` is under **Persistent Storages**.

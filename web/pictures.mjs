@@ -58,8 +58,8 @@ for (const scheme of ['light', 'dark']) {
   await strip('phones', scheme, [
     await screen(scheme, phone, 'today'),
     await screen(scheme, phone, 'lists'),
+    await screen(scheme, phone, 'cleaning'),
     await screen(scheme, phone, 'meals'),
-    await screen(scheme, phone, 'home'),
   ])
   await strip('kitchen', scheme, [await screen(scheme, tablet, 'today', undefined, true)])
   await strip('details', scheme, [

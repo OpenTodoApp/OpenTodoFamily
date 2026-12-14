@@ -9,6 +9,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Move, copy or clear a whole day**, and copy or clear a week, each with one Undo.
 - **The weeks before**, back to a year ago. A good one can be planned again with one tap.
 - Recipes have a view of their own in Meals.
+- **Cleaning has its own place**, before Meals: what is due, what comes next, and the rooms. It is in Today as well.
 - **A cleaning plan in three steps:** which rooms, what and how often, who. The first days are spread, and there can be a
   cleaning day.
 - **Rooms say how they are,** and when each thing was last done. Several people who look after a room take turns, and its

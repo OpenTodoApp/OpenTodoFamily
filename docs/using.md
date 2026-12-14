@@ -15,15 +15,16 @@ The next dates, the home's calendars, the meals of the day, and the chores.
 
 ## The cleaning plan
 
-In **Home**, choose **Make the cleaning plan**. With rooms there already, it is **Add** beside them.
+In **Cleaning**, choose **Make the cleaning plan**. With rooms there already, it is **Add** beside them.
 
 1. **Which rooms?** Choose from those that are ready, or write another.
 2. **What, and how often?** Each room proposes what to clean. Leave out what you do not need, and name a cleaning day if
    there is one.
 3. **Who?** Anyone, one person, or several in turns.
 
-The first days are spread over four weeks, so there is little to do on each. Today shows only what is due, with the room
-under its name. Open a room in Home to see all its things and when each was last done.
+The first days are spread over four weeks, so there is little to do on each. **Cleaning** shows what is due, the next
+days, and each room with all its things and when each was last done. What is due is in Today as well, and can be ticked in
+either place.
 
 The count starts again when something is done, not on a fixed date. With a cleaning day, whatever comes back every week or
 more falls on that day.

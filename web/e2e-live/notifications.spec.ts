@@ -90,7 +90,7 @@ test('turned on, received, opened and turned off', async ({ browser }) => {
     cdp.send('ServiceWorker.deliverPushMessage', {
       origin: house.url,
       registrationId,
-      data: JSON.stringify({ kind: 'answered', title: 'There is an answer for you.', open: '/#/home' }),
+      data: JSON.stringify({ kind: 'answered', title: 'There is an answer for you.', open: '/#/cleaning' }),
     })
   // Chromium sometimes forgets its first notification when it is asked for the list right away. One of the same kind
   // takes the place of the last, so there is never more than one.
@@ -113,7 +113,7 @@ test('turned on, received, opened and turned off', async ({ browser }) => {
     const [notification] = await self.registration.getNotifications()
     self.dispatchEvent(new NotificationEvent('notificationclick', { notification }))
   })
-  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Cleaning' })).toBeVisible()
   await expect.poll(() => shown(page)).toEqual([])
 
   await arrives()

@@ -160,7 +160,7 @@ test.describe('Shopping', () => {
 
 test.describe('Areas', () => {
   test('one person asks, the other accepts', async ({ page }) => {
-    await open(page, 'sample=flatmates&as=sam', 'home')
+    await open(page, 'sample=flatmates&as=sam', 'cleaning')
     await page.getByRole('button', { name: /^Bathroom/ }).click()
     await page.getByRole('group', { name: 'Hand it to' }).getByRole('button', { name: 'Ari' }).click()
     await expect(page.getByRole('dialog')).toContainText('Waiting for Ari')
@@ -175,7 +175,7 @@ test.describe('Areas', () => {
   })
 
   test('a cleaning plan in three steps, and one Undo', async ({ page }) => {
-    await open(page, 'sample=river', 'home')
+    await open(page, 'sample=river', 'cleaning')
     await page.getByRole('button', { name: 'Make the cleaning plan' }).click()
     const sheet = page.getByRole('dialog')
     for (const room of ['Kitchen', 'Bathroom']) await sheet.getByRole('button', { name: room, exact: true }).click()
@@ -207,7 +207,7 @@ test.describe('Areas', () => {
   })
 
   test('a room says when things were done, and takes more', async ({ page }) => {
-    await open(page, 'sample=generations&as=toni', 'home')
+    await open(page, 'sample=generations&as=toni', 'cleaning')
     const rooms = group(page, 'Rooms and areas')
     await rooms.getByRole('button', { name: /^Bathroom/ }).click()
     const sheet = page.getByRole('dialog')
@@ -233,6 +233,41 @@ test.describe('Areas', () => {
     await expect(sheet).toContainText('It has 4 chores.')
     await sheet.getByRole('button', { name: 'Remove the chores too' }).click()
     await expect(rooms.getByRole('button', { name: /^Bathroom/ })).toHaveCount(0)
+  })
+
+  test('what is to clean is in Today and in Cleaning', async ({ page }) => {
+    await open(page, 'sample=generations', 'cleaning')
+    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText([
+      'Today',
+      'Lists',
+      'Cleaning',
+      'Meals',
+      'Home',
+    ])
+    const due = group(page, 'Today')
+    await expect(due.getByRole('listitem')).toHaveCount(3)
+    await expect(page.getByText('Take the bins out')).toHaveCount(0) // belongs to no room
+    await due.getByRole('button', { name: 'Done: Hang the washing' }).click()
+    await page.getByRole('link', { name: 'Today' }).click()
+    await expect(group(page, 'Done today')).toContainText('Hang the washing')
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(group(page, 'Yours')).toContainText('Hang the washing')
+    await page.getByRole('link', { name: 'Cleaning' }).click()
+    await expect(due.getByRole('listitem')).toHaveCount(3)
+    await page.getByRole('link', { name: 'Home' }).click()
+    await expect(page.getByRole('heading', { name: 'Rooms and areas' })).toHaveCount(0)
+  })
+
+  test('cleaning on the shared tablet', async ({ page }) => {
+    await page.setViewportSize(tablet)
+    await open(page, 'sample=river&shared=1', 'cleaning')
+    await expect(page.getByText('There is no cleaning plan yet.')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Make the cleaning plan' })).toHaveCount(0)
+    await page.goto('about:blank')
+    await open(page, 'sample=generations&shared=1', 'cleaning')
+    await page.getByRole('button', { name: 'Done: Empty the dishwasher' }).click()
+    await page.getByRole('group', { name: 'Who did it?' }).getByRole('button', { name: 'Kai' }).click()
+    await expect(group(page, 'Today').getByRole('listitem')).toHaveCount(2)
   })
 
   test('a home without areas hears nothing of them', async ({ page }) => {
@@ -423,6 +458,7 @@ test.describe('People', () => {
     await expect(page.getByRole('button', { name: /^Mia Small hands/ })).toBeVisible()
     await expect(page.getByRole('button', { name: /Luce/ })).toHaveCount(0)
     await expect(page.getByRole('button', { name: /^Mia’s birthday/ })).toBeVisible()
+    await page.getByRole('link', { name: 'Cleaning' }).click()
     await expect(page.getByRole('button', { name: /^Pets/ }).getByRole('img', { name: 'Mia' })).toBeVisible()
   })
 })
@@ -793,7 +829,7 @@ for (const [kind, viewport, shared] of [
     test.describe(`Everyone can use it: ${kind}, ${colorScheme}`, () => {
       test.use({ viewport, colorScheme, contextOptions: { reducedMotion: 'reduce' } })
       for (const sample of ['generations', 'crowd'])
-        for (const screen of ['today', 'lists', 'meals', 'meals/recipes', 'home', 'settings'])
+        for (const screen of ['today', 'lists', 'cleaning', 'meals', 'meals/recipes', 'home', 'settings'])
           test(`${sample} ${screen}`, async ({ page }) => {
             await open(page, `sample=${sample}&shared=${shared}`, screen)
             await page.getByRole('heading', { level: 1 }).waitFor()

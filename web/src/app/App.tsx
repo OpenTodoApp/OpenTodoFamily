@@ -1,4 +1,14 @@
-import { CloudOff, CookingPot, House, ListChecks, Plus, Settings, Sun, type LucideIcon } from 'lucide-react'
+import {
+  BrushCleaning,
+  CloudOff,
+  CookingPot,
+  House,
+  ListChecks,
+  Plus,
+  Settings,
+  Sun,
+  type LucideIcon,
+} from 'lucide-react'
 import {
   lazy,
   Suspense,
@@ -21,16 +31,29 @@ import { Today } from './Today'
 /** The app opens on Today; the other screens come right after it, so that a tap finds them there. */
 const others = {
   lists: () => import('./Lists').then((m) => ({ default: m.Lists })),
+  cleaning: () => import('./Cleaning').then((m) => ({ default: m.Cleaning })),
   meals: () => import('./Meals').then((m) => ({ default: m.Meals })),
   home: () => import('./Home').then((m) => ({ default: m.Home })),
   plan: () => import('./Plan'),
   date: () => import('./DateSheet'),
 }
-const screens = { today: Today, lists: lazy(others.lists), meals: lazy(others.meals), home: lazy(others.home) }
+const screens = {
+  today: Today,
+  lists: lazy(others.lists),
+  cleaning: lazy(others.cleaning),
+  meals: lazy(others.meals),
+  home: lazy(others.home),
+}
 type Screen = keyof typeof screens
 /** Settings are rare: they open from the face at the top, not from the bar. */
 type Place = Screen | 'settings'
-const icons: Record<Screen, LucideIcon> = { today: Sun, lists: ListChecks, meals: CookingPot, home: House }
+const icons: Record<Screen, LucideIcon> = {
+  today: Sun,
+  lists: ListChecks,
+  cleaning: BrushCleaning,
+  meals: CookingPot,
+  home: House,
+}
 
 /** `#/lists/<id>`: the screen, and what is open on it. */
 const here = (): { screen: Place; at?: string } => {

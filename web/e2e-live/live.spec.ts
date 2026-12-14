@@ -659,8 +659,10 @@ test('a role made for one person limits them and the tablet, and nobody else', a
   await sams.getByRole('button', { name: 'I’ll take it', exact: true }).click()
   await expect(group(sams, 'Yours').getByText('Dishes')).toBeVisible()
   await sams.getByRole('link', { name: 'Home' }).click()
-  await expect(sams.getByRole('button', { name: 'Make the cleaning plan' })).toHaveCount(0)
   await expect(sams.getByRole('button', { name: 'Add', exact: true })).toHaveCount(0)
+  await sams.getByRole('link', { name: 'Cleaning' }).click()
+  await expect(sams.getByText('There is no cleaning plan yet.')).toBeVisible()
+  await expect(sams.getByRole('button', { name: 'Make the cleaning plan' })).toHaveCount(0)
 
   await aris.getByRole('button', { name: 'Sam Guest' }).click()
   await aris.getByRole('button', { name: 'Change “Guest”' }).click()
@@ -672,13 +674,14 @@ test('a role made for one person limits them and the tablet, and nobody else', a
   await audit(aris)
   await aris.getByRole('group', { name: 'Role' }).getByRole('button', { name: 'None' }).click()
   await aris.getByRole('button', { name: 'Close' }).click()
+  await sams.getByRole('link', { name: 'Home' }).click()
   await expect(sams.getByRole('button', { name: 'Add', exact: true })).toBeVisible()
 })
 
 test('a cleaning plan on two phones, done in turns', async ({ browser, home }) => {
   const sams = await enter(browser, home, home.sam)
   const aris = await enter(browser, home, home.ari)
-  for (const page of [sams, aris]) await page.getByRole('link', { name: 'Home' }).click()
+  for (const page of [sams, aris]) await page.getByRole('link', { name: 'Cleaning' }).click()
   await aris.getByRole('button', { name: 'Make the cleaning plan' }).click()
   const sheet = aris.getByRole('dialog')
   for (const room of ['Kitchen', 'Bathroom']) await sheet.getByRole('button', { name: room, exact: true }).click()

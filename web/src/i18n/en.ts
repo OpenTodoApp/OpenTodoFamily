@@ -25,6 +25,7 @@ export const en = {
   today: 'Today',
   shopping: 'Shopping',
   lists: 'Lists',
+  cleaning: 'Cleaning',
   meals: 'Meals',
   home: 'Home',
   date: (day: Day) =>
@@ -246,6 +247,7 @@ export const en = {
   areas: 'Rooms and areas',
   newRooms: 'Add rooms',
   planHow: 'Choose the rooms: each one proposes what to clean and how often.',
+  noPlan: 'There is no cleaning plan yet.',
   makePlan: 'Make the cleaning plan',
   whichRooms: 'Which rooms?',
   anotherRoom: 'Another room',

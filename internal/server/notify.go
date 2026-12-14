@@ -54,7 +54,7 @@ var titles = map[string]map[string]string{
 func noticeOf(kind, lang string) notice {
 	n := notice{Kind: kind, Title: titles[lang][kind], Open: "/#/today"}
 	if kind == household.Answered {
-		n.Open = "/#/home"
+		n.Open = "/#/cleaning"
 	}
 	return n
 }

@@ -1,0 +1,18 @@
+# OpenTodoFamily on Coolify, built from this repository, beside an OpenTodo you already have. Step by step:
+# https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/coolify.md
+services:
+  family:
+    build: .
+    restart: unless-stopped
+    environment:
+      - SERVICE_URL_FAMILY_8080
+      - OTF_PUBLIC_URL=${SERVICE_URL_FAMILY}
+      - TZ=${TZ:-Europe/Rome}
+    volumes:
+      - family-data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+
+volumes:
+  family-data:

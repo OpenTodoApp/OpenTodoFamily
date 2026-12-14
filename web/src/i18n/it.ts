@@ -23,6 +23,7 @@ export const it: Messages = {
   today: 'Oggi',
   shopping: 'Spesa',
   lists: 'Liste',
+  cleaning: 'Pulizie',
   meals: 'Pasti',
   home: 'Casa',
   date: (day) =>
@@ -242,6 +243,7 @@ export const it: Messages = {
   areas: 'Stanze e ambiti',
   newRooms: 'Aggiungi stanze',
   planHow: 'Scegli le stanze: ognuna propone cosa pulire e ogni quanto.',
+  noPlan: 'Non c’è ancora un piano delle pulizie.',
   makePlan: 'Fai il piano delle pulizie',
   whichRooms: 'Quali stanze?',
   anotherRoom: 'Un’altra stanza',

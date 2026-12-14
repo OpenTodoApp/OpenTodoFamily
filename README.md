@@ -36,7 +36,7 @@
 
 ## What it does
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/phones-dark.webp"><img src="docs/images/phones-light.webp" alt="Four phone screens: Today with meals and chores, the shopping list by aisle, the meals of the week, and the people of the home with what they look after"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/phones-dark.webp"><img src="docs/images/phones-light.webp" alt="Four phone screens: Today with meals and chores, the shopping list by aisle, what to clean and in which room, and the meals of the week"></picture>
 
 - **Today.** What is yours, and what anyone could take. One tap takes it, for today only.
 - **Lists.** Write "milk, 6 eggs and bread": it is sorted by aisle, without duplicates. Pack a suitcase together, or plan a
@@ -45,8 +45,8 @@
   who cooks, keep your recipes, and put their ingredients on the shopping list.
 - **Calendars.** "15:30 · Dentist", with Bo's face, where everyone looks. Read only, and it needs the OpenTodo that comes
   after 1.20.
-- **Home.** Who lives here and who looks after what. Choose your rooms, and the app proposes what to clean and how often,
-  spreads the first days and remembers when the shower was last done.
+- **Cleaning.** Choose your rooms, and the app proposes what to clean and how often, spreads the first days and remembers
+  when the shower was last done. Who looks after a room has its chores, alone or in turns.
 - **Dates.** "Luce's birthday, turns 8 · In 12 days". A week before, your phone reminds you of the present, and the list
   of ideas is hidden from Luce.
 
