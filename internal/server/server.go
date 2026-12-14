@@ -16,6 +16,7 @@ import (
 
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/household"
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/push"
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/store"
 )
 
@@ -43,8 +44,11 @@ type Server struct {
 	undos    undos
 	live     live
 	setup    setup
+	push     *push.Sender // nil until needed
+	pushLock sync.Mutex
 
 	pollEvery time.Duration
+	tellAfter time.Duration
 	closing   chan struct{}
 	look      chan struct{} // asks for a poll now
 	closeOnce sync.Once
@@ -76,14 +80,15 @@ const maxBody = 64 << 10
 
 // New makes the server.
 func New(c Config) *Server {
-	s := &Server{Config: c, mux: http.NewServeMux(), openTodo: opentodo.New(c.OpenTodoURL), pollEvery: pollEvery, closing: make(chan struct{}), look: make(chan struct{}, 1)}
-	s.home = &household.Home{Store: c.Store, Now: c.Now}
+	s := &Server{Config: c, mux: http.NewServeMux(), openTodo: opentodo.New(c.OpenTodoURL), pollEvery: pollEvery, tellAfter: tellAfter, closing: make(chan struct{}), look: make(chan struct{}, 1)}
+	s.home = &household.Home{Store: c.Store, Now: c.Now, Tell: s.tellSoon}
 	s.handle("GET /healthz", public("the container's health check"), s.health)
 	s.handle("/", public("the app's files hold no data"), s.app)
 	s.handle("/api/", signedIn, func(http.ResponseWriter, *http.Request, *visitor) error { return errNotFound })
 	s.signInRoutes()
 	s.setupRoutes()
 	s.householdRoutes()
+	s.notifyRoutes()
 	return s
 }
 

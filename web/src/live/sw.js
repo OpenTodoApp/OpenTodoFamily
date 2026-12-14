@@ -35,3 +35,21 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(caches.match(e.request).then((kept) => kept ?? fetch(e.request)))
   }
 })
+
+// The server has already chosen words that say nothing of the home.
+self.addEventListener('push', (e) => {
+  const { kind, title, open } = e.data.json()
+  e.waitUntil(self.registration.showNotification(title, { tag: kind, icon: '/icon-192.png', data: open }))
+})
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close()
+  const open = new URL(e.notification.data, location.origin).href
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window' }).then(async ([app]) => {
+      if (!app) return self.clients.openWindow(open)
+      await app.focus()
+      return app.navigate(open)
+    }),
+  )
+})

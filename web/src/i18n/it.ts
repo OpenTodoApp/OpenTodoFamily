@@ -233,6 +233,14 @@ export const it: Messages = {
   usedOn: (at) => new Intl.DateTimeFormat('it', { day: 'numeric', month: 'long' }).format(new Date(at)),
   signOut: 'Esci',
   language: 'Lingua',
+  notifications: 'Notifiche',
+  notifyWhat:
+    'Quando qualcuno ti chiede una cosa o ti risponde, e una volta al giorno se hai faccende. Senza dettagli.',
+  notifyDaily: 'Se ho faccende, avvisami alle',
+  notifyHomeScreen: 'Aggiungi l’app alla schermata Home e aprila da lì per attivarle.',
+  never: 'Mai',
+  turnOn: 'Attiva',
+  turnOff: 'Disattiva',
 
   errors: {
     internal: 'Qualcosa è andato storto. Riprova.',
@@ -263,6 +271,9 @@ export const it: Messages = {
     setup_code: 'Non è il codice nel log del server.',
     setup_over: 'È passato troppo tempo. Ricomincia.',
     not_owner: 'Può farlo solo chi ha creato lo spazio.',
+    push_blocked: 'Questo browser le blocca. Permettile nelle sue impostazioni.',
+    push_failed: 'Non ha funzionato. Riprova più tardi.',
+    push_unknown: 'Con questo browser non funzionano.',
     signed_out: 'L’accesso è terminato.',
   },
 

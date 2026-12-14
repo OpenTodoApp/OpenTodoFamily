@@ -8,6 +8,7 @@ import type { Household } from '../household/types'
 import { call, received, Refused, type Me, type Sent, type Status } from './api'
 import { dropCopy, readCopy, writeCopy, type Kept } from './copy'
 import { Page } from './form'
+import { change, clearShown, forget, readNotifications } from './notifications'
 import { Settings } from './Settings'
 import { Setup } from './Setup'
 import { SignIn } from './SignIn'
@@ -81,6 +82,12 @@ export function Live() {
   const store = view.at === 'home' ? view.store : undefined
   useEffect(() => store && follow(store), [store])
   useEffect(() => {
+    const clear = () => void clearShown()
+    clear()
+    document.addEventListener('visibilitychange', clear)
+    return () => document.removeEventListener('visibilitychange', clear)
+  }, [])
+  useEffect(() => {
     document.documentElement.lang = lang
     if (view.at !== 'home') document.documentElement.removeAttribute('data-shared')
   }, [lang, view.at])
@@ -97,6 +104,10 @@ export function Live() {
     } catch {
       /* until the next visit */
     }
+    if (view.at === 'home' && !view.me.shared)
+      readNotifications()
+        .then((set) => (set.on ? change(next, set.hour ?? -1) : undefined))
+        .catch(() => {}) // they go on in the language from before
   }
   const openSettings = useMemo(() => () => setSettings(true), [])
   const repair = useMemo(() => () => setView({ at: 'setup', again: true }), [])
@@ -133,6 +144,7 @@ export function Live() {
           onClose={() => setSettings(false)}
           onSignedOut={() => {
             setSettings(false)
+            void forget()
             dropCopy()
             setView({ at: 'signIn' })
           }}

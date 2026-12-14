@@ -20,7 +20,9 @@ account. It holds no password and no household data: that is in OpenTodo.
 | **Whoever stands at the shared screen** | Can do daily things for the home. Cannot sign out other devices, change areas, or add people. |
 | **A member of the home** | Acts with their own token, so OpenTodo's own rules decide. They can also open OpenTodo, where everything shared with them can be changed, their role included: roles keep a home tidy, they do not keep anyone out. |
 
-The server contacts only the OpenTodo address in its settings and follows no redirects. There is no telemetry.
+The server contacts the OpenTodo address in its settings and, for phones where someone turned notifications on, the push
+service of that browser: Apple's, Google's, Mozilla's or Microsoft's, and no other address. It follows no redirects. There
+is no telemetry.
 
 ## Lists that only some people see
 
@@ -33,6 +35,12 @@ here. What this cannot do:
   signs in here again. Change it here instead, and it goes at once.
 - Whoever picks up an unlocked phone sees what its person sees.
 - Whoever runs either server can read its database.
+
+## Notifications
+
+They are off until a person turns them on, on that phone, and end when they sign out there. The words name no person,
+chore, area or list, because they are read on a locked screen. They are encrypted for that one browser. Its push service
+still learns that this server wrote to that phone, and when. The browser's address and keys are stored encrypted.
 
 ## Good to know
 

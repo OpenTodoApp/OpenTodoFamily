@@ -46,8 +46,8 @@ lists the next time its owner signs in.
 
 ## From outside your home, and as an app
 
-Only over `https` can phones install the app, open it without a network, and keep the screen on in the store. Put both servers behind a reverse proxy that has a
-certificate, and use those `https` addresses in `.env`. With Caddy:
+Only over `https` can phones install the app, open it without a network, keep the screen on in the store, and receive
+notifications. Put both servers behind a reverse proxy that has a certificate, and use those `https` addresses in `.env`. With Caddy:
 
 ```
 todo.example.com   { reverse_proxy 192.168.1.10:8080 }
@@ -56,6 +56,9 @@ family.example.com { reverse_proxy 192.168.1.10:8081 }
 
 The proxy must pass on the `Host` and `X-Forwarded-For` headers, as Caddy does, and must not hold back
 `/api/events`, which stays open.
+
+Each person turns notifications on for their own phone, in the app's settings. On an iPhone, add the app to the Home
+Screen first and open it from there. The server must be able to reach the internet for them.
 
 ## Settings
 

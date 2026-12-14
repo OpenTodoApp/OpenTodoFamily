@@ -15,6 +15,8 @@ import (
 type Home struct {
 	Store *store.Store
 	Now   func() time.Time
+	// Tell hears what one person should know about, if set.
+	Tell  func(News)
 	locks locks
 }
 

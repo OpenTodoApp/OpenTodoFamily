@@ -1,5 +1,5 @@
-// Package store keeps what OpenTodo cannot: who is signed in on which device, their encrypted OpenTodo tokens, and which
-// lists belong to the household. Chores and shopping are never stored here.
+// Package store keeps what OpenTodo cannot: who is signed in on which device, their encrypted OpenTodo tokens, which
+// lists belong to the household, and which devices want notifications. Chores and shopping are never stored here.
 package store
 
 import (
@@ -53,6 +53,15 @@ var migrations = []string{
 	   list_id TEXT PRIMARY KEY,
 	   people TEXT NOT NULL, -- a JSON list of OpenTodo users
 	   everyone INTEGER NOT NULL
+	 ) STRICT;`,
+	`CREATE TABLE notices ( -- the devices that want notifications
+	   sign_in_id INTEGER PRIMARY KEY REFERENCES sign_ins(id) ON DELETE CASCADE,
+	   endpoint_hash BLOB NOT NULL UNIQUE, -- one browser is told about one person
+	   target BLOB NOT NULL, -- where and with which keys, sealed for the sign-in
+	   lang TEXT NOT NULL,
+	   zone TEXT NOT NULL,
+	   hour INTEGER NOT NULL, -- of the daily one, or -1
+	   told_on TEXT NOT NULL -- the day of the last daily one
 	 ) STRICT;`,
 }
 

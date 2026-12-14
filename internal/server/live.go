@@ -126,6 +126,7 @@ func (l *live) saw(who *visitor, what any) error {
 // Run does what happens without anyone asking, until ctx ends.
 func (s *Server) Run(ctx context.Context) {
 	poll, restore, expire := time.NewTicker(s.pollEvery), time.NewTicker(restoreEvery), time.NewTicker(time.Hour)
+	go s.reminders(ctx)
 	defer poll.Stop()
 	defer restore.Stop()
 	defer expire.Stop()

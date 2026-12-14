@@ -234,6 +234,13 @@ export const en = {
   usedOn: (at: number) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' }).format(new Date(at)),
   signOut: 'Sign out',
   language: 'Language',
+  notifications: 'Notifications',
+  notifyWhat: 'When someone asks you something or answers you, and once a day if you have chores. Without details.',
+  notifyDaily: 'If you have chores, remind me at',
+  notifyHomeScreen: 'Add the app to your Home Screen, and open it from there to turn them on.',
+  never: 'Never',
+  turnOn: 'Turn on',
+  turnOff: 'Turn off',
 
   errors: {
     internal: 'Something went wrong. Try again.',
@@ -264,6 +271,9 @@ export const en = {
     setup_code: 'That is not the code in the server’s log.',
     setup_over: 'This took too long. Start again.',
     not_owner: 'Only the owner of the workspace can do this.',
+    push_blocked: 'This browser blocks them. Allow them in its settings.',
+    push_failed: 'It did not work. Try again later.',
+    push_unknown: 'They do not work with this browser.',
     signed_out: 'You have been signed out.',
   },
 

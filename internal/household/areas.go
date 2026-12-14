@@ -183,7 +183,7 @@ func (m *Home) Pass(ctx context.Context, by Actor, areaID, to string) (Undo, err
 	if by.Shared {
 		return nil, errNotYours
 	}
-	return m.onArea(ctx, by, areaID, func(v *view, a *Area) error {
+	undo, err := m.onArea(ctx, by, areaID, func(v *view, a *Area) error {
 		if !slices.Contains(a.HolderIDs, by.ID) {
 			return errNotYours
 		}
@@ -193,6 +193,10 @@ func (m *Home) Pass(ctx context.Context, by Actor, areaID, to string) (Undo, err
 		a.Passing = &Passing{by.ID, to}
 		return nil
 	})
+	if err == nil {
+		m.tell(News{Asked, areaID, Passing{by.ID, to}})
+	}
+	return undo, err
 }
 
 // TakeBack withdraws what Pass asked.
@@ -235,6 +239,7 @@ func (m *Home) Answer(ctx context.Context, by Actor, areaID, personID string, ac
 	if err != nil {
 		return nil, err
 	}
+	m.tell(News{Answered, areaID, Passing{from, personID}})
 	if err := m.handOver(ctx, by, moved, &from, &personID); err != nil {
 		return nil, err
 	}
