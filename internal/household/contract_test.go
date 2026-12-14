@@ -1,0 +1,617 @@
+package household
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/http/httputil"
+	"net/url"
+	"os"
+	"slices"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo/opentodotest"
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/store"
+)
+
+var ctx = context.Background()
+
+type fixture struct {
+	*testing.T
+	ot       *opentodotest.Server
+	home     *Home
+	ari, sam Actor
+	bo       string // has no account
+	dir      string
+}
+
+func setUp(t *testing.T) *fixture {
+	t.Helper()
+	f := &fixture{T: t, ot: opentodotest.Start(t), dir: t.TempDir()}
+	f.open()
+	f.ok(f.home.Store.SetWorkspace(ctx, f.ot.WorkspaceID))
+	f.ok(f.home.Prepare(ctx, f.ot.Ari.Session, f.ot.WorkspaceID, "en", nil))
+	for _, p := range []struct {
+		person opentodotest.Person
+		actor  *Actor
+	}{{f.ot.Ari, &f.ari}, {f.ot.Sam, &f.sam}} {
+		caller, token := f.ot.Token(t, p.person)
+		*p.actor = Actor{ID: p.person.ID, Caller: caller}
+		_, _, err := f.home.Store.Create(ctx, store.Person{ID: p.person.ID, Name: p.person.Name, Token: token.Secret, TokenID: token.ID}, "Phone", false, time.Now())
+		f.ok(err)
+	}
+	f.must(f.home.AddPerson(ctx, f.ari, f.key(), PersonInput{Name: "Bo", Icon: "turtle", Hue: "teal"}))
+	f.bo = f.read().named("Bo").ID
+	return f
+}
+
+// open starts the app's side, as after a restart.
+func (f *fixture) open() {
+	f.Helper()
+	if f.home != nil {
+		f.ok(f.home.Store.Close())
+	}
+	s, _, err := store.Open(ctx, f.dir, "")
+	f.ok(err)
+	f.Cleanup(func() { _ = s.Close() })
+	f.home = &Home{Store: s, Now: time.Now}
+}
+
+func (f *fixture) ok(err error) {
+	f.Helper()
+	if err != nil {
+		f.Fatal(err)
+	}
+}
+
+func (f *fixture) must(undo Undo, err error) Undo {
+	f.Helper()
+	f.ok(err)
+	return undo
+}
+
+var keys atomic.Int64
+
+func (f *fixture) key() string { return fmt.Sprintf("test-%d", keys.Add(1)) }
+
+func (f *fixture) read() *Household {
+	f.Helper()
+	h, err := f.home.Read(ctx, f.sam.Caller)
+	f.ok(err)
+	return h
+}
+
+func day(offset int) string { return time.Now().AddDate(0, 0, offset).Format(time.DateOnly) }
+
+func (f *fixture) add(in ChoreInput) string {
+	f.Helper()
+	if in.Day == "" {
+		in.Day = day(0)
+	}
+	f.must(f.home.AddChore(ctx, f.ari, f.key(), in))
+	return f.find(in.Title).ID
+}
+
+func (f *fixture) find(title string) *Chore {
+	f.Helper()
+	h := f.read()
+	i := slices.IndexFunc(h.Chores, func(c Chore) bool { return c.Title == title })
+	if i < 0 {
+		f.Fatalf("no chore %q in %+v", title, h.Chores)
+	}
+	return &h.Chores[i]
+}
+
+func (f *fixture) who(p *string) string {
+	if p == nil {
+		return "anyone"
+	}
+	if person := f.read().person(*p); person != nil {
+		return person.Name
+	}
+	return "unknown"
+}
+
+// state says in one line what matters about a chore.
+func (f *fixture) state(title string) string {
+	f.Helper()
+	c := f.find(title)
+	s := c.Day + " " + f.who(c.HolderID)
+	if c.StandIn != nil {
+		s += ", today " + f.who(c.StandIn.PersonID)
+	}
+	return s
+}
+
+func (f *fixture) want(title, state string) {
+	f.Helper()
+	if got := f.state(title); got != state {
+		f.Errorf("%s: %s, want %s", title, got, state)
+	}
+}
+
+func (f *fixture) done(title string) []string {
+	var list []string
+	for _, c := range f.read().Completions {
+		if c.Title == title {
+			list = append(list, c.Day+" "+f.who(c.PersonID))
+		}
+	}
+	return list
+}
+
+func (f *fixture) wantDone(title string, days ...string) {
+	f.Helper()
+	if got := f.done(title); !slices.Equal(got, days) {
+		f.Errorf("%s done: %v, want %v", title, got, days)
+	}
+}
+
+var daily = &Repeat{Days: 1, From: "fixed"}
+
+func TestHousehold(t *testing.T) {
+	f := setUp(t)
+	in := func(t *testing.T) *fixture { g := *f; g.T = t; return &g }
+	ari, sam := f.ari.ID, f.sam.ID
+	now := day(0)
+
+	t.Run("people", func(t *testing.T) {
+		f := in(t)
+		h := f.read()
+		if len(h.People) != 3 || h.named("bo").Icon != "turtle" || h.named("Sam").Icon == "" || h.named("Sam").Hue == h.named("Ari").Hue || len(h.Missing) != 0 {
+			f.Errorf("%+v %v", h.People, h.Missing)
+		}
+		if _, err := f.home.AddPerson(ctx, f.ari, f.key(), PersonInput{Name: " sam "}); err != errNameTaken {
+			f.Error(err)
+		}
+		if _, err := f.home.AddPerson(ctx, f.ari, f.key(), PersonInput{Name: "A, B"}); err != errName {
+			f.Error(err)
+		}
+		f.must(f.home.ChangePerson(ctx, f.sam, sam, PersonInput{Name: "ignored", Icon: "leaf", Hue: "green"}))
+		if p := f.read().named("Sam"); p == nil || p.Icon != "leaf" || p.Hue != "green" || len(f.read().People) != 3 {
+			f.Errorf("%+v", f.read().People)
+		}
+		if _, err := f.home.ChangePerson(ctx, f.sam, ari, PersonInput{Icon: "cat"}); err != errNotYours {
+			f.Error(err)
+		}
+	})
+
+	t.Run("taking one day of a repeating chore, finished in the app", func(t *testing.T) {
+		f := in(t)
+		id := f.add(ChoreInput{Title: "Dishes", Repeat: daily, DoneMeans: "Sink empty"})
+		undo := f.must(f.home.Take(ctx, f.sam, id, sam))
+		f.want("Dishes", now+" anyone, today Sam")
+		if task, _ := f.ari.Caller.Task(ctx, id); task.AssigneeID != sam {
+			f.Error("it is not in Sam's OpenTodo")
+		}
+		if _, err := f.home.Take(ctx, f.ari, id, ari); err != errTaken {
+			f.Error(err)
+		}
+		f.ok(undo(ctx, f.sam))
+		f.want("Dishes", now+" anyone")
+		f.must(f.home.Take(ctx, f.sam, id, sam))
+		untick := f.must(f.home.Tick(ctx, f.sam, id, now, &sam))
+		f.want("Dishes", day(1)+" anyone")
+		f.wantDone("Dishes", now+" Sam")
+		f.ok(untick(ctx, f.sam))
+		f.want("Dishes", now+" anyone, today Sam")
+		f.wantDone("Dishes")
+	})
+
+	t.Run("giving back one day, finished by someone else", func(t *testing.T) {
+		f := in(t)
+		id := f.add(ChoreInput{Title: "Plants", Repeat: daily, HolderID: &sam})
+		if _, err := f.home.GiveBack(ctx, f.ari, id, sam); err != errNotYours {
+			f.Error(err)
+		}
+		f.must(f.home.GiveBack(ctx, f.sam, id, sam))
+		f.want("Plants", now+" Sam, today anyone")
+		f.must(f.home.Tick(ctx, f.ari, id, now, &ari))
+		f.want("Plants", day(1)+" Sam")
+		f.wantDone("Plants", now+" Ari")
+	})
+
+	t.Run("finished in OpenTodo, with a restart in between", func(t *testing.T) {
+		f := in(t)
+		id := f.add(ChoreInput{Title: "Bins", Repeat: daily})
+		f.must(f.home.Take(ctx, f.sam, id, sam))
+		other := openAgain(f)
+		f.ok(other.RestoreHolders(ctx, f.ot.Client))
+		f.want("Bins", now+" anyone, today Sam")
+		_, err := f.sam.Caller.PatchTask(ctx, id, map[string]any{"completed_at": time.Now().UnixMilli()})
+		f.ok(err)
+		f.want("Bins", day(1)+" anyone") // shown right before it is put right
+		f.ok(other.RestoreHolders(ctx, f.ot.Client))
+		if task, _ := f.ari.Caller.Task(ctx, id); task.AssigneeID != "" {
+			f.Error("the next day is still Sam's in OpenTodo")
+		}
+		f.want("Bins", day(1)+" anyone")
+		f.wantDone("Bins", now+" Sam")
+	})
+
+	t.Run("ticked on the tablet as someone without an account", func(t *testing.T) {
+		f := in(t)
+		id := f.add(ChoreInput{Title: "Table", Repeat: daily, HolderID: &f.bo})
+		tablet := f.ari
+		tablet.Shared = true
+		f.want("Table", now+" Bo")
+		undo := f.must(f.home.Tick(ctx, tablet, id, now, &sam))
+		f.want("Table", day(1)+" Bo")
+		f.wantDone("Table", now+" Sam")
+		f.ok(undo(ctx, tablet))
+		f.want("Table", now+" Bo")
+		f.must(f.home.Tick(ctx, tablet, id, now, &f.bo))
+		f.wantDone("Table", now+" Bo")
+		f.must(f.home.Tick(ctx, tablet, id, day(1), nil))
+		f.wantDone("Table", now+" Bo", day(1)+" anyone")
+		f.want("Table", day(2)+" Bo")
+		once := f.add(ChoreInput{Title: "Parcel", HolderID: &sam})
+		undo = f.must(f.home.Tick(ctx, tablet, once, now, &f.bo))
+		f.wantDone("Parcel", now+" Bo")
+		f.ok(undo(ctx, tablet))
+		f.want("Parcel", now+" Sam")
+	})
+
+	t.Run("twenty ticks at once are one day", func(t *testing.T) {
+		f := in(t)
+		for _, c := range []ChoreInput{{Title: "Cat", Repeat: daily}, {Title: "Filter", Repeat: &Repeat{Days: 14, From: "elastic"}}} {
+			id := f.add(c)
+			var wg sync.WaitGroup
+			errs := make([]error, 20)
+			for i := range 20 {
+				by := []Actor{f.ari, f.sam}[i%2]
+				wg.Go(func() { _, errs[i] = f.home.Tick(ctx, by, id, now, &by.ID) })
+			}
+			wg.Wait()
+			f.ok(errors.Join(errs...))
+			f.want(c.Title, day(c.Repeat.Days)+" anyone")
+			if n := len(f.done(c.Title)); n != 1 {
+				f.Errorf("%s done %d times", c.Title, n)
+			}
+		}
+	})
+
+	t.Run("a lost reply", func(t *testing.T) {
+		f := in(t)
+		id := f.add(ChoreInput{Title: "Hob", Repeat: daily})
+		lossy := f.sam
+		lossy.Caller = losesReplies(f, f.sam)
+		f.must(f.home.Tick(ctx, lossy, id, now, &sam))
+		f.must(f.home.Tick(ctx, lossy, id, now, &sam)) // the phone asks again
+		f.want("Hob", day(1)+" anyone")
+		f.wantDone("Hob", now+" Sam")
+	})
+
+	t.Run("changing and removing a chore", func(t *testing.T) {
+		f := in(t)
+		id := f.add(ChoreInput{Title: "Fridge", Repeat: &Repeat{Days: 14, From: "elastic"}, HolderID: &sam})
+		c := f.find("Fridge")
+		if c.Repeat.Days != 14 || c.Repeat.From != "elastic" {
+			f.Errorf("%+v", c.Repeat)
+		}
+		undo := f.must(f.home.ChangeChore(ctx, f.ari, id, ChoreInput{Title: "Clean the fridge", Day: day(3), HolderID: &f.bo, DoneMeans: "No old food"}))
+		f.want("Clean the fridge", day(3)+" Bo")
+		if f.find("Clean the fridge").Repeat != nil {
+			f.Error("it still repeats")
+		}
+		f.ok(undo(ctx, f.ari))
+		f.want("Fridge", now+" Sam")
+		undo = f.must(f.home.RemoveChore(ctx, f.ari, id))
+		if h := f.read(); slices.ContainsFunc(h.Chores, func(c Chore) bool { return c.ID == id }) {
+			f.Error("still there")
+		}
+		f.ok(undo(ctx, f.ari))
+		f.want("Fridge", now+" Sam")
+	})
+
+	t.Run("areas and handing over", func(t *testing.T) {
+		f := in(t)
+		f.must(f.home.AddArea(ctx, f.ari, f.key(), "Kitchen", "Dishes, hob"))
+		area := func() *Area {
+			for _, a := range f.read().Areas {
+				if a.Name == "Kitchen" {
+					return &a
+				}
+			}
+			f.Fatal("no kitchen")
+			return nil
+		}
+		id := area().ID
+		if _, err := f.home.AddArea(ctx, f.ari, f.key(), "kitchen", ""); err != errNameTaken {
+			f.Error(err)
+		}
+		f.must(f.home.Hold(ctx, f.ari, id, ari, true))
+		f.must(f.home.Hold(ctx, f.ari, id, f.bo, true))
+		f.add(ChoreInput{Title: "Oven", HolderID: &ari, AreaID: id, Repeat: daily})
+		kettle := f.add(ChoreInput{Title: "Kettle", HolderID: &ari, AreaID: id, Repeat: daily})
+		f.add(ChoreInput{Title: "Bread", HolderID: &f.bo, AreaID: id})
+		f.must(f.home.GiveBack(ctx, f.ari, kettle, ari))
+		if _, err := f.home.Pass(ctx, f.sam, id, sam); err != errNotYours {
+			f.Error(err)
+		}
+		f.must(f.home.Pass(ctx, f.ari, id, sam))
+		if p := area().Passing; p == nil || p.From != ari || p.To != sam {
+			f.Errorf("%+v", p)
+		}
+		if _, err := f.home.Answer(ctx, f.ari, id, sam, true); err != errNotYours {
+			f.Error(err)
+		}
+		f.want("Oven", now+" Ari")
+		undo := f.must(f.home.Answer(ctx, f.sam, id, sam, true))
+		f.want("Oven", now+" Sam")
+		f.want("Kettle", now+" Sam, today anyone")
+		f.want("Bread", now+" Bo")
+		if a := area(); a.Passing != nil || !slices.Equal(a.HolderIDs, []string{sam, f.bo}) || a.Includes != "Dishes, hob" {
+			f.Errorf("%+v", a)
+		}
+		f.ok(undo(ctx, f.sam))
+		f.want("Oven", now+" Ari")
+		if a := area(); a.Passing == nil || !slices.Equal(a.HolderIDs, []string{ari, f.bo}) {
+			f.Errorf("%+v", a)
+		}
+		f.must(f.home.TakeBack(ctx, f.ari, id))
+		f.must(f.home.ChangeArea(ctx, f.ari, id, "Cooking", "Meals"))
+		i := slices.IndexFunc(f.read().Areas, func(a Area) bool { return a.Name == "Cooking" })
+		if i < 0 || len(f.read().Areas[i].HolderIDs) != 2 {
+			f.Error("renaming lost the holders")
+		}
+		f.must(f.home.ChangePerson(ctx, f.ari, f.bo, PersonInput{Name: "Bobbie", Icon: "turtle", Hue: "teal"}))
+		f.want("Bread", now+" Bobbie")
+		if a := f.read().Areas[i]; len(a.HolderIDs) != 2 {
+			f.Errorf("%+v", a)
+		}
+		f.must(f.home.ChangePerson(ctx, f.ari, f.bo, PersonInput{Name: "Bo", Icon: "turtle", Hue: "teal"}))
+		f.must(f.home.RemoveArea(ctx, f.ari, id))
+		if f.find("Oven").AreaID != "" {
+			f.Error("the chore went with the area")
+		}
+	})
+
+	t.Run("shopping", func(t *testing.T) {
+		f := in(t)
+		aisle := func(key string) string {
+			for _, a := range f.read().Aisles {
+				if a.Key == key {
+					return a.ID
+				}
+			}
+			f.Fatal("no aisle " + key)
+			return ""
+		}
+		list := func() string {
+			s := []string{}
+			for _, i := range f.read().Shopping {
+				one := strings.TrimSpace(i.Quantity + " " + i.Name)
+				if i.TickedAt != 0 {
+					one = "(" + one + ")"
+				}
+				s = append(s, one)
+			}
+			slices.Sort(s)
+			return strings.Join(s, ", ")
+		}
+		want := func(w string) {
+			f.Helper()
+			if got := list(); got != w {
+				f.Errorf("got %s, want %s", got, w)
+			}
+		}
+		key := f.key()
+		entries := []Entry{{Name: "milk", AisleID: aisle("dairy")}, {Name: "eggs", Quantity: "6", AisleID: aisle("dairy")}, {Name: "tahini"}}
+		undo := f.must(f.home.AddShopping(ctx, f.sam, key, entries))
+		f.must(f.home.AddShopping(ctx, f.sam, key, entries)) // sent again
+		want("6 eggs, milk, tahini")
+		f.ok(undo(ctx, f.sam))
+		want("")
+		f.must(f.home.AddShopping(ctx, f.sam, f.key(), entries))
+		f.must(f.home.AddShopping(ctx, f.ari, f.key(), []Entry{{Name: "Milk"}}))
+		want("6 eggs, milk, tahini")
+		id := func(name string) string {
+			for _, i := range f.read().Shopping {
+				if i.Name == name {
+					return i.ID
+				}
+			}
+			f.Fatal("no " + name)
+			return ""
+		}
+		f.must(f.home.TickItem(ctx, f.sam, id("eggs"), true))
+		f.must(f.home.TickItem(ctx, f.ari, id("eggs"), true))
+		want("(6 eggs), milk, tahini")
+		undo = f.must(f.home.AddShopping(ctx, f.sam, f.key(), []Entry{{Name: "Eggs"}}))
+		want("eggs, milk, tahini")
+		f.ok(undo(ctx, f.sam))
+		want("(6 eggs), milk, tahini")
+		f.must(f.home.MoveItem(ctx, f.sam, id("tahini"), aisle("pantry")))
+		f.must(f.home.TickItem(ctx, f.sam, id("tahini"), true))
+		f.must(f.home.AddShopping(ctx, f.sam, f.key(), []Entry{{Name: "tahini", AisleID: aisle("produce")}}))
+		for _, i := range f.read().Shopping {
+			if i.Name == "tahini" && i.AisleID != aisle("pantry") {
+				f.Error("it forgot the aisle")
+			}
+		}
+		ids := []string{}
+		for _, a := range f.read().Aisles {
+			ids = append(ids, a.ID)
+		}
+		slices.Reverse(ids)
+		f.must(f.home.OrderAisles(ctx, f.ari, ids))
+		if h := f.read(); h.Aisles[0].ID != ids[0] || len(h.Aisles) != 10 {
+			f.Errorf("%+v", h.Aisles)
+		}
+		if _, err := f.home.OrderAisles(ctx, f.ari, ids[1:]); err == nil {
+			f.Error("an aisle can get lost")
+		}
+	})
+
+	t.Run("things outside the household cannot be reached", func(t *testing.T) {
+		f := in(t)
+		other, err := f.ari.Caller.CreateProject(ctx, opentodo.Project{Name: "Private", WorkspaceID: f.ot.WorkspaceID})
+		f.ok(err)
+		task, err := f.ari.Caller.CreateTask(ctx, map[string]any{"title": "Secret", "project_id": other.ID})
+		f.ok(err)
+		_, err = f.home.RemoveChore(ctx, f.ari, task.ID)
+		_, missing := f.home.RemoveChore(ctx, f.ari, "00000000-0000-4000-8000-000000000000")
+		if err != errMissing || missing != errMissing {
+			f.Error(err, missing)
+		}
+		if _, err := f.home.TickItem(ctx, f.ari, task.ID, true); err != errMissing {
+			f.Error(err)
+		}
+	})
+}
+
+func openAgain(f *fixture) *Home {
+	f.Helper()
+	s, _, err := store.Open(ctx, f.dir, "")
+	f.ok(err)
+	f.Cleanup(func() { _ = s.Close() })
+	return &Home{Store: s, Now: time.Now}
+}
+
+// losesReplies passes everything on to OpenTodo and drops the answer to every change.
+func losesReplies(f *fixture, as Actor) *opentodo.Caller {
+	_, token := f.ot.Token(f.T, map[string]opentodotest.Person{f.ari.ID: f.ot.Ari, f.sam.ID: f.ot.Sam}[as.ID])
+	proxy := httputil.NewSingleHostReverseProxy(f.ot.URL)
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPatch {
+			proxy.ServeHTTP(w, r)
+			return
+		}
+		proxy.ServeHTTP(httptest.NewRecorder(), r)
+		panic(http.ErrAbortHandler)
+	}))
+	f.Cleanup(s.Close)
+	u, _ := url.Parse(s.URL)
+	return opentodo.New(u).WithToken(token.Secret)
+}
+
+func TestSetupCanStopAnywhere(t *testing.T) {
+	ot := opentodotest.Start(t)
+	s, _, err := store.Open(ctx, t.TempDir(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+	home := &Home{Store: s, Now: time.Now}
+	if err := s.SetWorkspace(ctx, ot.WorkspaceID); err != nil {
+		t.Fatal(err)
+	}
+	proxy := httputil.NewSingleHostReverseProxy(ot.URL)
+	allowed := 0
+	var changes int
+	front := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && !strings.Contains(r.URL.Path, "/auth/") {
+			if changes++; changes > allowed {
+				proxy.ServeHTTP(httptest.NewRecorder(), r) // it happens, and the app never hears
+				panic(http.ErrAbortHandler)
+			}
+		}
+		proxy.ServeHTTP(w, r)
+	}))
+	defer front.Close()
+	u, _ := url.Parse(front.URL)
+	in, err := opentodo.New(u).SignIn(ctx, ot.Ari.Email, opentodotest.Password)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stops := 0
+	for ; stops < 60; stops++ {
+		changes, allowed = 0, stops
+		if err := home.Prepare(ctx, in.Session, ot.WorkspaceID, "it", nil); err == nil {
+			break
+		}
+	}
+	t.Logf("finished after %d stops", stops)
+	projects, err := ot.Ari.Session.Projects(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := []string{}
+	var chores string
+	for _, p := range projects {
+		if p.WorkspaceID == ot.WorkspaceID {
+			names = append(names, p.Name)
+			if p.Name == "Faccende" {
+				chores = p.ID
+			}
+		}
+	}
+	slices.Sort(names)
+	if !slices.Equal(names, []string{"Faccende", "Persone", "Spesa"}) {
+		t.Errorf("%v", names)
+	}
+	sections, _ := ot.Ari.Session.Sections(ctx)
+	fields, _ := ot.Ari.Session.Fields(ctx)
+	if len(sections) != 11 || len(fields) != 5 {
+		t.Errorf("%d sections, %d fields", len(sections), len(fields))
+	}
+	seen, _ := ot.Sam.Session.Projects(ctx)
+	if n := len(slices.DeleteFunc(seen, func(p opentodo.Project) bool { return p.WorkspaceID != ot.WorkspaceID })); n != 3 {
+		t.Errorf("Sam sees %d lists", n)
+	}
+	// A list that was deleted is made again; the others stay.
+	if err := ot.Ari.Session.PatchProject(ctx, chores, map[string]any{"deleted_at": time.Now().UnixMilli()}); err != nil {
+		t.Fatal(err)
+	}
+	if h, err := home.Read(ctx, ot.Ari.Session); err != nil || !slices.Equal(h.Missing, []string{"chores"}) || len(h.Aisles) != 10 {
+		t.Errorf("%+v, %v", h, err)
+	}
+	if err := home.Prepare(ctx, ot.Ari.Session, ot.WorkspaceID, "it", nil); err != nil {
+		t.Fatal(err)
+	}
+	if h, err := home.Read(ctx, ot.Ari.Session); err != nil || len(h.Missing) != 0 {
+		t.Errorf("%+v, %v", h, err)
+	}
+}
+
+// A few years of chores must not make the screen on the wall slow.
+func TestSpeed(t *testing.T) {
+	if os.Getenv("OTF_TEST_SPEED") == "" {
+		t.Skip("set OTF_TEST_SPEED to make 5,000 tasks, which takes minutes")
+	}
+	f := setUp(t)
+	var l Lists
+	f.ok(f.home.Store.Lists(ctx, &l))
+	f.add(ChoreInput{Title: "Dishes", Repeat: daily})
+	const total, at = 5000, 20
+	var wg sync.WaitGroup
+	errs := make([]error, at)
+	done := time.Now().AddDate(0, -1, 0).UnixMilli()
+	for i := range at {
+		wg.Go(func() {
+			for range total / at {
+				made, err := f.ari.Caller.CreateTask(ctx, map[string]any{"title": "Old", "project_id": l.Chores})
+				if err == nil {
+					_, err = f.ari.Caller.PatchTask(ctx, made.ID, map[string]any{"completed_at": done})
+				}
+				if err != nil {
+					errs[i] = err
+					return
+				}
+			}
+		})
+	}
+	wg.Wait()
+	f.ok(errors.Join(errs...))
+	var took [5]time.Duration
+	for i := range took {
+		start := time.Now()
+		if h := f.read(); len(h.Chores) != 1 || len(h.Completions) != 0 {
+			f.Fatalf("%d chores, %d finished", len(h.Chores), len(h.Completions))
+		}
+		took[i] = time.Since(start)
+	}
+	slices.Sort(took[:])
+	t.Logf("one read with %d finished chores: %v", total, took)
+	if took[2] > time.Second {
+		t.Errorf("a read takes %v", took[2])
+	}
+}

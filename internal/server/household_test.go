@@ -1,0 +1,238 @@
+package server
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/household"
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo/opentodotest"
+)
+
+func decode(t *testing.T, w *httptest.ResponseRecorder, into any) {
+	t.Helper()
+	if w.Code != 200 {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), into); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestFromSetupToTheThread(t *testing.T) {
+	ctx := context.Background()
+	ot := opentodotest.Start(t)
+	s, log := newServerFor(t, ot.URL)
+	s.Now, s.home.Now = time.Now, time.Now
+	s.pollEvery = 200 * time.Millisecond
+	setupCode, err := s.SetupCode(ctx)
+	if err != nil || len(setupCode) != 14 {
+		t.Fatal(setupCode, err)
+	}
+	start := func(code string, p opentodotest.Person) *httptest.ResponseRecorder {
+		return ask(s, "POST", "/api/setup/start", js(map[string]string{"setupCode": code, "email": p.Email, "password": opentodotest.Password}))
+	}
+
+	t.Run("setup", func(t *testing.T) {
+		if got := start("AAAA-BBBB-CCCC", ot.Ari); code(t, got) != "setup_code" {
+			t.Error(got.Body)
+		}
+		if got := ask(s, "POST", "/api/setup/plan", js(map[string]string{"setup": "x", "workspace": ot.WorkspaceID})); code(t, got) != "setup_over" {
+			t.Error(got.Body)
+		}
+		var none, some struct {
+			Setup      string
+			Workspaces []choice
+		}
+		decode(t, start(setupCode, ot.Sam), &none)
+		if len(none.Workspaces) != 0 {
+			t.Errorf("Sam owns %+v", none.Workspaces)
+		}
+		if got := ask(s, "POST", "/api/setup/finish", js(map[string]string{"setup": none.Setup, "workspace": ot.WorkspaceID})); code(t, got) != "not_owner" {
+			t.Error(got.Body)
+		}
+		decode(t, start(strings.ToLower(setupCode), ot.Ari), &some)
+		if len(some.Workspaces) != 1 || some.Workspaces[0].ID != ot.WorkspaceID {
+			t.Fatalf("%+v", some)
+		}
+		own, err := ot.Ari.Session.CreateProject(ctx, opentodo.Project{Name: "shopping", WorkspaceID: ot.WorkspaceID})
+		if err != nil {
+			t.Fatal(err)
+		}
+		in := map[string]any{"setup": some.Setup, "workspace": ot.WorkspaceID, "lang": "en"}
+		var plan struct{ Lists []household.Planned }
+		decode(t, ask(s, "POST", "/api/setup/plan", js(in)), &plan)
+		if len(plan.Lists) != 3 || plan.Lists[2].Existing != own.ID || plan.Lists[0].Existing != "" {
+			t.Fatalf("%+v", plan)
+		}
+		in["use"], in["device"] = map[string]string{"shopping": own.ID}, "Phone"
+		done := ask(s, "POST", "/api/setup/finish", js(in))
+		if done.Code != 200 || len(done.Result().Cookies()) != 1 {
+			t.Fatal(done.Body)
+		}
+		var h household.Household
+		decode(t, ask(s, "GET", "/api/household", "", cookieOf(done)), &h)
+		if len(h.Aisles) != 10 || len(h.People) != 2 || len(h.Missing) != 0 {
+			t.Errorf("%+v", h)
+		}
+		if c, err := s.SetupCode(ctx); c != "" || err != nil {
+			t.Error("there is still a code", c, err)
+		}
+		if got := start("", ot.Sam); code(t, got) != "not_owner" {
+			t.Error(got.Body)
+		}
+		if got := start("", ot.Ari); got.Code != 200 {
+			t.Error("the owner cannot repair it:", got.Body)
+		}
+	})
+
+	enter := func(t *testing.T, p opentodotest.Person, shared bool) func(*http.Request) {
+		t.Helper()
+		got := ask(s, "POST", "/api/sign-in", js(map[string]any{"email": p.Email, "password": opentodotest.Password, "shared": shared}))
+		if got.Code != 200 {
+			t.Fatal(got.Body)
+		}
+		return cookieOf(got)
+	}
+	tablet, phone := enter(t, ot.Ari, true), enter(t, ot.Sam, false)
+	n := 0
+	act := func(who func(*http.Request), a map[string]any) *httptest.ResponseRecorder {
+		n++
+		if a["id"] == nil {
+			a["id"] = fmt.Sprintf("action-%d", n)
+		}
+		return ask(s, "POST", "/api/actions", js(a), who)
+	}
+	today := time.Now().Format(time.DateOnly)
+
+	t.Run("actions and undo", func(t *testing.T) {
+		var h household.Household
+		add := map[string]any{"id": "same-action", "type": "addChore", "input": map[string]any{"title": "Dishes", "day": today, "repeat": map[string]any{"days": 1, "from": "fixed"}}}
+		decode(t, act(phone, add), &h)
+		decode(t, act(phone, add), &h) // sent again
+		if len(h.Chores) != 1 {
+			t.Fatalf("%+v", h.Chores)
+		}
+		dishes := h.Chores[0].ID
+		decode(t, act(phone, map[string]any{"id": "tick-dishes", "type": "tick", "chore": dishes, "day": today, "person": ot.Sam.ID}), &h)
+		if len(h.Completions) != 1 || *h.Completions[0].PersonID != ot.Sam.ID {
+			t.Fatalf("%+v", h.Completions)
+		}
+		if got := ask(s, "POST", "/api/undo", `{"id":"tick-dishes"}`, tablet); code(t, got) != "too_late" {
+			t.Error("someone else undid it:", got.Body)
+		}
+		h = household.Household{}
+		decode(t, ask(s, "POST", "/api/undo", `{"id":"tick-dishes"}`, phone), &h)
+		if len(h.Completions) != 0 || h.Chores[0].Day != today {
+			t.Errorf("%+v", h)
+		}
+		if got := ask(s, "POST", "/api/undo", `{"id":"tick-dishes"}`, phone); code(t, got) != "too_late" {
+			t.Error(got.Body)
+		}
+		for body, want := range map[string]string{
+			`{"id":"x","type":"tick"}`:                      "unclear",
+			`{"id":"unknown-type","type":"drop"}`:           "unclear",
+			`{"id":"no-such-chore","type":"removeChore"}`:   "not_found",
+			`{"id":"no-name-here","type":"addPerson"}`:      "empty",
+			`{"id":"own-words-1","type":"take","secret":1}`: "unclear",
+		} {
+			if got := ask(s, "POST", "/api/actions", body, phone); code(t, got) != want {
+				t.Errorf("%s: %s", body, got.Body)
+			}
+		}
+	})
+
+	t.Run("the tablet follows", func(t *testing.T) {
+		running, stop := context.WithCancel(ctx)
+		defer stop()
+		go s.Run(running)
+		front := httptest.NewServer(s)
+		defer front.Close()
+		defer s.Close()
+		r, _ := http.NewRequestWithContext(running, "GET", front.URL+"/api/events", nil)
+		tablet(r)
+		answer, err := http.DefaultClient.Do(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = answer.Body.Close() }()
+		lines := make(chan string, 10)
+		go func() {
+			for scan := bufio.NewScanner(answer.Body); scan.Scan(); {
+				if scan.Text() != "" {
+					lines <- scan.Text()
+				}
+			}
+			close(lines)
+		}()
+		wait := func(what string) {
+			t.Helper()
+			select {
+			case line := <-lines:
+				if line != "data: changed" {
+					t.Errorf("%s: %q", what, line)
+				}
+			case <-time.After(2 * time.Second):
+				t.Errorf("%s: no news", what)
+			}
+		}
+		wait("on opening")
+		var h household.Household
+		decode(t, ask(s, "GET", "/api/household", "", phone), &h)
+		chore := h.Chores[0].ID
+		decode(t, act(phone, map[string]any{"type": "take", "chore": chore, "person": ot.Sam.ID}), &h)
+		wait("a chore taken on the phone")
+		time.Sleep(500 * time.Millisecond) // a poll has seen the household as it is
+		for len(lines) > 0 {
+			<-lines
+		}
+		sam, _ := ot.Token(t, ot.Sam)
+		if task, err := sam.PatchTask(ctx, chore, map[string]any{"completed_at": time.Now().UnixMilli()}); err != nil || task.ID == "" {
+			t.Fatal(err)
+		}
+		wait("the chore ticked in OpenTodo")
+		decode(t, ask(s, "GET", "/api/household", "", tablet), &h)
+		if len(h.Completions) != 1 || *h.Completions[0].PersonID != ot.Sam.ID {
+			t.Errorf("%+v", h.Completions)
+		}
+		if n := len(s.live.looking()); n != 1 {
+			t.Errorf("%d people looking", n)
+		}
+		s.Close()
+		for range lines {
+		}
+		for i := 0; len(s.live.looking()) > 0; i++ {
+			if i > 100 {
+				t.Fatal("it still polls for nobody")
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+	})
+
+	t.Run("OpenTodo is down", func(t *testing.T) {
+		works := s.openTodo
+		defer func() { s.openTodo = works }()
+		s.openTodo = opentodo.New(&url.URL{Scheme: "http", Host: "127.0.0.1:1"})
+		for _, got := range []*httptest.ResponseRecorder{
+			ask(s, "GET", "/api/household", "", phone), act(phone, map[string]any{"type": "tickItem", "item": "x", "on": true}),
+		} {
+			if got.Code != http.StatusBadGateway || code(t, got) != "unreachable" || strings.Contains(got.Body.String(), "127.0.0.1") {
+				t.Error(got.Code, got.Body)
+			}
+		}
+	})
+
+	for _, planted := range []string{opentodotest.Password, "otw_", setupCode} {
+		if strings.Contains(log.String(), planted) {
+			t.Errorf("the log holds %q", planted)
+		}
+	}
+}

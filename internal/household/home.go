@@ -1,0 +1,201 @@
+package household
+
+import (
+	"context"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/store"
+)
+
+// Home reads and changes one household. It is safe for use by several goroutines.
+type Home struct {
+	Store *store.Store
+	Now   func() time.Time
+	locks locks
+}
+
+// Actor is who makes a change: the person whose token is used, and on which kind of screen.
+type Actor struct {
+	ID     string
+	Caller *opentodo.Caller
+	// Shared is a screen of the whole home: what is done there may be anybody's.
+	Shared bool
+}
+
+// Undo takes one change back, unless something else has changed the same thing since.
+type Undo func(ctx context.Context, by Actor) error
+
+// Refusal is a change that the household does not allow. Code is for the app.
+type Refusal struct{ Code, Message string }
+
+func (r *Refusal) Error() string { return r.Code }
+
+var (
+	errMissing   = &Refusal{"not_found", "It is not there any more."}
+	errTaken     = &Refusal{"taken", "Someone else has it now."}
+	errNotYours  = &Refusal{"not_yours", "That is for someone else to decide."}
+	errEmpty     = &Refusal{"empty", "It needs a name."}
+	errNameTaken = &Refusal{"name_taken", "There is already one with this name."}
+	errName      = &Refusal{"name", "A name cannot have a comma or an arrow."}
+	errNotReady  = &Refusal{"not_set_up", "This home is not ready yet."}
+)
+
+// locks makes changes to the same thing wait for each other.
+type locks struct {
+	mu   sync.Mutex
+	held map[string]*lock
+}
+
+type lock struct {
+	sync.Mutex
+	waiting int
+}
+
+func (l *locks) lock(id string) (unlock func()) {
+	l.mu.Lock()
+	if l.held == nil {
+		l.held = map[string]*lock{}
+	}
+	one := l.held[id]
+	if one == nil {
+		one = &lock{}
+		l.held[id] = one
+	}
+	one.waiting++
+	l.mu.Unlock()
+	one.Lock()
+	return func() {
+		one.Unlock()
+		l.mu.Lock()
+		defer l.mu.Unlock()
+		if one.waiting--; one.waiting == 0 {
+			delete(l.held, id)
+		}
+	}
+}
+
+// view is a household with what is needed to change it.
+type view struct {
+	*Household
+	lists Lists
+	src   *source
+}
+
+func (m *Home) view(ctx context.Context, c *opentodo.Caller) (*view, error) {
+	var lists Lists
+	workspace, err := m.Store.Workspace(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := m.Store.Lists(ctx, &lists); err != nil {
+		return nil, err
+	}
+	if workspace == "" || !lists.Complete() {
+		return nil, errNotReady
+	}
+	// Read before the tasks: a stand-in that ends in between then shows as ended, never as a holder for good.
+	standIns, err := m.Store.StandIns(ctx)
+	if err != nil {
+		return nil, err
+	}
+	src, err := fetch(ctx, c, workspace, lists)
+	if err != nil {
+		return nil, err
+	}
+	src.standIns = standIns
+	return &view{src.household(lists, m.Now()), lists, src}, nil
+}
+
+// Read gives the household as the person can see it.
+func (m *Home) Read(ctx context.Context, c *opentodo.Caller) (*Household, error) {
+	v, err := m.view(ctx, c)
+	if err != nil {
+		return nil, err
+	}
+	return v.Household, nil
+}
+
+func (v *view) chore(id string) *Chore {
+	i := slices.IndexFunc(v.Chores, func(c Chore) bool { return c.ID == id })
+	if i < 0 {
+		return nil
+	}
+	return &v.Chores[i]
+}
+
+func (v *view) task(id string) *opentodo.Task {
+	for _, list := range [][]opentodo.Task{v.src.chores, v.src.shopping, v.src.people} {
+		if i := slices.IndexFunc(list, func(t opentodo.Task) bool { return t.ID == id }); i >= 0 {
+			return &list[i]
+		}
+	}
+	return nil
+}
+
+func (v *view) area(id string) *Area {
+	i := slices.IndexFunc(v.Areas, func(a Area) bool { return a.ID == id })
+	if i < 0 {
+		return nil
+	}
+	return &v.Areas[i]
+}
+
+// holding writes a holder the way OpenTodo keeps it: an assignee with an account, or else a name.
+func (v *view) holding(personID *string) (assigneeID, who string, err error) {
+	if personID == nil {
+		return "", "", nil
+	}
+	p := v.person(*personID)
+	switch {
+	case p == nil:
+		return "", "", errMissing
+	case p.Account:
+		return p.ID, "", nil
+	}
+	return "", p.Name, nil
+}
+
+func orNull(s string) any {
+	if s == "" {
+		return nil
+	}
+	return s
+}
+
+func (v *view) held(assigneeID, who string) map[string]any {
+	return map[string]any{"assignee_id": orNull(assigneeID), "fields": map[string]any{v.lists.Who: orNull(who)}}
+}
+
+func (v *view) names(ids []string) string {
+	names := []string{}
+	for _, id := range ids {
+		if p := v.person(id); p != nil {
+			names = append(names, p.Name)
+		}
+	}
+	return strings.Join(names, ", ")
+}
+
+// checkName refuses what would make a list of names unreadable.
+func checkName(name string) (string, error) {
+	name = strings.Join(strings.Fields(name), " ")
+	if name == "" {
+		return "", errEmpty
+	}
+	if strings.ContainsAny(name, ",→") || name == Someone {
+		return "", errName
+	}
+	return name, nil
+}
+
+// gone turns "not found" from OpenTodo into the household's own words.
+func gone(err error) error {
+	if opentodo.IsStatus(err, 404) {
+		return errMissing
+	}
+	return err
+}

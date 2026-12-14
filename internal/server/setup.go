@@ -1,0 +1,255 @@
+package server
+
+import (
+	"context"
+	"crypto/subtle"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/household"
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
+)
+
+// setup connects the home to a workspace. It works inside the session that the owner's password opened, because an access
+// token cannot share lists; the session is closed at the end and never stored.
+type setup struct {
+	mu   sync.Mutex
+	code string
+	open map[string]*setupSession
+}
+
+type setupSession struct {
+	signIn *opentodo.SignIn
+	until  time.Time
+}
+
+const setupFor = 15 * time.Minute
+
+var (
+	errSetupCode = &failure{http.StatusUnauthorized, "setup_code", "That is not the code in the server's log."}
+	errSetupOver = &failure{http.StatusGone, "setup_over", "This took too long. Start again."}
+	errNotOwner  = &failure{http.StatusForbidden, "not_owner", "Only the owner of the workspace can do this."}
+)
+
+func (s *Server) setupRoutes() {
+	const why = "there is no household to protect yet, and it needs the code from the log or the owner's password"
+	s.handle("POST /api/setup/start", public(why), s.setupStart)
+	s.handle("POST /api/setup/code", public(why), s.setupCode)
+	s.handle("POST /api/setup/plan", public("needs the secret that start gave"), s.setupPlan)
+	s.handle("POST /api/setup/finish", public("needs the secret that start gave"), s.setupFinish)
+}
+
+// SetupCode is what the first person types to prove that they run the server. It is new at each start, and empty once the
+// home is connected.
+func (s *Server) SetupCode(ctx context.Context) (string, error) {
+	connected, err := s.connected(ctx)
+	if err != nil || connected {
+		return "", err
+	}
+	s.setup.mu.Lock()
+	defer s.setup.mu.Unlock()
+	if s.setup.code == "" {
+		text := secret()
+		s.setup.code = text[:4] + "-" + text[4:8] + "-" + text[8:12]
+	}
+	return s.setup.code, nil
+}
+
+func (s *Server) connected(ctx context.Context) (bool, error) {
+	workspace, err := s.Store.Workspace(ctx)
+	return workspace != "", err
+}
+
+// checkCode lets in whoever has the code, or anyone once the home is connected: then only its owner gets further.
+func (s *Server) checkCode(ctx context.Context, code string) error {
+	want, err := s.SetupCode(ctx)
+	if err != nil {
+		return err
+	}
+	plain := func(c string) []byte {
+		return []byte(strings.ToUpper(strings.NewReplacer("-", "", " ", "").Replace(c)))
+	}
+	if want != "" && subtle.ConstantTimeCompare(plain(code), plain(want)) != 1 {
+		return errSetupCode
+	}
+	return nil
+}
+
+func (s *Server) setupStart(w http.ResponseWriter, r *http.Request, _ *visitor) error {
+	var in struct {
+		SetupCode string `json:"setupCode"`
+		Email     string `json:"email"`
+		Password  string `json:"password"`
+	}
+	if err := read(r, &in); err != nil {
+		return err
+	}
+	return s.limited(w, r, func() error {
+		if err := s.checkCode(r.Context(), in.SetupCode); err != nil {
+			return err
+		}
+		if in.Email == "" { // asks about the code alone
+			s.answer(w, http.StatusOK, map[string]bool{"ok": true})
+			return nil
+		}
+		got, err := s.openTodo.SignIn(r.Context(), strings.TrimSpace(in.Email), in.Password)
+		if err != nil {
+			return refused(err, errNoMatch)
+		}
+		if got.Challenge != "" {
+			s.answer(w, http.StatusOK, map[string]string{"challenge": got.Challenge})
+			return nil
+		}
+		return s.setupOpen(w, r, got)
+	})
+}
+
+func (s *Server) setupCode(w http.ResponseWriter, r *http.Request, _ *visitor) error {
+	var in struct {
+		SetupCode string `json:"setupCode"`
+		Challenge string `json:"challenge"`
+		Code      string `json:"code"`
+		Recovery  bool   `json:"recovery"`
+	}
+	if err := read(r, &in); err != nil {
+		return err
+	}
+	return s.limited(w, r, func() error {
+		if err := s.checkCode(r.Context(), in.SetupCode); err != nil {
+			return err
+		}
+		got, err := s.openTodo.SecondFactor(r.Context(), in.Challenge, strings.TrimSpace(in.Code), in.Recovery)
+		if err != nil {
+			return refused(err, errWrongCode)
+		}
+		return s.setupOpen(w, r, got)
+	})
+}
+
+type choice struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// owned lists the workspaces a person can connect: theirs, never the personal one, and only the connected one if any.
+func (s *Server) owned(ctx context.Context, got *opentodo.SignIn) ([]choice, error) {
+	connected, err := s.Store.Workspace(ctx)
+	if err != nil {
+		return nil, err
+	}
+	all, err := got.Session.Workspaces(ctx)
+	if err != nil {
+		return nil, refused(err, errNotOwner)
+	}
+	list := []choice{}
+	for _, w := range all {
+		if w.OwnerID == got.User.ID && !w.Default && (connected == "" || connected == w.ID) {
+			list = append(list, choice{w.ID, w.Name})
+		}
+	}
+	if connected != "" && len(list) == 0 {
+		return nil, errNotOwner
+	}
+	return list, nil
+}
+
+func (s *Server) setupOpen(w http.ResponseWriter, r *http.Request, got *opentodo.SignIn) error {
+	list, err := s.owned(r.Context(), got)
+	if err != nil {
+		s.closeSession(r.Context(), got.Session)
+		return err
+	}
+	id := secret()
+	s.setup.mu.Lock()
+	var old []*opentodo.Caller
+	for k, o := range s.setup.open {
+		if s.Now().After(o.until) {
+			old = append(old, o.signIn.Session)
+			delete(s.setup.open, k)
+		}
+	}
+	if s.setup.open == nil {
+		s.setup.open = map[string]*setupSession{}
+	}
+	s.setup.open[id] = &setupSession{got, s.Now().Add(setupFor)}
+	s.setup.mu.Unlock()
+	for _, session := range old {
+		s.closeSession(r.Context(), session)
+	}
+	s.answer(w, http.StatusOK, map[string]any{"setup": id, "workspaces": list})
+	return nil
+}
+
+type setupInput struct {
+	Setup     string            `json:"setup"`
+	Workspace string            `json:"workspace"`
+	Lang      string            `json:"lang"`
+	Use       map[string]string `json:"use"`
+	device
+}
+
+// resume finds the session of an earlier step and checks the workspace again.
+func (s *Server) resume(ctx context.Context, in setupInput) (*opentodo.SignIn, error) {
+	s.setup.mu.Lock()
+	open := s.setup.open[in.Setup]
+	s.setup.mu.Unlock()
+	if open == nil || s.Now().After(open.until) {
+		return nil, errSetupOver
+	}
+	list, err := s.owned(ctx, open.signIn)
+	if err != nil {
+		return nil, err
+	}
+	for _, w := range list {
+		if w.ID == in.Workspace {
+			return open.signIn, nil
+		}
+	}
+	return nil, errNotOwner
+}
+
+func (s *Server) setupPlan(w http.ResponseWriter, r *http.Request, _ *visitor) error {
+	var in setupInput
+	if err := read(r, &in); err != nil {
+		return err
+	}
+	got, err := s.resume(r.Context(), in)
+	if err != nil {
+		return err
+	}
+	plan, err := s.home.Plan(r.Context(), got.Session, in.Workspace, in.Lang)
+	if err != nil {
+		return refused(err, errSetupOver)
+	}
+	s.answer(w, http.StatusOK, map[string][]household.Planned{"lists": plan})
+	return nil
+}
+
+func (s *Server) setupFinish(w http.ResponseWriter, r *http.Request, _ *visitor) error {
+	var in setupInput
+	if err := read(r, &in); err != nil {
+		return err
+	}
+	got, err := s.resume(r.Context(), in)
+	if err != nil {
+		return err
+	}
+	if err := s.home.Prepare(r.Context(), got.Session, in.Workspace, in.Lang, in.Use); err != nil {
+		s.Log.Warn("setup did not finish; run again, it goes on from here", "error", err)
+		return refused(err, errSetupOver)
+	}
+	if err := s.Store.SetWorkspace(r.Context(), in.Workspace); err != nil {
+		return err
+	}
+	if err := s.giveToken(w, r, got, in.Workspace, in.device); err != nil {
+		return err
+	}
+	s.setup.mu.Lock()
+	delete(s.setup.open, in.Setup)
+	s.setup.mu.Unlock()
+	s.closeSession(r.Context(), got.Session)
+	s.live.tell("")
+	return nil
+}

@@ -5,11 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
 
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/household"
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/store"
 )
@@ -51,7 +53,11 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request, v *visitor) erro
 	if err != nil {
 		return err
 	}
-	answer := map[string]any{"setUp": workspace != "", "openTodo": s.OpenTodoURL.String()}
+	var lists household.Lists
+	if err := s.Store.Lists(r.Context(), &lists); err != nil {
+		return err
+	}
+	answer := map[string]any{"setUp": workspace != "" && lists.Complete(), "openTodo": s.OpenTodoURL.String()}
 	if v != nil {
 		answer["me"] = map[string]any{"id": v.person.ID, "name": v.person.Name, "shared": v.signIn.Shared}
 	}
@@ -133,14 +139,7 @@ func refused(err error, otherwise *failure) error {
 // enter turns a password session into a token for this home, and closes the session whatever happens.
 func (s *Server) enter(w http.ResponseWriter, r *http.Request, got *opentodo.SignIn, d device) error {
 	ctx := r.Context()
-	// What was begun in OpenTodo is cleaned up there even when the person has closed the page.
-	after, cancel := context.WithTimeout(context.WithoutCancel(ctx), 20*time.Second)
-	defer cancel()
-	defer func() {
-		if err := got.Session.SignOut(after); err != nil {
-			s.Log.Warn("a session stays open in OpenTodo until it expires", "error", err)
-		}
-	}()
+	defer s.closeSession(ctx, got.Session)
 	workspace, err := s.Store.Workspace(ctx)
 	if err != nil {
 		return err
@@ -152,23 +151,50 @@ func (s *Server) enter(w http.ResponseWriter, r *http.Request, got *opentodo.Sig
 	if err != nil {
 		return refused(err, errNoTokens)
 	}
-	if !has(list, workspace) {
+	i := slices.IndexFunc(list, func(w opentodo.Workspace) bool { return w.ID == workspace })
+	if i < 0 {
 		return errOutside
 	}
+	if list[i].OwnerID == got.User.ID {
+		// Whoever joined the workspace since gets the lists now: sharing needs a password session, which is open here.
+		if err := s.home.ShareWithMembers(ctx, got.Session, workspace); err != nil {
+			s.Log.Warn("the lists could not be shared with every member", "error", err)
+		}
+	}
+	return s.giveToken(w, r, got, workspace, d)
+}
+
+// afterwards is for what must be cleaned up in OpenTodo even when the person has closed the page.
+func afterwards(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), 20*time.Second)
+}
+
+func (s *Server) closeSession(ctx context.Context, session *opentodo.Caller) {
+	ctx, cancel := afterwards(ctx)
+	defer cancel()
+	if err := session.SignOut(ctx); err != nil {
+		s.Log.Warn("a session stays open in OpenTodo until it expires", "error", err)
+	}
+}
+
+// giveToken makes the person's token and signs this device in.
+func (s *Server) giveToken(w http.ResponseWriter, r *http.Request, got *opentodo.SignIn, workspace string, d device) error {
+	ctx := r.Context()
 	token, err := got.Session.NewToken(ctx, tokenName, workspace)
 	if err != nil {
 		return refused(err, errNoTokens)
 	}
 	secret, old, err := s.Store.Create(ctx, store.Person{ID: got.User.ID, Name: got.User.Name, Token: token.Secret, TokenID: token.ID}, d.name(), d.Shared, s.Now())
-	revoke := token.ID
-	if err == nil {
-		revoke = ""
-		if old != nil {
-			revoke = old.TokenID
-		}
+	unused := ""
+	if err != nil {
+		unused = token.ID
+	} else if old != nil {
+		unused = old.TokenID
 	}
-	if revoke != "" {
-		if err := got.Session.RevokeToken(after, revoke); err != nil && !opentodo.IsStatus(err, http.StatusNotFound) {
+	if unused != "" {
+		after, cancel := afterwards(ctx)
+		defer cancel()
+		if err := got.Session.RevokeToken(after, unused); err != nil && !opentodo.IsStatus(err, http.StatusNotFound) {
 			s.Log.Warn("an unused token stays in OpenTodo", "error", err)
 		}
 	}
@@ -300,27 +326,10 @@ func (s *Server) endDevice(w http.ResponseWriter, r *http.Request, v *visitor) e
 	} else if err != nil {
 		return err
 	}
+	s.live.tell(v.person.ID) // the device asks for something, and learns that it is out
 	s.answer(w, http.StatusOK, map[string]bool{"ended": true})
 	return nil
 }
 
 // errNotHere keeps whoever stands in the kitchen from signing out someone's phone.
 var errNotHere = &failure{http.StatusForbidden, "not_here", "Do this on your own phone, not on the shared screen."}
-
-// asPerson runs a call to OpenTodo with a person's own token. When OpenTodo no longer accepts it, that person has to sign
-// in again, and nobody else.
-func (s *Server) asPerson(ctx context.Context, v *visitor, call func(*opentodo.Caller) error) error {
-	err := call(s.openTodo.WithToken(v.person.Token))
-	switch {
-	case opentodo.IsStatus(err, http.StatusUnauthorized):
-		if err := s.Store.EndPerson(ctx, v.person.ID); err != nil {
-			return err
-		}
-		return errSignedOut
-	case errors.Is(err, opentodo.ErrUnreachable):
-		return errUnreachable
-	case opentodo.IsStatus(err, http.StatusNotFound):
-		return errNotFound
-	}
-	return err
-}

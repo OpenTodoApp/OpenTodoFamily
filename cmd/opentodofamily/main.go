@@ -60,8 +60,9 @@ func serve(ctx context.Context, getenv func(string) string) error {
 		log.Warn("made a key for the stored tokens: do not keep secret.key in the same backup as family.db", "folder", set.dataDir)
 	}
 
+	app := server.New(server.Config{PublicURL: set.publicURL, OpenTodoURL: set.openTodoURL, Store: st, App: web.App(), Log: log, Now: time.Now})
 	srv := &http.Server{
-		Handler:           server.New(server.Config{PublicURL: set.publicURL, OpenTodoURL: set.openTodoURL, Store: st, App: web.App(), Log: log, Now: time.Now}),
+		Handler:           app,
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		IdleTimeout:       2 * time.Minute,
@@ -73,6 +74,15 @@ func serve(ctx context.Context, getenv func(string) string) error {
 		return err
 	}
 	log.Info("ready", "address", set.publicURL.String(), "listening", listener.Addr().String())
+	code, err := app.SetupCode(ctx)
+	if err != nil {
+		return err
+	}
+	if code != "" {
+		log.Info("this home is not connected yet: open the address and enter this code", "code", code)
+	}
+	srv.RegisterOnShutdown(app.Close)
+	go app.Run(ctx)
 	failed := make(chan error, 1)
 	go func() { failed <- srv.Serve(listener) }()
 	select {

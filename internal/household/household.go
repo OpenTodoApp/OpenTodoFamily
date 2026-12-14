@@ -1,0 +1,472 @@
+// Package household turns OpenTodo's tasks into the chores, areas, people and shopping of a home, and back.
+//
+// Everything is kept in OpenTodo in a form that makes sense to a person reading it there (design D7):
+//
+//   - a chore is a task of the chores project; its holder is the assignee, or the name in "Who" for someone without an
+//     account; an area is a section of that project;
+//   - who holds an area is a task of the section "Who holds what", with the area's name as its title;
+//   - a person without an account, and anyone's drawing and colour, is a task of the people project;
+//   - a thing to buy is a task of the shopping project, whose sections are the aisles.
+package household
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"hash/fnv"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/store"
+)
+
+// Lists are the ids of what setup prepared in OpenTodo. Names may change there; these do not.
+type Lists struct {
+	Chores, People, Shopping string // projects
+	Holders                  string // the section of Chores that says who holds which area
+	Who, Asked               string // fields of Chores
+	Drawing, Colour          string // fields of People
+	Quantity                 string // field of Shopping
+}
+
+// Complete says whether setup got to its end.
+func (l Lists) Complete() bool {
+	return !slices.Contains([]string{l.Chores, l.People, l.Shopping, l.Holders, l.Who, l.Asked, l.Drawing, l.Colour, l.Quantity}, "")
+}
+
+// Household is what the app shows; the web app's types.ts has the same shapes.
+type Household struct {
+	ID          string       `json:"id"`
+	Name        string       `json:"name"`
+	People      []Person     `json:"people"`
+	Chores      []Chore      `json:"chores"`
+	Completions []Completion `json:"completions"`
+	Areas       []Area       `json:"areas"`
+	Aisles      []Aisle      `json:"aisles"`
+	Shopping    []Item       `json:"shopping"`
+	// Bought is what was ticked a while ago: it says in which aisle things were.
+	Bought []Bought `json:"bought"`
+	// Missing names the lists that were deleted or archived in OpenTodo: "chores", "people", "shopping".
+	Missing []string `json:"missing"`
+}
+
+// Person is someone of the home, with or without an OpenTodo account.
+type Person struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Icon    string `json:"icon"`
+	Hue     string `json:"hue"`
+	Account bool   `json:"account"`
+	entry   string // their task in the people project, if any
+}
+
+// Chore is something to do on its open day.
+type Chore struct {
+	ID       string  `json:"id"`
+	Title    string  `json:"title"`
+	HolderID *string `json:"holderId"`
+	// Day is empty when the chore has no date; the app then shows it today.
+	Day       string  `json:"day"`
+	StandIn   *OneDay `json:"standIn,omitempty"`
+	Repeat    *Repeat `json:"repeat,omitempty"`
+	AreaID    string  `json:"areaId,omitempty"`
+	DoneMeans string  `json:"doneMeans,omitempty"`
+	position  float64
+}
+
+// OneDay is who has a chore for its open day only; nobody when it was given back.
+type OneDay struct {
+	PersonID *string `json:"personId"`
+}
+
+// Repeat is how a chore comes back. Rule is OpenTodo's own words when Days cannot say it.
+type Repeat struct {
+	Days int    `json:"days"`
+	From string `json:"from"`
+	Rule string `json:"rule,omitempty"`
+}
+
+// Completion is a day of a chore that was done.
+type Completion struct {
+	ChoreID  string  `json:"choreId"`
+	Title    string  `json:"title"`
+	Day      string  `json:"day"`
+	PersonID *string `json:"personId"`
+	At       int64   `json:"at"`
+}
+
+// Area is a part of the home's work that people hold.
+type Area struct {
+	ID        string   `json:"id"`
+	Name      string   `json:"name"`
+	Includes  string   `json:"includes,omitempty"`
+	HolderIDs []string `json:"holderIds"`
+	Passing   *Passing `json:"passing,omitempty"`
+	entry     string
+	position  float64
+}
+
+// Passing is a request to hand an area over.
+type Passing struct {
+	From string `json:"from"`
+	To   string `json:"to"`
+}
+
+// Aisle is a part of the shop. Key is OpenTodo's fixed word for it, such as "produce".
+type Aisle struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Key      string `json:"key"`
+	position float64
+}
+
+// Item is a thing to buy.
+type Item struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Quantity string `json:"quantity,omitempty"`
+	AisleID  string `json:"aisleId"`
+	TickedAt int64  `json:"tickedAt,omitempty"`
+}
+
+// Bought remembers an item's aisle.
+type Bought struct {
+	Name    string `json:"name"`
+	AisleID string `json:"aisleId"`
+}
+
+// Someone is written in "Who" when nobody says who did a chore.
+const Someone = "?"
+
+// Arrow stands between two names in "Asked".
+const Arrow = " → "
+
+// recent is how long finished chores and ticked items are sent as such.
+const recent = 48 * time.Hour
+
+var hues = []string{"red", "orange", "yellow", "lime", "green", "teal", "cyan", "blue", "indigo", "violet", "pink", "slate"}
+var icons = []string{"cat", "dog", "rabbit", "bird", "fish", "turtle", "squirrel", "snail", "leaf", "flower", "sun", "moon", "star", "bike", "rocket", "sailboat"}
+
+// source is what one person can read in OpenTodo, before it is turned into a Household.
+type source struct {
+	workspace                opentodo.Workspace
+	projects                 map[string]bool // those that are there and not archived
+	sections                 []opentodo.Section
+	chores, people, shopping []opentodo.Task
+	standIns                 map[string]store.StandIn
+}
+
+// ErrGone says that the workspace itself is out of reach.
+var ErrGone = errors.New("the workspace cannot be reached by this person")
+
+func fetch(ctx context.Context, c *opentodo.Caller, workspaceID string, l Lists) (*source, error) {
+	var s source
+	var projects []opentodo.Project
+	var workspaces []opentodo.Workspace
+	tasks := func(project string, into *[]opentodo.Task) func() error {
+		return func() (err error) {
+			*into, err = c.Tasks(ctx, project)
+			if opentodo.IsStatus(err, 404) || opentodo.IsStatus(err, 403) {
+				return nil // a list that is gone; projects tells
+			}
+			return err
+		}
+	}
+	err := together(
+		func() (err error) { workspaces, err = c.Workspaces(ctx); return err },
+		func() (err error) { projects, err = c.Projects(ctx); return err },
+		func() (err error) { s.sections, err = c.Sections(ctx); return err },
+		tasks(l.Chores, &s.chores), tasks(l.People, &s.people), tasks(l.Shopping, &s.shopping),
+	)
+	if err != nil {
+		return nil, err
+	}
+	i := slices.IndexFunc(workspaces, func(w opentodo.Workspace) bool { return w.ID == workspaceID })
+	if i < 0 {
+		return nil, ErrGone
+	}
+	s.workspace = workspaces[i]
+	s.projects = map[string]bool{}
+	for _, p := range projects {
+		s.projects[p.ID] = !p.Archived && p.DeletedAt == nil
+	}
+	return &s, nil
+}
+
+// together runs the calls at the same time and returns their first error.
+func together(calls ...func() error) error {
+	errs := make([]error, len(calls))
+	var wg sync.WaitGroup
+	for i, call := range calls {
+		wg.Go(func() { errs[i] = call() })
+	}
+	wg.Wait()
+	for _, err := range errs {
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func same(a, b string) bool { return strings.EqualFold(strings.TrimSpace(a), strings.TrimSpace(b)) }
+
+func text(t opentodo.Task, field string) string {
+	v, _ := t.Fields[field].(string)
+	return strings.TrimSpace(v)
+}
+
+func (s *source) household(l Lists, now time.Time) *Household {
+	h := &Household{
+		ID: s.workspace.ID, Name: s.workspace.Name, People: s.persons(l),
+		Chores: []Chore{}, Completions: []Completion{}, Areas: []Area{}, Aisles: []Aisle{}, Shopping: []Item{}, Bought: []Bought{}, Missing: []string{},
+	}
+	for _, list := range []struct{ id, name string }{{l.Chores, "chores"}, {l.People, "people"}, {l.Shopping, "shopping"}} {
+		if !s.projects[list.id] {
+			h.Missing = append(h.Missing, list.name)
+		}
+	}
+	s.addAreas(h, l)
+	s.addChores(h, l, now)
+	s.addShopping(h, l, now)
+	return h
+}
+
+// persons are the members with an account, then those in the people project only.
+func (s *source) persons(l Lists) []Person {
+	people := []Person{}
+	for _, m := range s.workspace.Members {
+		if m.Kind == "" || m.Kind == "person" || m.Kind == "human" {
+			people = append(people, Person{ID: m.UserID, Name: strings.TrimSpace(m.Name), Account: true})
+		}
+	}
+	entries := slices.Clone(s.people)
+	slices.SortStableFunc(entries, func(a, b opentodo.Task) int { return cmp.Compare(a.Position, b.Position) })
+	for _, t := range entries {
+		name := strings.TrimSpace(t.Title)
+		if t.DeletedAt != nil || t.CompletedAt != nil || t.ParentID != "" || name == "" {
+			continue
+		}
+		i := slices.IndexFunc(people, func(p Person) bool { return p.entry == "" && p.Account && p.ID == t.AssigneeID })
+		if i < 0 {
+			if t.AssigneeID != "" || slices.ContainsFunc(people, func(p Person) bool { return same(p.Name, name) }) {
+				continue // someone who left, or a second entry with a name that already stands for a person
+			}
+			people = append(people, Person{ID: t.ID, Name: name})
+			i = len(people) - 1
+		}
+		people[i].entry = t.ID
+		if icon := strings.ToLower(text(t, l.Drawing)); icon != "" {
+			people[i].Icon = icon
+		}
+		if hue := strings.ToLower(text(t, l.Colour)); slices.Contains(hues, hue) {
+			people[i].Hue = hue
+		}
+	}
+	// Whoever has not chosen gets a drawing and a colour that stay the same, and that nobody else has if possible.
+	for i := range people {
+		p := &people[i]
+		f := fnv.New32a()
+		_, _ = f.Write([]byte(p.ID))
+		start := int(f.Sum32() >> 1)
+		if p.Icon == "" {
+			p.Icon = free(icons, start, func(v string) bool {
+				return slices.ContainsFunc(people, func(o Person) bool { return o.Icon == v })
+			})
+		}
+		if p.Hue == "" {
+			p.Hue = free(hues, start, func(v string) bool {
+				return slices.ContainsFunc(people, func(o Person) bool { return o.Hue == v })
+			})
+		}
+	}
+	return people
+}
+
+func free(all []string, start int, used func(string) bool) string {
+	for i := range all {
+		if v := all[(start+i)%len(all)]; !used(v) {
+			return v
+		}
+	}
+	return all[start%len(all)]
+}
+
+func (h *Household) named(name string) *Person {
+	i := slices.IndexFunc(h.People, func(p Person) bool { return same(p.Name, name) })
+	if name == "" || i < 0 {
+		return nil
+	}
+	return &h.People[i]
+}
+
+func (h *Household) person(id string) *Person {
+	i := slices.IndexFunc(h.People, func(p Person) bool { return p.ID == id })
+	if i < 0 {
+		return nil
+	}
+	return &h.People[i]
+}
+
+// holder reads a chore's holder as OpenTodo has it. Who wins over the assignee: it is set only for a reason.
+func (h *Household) holder(assigneeID, who string) *string {
+	if p := h.named(who); p != nil {
+		return &p.ID
+	}
+	if who == "" {
+		if p := h.person(assigneeID); p != nil {
+			return &p.ID
+		}
+	}
+	return nil
+}
+
+// split reads names written with commas between them.
+func (h *Household) split(names string) []string {
+	ids := []string{}
+	for name := range strings.SplitSeq(names, ",") {
+		if p := h.named(strings.TrimSpace(name)); p != nil && !slices.Contains(ids, p.ID) {
+			ids = append(ids, p.ID)
+		}
+	}
+	return ids
+}
+
+func (s *source) addAreas(h *Household, l Lists) {
+	for _, section := range s.sections {
+		if section.ProjectID != l.Chores || section.ID == l.Holders || section.DeletedAt != nil {
+			continue
+		}
+		a := Area{ID: section.ID, Name: strings.TrimSpace(section.Name), HolderIDs: []string{}, position: section.Position}
+		for _, t := range s.chores {
+			if t.SectionID != l.Holders || t.DeletedAt != nil || t.CompletedAt != nil || !same(t.Title, a.Name) {
+				continue
+			}
+			a.entry, a.Includes, a.HolderIDs = t.ID, t.Description, h.split(text(t, l.Who))
+			from, to, found := strings.Cut(text(t, l.Asked), strings.TrimSpace(Arrow))
+			if f, t := h.named(strings.TrimSpace(from)), h.named(strings.TrimSpace(to)); found && f != nil && t != nil && slices.Contains(a.HolderIDs, f.ID) {
+				a.Passing = &Passing{f.ID, t.ID}
+			}
+			break
+		}
+		h.Areas = append(h.Areas, a)
+	}
+	slices.SortStableFunc(h.Areas, func(a, b Area) int { return cmp.Compare(a.position, b.position) })
+}
+
+func (s *source) addChores(h *Household, l Lists, now time.Time) {
+	for _, t := range s.chores {
+		if t.DeletedAt != nil || t.ParentID != "" || t.SectionID == l.Holders {
+			continue
+		}
+		day := ""
+		if t.Due != nil {
+			day = t.Due.Date
+		}
+		who := text(t, l.Who)
+		if t.CompletedAt != nil {
+			if t.Skipped || now.Sub(t.CompletedAt.Time()) > recent {
+				continue
+			}
+			c := Completion{ChoreID: cmp.Or(t.SeriesID, t.ID), Title: t.Title, Day: cmp.Or(t.OccurrenceDate, day), At: int64(*t.CompletedAt)}
+			c.PersonID = h.holder(t.CompletedBy, who)
+			h.Completions = append(h.Completions, c)
+			continue
+		}
+		c := Chore{ID: t.ID, Title: t.Title, HolderID: h.holder(t.AssigneeID, who), Day: day, Repeat: repeat(t.Recurrence), DoneMeans: t.Description, position: t.Position}
+		if slices.ContainsFunc(h.Areas, func(a Area) bool { return a.ID == t.SectionID }) {
+			c.AreaID = t.SectionID
+		}
+		if in, ok := s.standIns[t.ID]; ok {
+			if in.Day == day {
+				c.StandIn = &OneDay{c.HolderID}
+			}
+			c.HolderID = h.holder(in.AssigneeID, in.Who)
+		}
+		h.Chores = append(h.Chores, c)
+	}
+	slices.SortStableFunc(h.Chores, func(a, b Chore) int { return cmp.Compare(a.position, b.position) })
+	slices.SortStableFunc(h.Completions, func(a, b Completion) int { return cmp.Compare(a.At, b.At) })
+}
+
+var everyDays = regexp.MustCompile(`^every (?:(\d+) )?(day|week)s?( after completion)?$`)
+
+func repeat(rule string) *Repeat {
+	if rule == "" {
+		return nil
+	}
+	m := everyDays.FindStringSubmatch(strings.ToLower(rule))
+	if m == nil {
+		return &Repeat{Days: 7, From: "fixed", Rule: rule}
+	}
+	days, err := strconv.Atoi(cmp.Or(m[1], "1"))
+	if err != nil || days < 1 {
+		return &Repeat{Days: 7, From: "fixed", Rule: rule}
+	}
+	if m[2] == "week" {
+		days *= 7
+	}
+	if m[3] != "" {
+		return &Repeat{Days: days, From: "elastic"}
+	}
+	return &Repeat{Days: days, From: "fixed"}
+}
+
+func (r *Repeat) rule() string {
+	if r == nil {
+		return ""
+	}
+	if r.Rule != "" {
+		return r.Rule
+	}
+	rule := "every day"
+	if r.Days > 1 {
+		rule = "every " + strconv.Itoa(r.Days) + " days"
+	}
+	if r.From == "elastic" {
+		rule += " after completion"
+	}
+	return rule
+}
+
+func (s *source) addShopping(h *Household, l Lists, now time.Time) {
+	for _, section := range s.sections {
+		if section.ProjectID == l.Shopping && section.DeletedAt == nil {
+			h.Aisles = append(h.Aisles, Aisle{section.ID, strings.TrimSpace(section.Name), section.Aisle, section.Position})
+		}
+	}
+	slices.SortStableFunc(h.Aisles, func(a, b Aisle) int { return cmp.Compare(a.position, b.position) })
+	// What has no aisle, as when it was added in OpenTodo, goes with the things that fit nowhere.
+	other := ""
+	if i := slices.IndexFunc(h.Aisles, func(a Aisle) bool { return a.Key == "" }); i >= 0 {
+		other = h.Aisles[i].ID
+	} else if len(h.Aisles) > 0 {
+		other = h.Aisles[len(h.Aisles)-1].ID
+	}
+	items := slices.Clone(s.shopping)
+	slices.SortStableFunc(items, func(a, b opentodo.Task) int { return cmp.Compare(a.Position, b.Position) })
+	for _, t := range items {
+		if t.DeletedAt != nil || t.ParentID != "" {
+			continue
+		}
+		i := Item{ID: t.ID, Name: t.Title, Quantity: text(t, l.Quantity), AisleID: other}
+		if slices.ContainsFunc(h.Aisles, func(a Aisle) bool { return a.ID == t.SectionID }) {
+			i.AisleID = t.SectionID
+		}
+		if t.CompletedAt != nil {
+			if now.Sub(t.CompletedAt.Time()) > recent {
+				if t.SectionID != "" {
+					h.Bought = append(h.Bought, Bought{i.Name, i.AisleID})
+				}
+				continue
+			}
+			i.TickedAt = int64(*t.CompletedAt)
+		}
+		h.Shopping = append(h.Shopping, i)
+	}
+}

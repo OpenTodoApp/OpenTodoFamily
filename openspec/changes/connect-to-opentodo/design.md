@@ -46,7 +46,7 @@ What remains is a completion made in OpenTodo between that read and that write, 
 
 ### D5. Taking one day of a series
 
-OpenTodo assigns the series. On "take", the server assigns the task and writes a small row in its own database: chore, day, whom to restore. When the chore's day has moved on, or it is given back, the server restores the holder and deletes the row. A check every 30 seconds does this only while such rows exist, with the token of the person who took it, so it also works with the app closed.
+OpenTodo assigns the series. On "take" or "give back", the server first writes a small row in its own database (chore, day, whom to restore) and then changes the assignee. A tick in someone else's name does the same, because OpenTodo copies the fields of a series into the record of its finished day. When the chore's day has moved on, or it is given back, the server restores the holder and deletes the row. A check every 30 seconds does this only while such rows exist, with the token of the person who took it, so it also works with the app closed.
 
 That row is the one fact about the home outside OpenTodo. Losing it leaves a chore with the person who took it, which anyone can see and change.
 
@@ -54,11 +54,15 @@ That row is the one fact about the home outside OpenTodo. Losing it leaves a cho
 
 The server polls the household's lists every ten seconds while a device is connected, and sends "something changed" over server-sent events; devices then ask for what they show. A change made through the app is announced at once. Each person's data is read with their own token, so one person's view never reaches another. Polling stops with the last device.
 
+Measured with 5,000 finished chores, about four years of a home: one read takes 0.2 seconds on a desktop computer. OpenTodo has no "open tasks only" filter; asking for one is worth it if a small server turns out slow.
+
 A webhook from OpenTodo would be faster, but setting one up needs more rights than these tokens have, and would make the admin open a path between two servers.
 
 ### D7. Where things live in OpenTodo
 
-As section 6 of `PLAN.md`. Names are in the language chosen at setup; the server remembers ids, so renaming a list in OpenTodo breaks nothing. A person without an account is a task in the people list, with "Drawing", "Colour" and "Role" fields. The "Who" field of a chore holds the person's name as text.
+As section 6 of `PLAN.md`. Names are in the language chosen at setup; the server remembers ids, so renaming a list in OpenTodo breaks nothing. A person without an account is a task in the people list, with "Drawing" and "Colour" fields. A chore's holder is its assignee, or the name in its "Who" field for someone without an account; on a finished chore, "?" says that nobody told who did it.
+
+An area is a section of the chores list. Who holds it, what it includes and a request to hand it over ("Asked": "Ari → Sam") are on a task with the area's name, in a section of its own. A shopping item's quantity is a field of the shopping list.
 
 Names are therefore unique in a household. Text and not a choice, because a choice would have to be kept equal to the people list.
 

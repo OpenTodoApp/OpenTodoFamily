@@ -53,7 +53,9 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-      - run: ./scripts/check-go.sh
+      - name: A real OpenTodo for the contract tests
+        run: ./scripts/get-opentodo.sh "$RUNNER_TEMP/opentodo"
+      - run: OTF_TEST_OPENTODO="$RUNNER_TEMP/opentodo" ./scripts/check-go.sh
   specs:
     name: Specs
     runs-on: ubuntu-latest

@@ -1,0 +1,256 @@
+package household
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
+)
+
+// words are the names a person sees in OpenTodo.
+type words struct {
+	chores, people, shopping, holders            string
+	who, asked, drawing, colour, quantity, other string
+	choresNote, peopleNote                       string
+	aisles                                       map[string]string
+}
+
+var languages = map[string]words{
+	"en": {
+		chores: "Chores", people: "People", shopping: "Shopping", holders: "Who looks after what",
+		who: "Who", asked: "Handing over", drawing: "Drawing", colour: "Colour", quantity: "Quantity", other: "Other",
+		choresNote: "The home's chores. OpenTodoFamily shows them too.",
+		peopleNote: "People of the home, and how OpenTodoFamily shows them.",
+		aisles: map[string]string{"produce": "Fruit and veg", "bakery": "Bakery", "dairy": "Dairy and eggs", "meat": "Meat and fish",
+			"pantry": "Cupboard", "frozen": "Frozen", "drinks": "Drinks", "household": "For the home", "personal": "Personal care"},
+	},
+	"it": {
+		chores: "Faccende", people: "Persone", shopping: "Spesa", holders: "Chi si occupa di cosa",
+		who: "Chi", asked: "Passaggio", drawing: "Disegno", colour: "Colore", quantity: "Quantità", other: "Altro",
+		choresNote: "Le faccende di casa. Si vedono anche in OpenTodoFamily.",
+		peopleNote: "Le persone di casa, e come le mostra OpenTodoFamily.",
+		aisles: map[string]string{"produce": "Frutta e verdura", "bakery": "Pane", "dairy": "Latticini e uova", "meat": "Carne e pesce",
+			"pantry": "Dispensa", "frozen": "Surgelati", "drinks": "Bevande", "household": "Per la casa", "personal": "Igiene"},
+	},
+}
+
+var aisleOrder = []string{"produce", "bakery", "dairy", "meat", "pantry", "frozen", "drinks", "household", "personal"}
+
+// Planned is a list that setup needs. Existing is a project that already has its name.
+type Planned struct {
+	List     string `json:"list"`
+	Name     string `json:"name"`
+	Existing string `json:"existing,omitempty"`
+	Ready    bool   `json:"ready"`
+}
+
+func say(lang string) words {
+	if w, ok := languages[lang]; ok {
+		return w
+	}
+	return languages["en"]
+}
+
+type plannedList struct {
+	name, label, note string
+	reusable          bool
+	id                *string
+}
+
+func (l *Lists) plan(w words) []plannedList {
+	return []plannedList{
+		{"chores", w.chores, w.choresNote, false, &l.Chores},
+		{"people", w.people, w.peopleNote, false, &l.People},
+		{"shopping", w.shopping, "", true, &l.Shopping},
+	}
+}
+
+func usable(p opentodo.Project) bool { return p.DeletedAt == nil && !p.Archived }
+
+// Plan says what Prepare would do. It changes nothing.
+func (m *Home) Plan(ctx context.Context, c *opentodo.Caller, workspaceID, lang string) ([]Planned, error) {
+	var lists Lists
+	if err := m.Store.Lists(ctx, &lists); err != nil {
+		return nil, err
+	}
+	projects, err := c.Projects(ctx)
+	if err != nil {
+		return nil, err
+	}
+	plan := []Planned{}
+	for _, l := range lists.plan(say(lang)) {
+		p := Planned{List: l.name, Name: l.label}
+		for _, project := range projects {
+			switch {
+			case !usable(project) || project.WorkspaceID != workspaceID:
+			case project.ID == *l.id:
+				p.Ready, p.Name, p.Existing = true, project.Name, ""
+			case !p.Ready && same(project.Name, l.label):
+				p.Existing = project.ID
+			}
+		}
+		plan = append(plan, p)
+	}
+	return plan, nil
+}
+
+// Prepare makes what the app needs in the workspace, and shares it with the members. c must be a password session. use
+// names existing projects to take instead of making new ones, by list. Run again, it makes only what is missing.
+func (m *Home) Prepare(ctx context.Context, c *opentodo.Caller, workspaceID, lang string, use map[string]string) error {
+	defer m.locks.lock("prepare")()
+	w := say(lang)
+	var lists Lists
+	if err := m.Store.Lists(ctx, &lists); err != nil {
+		return err
+	}
+	projects, err := c.Projects(ctx)
+	if err != nil {
+		return err
+	}
+	there := func(id string) bool {
+		return slices.ContainsFunc(projects, func(p opentodo.Project) bool {
+			return p.ID == id && usable(p) && p.WorkspaceID == workspaceID
+		})
+	}
+	save := func() error { return m.Store.SetLists(ctx, lists) }
+	for _, l := range lists.plan(w) {
+		if there(*l.id) {
+			continue
+		}
+		if id := use[l.name]; id != "" {
+			if !there(id) {
+				return errMissing
+			}
+			if l.reusable {
+				if err := c.PatchProject(ctx, id, map[string]any{"reusable": true}); err != nil {
+					return err
+				}
+			}
+			*l.id = id
+		} else if *l.id, err = create(ctx, "project-"+l.name, workspaceID, func(ctx context.Context) (string, bool, error) {
+			p, err := c.CreateProject(ctx, opentodo.Project{Name: l.label, Description: l.note, WorkspaceID: workspaceID, Reusable: l.reusable})
+			if err != nil {
+				return "", false, err
+			}
+			return p.ID, usable(*p), nil
+		}); err != nil {
+			return err
+		}
+		if err := save(); err != nil {
+			return err
+		}
+	}
+
+	sections, err := c.Sections(ctx)
+	if err != nil {
+		return err
+	}
+	section := func(project, name, aisle string, position float64) (string, error) {
+		for _, s := range sections {
+			if s.ProjectID == project && s.DeletedAt == nil && (aisle != "" && s.Aisle == aisle || aisle == "" && s.Aisle == "" && same(s.Name, name)) {
+				return s.ID, nil
+			}
+		}
+		return create(ctx, fmt.Sprintf("section-%s-%.0f", project, position), workspaceID, func(ctx context.Context) (string, bool, error) {
+			s, err := c.CreateSection(ctx, opentodo.Section{ProjectID: project, Name: name, Aisle: aisle, Position: position})
+			if err != nil {
+				return "", false, err
+			}
+			return s.ID, s.DeletedAt == nil, nil
+		})
+	}
+	// Last in OpenTodo, after the areas that people add.
+	if lists.Holders, err = section(lists.Chores, w.holders, "", 1e6); err != nil {
+		return err
+	}
+	for i, aisle := range aisleOrder {
+		if _, err := section(lists.Shopping, w.aisles[aisle], aisle, float64(i+1)); err != nil {
+			return err
+		}
+	}
+	if _, err := section(lists.Shopping, w.other, "", float64(len(aisleOrder)+1)); err != nil {
+		return err
+	}
+
+	fields, err := c.Fields(ctx)
+	if err != nil {
+		return err
+	}
+	for _, f := range []struct {
+		id            *string
+		project, name string
+	}{
+		{&lists.Who, lists.Chores, w.who}, {&lists.Asked, lists.Chores, w.asked},
+		{&lists.Drawing, lists.People, w.drawing}, {&lists.Colour, lists.People, w.colour},
+		{&lists.Quantity, lists.Shopping, w.quantity},
+	} {
+		i := slices.IndexFunc(fields, func(o opentodo.Field) bool {
+			return o.ProjectID == f.project && o.Type == "text" && (o.ID == *f.id || same(o.Name, f.name))
+		})
+		if i >= 0 {
+			*f.id = fields[i].ID
+			continue
+		}
+		made, err := c.CreateField(ctx, opentodo.Field{ProjectID: f.project, Name: f.name, Type: "text"})
+		if err != nil {
+			return err
+		}
+		*f.id = made.ID
+	}
+	if err := save(); err != nil {
+		return err
+	}
+	return m.ShareWithMembers(ctx, c, workspaceID)
+}
+
+// create makes one thing under a key of its own, so that a setup that was interrupted finds what it made. When that was
+// deleted since, the next key makes a new one.
+func create(ctx context.Context, what, workspaceID string, do func(context.Context) (id string, usable bool, err error)) (string, error) {
+	for try := range 50 {
+		id, ok, err := do(opentodo.WithKey(ctx, fmt.Sprintf("family-%s-%s-%d", what, workspaceID, try)))
+		switch {
+		case opentodo.IsStatus(err, 409): // made in another language or under another name
+			continue
+		case err != nil:
+			return "", err
+		case ok:
+			return id, nil
+		}
+	}
+	return "", errors.New("could not make " + what)
+}
+
+// ShareWithMembers lets every member of the workspace edit the lists, as after someone new has joined. c must be a
+// password session of someone who may share them.
+func (m *Home) ShareWithMembers(ctx context.Context, c *opentodo.Caller, workspaceID string) error {
+	var lists Lists
+	if err := m.Store.Lists(ctx, &lists); err != nil {
+		return err
+	}
+	workspaces, err := c.Workspaces(ctx)
+	if err != nil {
+		return err
+	}
+	for _, w := range workspaces {
+		if w.ID != workspaceID {
+			continue
+		}
+		for _, project := range []string{lists.Chores, lists.People, lists.Shopping} {
+			have, err := c.ProjectMembers(ctx, project)
+			if err != nil {
+				return err
+			}
+			for _, member := range w.Members {
+				if member.Kind != "" && member.Kind != "person" && member.Kind != "human" || slices.Contains(have, member.UserID) {
+					continue
+				}
+				if err := c.Share(ctx, project, member.UserID); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
+}

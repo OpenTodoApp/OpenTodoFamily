@@ -36,11 +36,13 @@ func New(base *url.URL) *Client {
 // Error is a refusal by OpenTodo.
 type Error struct {
 	Status int
-	// Code is OpenTodo's own, such as "invalid_credentials".
-	Code string
+	// Code is OpenTodo's own, such as "invalid_credentials"; Message is for a log.
+	Code, Message string
 }
 
-func (e *Error) Error() string { return fmt.Sprintf("opentodo answered %d %s", e.Status, e.Code) }
+func (e *Error) Error() string {
+	return fmt.Sprintf("opentodo answered %d %s: %s", e.Status, e.Code, e.Message)
+}
 
 // ErrUnreachable says that no usable answer came. A change may or may not have happened.
 var ErrUnreachable = errors.New("opentodo cannot be reached")
@@ -61,6 +63,13 @@ type Caller struct {
 // WithToken makes a caller that uses an access token.
 func (c *Client) WithToken(token string) *Caller { return &Caller{client: c, token: token} }
 
+type keyed struct{}
+
+// WithKey makes the next creation safe to send again: OpenTodo answers the same key with what it made the first time.
+func WithKey(ctx context.Context, key string) context.Context {
+	return context.WithValue(ctx, keyed{}, key)
+}
+
 func (c *Caller) do(ctx context.Context, method, path string, query url.Values, body, into any) (*http.Response, error) {
 	var payload io.Reader
 	if body != nil {
@@ -78,6 +87,9 @@ func (c *Caller) do(ctx context.Context, method, path string, query url.Values, 
 	}
 	// On every call: OpenTodo takes a change by cookie without an Origin only when it says it is JSON.
 	r.Header.Set("Content-Type", "application/json")
+	if key, ok := ctx.Value(keyed{}).(string); ok && method == http.MethodPost {
+		r.Header.Set("Idempotency-Key", key)
+	}
 	if c.token != "" {
 		r.Header.Set("Authorization", "Bearer "+c.token)
 	}
@@ -100,10 +112,10 @@ func (c *Caller) do(ctx context.Context, method, path string, query url.Values, 
 		return nil, fmt.Errorf("%w: %s %s: status %d", ErrUnreachable, method, path, answer.StatusCode)
 	case answer.StatusCode >= 300:
 		var refusal struct {
-			Error struct{ Code string }
+			Error struct{ Code, Message string }
 		}
 		_ = json.Unmarshal(content, &refusal) // the status says enough when there is no code
-		return nil, &Error{answer.StatusCode, refusal.Error.Code}
+		return nil, &Error{answer.StatusCode, refusal.Error.Code, refusal.Error.Message}
 	}
 	if into != nil {
 		if err := json.Unmarshal(content, into); err != nil {
@@ -223,6 +235,26 @@ func (c *Caller) CreateProject(ctx context.Context, p Project) (*Project, error)
 	return send[Project](ctx, c, http.MethodPost, "/projects", p)
 }
 
+// PatchProject changes the given properties of a project.
+func (c *Caller) PatchProject(ctx context.Context, id string, change map[string]any) error {
+	_, err := c.do(ctx, http.MethodPatch, "/projects/"+url.PathEscape(id), nil, change, nil)
+	return err
+}
+
+// ProjectMembers lists the ids of those who can see a project, its owner included.
+func (c *Caller) ProjectMembers(ctx context.Context, id string) ([]string, error) {
+	var got struct {
+		OwnerID string
+		Members []struct{ UserID string }
+	}
+	_, err := c.do(ctx, http.MethodGet, "/projects/"+url.PathEscape(id)+"/members", nil, nil, &got)
+	ids := []string{got.OwnerID}
+	for _, m := range got.Members {
+		ids = append(ids, m.UserID)
+	}
+	return ids, err
+}
+
 // Share lets a member of the workspace edit a project. It needs a password session.
 func (c *Caller) Share(ctx context.Context, projectID, userID string) error {
 	_, err := c.do(ctx, http.MethodPost, "/projects/"+url.PathEscape(projectID)+"/members", nil, map[string]string{"userId": userID, "role": "editor"}, nil)
@@ -254,6 +286,12 @@ func (c *Caller) CreateSection(ctx context.Context, s Section) (*Section, error)
 // PatchSection changes the given properties of a section.
 func (c *Caller) PatchSection(ctx context.Context, id string, change map[string]any) (*Section, error) {
 	return send[Section](ctx, c, http.MethodPatch, "/sections/"+url.PathEscape(id), change)
+}
+
+// DeleteSection removes a section.
+func (c *Caller) DeleteSection(ctx context.Context, id string) error {
+	_, err := c.do(ctx, http.MethodDelete, "/sections/"+url.PathEscape(id), nil, nil, nil)
+	return err
 }
 
 // Field is a custom field of a project.
@@ -319,6 +357,8 @@ type Task struct {
 	// SeriesID and OccurrenceDate are set on the record of one finished day of a repeating task.
 	SeriesID       string `json:"series_id"`
 	OccurrenceDate string `json:"occurrence_date"`
+	// Reused is how a creation with "reuse" ended: "reopened", "open", or empty for a new task.
+	Reused string `json:"reused"`
 }
 
 // Tasks lists a project's tasks, open and completed.
@@ -351,7 +391,7 @@ func (c *Caller) Me(ctx context.Context) (*User, error) {
 		return nil, err
 	}
 	if got.User == nil {
-		return nil, &Error{http.StatusUnauthorized, "unauthorized"}
+		return nil, &Error{http.StatusUnauthorized, "unauthorized", "nobody is signed in"}
 	}
 	return got.User, nil
 }

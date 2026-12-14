@@ -1,0 +1,161 @@
+package household
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
+)
+
+// PersonInput is how a person is shown. The name of someone with an account is the one in OpenTodo.
+type PersonInput struct {
+	Name string `json:"name"`
+	Icon string `json:"icon"`
+	Hue  string `json:"hue"`
+}
+
+const peopleLock = "people"
+
+func (v *view) personProperties(in PersonInput) (map[string]any, error) {
+	if in.Icon != "" && strings.ContainsFunc(in.Icon, func(r rune) bool { return r < 'a' || r > 'z' }) || utf8.RuneCountInString(in.Icon) > 20 {
+		return nil, errMissing
+	}
+	if in.Hue != "" && !slices.Contains(hues, in.Hue) {
+		return nil, errMissing
+	}
+	return map[string]any{"title": in.Name, "fields": map[string]any{v.lists.Drawing: orNull(in.Icon), v.lists.Colour: orNull(in.Hue)}}, nil
+}
+
+// AddPerson adds someone without an OpenTodo account.
+func (m *Home) AddPerson(ctx context.Context, by Actor, key string, in PersonInput) (Undo, error) {
+	defer m.locks.lock(peopleLock)()
+	v, err := m.view(ctx, by.Caller)
+	if err != nil {
+		return nil, err
+	}
+	if in.Name, err = checkName(in.Name); err != nil {
+		return nil, err
+	}
+	if v.named(in.Name) != nil {
+		return nil, errNameTaken // names tell people apart in OpenTodo
+	}
+	p, err := v.personProperties(in)
+	if err != nil {
+		return nil, err
+	}
+	p["project_id"] = v.lists.People
+	made, err := by.Caller.CreateTask(opentodo.WithKey(ctx, key), p)
+	if err != nil {
+		return nil, gone(err)
+	}
+	return func(ctx context.Context, by Actor) error { return gone(by.Caller.DeleteTask(ctx, made.ID)) }, nil
+}
+
+// ChangePerson changes how a person is shown, and their name when they have no account.
+func (m *Home) ChangePerson(ctx context.Context, by Actor, id string, in PersonInput) (Undo, error) {
+	defer m.locks.lock(peopleLock)()
+	v, err := m.view(ctx, by.Caller)
+	if err != nil {
+		return nil, err
+	}
+	p := v.person(id)
+	if p == nil {
+		return nil, errMissing
+	}
+	if by.Shared || p.Account && p.ID != by.ID {
+		return nil, errNotYours
+	}
+	was := PersonInput{p.Name, p.Icon, p.Hue}
+	if p.Account {
+		in.Name = p.Name
+	} else if in.Name, err = checkName(in.Name); err != nil {
+		return nil, err
+	}
+	if other := v.named(in.Name); other != nil && other.ID != id {
+		return nil, errNameTaken
+	}
+	change, err := v.personProperties(in)
+	if err != nil {
+		return nil, err
+	}
+	if p.entry == "" {
+		change["project_id"], change["assignee_id"] = v.lists.People, p.ID
+		if _, err := by.Caller.CreateTask(ctx, change); err != nil {
+			return nil, gone(err)
+		}
+	} else if _, err := by.Caller.PatchTask(ctx, p.entry, change); err != nil {
+		return nil, gone(err)
+	}
+	if err := m.rename(ctx, by, v, p.Name, in.Name); err != nil {
+		return nil, err
+	}
+	return func(ctx context.Context, by Actor) error {
+		_, err := m.ChangePerson(ctx, by, id, was)
+		return err
+	}, nil
+}
+
+// rename changes a name where it is written: on open chores, on areas and in the stand-ins.
+func (m *Home) rename(ctx context.Context, by Actor, v *view, from, to string) error {
+	if from == to {
+		return nil
+	}
+	var errs []error
+	for _, in := range v.src.standIns {
+		if same(in.Who, from) {
+			in.Who = to
+			errs = append(errs, m.Store.SetStandIn(ctx, in))
+		}
+	}
+	for _, t := range v.src.chores {
+		if t.CompletedAt != nil || t.DeletedAt != nil {
+			continue // what is finished keeps the name of then
+		}
+		change := map[string]any{}
+		for field, separator := range map[string]string{v.lists.Who: ", ", v.lists.Asked: Arrow} {
+			names := strings.Split(text(t, field), strings.TrimSpace(separator))
+			for i, name := range names {
+				if names[i] = strings.TrimSpace(name); same(name, from) {
+					names[i] = to
+					change[field] = strings.Join(names, separator)
+				}
+			}
+			if _, changed := change[field]; changed {
+				change[field] = strings.Join(names, separator)
+			}
+		}
+		if len(change) > 0 {
+			_, err := by.Caller.PatchTask(ctx, t.ID, map[string]any{"fields": change})
+			errs = append(errs, gone(err))
+		}
+	}
+	return errors.Join(errs...)
+}
+
+// RemovePerson removes someone without an account. Their chores become anyone's.
+func (m *Home) RemovePerson(ctx context.Context, by Actor, id string) (Undo, error) {
+	defer m.locks.lock(peopleLock)()
+	v, err := m.view(ctx, by.Caller)
+	if err != nil {
+		return nil, err
+	}
+	p := v.person(id)
+	if p == nil {
+		return nil, errMissing
+	}
+	if p.Account || by.Shared {
+		return nil, errNotYours // leaving the workspace is for OpenTodo
+	}
+	if err := by.Caller.DeleteTask(ctx, p.entry); err != nil {
+		return nil, gone(err)
+	}
+	// The name stays on their chores and stands for nobody, so Undo has only the entry to bring back.
+	entry := p.entry
+	return func(ctx context.Context, by Actor) error {
+		_, err := by.Caller.PatchTask(ctx, entry, map[string]any{"deleted_at": nil})
+		return gone(err)
+	}, nil
+}

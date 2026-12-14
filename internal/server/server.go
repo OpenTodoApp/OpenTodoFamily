@@ -11,8 +11,10 @@ import (
 	"net/url"
 	"path"
 	"strings"
+	"sync"
 	"time"
 
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/household"
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/store"
 )
@@ -36,7 +38,15 @@ type Server struct {
 	mux      *http.ServeMux
 	routes   []route
 	openTodo *opentodo.Client
+	home     *household.Home
 	limit    limiter
+	undos    undos
+	live     live
+	setup    setup
+
+	pollEvery time.Duration
+	closing   chan struct{}
+	closeOnce sync.Once
 }
 
 type route struct {
@@ -65,11 +75,14 @@ const maxBody = 64 << 10
 
 // New makes the server.
 func New(c Config) *Server {
-	s := &Server{Config: c, mux: http.NewServeMux(), openTodo: opentodo.New(c.OpenTodoURL)}
+	s := &Server{Config: c, mux: http.NewServeMux(), openTodo: opentodo.New(c.OpenTodoURL), pollEvery: pollEvery, closing: make(chan struct{})}
+	s.home = &household.Home{Store: c.Store, Now: c.Now}
 	s.handle("GET /healthz", public("the container's health check"), s.health)
 	s.handle("/", public("the app's files hold no data"), s.app)
 	s.handle("/api/", signedIn, func(http.ResponseWriter, *http.Request, *visitor) error { return errNotFound })
 	s.signInRoutes()
+	s.setupRoutes()
+	s.householdRoutes()
 	return s
 }
 
@@ -179,7 +192,10 @@ var (
 func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	var f *failure
 	var large *http.MaxBytesError
+	var refusal *household.Refusal
 	switch {
+	case errors.As(err, &refusal):
+		f = &failure{http.StatusConflict, refusal.Code, refusal.Message}
 	case errors.As(err, &f):
 	case errors.As(err, &large):
 		f = errTooLarge

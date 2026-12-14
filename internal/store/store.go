@@ -42,6 +42,13 @@ var migrations = []string{
 	   used_at INTEGER NOT NULL
 	 ) STRICT;
 	 CREATE INDEX sign_ins_person ON sign_ins(person_id);`,
+	`CREATE TABLE stand_ins ( -- a repeating chore that has someone else for its open day, and whom to put back
+	   chore_id TEXT PRIMARY KEY,
+	   day TEXT NOT NULL,
+	   assignee_id TEXT NOT NULL,
+	   who TEXT NOT NULL,
+	   person_id TEXT NOT NULL -- whose token made the change
+	 ) STRICT;`,
 }
 
 const (

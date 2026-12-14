@@ -18,21 +18,21 @@
 
 - [x] 3.1 A script that starts a throwaway OpenTodo with two members and one outsider, from a pinned image or a given binary. Verify: it starts, seeds and cleans up, twice in a row.
 - [x] 3.2 Client: sign in, second factor, make and revoke a token, workspaces, lists, sections, fields, tasks. No redirects, 15-second limit. Verify: unit tests against a fake server, the redirect included.
-- [ ] 3.3 Contract tests: one for each observation in design "Context". Verify: they pass against the throwaway server, and each fails when its expectation is turned around.
+- [x] 3.3 Contract tests: one for each observation in design "Context". Verify: they pass against the throwaway server, and each fails when its expectation is turned around.
 
 ## 4. The household's data
 
-- [ ] 4.1 Turn tasks into chores, people, areas and shopping, and back (design D7). Verify: table tests, odd data made by hand in OpenTodo included; a contract test reads what was written.
-- [ ] 4.2 Ticks (design D4). Verify: contract tests with twenty ticks at once, a lost reply and a chore that repeats after completion; each completes one day.
-- [ ] 4.3 Taking and giving back one day (design D5). Verify: contract tests finish a taken chore in the app and directly in OpenTodo; the next day is anyone's; the server is restarted in between.
-- [ ] 4.4 Shopping through OpenTodo's reusable list; areas and handing over. Verify: contract tests for the data scenarios of the `shopping` and `areas` specs.
-- [ ] 4.5 Polling and live updates (design D6). Verify: a contract test measures both limits of "Other devices follow"; one person never receives another's data; polling stops with the last device.
-- [ ] 4.6 Speed with 5,000 finished chores. Verify: the time of one poll is printed by the test and written in the design if it changes the approach.
+- [x] 4.1 Turn tasks into chores, people, areas and shopping, and back (design D7). Verify: table tests, odd data made by hand in OpenTodo included; a contract test reads what was written.
+- [x] 4.2 Ticks (design D4). Verify: contract tests with twenty ticks at once, a lost reply and a chore that repeats after completion; each completes one day.
+- [x] 4.3 Taking and giving back one day (design D5). Verify: contract tests finish a taken chore in the app and directly in OpenTodo; the next day is anyone's; the server is restarted in between.
+- [x] 4.4 Shopping through OpenTodo's reusable list; areas and handing over. Verify: contract tests for the data scenarios of the `shopping` and `areas` specs.
+- [x] 4.5 Polling and live updates (design D6). Verify: a contract test measures both limits of "Other devices follow"; one person never receives another's data; polling stops with the last device.
+- [x] 4.6 Speed with 5,000 finished chores. Verify: the time of one poll is printed by the test and written in the design if it changes the approach.
 
 ## 5. Getting in
 
 - [x] 5.1 Sign-in routes: password, second factor, token, devices, sign out, limit of attempts. Verify: contract tests for every `sign-in` scenario.
-- [ ] 5.2 Setup routes: code, workspaces, preview, prepare, resume (design D3). Verify: contract tests for every `household-setup` scenario, with a stop after each step.
+- [x] 5.2 Setup routes: code, workspaces, preview, prepare, resume (design D3). Verify: contract tests for every `household-setup` scenario, with a stop after each step.
 - [ ] 5.3 Dockerfile and an example Compose file with both servers. Verify: the image builds, runs without root on a read-only file system, and passes its health check; its size is printed.
 - [ ] 5.4 `docs/install.md` and `SECURITY.md` with a one-page threat model. Verify: the Compose file is started by following the guide word for word.
 

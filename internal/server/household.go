@@ -1,0 +1,241 @@
+package server
+
+import (
+	"context"
+	"crypto/rand"
+	"errors"
+	"net/http"
+	"regexp"
+	"sync"
+	"time"
+
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/household"
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
+)
+
+func (s *Server) householdRoutes() {
+	s.handle("GET /api/household", signedIn, s.readHousehold)
+	s.handle("POST /api/actions", signedIn, s.act)
+	s.handle("POST /api/undo", signedIn, s.undo)
+	s.handle("GET /api/events", signedIn, s.events)
+}
+
+// asPerson runs a call with a person's own token. When OpenTodo no longer accepts it, that person has to sign in again,
+// and nobody else.
+func (s *Server) asPerson(ctx context.Context, v *visitor, call func(household.Actor) error) error {
+	err := call(household.Actor{ID: v.person.ID, Caller: s.openTodo.WithToken(v.person.Token), Shared: v.signIn.Shared})
+	switch {
+	case opentodo.IsStatus(err, http.StatusUnauthorized):
+		if err := s.Store.EndPerson(ctx, v.person.ID); err != nil {
+			return err
+		}
+		return errSignedOut
+	case errors.Is(err, opentodo.ErrUnreachable):
+		s.Log.Warn("OpenTodo does not answer", "error", err)
+		return errUnreachable
+	case errors.Is(err, household.ErrGone):
+		return errOutside
+	case opentodo.IsStatus(err, http.StatusNotFound):
+		return errNotFound
+	}
+	return err
+}
+
+func (s *Server) readHousehold(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	return s.asPerson(r.Context(), v, func(by household.Actor) error {
+		h, err := s.home.Read(r.Context(), by.Caller)
+		if err != nil {
+			return err
+		}
+		s.answer(w, http.StatusOK, h)
+		return nil
+	})
+}
+
+// action is one change. ID is chosen by the app, so that a change can be sent again when no answer came.
+type action struct {
+	ID       string               `json:"id"`
+	Type     string               `json:"type"`
+	Chore    string               `json:"chore"`
+	Day      string               `json:"day"`
+	Person   *string              `json:"person"`
+	Area     string               `json:"area"`
+	Item     string               `json:"item"`
+	Aisle    string               `json:"aisle"`
+	On       bool                 `json:"on"`
+	Name     string               `json:"name"`
+	Includes string               `json:"includes"`
+	Icon     string               `json:"icon"`
+	Hue      string               `json:"hue"`
+	Input    household.ChoreInput `json:"input"`
+	Entries  []household.Entry    `json:"entries"`
+	Order    []string             `json:"order"`
+}
+
+var actionID = regexp.MustCompile(`^[A-Za-z0-9-]{8,64}$`)
+
+func (s *Server) do(ctx context.Context, by household.Actor, a action) (household.Undo, error) {
+	person := ""
+	if a.Person != nil {
+		person = *a.Person
+	}
+	look := household.PersonInput{Name: a.Name, Icon: a.Icon, Hue: a.Hue}
+	switch h := s.home; a.Type {
+	case "take":
+		return h.Take(ctx, by, a.Chore, person)
+	case "giveBack":
+		return h.GiveBack(ctx, by, a.Chore, person)
+	case "tick":
+		return h.Tick(ctx, by, a.Chore, a.Day, a.Person)
+	case "addChore":
+		return h.AddChore(ctx, by, a.ID, a.Input)
+	case "changeChore":
+		return h.ChangeChore(ctx, by, a.Chore, a.Input)
+	case "removeChore":
+		return h.RemoveChore(ctx, by, a.Chore)
+	case "addArea":
+		return h.AddArea(ctx, by, a.ID, a.Name, a.Includes)
+	case "changeArea":
+		return h.ChangeArea(ctx, by, a.Area, a.Name, a.Includes)
+	case "removeArea":
+		return h.RemoveArea(ctx, by, a.Area)
+	case "hold":
+		return h.Hold(ctx, by, a.Area, person, a.On)
+	case "pass":
+		return h.Pass(ctx, by, a.Area, person)
+	case "takeBack":
+		return h.TakeBack(ctx, by, a.Area)
+	case "answer":
+		return h.Answer(ctx, by, a.Area, person, a.On)
+	case "addShopping":
+		return h.AddShopping(ctx, by, a.ID, a.Entries)
+	case "tickItem":
+		return h.TickItem(ctx, by, a.Item, a.On)
+	case "moveItem":
+		return h.MoveItem(ctx, by, a.Item, a.Aisle)
+	case "orderAisles":
+		return h.OrderAisles(ctx, by, a.Order)
+	case "addPerson":
+		return h.AddPerson(ctx, by, a.ID, look)
+	case "changePerson":
+		return h.ChangePerson(ctx, by, person, look)
+	case "removePerson":
+		return h.RemovePerson(ctx, by, person)
+	}
+	return nil, errUnclear
+}
+
+// act makes one change and answers with the household after it.
+func (s *Server) act(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	var a action
+	if err := read(r, &a); err != nil {
+		return err
+	}
+	if !actionID.MatchString(a.ID) {
+		return errUnclear
+	}
+	return s.asPerson(r.Context(), v, func(by household.Actor) error {
+		// A change that began is finished, also when the phone loses its connection meanwhile.
+		ctx, cancel := afterwards(r.Context())
+		defer cancel()
+		err := s.undos.once(v.person.ID+" "+a.ID, s.Now(), func() (household.Undo, error) { return s.do(ctx, by, a) })
+		if err != nil {
+			return err
+		}
+		return s.changed(ctx, w, by)
+	})
+}
+
+func (s *Server) undo(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	var in struct {
+		ID string `json:"id"`
+	}
+	if err := read(r, &in); err != nil {
+		return err
+	}
+	undo := s.undos.take(v.person.ID+" "+in.ID, s.Now())
+	if undo == nil {
+		return errTooLate
+	}
+	return s.asPerson(r.Context(), v, func(by household.Actor) error {
+		ctx, cancel := afterwards(r.Context())
+		defer cancel()
+		if err := undo(ctx, by); err != nil {
+			return err
+		}
+		return s.changed(ctx, w, by)
+	})
+}
+
+var errTooLate = &failure{http.StatusGone, "too_late", "It is too late to undo this."}
+
+// changed tells the other devices, and gives this one the household as it is now.
+func (s *Server) changed(ctx context.Context, w http.ResponseWriter, by household.Actor) error {
+	s.live.tell("")
+	h, err := s.home.Read(ctx, by.Caller)
+	if err != nil {
+		return err
+	}
+	s.answer(w, http.StatusOK, h)
+	return nil
+}
+
+// undos keeps how to take back the changes of the last minutes. A restart forgets them; the changes stay.
+type undos struct {
+	mu   sync.Mutex
+	made map[string]*made
+}
+
+type made struct {
+	mu   sync.Mutex
+	done bool
+	undo household.Undo
+	at   time.Time
+}
+
+const undoFor = 5 * time.Minute
+
+// once makes a change unless one with the same id was made already.
+func (u *undos) once(id string, now time.Time, do func() (household.Undo, error)) error {
+	u.mu.Lock()
+	if u.made == nil {
+		u.made = map[string]*made{}
+	}
+	for k, m := range u.made {
+		if now.Sub(m.at) > undoFor {
+			delete(u.made, k)
+		}
+	}
+	m := u.made[id]
+	if m == nil {
+		m = &made{at: now}
+		u.made[id] = m
+	}
+	u.mu.Unlock()
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.done {
+		return nil
+	}
+	undo, err := do()
+	if err == nil {
+		m.done, m.undo = true, undo
+	}
+	return err
+}
+
+func (u *undos) take(id string, now time.Time) household.Undo {
+	u.mu.Lock()
+	m := u.made[id]
+	u.mu.Unlock()
+	if m == nil || now.Sub(m.at) > undoFor {
+		return nil
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	undo := m.undo
+	m.undo = nil
+	return undo
+}
+
+func secret() string { return rand.Text() }

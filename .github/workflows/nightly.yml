@@ -1,0 +1,22 @@
+name: Nightly
+# Tells early when a new OpenTodo, or a new vulnerability, breaks something here.
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  newest:
+    name: Server against the newest OpenTodo
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: ./scripts/get-opentodo.sh "$RUNNER_TEMP/opentodo" ghcr.io/opentodoapp/opentodo:latest
+      - run: OTF_TEST_OPENTODO="$RUNNER_TEMP/opentodo" ./scripts/check-go.sh

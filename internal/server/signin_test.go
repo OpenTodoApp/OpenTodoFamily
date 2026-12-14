@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/household"
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo/opentodotest"
 )
@@ -166,7 +167,7 @@ func TestSignInAgainstOpenTodo(t *testing.T) {
 		if err := ot.Sam.Session.RevokeToken(ctx, person.TokenID); err != nil {
 			t.Fatal(err)
 		}
-		err = s.asPerson(ctx, &visitor{signIn, person}, func(c *opentodo.Caller) error { _, err := c.Projects(ctx); return err })
+		err = s.asPerson(ctx, &visitor{signIn, person}, func(by household.Actor) error { _, err := by.Caller.Projects(ctx); return err })
 		if err != errSignedOut {
 			t.Error(err)
 		}

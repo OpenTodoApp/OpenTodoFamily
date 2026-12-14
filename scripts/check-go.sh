@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Contract tests run when OTF_TEST_OPENTODO names an OpenTodo binary.
 # Format, vet, staticcheck, known vulnerabilities and tests of the server. CI runs this same file.
+# Contract tests run when OTF_TEST_OPENTODO names an OpenTodo binary: scripts/get-opentodo.sh fetches one.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # The app is built into the binary; without a build an empty folder is enough to compile.
