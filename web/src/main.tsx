@@ -1,9 +1,11 @@
 import { StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
+import { readColour, showColour } from './app/colour'
 import { readLook, showLook } from './app/look'
 import './index.css'
 
 showLook(readLook())
+showColour(readColour())
 
 // A new version has replaced a part that this page had not loaded yet.
 addEventListener('vite:preloadError', () => {

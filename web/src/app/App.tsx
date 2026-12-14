@@ -26,6 +26,7 @@ import type { HouseholdStore } from '../household/store'
 import { useMessages } from '../i18n'
 import { Face } from '../ui/Face'
 import { ToastArea } from '../ui/Toast'
+import { showColour } from './colour'
 import { SessionContext, useSession, type WithServer } from './context'
 import { Today } from './Today'
 
@@ -175,6 +176,11 @@ export function App({
   )
   const fresh = useSyncExternalStore(store.subscribe, store.fresh)
   const waits = useSyncExternalStore(store.subscribe, store.waits)
+  const { colour, picture: chosen } = useSyncExternalStore(store.subscribe, store.get)
+  /** A picture that could not be loaded. */
+  const [lost, setLost] = useState<string>()
+  const picture = chosen !== lost && chosen
+  useLayoutEffect(() => showColour(colour), [colour])
   useLayoutEffect(() => {
     document.documentElement.lang = t.lang
     document.documentElement.toggleAttribute('data-shared', shared)
@@ -195,40 +201,52 @@ export function App({
               {waits ? t.waits : t.stale}
             </p>
           )}
-          <main
-            className={`mx-auto px-5 pt-5 pb-[calc(8rem+env(safe-area-inset-bottom))] wide:pb-24 ${shared ? '' : 'max-w-2xl lg:max-w-5xl lg:px-8 lg:pt-8'}`}
-          >
-            <header className="mb-5 flex items-start justify-between gap-3">
-              {days && (
-                <a
-                  href="#/today"
-                  aria-label={t.backToToday}
-                  className="-mt-1 -mr-2 -ml-3 grid size-11 shrink-0 place-items-center rounded-full text-soft"
-                >
-                  <ArrowLeft aria-hidden className="size-6" strokeWidth={1.75} />
-                </a>
-              )}
-              <div className="min-w-0 flex-1 wide:flex wide:items-baseline wide:gap-4">
-                <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">
-                  {days ? t.later : t[screen]}
-                </h1>
-                {screen === 'today' && !days && <p className="text-soft first-letter:uppercase">{t.date(today)}</p>}
-              </div>
-              <div className="flex shrink-0 gap-1">
-                {screen === 'today' && !days && (
+          <div className="relative">
+            {picture && (
+              <img
+                src={picture}
+                alt=""
+                onError={() => setLost(picture)}
+                className="home-picture absolute inset-x-0 top-0 h-42 w-full object-cover"
+              />
+            )}
+            <main
+              className={`relative mx-auto px-5 pt-5 pb-[calc(8rem+env(safe-area-inset-bottom))] wide:pb-24 ${shared ? '' : 'max-w-2xl lg:max-w-5xl lg:px-8 lg:pt-8'}`}
+            >
+              <header
+                className={`mb-5 flex items-start justify-between gap-3 ${picture ? 'pt-14 [--soft:var(--ink)]' : ''}`}
+              >
+                {days && (
                   <a
-                    href="#/today/days"
-                    aria-label={t.later}
-                    className="-mt-1 grid size-11 place-items-center rounded-full text-soft"
+                    href="#/today"
+                    aria-label={t.backToToday}
+                    className="-mt-1 -mr-2 -ml-3 grid size-11 shrink-0 place-items-center rounded-full text-soft"
                   >
-                    <CalendarDays aria-hidden className="size-6" strokeWidth={1.75} />
+                    <ArrowLeft aria-hidden className="size-6" strokeWidth={1.75} />
                   </a>
                 )}
-                {screen !== 'settings' && <ToSettings />}
-              </div>
-            </header>
-            <Suspense>{Current ? <Current key={`${personId} ${shared}`} at={at} /> : settings}</Suspense>
-          </main>
+                <div className="min-w-0 flex-1 wide:flex wide:items-baseline wide:gap-4">
+                  <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">
+                    {days ? t.later : t[screen]}
+                  </h1>
+                  {screen === 'today' && !days && <p className="text-soft first-letter:uppercase">{t.date(today)}</p>}
+                </div>
+                <div className="flex shrink-0 gap-1">
+                  {screen === 'today' && !days && (
+                    <a
+                      href="#/today/days"
+                      aria-label={t.later}
+                      className="-mt-1 grid size-11 place-items-center rounded-full text-soft"
+                    >
+                      <CalendarDays aria-hidden className="size-6" strokeWidth={1.75} />
+                    </a>
+                  )}
+                  {screen !== 'settings' && <ToSettings />}
+                </div>
+              </header>
+              <Suspense>{Current ? <Current key={`${personId} ${shared}`} at={at} /> : settings}</Suspense>
+            </main>
+          </div>
         </div>
         <div className={`${barFrame} ${railFrame}`}>
           <nav

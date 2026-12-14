@@ -73,6 +73,8 @@ meals are in OpenTodo: that is the backup that matters.
 
 ## If something is wrong
 
+- **502, or No Available Server, after importing the repository.** In **Manage Domains**, set **Internal port** to `8080` and
+  deploy again.
 - **No Available Server.** The domain works, and no healthy container is behind it. Just started it? Wait a minute. Otherwise
   look in the logs: `OTF_PUBLIC_URL is missing` or `must be an address with nothing after the host` means that the domain
   is missing, has no `https://`, or that there are two. Correct it, then stop the service and deploy it.

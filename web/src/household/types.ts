@@ -219,6 +219,10 @@ export interface Household {
   /** Those of these days. */
   events: CalendarEvent[]
   dates: HomeDate[]
+  /** The home's own colour; one the app does not know is as none. */
+  colour?: string
+  /** The home's own picture: an address, or the picture itself before it has one. */
+  picture?: string
   /** The aisle a person chose for an item, by its `itemKey`. */
   aisleMemory: Record<string, string>
   /** Lists that are gone from OpenTodo. */

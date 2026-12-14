@@ -8,6 +8,7 @@ import { Face } from '../ui/Face'
 import { showAtRest } from './AtRest'
 import { Calendars } from './Calendars'
 import { useSession } from './context'
+import { HomeLook } from './HomeLook'
 import { chooseLook, readLook, type Look } from './look'
 import { PersonSheet } from './PersonSheet'
 import { SectionsSheet } from './sections'
@@ -149,6 +150,7 @@ export function Settings({
       <Meals />
       <Calendars />
       {notifications}
+      <HomeLook />
       <Group title={t.look}>
         <Chips
           label={t.look}

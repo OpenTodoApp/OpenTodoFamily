@@ -106,6 +106,13 @@ A touch brings the app back and does nothing else. **Settings → Show it now** 
 From 6 to 22 the screen stays on, if the app is open over https and the browser allows it. At night the tablet follows its own
 settings. Turn it off in **Settings** if the tablet runs on its battery.
 
+## Your home's own look
+
+In **Settings → Your home**, choose one of ten colours, and a picture if you like. Every device follows. The picture is softly
+behind the title of each screen, and fills the kitchen tablet when nobody touches it. Whoever may change people may change this.
+
+**Light or dark** is for each device.
+
 ## On your phone
 
 The app must be [opened over https](server.md#https).

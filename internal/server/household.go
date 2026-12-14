@@ -113,6 +113,8 @@ type action struct {
 	Icon     string               `json:"icon"`
 	Hue      string               `json:"hue"`
 	Photo    *string              `json:"photo"`
+	Colour   *string              `json:"colour"`
+	Picture  *string              `json:"picture"`
 	Input    household.ChoreInput `json:"input"`
 	Entries  []household.Entry    `json:"entries"`
 	Order    []string             `json:"order"`
@@ -254,6 +256,8 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 			s.live.tell(person) // their devices ask for something, and learn that they are out
 		}
 		return undo, err
+	case "setLook":
+		return h.SetLook(ctx, by, household.LookInput{Colour: a.Colour, Picture: a.Picture})
 	case "addRole":
 		return h.AddRole(ctx, by, a.ID, role, person)
 	case "changeRole":

@@ -86,6 +86,9 @@ type Household struct {
 	Events []Event `json:"events"`
 	// Dates are the birthdays and other days to look forward to.
 	Dates []Date `json:"dates"`
+	// Colour is the home's own, and Picture where the app finds its picture; both may be empty.
+	Colour  string `json:"colour,omitempty"`
+	Picture string `json:"picture,omitempty"`
 	// Missing names the lists that were deleted or archived in OpenTodo: "chores", "people", "shopping", "meals"; and "roles".
 	Missing []string `json:"missing"`
 }

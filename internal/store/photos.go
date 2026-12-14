@@ -10,7 +10,7 @@ import (
 
 func photoOwner(personID string) string { return "photo " + personID }
 
-// Photos returns a short hash of everyone's photo, by person.
+// Photos returns a short hash of everyone's photo, by person. The home's own picture is kept like a person's.
 func (s *Store) Photos(ctx context.Context) (all map[string]string, err error) {
 	rows, err := s.db.QueryContext(ctx, "SELECT person_id, hash FROM photos")
 	if err != nil {

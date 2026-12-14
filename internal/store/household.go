@@ -54,9 +54,26 @@ func (s *Store) Disconnect(ctx context.Context) error {
 				return err
 			}
 		}
-		_, err := tx.ExecContext(ctx, "DELETE FROM settings WHERE name IN (?, ?, ?)", workspaceSetting, listsSetting, membersSetting)
+		_, err := tx.ExecContext(ctx, "DELETE FROM settings WHERE name IN (?, ?, ?, ?)", workspaceSetting, listsSetting, membersSetting, colourSetting)
 		return err
 	})
+}
+
+const colourSetting = "colour"
+
+// Colour returns the one the home chose, or "".
+func (s *Store) Colour(ctx context.Context) (string, error) {
+	colour, err := s.setting(ctx, colourSetting)
+	if errors.Is(err, ErrNotFound) {
+		return "", nil
+	}
+	return string(colour), err
+}
+
+// SetColour remembers the one the home chose, or "" for none.
+func (s *Store) SetColour(ctx context.Context, colour string) error {
+	_, err := s.db.ExecContext(ctx, "INSERT INTO settings VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value", colourSetting, []byte(colour))
+	return err
 }
 
 const listsSetting = "lists"

@@ -1,0 +1,95 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+
+const open = async (page: Page, screen: string, query = '') => {
+  await page.goto('about:blank')
+  await page.goto(`/?lang=en&sample=generations${query || '&shared=0'}#/${screen}`)
+  await page.getByRole('heading', { level: 1 }).waitFor()
+}
+const home = (page: Page) =>
+  page.locator('section').filter({ has: page.getByRole('heading', { name: 'Your home', exact: true }) })
+const colourOf = (page: Page) =>
+  page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--act').trim())
+const audit = async (page: Page) =>
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([])
+const behind = (page: Page) => page.locator('img.home-picture')
+
+test.describe('The look of the home', () => {
+  for (const colorScheme of ['light', 'dark'] as const)
+    test(`every colour can be chosen and is there at once next time: ${colorScheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+      await open(page, 'settings')
+      const choices = home(page).getByRole('group', { name: 'Colour' }).getByRole('button')
+      await expect(choices).toHaveCount(10)
+      const plain = await colourOf(page)
+      const seen = new Set([plain])
+      for (const choice of await choices.all()) {
+        await choice.click()
+        await expect(choice).toHaveAttribute('aria-pressed', 'true')
+        seen.add(await colourOf(page))
+        await audit(page)
+      }
+      expect(seen.size).toBe(10)
+      await home(page).getByRole('button', { name: 'Sky' }).click()
+      const sky = await colourOf(page)
+      await expect(page.locator('meta[name="theme-color"]').first()).toHaveAttribute('content', /^oklch/)
+      await open(page, 'today')
+      expect(await colourOf(page)).toBe(sky)
+      await audit(page)
+      await open(page, 'settings')
+      await home(page).getByRole('button', { name: 'Green' }).click()
+      expect(await colourOf(page)).toBe(plain)
+      await page.getByRole('button', { name: 'Undo' }).click()
+      await expect.poll(() => colourOf(page)).toBe(sky)
+    })
+
+  for (const colorScheme of ['light', 'dark'] as const)
+    test(`a picture is behind the titles and fills the tablet at rest: ${colorScheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+      await page.setViewportSize({ width: 390, height: 844 })
+      await open(page, 'settings')
+      const chooser = page.waitForEvent('filechooser')
+      await home(page).getByRole('button', { name: 'Choose a picture' }).click()
+      await (await chooser).setFiles('e2e/files/evening.jpg')
+      const shown = home(page).getByRole('img', { name: 'The picture of your home' })
+      await expect(shown).toBeVisible()
+      expect(await shown.evaluate((i: HTMLImageElement) => Math.max(i.naturalWidth, i.naturalHeight))).toBe(1600)
+      for (const screen of ['today', 'lists', 'cleaning', 'meals', 'home']) {
+        await open(page, screen)
+        await expect(behind(page)).toBeVisible()
+        await audit(page)
+        // It is gone where the small grey text begins.
+        const melted = await behind(page).evaluate((i) => i.getBoundingClientRect().top + i.clientHeight * 0.78)
+        const grey = await page.locator('main section h2, main [role=group]').first().boundingBox()
+        if (grey) expect(grey.y).toBeGreaterThanOrEqual(melted - 1)
+      }
+      await page.setViewportSize({ width: 1180, height: 820 })
+      await open(page, 'settings', '&shared=1')
+      await expect(home(page)).toHaveCount(0)
+      await page.getByRole('button', { name: 'Show it now' }).click()
+      const rest = page.getByRole('dialog', { name: 'When nobody touches it' })
+      await expect(rest.locator('img').first()).toBeVisible()
+      await audit(page)
+      await page.mouse.click(300, 300)
+      await open(page, 'settings')
+      await home(page).getByRole('button', { name: 'Remove' }).click()
+      await expect(behind(page)).toHaveCount(0)
+      await page.getByRole('button', { name: 'Undo' }).click()
+      await expect(behind(page)).toBeVisible()
+    })
+
+  test('is not for someone whose role may not change people', async ({ page }) => {
+    await open(page, 'settings', '&shared=0&as=luce')
+    await expect(page.getByRole('heading', { name: 'Light or dark' })).toBeVisible()
+    await expect(home(page)).toHaveCount(0)
+  })
+
+  test('a file that is no picture changes nothing', async ({ page }) => {
+    await open(page, 'settings')
+    await home(page)
+      .locator('input[type=file]')
+      .setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('no') })
+    await expect(home(page).getByRole('alert')).toContainText('cannot be read')
+    await expect(behind(page)).toHaveCount(0)
+  })
+})

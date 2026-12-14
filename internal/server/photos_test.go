@@ -133,4 +133,38 @@ func TestPhotos(t *testing.T) {
 			t.Errorf("%q, not %q", now, at)
 		}
 	})
+
+	t.Run("the home has a colour and a picture", func(t *testing.T) {
+		large, picture := picture(t, 1600, 900)
+		huge := "data:image/jpeg;base64," + strings.Repeat("A", 700_000)
+		for id, c := range map[string]struct {
+			who  func(*http.Request)
+			body map[string]any
+			want string
+		}{
+			"look-of-sam":    {sams, map[string]any{"colour": "sky"}, ""},
+			"look-on-tablet": {tablet, map[string]any{"colour": "rose"}, "not_here"},
+			"look-unknown":   {aris, map[string]any{"colour": "red; background: url(x)"}, "not_found"},
+			"look-too-large": {aris, map[string]any{"picture": huge}, "too_large"},
+			"look-no-jpeg":   {aris, map[string]any{"picture": "data:text/html;base64,AAAA"}, "photo"},
+		} {
+			c.body["type"] = "setLook"
+			if _, refused := act(c.who, id, c.body); refused != c.want {
+				t.Errorf("%s: %q", id, refused)
+			}
+		}
+		h, refused := act(aris, "look-with-all", map[string]any{"type": "setLook", "colour": "honey", "picture": picture})
+		if refused != "" || h.Colour != "honey" || h.Picture == "" {
+			t.Fatal(refused, h)
+		}
+		if got := ask(s, "GET", h.Picture, "", tablet); !bytes.Equal(got.Body.Bytes(), large) {
+			t.Error(got.Code)
+		}
+		if got := ask(s, "GET", h.Picture, ""); got.Code != http.StatusUnauthorized {
+			t.Error("without signing in:", got.Code)
+		}
+		if now := undo("look-with-all"); now.Colour != "sky" || now.Picture != "" {
+			t.Error(now.Colour, now.Picture)
+		}
+	})
 }

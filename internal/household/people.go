@@ -30,7 +30,7 @@ func (v *view) personProperties(in PersonInput) (map[string]any, error) {
 		return nil, errMissing
 	}
 	if in.Photo != nil && *in.Photo != "" { // before anything is written
-		if _, err := photoIn(*in.Photo); err != nil {
+		if _, err := photoIn("", *in.Photo); err != nil {
 			return nil, err
 		}
 	}

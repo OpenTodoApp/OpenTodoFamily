@@ -1,3 +1,4 @@
+import type { Colour } from '../household/home'
 import type { Away, Day, Hue, Repeat } from '../household/types'
 import type { faceIcons } from '../ui/icons'
 
@@ -475,7 +476,26 @@ export const en = {
   signOut: 'Sign out',
   settingsOf: (p: string) => `${p}: settings`,
   yourFace: 'Change your face',
-  look: 'Look',
+  homeLook: 'Your home',
+  homeColour: 'Colour',
+  homeColours: {
+    green: 'Green',
+    lagoon: 'Lagoon',
+    sky: 'Sky',
+    indigo: 'Indigo',
+    lavender: 'Lavender',
+    rose: 'Rose',
+    brick: 'Brick',
+    clay: 'Clay',
+    honey: 'Honey',
+    graphite: 'Graphite',
+  } satisfies Record<Colour, string> as Record<Colour, string>,
+  homePicture: 'The picture of your home',
+  choosePicture: 'Choose a picture',
+  anotherPicture: 'Choose another',
+  removePicture: 'Remove',
+  lookChanged: 'Your home has a new look',
+  look: 'Light or dark',
   looks: { auto: 'Automatic', light: 'Light', dark: 'Dark' },
   about: 'About',
   version: 'Version',

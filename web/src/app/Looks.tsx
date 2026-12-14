@@ -8,6 +8,7 @@ import { Face } from '../ui/Face'
 import { faceIcons } from '../ui/icons'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
+import { pictures } from './jpeg'
 
 const CutPhoto = lazy(() => import('./CutPhoto'))
 const drawings = Object.keys(faceIcons) as (keyof typeof faceIcons)[]
@@ -72,8 +73,7 @@ export function Looks({ person, onDone }: { person?: Person; onDone: () => void 
         <input
           ref={choose}
           type="file"
-          // Named one by one, so that an iPhone hands over its own format as one of them.
-          accept="image/jpeg,image/png,image/webp"
+          accept={pictures}
           aria-label={t.choosePhoto}
           hidden
           onChange={(e) => {

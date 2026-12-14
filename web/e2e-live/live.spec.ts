@@ -905,6 +905,23 @@ test('a photo reaches every device, and nobody outside', async ({ browser, home 
   await expect(sams.getByRole('button', { name: /^Ari/ }).locator('svg').first()).toBeVisible()
 })
 
+test('the look of the home reaches every device', async ({ browser, home }) => {
+  const page = await enter(browser, home, home.ari)
+  const kitchen = await enter(browser, home, home.sam, tablet, true)
+  const toned = kitchen.locator('html[data-tone]')
+  await expect(toned).toHaveCount(0)
+  await page.getByRole('link', { name: 'Ari: settings' }).click()
+  await page.getByRole('button', { name: 'Honey' }).click()
+  await expect(toned).toHaveCount(1, { timeout: 15_000 })
+  await group(page, 'Your home').locator('input[type=file]').setInputFiles('e2e/files/evening.jpg')
+  const picture = kitchen.locator('img.home-picture')
+  await expect(picture).toHaveAttribute('src', /^\/api\/photos\/home\?v=/, { timeout: 15_000 })
+  await expect.poll(() => picture.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1600)
+  await group(page, 'Your home').getByRole('button', { name: 'Remove' }).click()
+  await expect(picture).toHaveCount(0, { timeout: 15_000 })
+  await expect(toned).toHaveCount(1)
+})
+
 test('settings on the shared screen, and when the address is set on the server', async ({ browser, home }) => {
   const page = await enter(browser, home, home.ari)
   await page.getByRole('link', { name: 'Ari: settings' }).click()
@@ -923,7 +940,7 @@ test('settings on the shared screen, and when the address is set on the server',
     'This device is for',
     'When nobody touches it',
     'Meals',
-    'Look',
+    'Light or dark',
     'Language',
     'About',
     'Support OpenTodo',

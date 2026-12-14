@@ -80,8 +80,11 @@ type visitor struct {
 
 type handler func(w http.ResponseWriter, r *http.Request, v *visitor) error
 
-// maxBody is far more than any change needs.
-const maxBody = 64 << 10
+// maxBody is far more than any change needs, but for the one that has a picture.
+const (
+	maxBody    = 64 << 10
+	maxPicture = 512 << 10
+)
 
 // New makes the server.
 func New(c Config) *Server {
@@ -147,7 +150,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			s.fail(w, r, errOrigin)
 			return
 		}
-		r.Body = http.MaxBytesReader(w, r.Body, maxBody)
+		limit := int64(maxBody)
+		if r.URL.Path == "/api/actions" { // read only after the sign-in was checked
+			limit = maxPicture
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
 	}
 	s.mux.ServeHTTP(w, r)
 }

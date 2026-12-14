@@ -146,3 +146,9 @@ Il primo caricamento è sceso da 115,5 a 114,5 KB: i fogli delle faccende e dei 
 **Facce vere** (change `real-faces`). Una foto al posto del disegno, e 48 disegni invece di 24. La foto si sposta e si ingrandisce in un cerchio con dita, mouse o frecce; dal telefono esce solo il quadrato ritagliato (256 pixel), senza luogo né data dello scatto. Sta nel database di questo server, cifrata, non in OpenTodo: chi perde quel database la sceglie di nuovo. Chi non ha fatto l'accesso riceve un 401. Chi esce dalla casa perde anche la foto, e Annulla la riporta.
 
 Il foglio di una persona era diventato troppo pieno: ora la faccia in cima apre una vista sua. Non provato: una foto scattata da un iPhone vero (formato HEIC), che Safari dovrebbe consegnare come JPEG.
+
+**L'aspetto della casa** (change `the-look-of-the-home`). Dieci colori, uguali per tutti i dispositivi; chiaro o scuro resta di ciascuno. Un'immagine, velata dietro al titolo di ogni schermata e a tutto schermo sul tablet a riposo. Dietro a tutta la pagina l'ho scartata: perché le scritte grigie restino leggibili servirebbe un velo di oltre il 92%. Una prova calcola il contrasto di ogni colore, e del titolo sopra una foto tutta bianca e tutta nera: sempre almeno 4,5.
+
+Il nome della casa resta quello del workspace in OpenTodo: cambiarlo qui lo cambierebbe là. Il primo caricamento è a 119,5 KB su 120: la prossima cosa che lo tocca deve prima togliere qualcosa.
+
+**Coolify:** l'installazione dell'utente (`todo-family.open-todo.app`) ora risponde. In `docs/coolify.md` ho aggiunto la porta interna 8080, che gli avevo consigliato; non ho la conferma che sia stata quella a risolvere.

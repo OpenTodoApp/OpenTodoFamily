@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMessages } from '../i18n'
 import { Button } from '../ui/controls'
+import { jpeg } from './jpeg'
 
 /** What is sent: enough for the largest face on a sharp screen, and nothing else of the picture. */
 const size = 256
@@ -36,10 +37,7 @@ function cutOut(picture: ImageBitmap, cut: Cut) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = size
   draw(canvas, picture, cut)
-  for (let quality = 0.86; ; quality -= 0.12) {
-    const address = canvas.toDataURL('image/jpeg', quality)
-    if ((address.length * 3) / 4 < limit || quality < 0.3) return address
-  }
+  return jpeg(canvas, limit)
 }
 
 /** Moves and enlarges a picture inside a circle: with a finger or two, the mouse, or the arrow keys. */

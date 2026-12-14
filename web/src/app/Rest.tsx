@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { dayFor, whose } from '../household/chores'
 import { useMessages } from '../i18n'
 import { Face } from '../ui/Face'
@@ -12,6 +12,8 @@ export default function Rest({ onWake }: { onWake: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   const now = useNow(5000)
   const { next, allDay, meal } = useDayline(now)
+  const [lost, setLost] = useState<string>()
+  const picture = household.picture !== lost && household.picture
   const day = dayFor(household, personId, today)
   const due = [...day.mine, ...day.anyones, ...day.others]
   const rows = [undefined, ...household.people]
@@ -54,10 +56,16 @@ export default function Rest({ onWake }: { onWake: () => void }) {
       onClick={onWake}
       className="m-0 h-dvh max-h-none w-full max-w-none cursor-pointer overflow-hidden bg-page text-ink outline-none"
     >
+      {picture && (
+        <>
+          <img src={picture} alt="" onError={() => setLost(picture)} className="fixed inset-0 size-full object-cover" />
+          <div className="fixed inset-0 bg-black/55" />
+        </>
+      )}
       <div
         ref={all}
         style={shift}
-        className="flex min-h-full flex-col justify-between gap-8 p-10 landscape:grid landscape:grid-cols-2 landscape:gap-x-12"
+        className={`relative flex min-h-full flex-col justify-between gap-8 p-10 landscape:grid landscape:grid-cols-2 landscape:gap-x-12 ${picture ? 'text-white [--edge:#fff] [--ink:#fff] [--soft:#fff]' : ''}`}
       >
         <div className="flex flex-col gap-10 landscape:h-full landscape:justify-between">
           <header>

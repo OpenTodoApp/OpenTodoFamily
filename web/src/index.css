@@ -118,6 +118,39 @@
   }
 }
 
+/* The colour a home chose: a hue, and how strong it is. Neutral text, cards in the light, and people keep theirs. */
+:root[data-tone] {
+  --page: oklch(0.955 calc(0.012 * var(--strength)) var(--hue));
+  --well: oklch(0.925 calc(0.016 * var(--strength)) var(--hue));
+  --tint: oklch(0.925 calc(0.04 * var(--strength)) var(--hue));
+  --line: oklch(0.905 calc(0.014 * var(--strength)) var(--hue));
+  --act: oklch(0.5 calc(0.12 * var(--strength)) var(--hue));
+  --link: oklch(0.47 calc(0.12 * var(--strength)) var(--hue));
+  --ring: oklch(0.58 calc(0.1 * var(--strength)) var(--hue));
+  @variant night {
+    --page: oklch(0.165 calc(0.012 * var(--strength)) var(--hue));
+    --card: oklch(0.2 calc(0.014 * var(--strength)) var(--hue));
+    --well: oklch(0.275 calc(0.018 * var(--strength)) var(--hue));
+    --tint: oklch(0.3 calc(0.05 * var(--strength)) var(--hue));
+    --line: oklch(0.265 calc(0.014 * var(--strength)) var(--hue));
+    --act: oklch(0.5 calc(0.12 * var(--strength)) var(--hue));
+    --link: oklch(0.8 calc(0.12 * var(--strength)) var(--hue));
+    --ring: oklch(0.8 calc(0.12 * var(--strength)) var(--hue));
+  }
+}
+
+/* The picture of the home melts into the page behind the title. Where the title is, `--shows` is how much of it is left:
+   as much as leaves the text 4.5 to 1 over a black or a white picture. */
+:root {
+  --shows: 0.44;
+  @variant night {
+    --shows: 0.35;
+  }
+}
+.home-picture {
+  mask-image: linear-gradient(rgb(0 0 0 / 0.95), rgb(0 0 0 / var(--shows)) 42%, transparent 78%);
+}
+
 @theme inline {
   --font-sans: 'Family Inter', ui-sans-serif, system-ui, sans-serif;
   --color-page: var(--page);
