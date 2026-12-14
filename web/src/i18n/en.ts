@@ -264,6 +264,7 @@ export const en = {
   useAgain: 'Use it again',
   allAgain: (c: string) => `${c}: all to do again`,
   listTicked: 'Done',
+  showAll: (n: number) => `Show all (${n})`,
   off: (c: string) => `Take off ${c}`,
   notOnList: (c: string) => `${c} taken off`,
 

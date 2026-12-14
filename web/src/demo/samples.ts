@@ -43,7 +43,7 @@ const aisleNames: Record<Lang, string[]> = {
 }
 
 const things = (id: string, names: string[], ticked: number) =>
-  names.map((name, i) => ({ id: `${id}${i}`, name, ...(i < ticked && { tickedAt: 1 }) }))
+  names.map((name, i) => ({ id: `${id}${i}`, name, ...(i < ticked && { tickedAt: Date.now() - 3_600_000 }) }))
 
 /** `[name, aisle, quantity]` */
 type Item = [string, string, string?]

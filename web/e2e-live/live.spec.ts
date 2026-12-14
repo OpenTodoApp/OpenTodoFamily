@@ -1062,6 +1062,22 @@ test('settings on the shared screen, and when the address is set on the server',
   await expect(screen.getByRole('link', { name: 'Ari: settings' })).toBeVisible()
 })
 
+test('an icon opens the page it was saved from', async ({ browser, home }) => {
+  const page = await enter(browser, home, home.sam)
+  const browserSays = await page.context().newCDPSession(page)
+  const manifest = async () => JSON.parse((await browserSays.send('Page.getAppManifest')).data!) // what it would install
+  expect(await manifest()).toMatchObject({ id: '/', start_url: '/', name: 'OpenTodoFamily' })
+  await page.getByRole('link', { name: 'Meals' }).click()
+  await expect.poll(manifest).toMatchObject({ id: '/?at=meals', start_url: '/#/meals', name: 'Meals' })
+  const { installabilityErrors } = await browserSays.send('Page.getInstallabilityErrors')
+  expect(installabilityErrors.map((e) => e.errorId).filter((e) => e !== 'in-incognito')).toEqual([])
+  await page.goto('about:blank')
+  await page.goto(`${home.url}/#/meals`)
+  await expect(page.getByRole('heading', { name: 'Meals', level: 1 })).toBeVisible()
+  await page.getByRole('link', { name: 'Today' }).click()
+  await expect.poll(manifest).toMatchObject({ id: '/', start_url: '/' })
+})
+
 test('a list of one’s own leaves the device when it becomes everyone’s', async ({ browser, home }) => {
   const page = await enter(browser, home, home.sam)
   await page.getByRole('link', { name: 'Lists' }).click()

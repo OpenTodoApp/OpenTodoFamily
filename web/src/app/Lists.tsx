@@ -80,6 +80,10 @@ function OneList({ list }: { list: List }) {
   const [changing, setChanging] = useState(false)
   const open = list.items.filter((i) => i.tickedAt === undefined)
   const ticked = list.items.filter((i) => i.tickedAt !== undefined)
+  // As long as on Shopping. What is ticked while the list is open stays in sight.
+  const [since] = useState(() => Date.now() - 48 * 3_600_000)
+  const [all, setAll] = useState(false)
+  const shown = all ? ticked : ticked.filter((i) => i.tickedAt! > since)
 
   /** Everything that was ticked is to do once more. The server takes a hundred things at a time. */
   const again = () => {
@@ -141,7 +145,12 @@ function OneList({ list }: { list: List }) {
                 </Button>
               )}
             </div>
-            <ul>{ticked.map(row)}</ul>
+            <ul>{shown.map(row)}</ul>
+            {shown.length < ticked.length && (
+              <Button kind="quiet" onClick={() => setAll(true)} className="-ml-2 self-start text-sm">
+                {t.showAll(ticked.length)}
+              </Button>
+            )}
           </section>
         )}
       </div>

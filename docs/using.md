@@ -54,7 +54,7 @@ remembers. The button above the list changes the aisles and their order.
 **+** makes another list: for a suitcase, a party, a present. Only you see it, or some people, or everyone. Sharing asks for
 your OpenTodo password. Whoever may not see a list finds no trace of it, and the shared tablet shows only those for everyone.
 
-**Use it again** makes everything that was ticked on a list to do once more: the suitcase for the next trip.
+What was ticked more than two days ago is behind **Show all**. **Use it again** makes everything that was ticked on a list to do once more: the suitcase for the next trip.
 
 Installed over https, lists open without a network, and what you tick is saved when it returns. Chores work the same way:
 see [Without a network](#without-a-network).
@@ -128,8 +128,11 @@ behind the title of each screen, and fills the kitchen tablet when nobody touche
 
 The app must be [opened over https](server.md#https).
 
-- **iPhone:** in Safari, Share, **Add to Home Screen**.
+- **iPhone and iPad:** in Safari, Share, **Add to Home Screen**.
 - **Android:** in Chrome, the menu, **Install app** or **Add to Home screen**.
+
+The icon opens the page that you were on: save one from Meals for the kitchen, or one from a list. On an iPhone or iPad each
+icon asks you to sign in once.
 
 **Notifications** are in Settings, for each phone, and off until you turn them on. On an iPhone, open the app from the Home
 Screen first. You are told when someone asks you something or answers you, once a day at an hour you choose if you have

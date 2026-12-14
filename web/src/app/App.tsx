@@ -70,6 +70,17 @@ const here = (): { screen: Place; at?: string } => {
   return { screen: name === 'settings' || Object.hasOwn(screens, name) ? (name as Place) : 'today', at }
 }
 
+/** An icon saved to the home screen opens the page it was saved from. One that is open already stays what it is. */
+function useIcon(screen: Place, at: string | undefined, name: string) {
+  useEffect(() => {
+    const link = document.querySelector<HTMLLinkElement>('link[rel=manifest]')
+    if (!link || matchMedia('(display-mode: standalone)').matches) return
+    const start = screen === 'settings' || (screen === 'today' && !at)
+    const page = `?${new URLSearchParams({ at: at ? `${screen}/${at}` : screen, name })}`
+    link.href = link.href.replace(/\?.*/, '') + (start ? '' : page)
+  }, [screen, at, name])
+}
+
 function useScreen() {
   const [place, setPlace] = useState(here)
   useEffect(() => {
@@ -189,6 +200,7 @@ export function App({
     for (const load of Object.values(others)) void load().catch(() => {}) // asked for again when it is opened
   }, [])
   const days = screen === 'today' && at === 'days'
+  useIcon(screen, at, days ? t.later : t[screen])
   const Current = screen === 'settings' ? undefined : screens[screen]
   return (
     <SessionContext value={session}>

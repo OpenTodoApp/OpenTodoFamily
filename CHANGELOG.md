@@ -7,6 +7,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 - **Chores can be ticked without a network.** The tick is kept on the device, also when the app is closed, and counts from
   the moment you made it.
+- **A list shows what was ticked in the last two days.** The rest is behind Show all, and Use it again still takes all of it.
+- **An icon opens the page it was saved from,** such as Meals or one list, and a device can have more than one.
 
 ## 0.2.0 - 2026-12-14
 

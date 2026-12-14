@@ -259,6 +259,7 @@ export const it: Messages = {
   useAgain: 'Usa di nuovo',
   allAgain: (c) => `${c}: è di nuovo tutto da fare`,
   listTicked: 'Fatto',
+  showAll: (n) => `Mostra tutto (${n})`,
   off: (c) => `Togli ${c}`,
   notOnList: (c) => `${c}: tolto`,
 

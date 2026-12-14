@@ -10,9 +10,11 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/household"
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
@@ -279,6 +281,31 @@ func (s *Server) app(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 		_, err = w.Write(page)
 		return err
 	}
+	if at := r.URL.Query().Get("at"); name == "manifest.json" && screen.MatchString(at) {
+		return s.savedFrom(w, at, r.URL.Query().Get("name"))
+	}
 	http.ServeFileFS(w, r, s.App, name)
 	return nil
+}
+
+// screen is a page of the app, as the app writes it after the #.
+var screen = regexp.MustCompile(`^(today|lists|cleaning|meals|home)(/[A-Za-z0-9-]{1,64})?$`)
+
+// savedFrom is the manifest of an icon that opens one page of the app. Each has an id of its own, so that a device can
+// have several next to each other.
+func (s *Server) savedFrom(w http.ResponseWriter, at, name string) error {
+	file, err := fs.ReadFile(s.App, "manifest.json")
+	if err != nil {
+		return err
+	}
+	m := map[string]any{}
+	if err := json.Unmarshal(file, &m); err != nil {
+		return err
+	}
+	m["id"], m["start_url"] = "/?at="+at, "/#/"+at
+	if name = strings.TrimSpace(name); name != "" && utf8.RuneCountInString(name) <= 30 {
+		m["name"], m["short_name"] = name, name
+	}
+	w.Header().Set("Content-Type", "application/manifest+json")
+	return json.NewEncoder(w).Encode(m)
 }

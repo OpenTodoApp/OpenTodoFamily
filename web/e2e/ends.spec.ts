@@ -26,6 +26,24 @@ test.describe('A list is used again', () => {
       await expect(group(page, 'Done').getByRole('listitem')).toHaveCount(2)
     })
 
+  test('what was ticked days ago waits behind one button', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(Date.now() - 72 * 3_600_000))
+    await open(page, 'sample=generations', 'lists/bags')
+    await page.getByRole('checkbox', { name: 'Chargers' }).click()
+    await expect(group(page, 'Done').getByRole('listitem')).toHaveCount(3)
+    await page.clock.setFixedTime(new Date())
+    await page.getByRole('link', { name: 'Shopping' }).click()
+    await page.getByRole('link', { name: 'Bags for the sea' }).click()
+    await expect(group(page, 'Done').getByRole('listitem')).toHaveCount(0)
+    await audit(page)
+    await page.getByRole('button', { name: 'Show all (3)' }).click()
+    await expect(group(page, 'Done').getByRole('listitem')).toHaveCount(3)
+    await page.getByRole('link', { name: 'Shopping' }).click()
+    await page.getByRole('link', { name: 'Bags for the sea' }).click()
+    await group(page, 'Done').getByRole('button', { name: 'Use it again' }).click()
+    await expect(page.getByText('5 things')).toBeVisible()
+  })
+
   test('when all of it is done; Shopping does not offer it', async ({ page }) => {
     await open(page, 'sample=generations', 'lists/bags')
     for (const what of ['Food for the cat', 'Chargers', 'Playing cards']) {

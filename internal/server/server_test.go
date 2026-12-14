@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -40,7 +41,7 @@ func newServerFor(t *testing.T, openTodo *url.URL) (*Server, *bytes.Buffer) {
 	return New(Config{
 		PublicURL: address, OpenTodoURL: openTodo, Store: st, Now: func() time.Time { return now },
 		Log: slog.New(slog.NewTextHandler(&log, &slog.HandlerOptions{Level: slog.LevelDebug})),
-		App: fstest.MapFS{"index.html": {Data: []byte("<p>app")}, "assets/a-1.js": {Data: []byte("1")}, ".keep": {}},
+		App: fstest.MapFS{"index.html": {Data: []byte("<p>app")}, "assets/a-1.js": {Data: []byte("1")}, ".keep": {}, "manifest.json": {Data: []byte(`{"id":"/","name":"OpenTodoFamily","start_url":"/","display":"standalone"}`)}},
 	}), &log
 }
 
@@ -162,6 +163,26 @@ func TestErrorsTellNothingInternal(t *testing.T) {
 	}
 	if got := ask(s, "POST", "/api/fails", `{"other":1}`, me); got.Code != http.StatusBadRequest {
 		t.Errorf("an unknown field: %d", got.Code)
+	}
+}
+
+func TestSavedIconOpensItsPage(t *testing.T) {
+	s, _ := newServer(t)
+	for query, want := range map[string][3]string{
+		"":                         {"/", "/", "OpenTodoFamily"},
+		"?at=meals&name=Pasti":     {"/?at=meals", "/#/meals", "Pasti"},
+		"?at=lists/a-1&name=":      {"/?at=lists/a-1", "/#/lists/a-1", "OpenTodoFamily"},
+		"?at=//evil.example&name=": {"/", "/", "OpenTodoFamily"},
+		"?at=settings&name=A":      {"/", "/", "OpenTodoFamily"},
+	} {
+		w := ask(s, "GET", "/manifest.json"+query, "")
+		var m map[string]string
+		if err := json.Unmarshal(w.Body.Bytes(), &m); err != nil {
+			t.Fatal(err)
+		}
+		if got := [3]string{m["id"], m["start_url"], m["name"]}; got != want || m["display"] != "standalone" {
+			t.Errorf("%q: %v", query, m)
+		}
 	}
 }
 
