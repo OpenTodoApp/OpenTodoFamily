@@ -40,7 +40,7 @@ func hash(secret string) []byte {
 
 // Create signs a person in on a device and returns the secret for its cookie, which is not kept. When the person already
 // had another token, it is replaced, and returned as old so that the caller can revoke it.
-func (s *Store) Create(ctx context.Context, p Person, device string, shared bool, now time.Time) (secret string, old *Person, err error) {
+func (s *Store) Create(ctx context.Context, p Person, device string, now time.Time) (secret string, old *Person, err error) {
 	raw := make([]byte, 32)
 	_, _ = rand.Read(raw)
 	secret = base64.RawURLEncoding.EncodeToString(raw)
@@ -58,13 +58,22 @@ func (s *Store) Create(ctx context.Context, p Person, device string, shared bool
 			return err
 		}
 		_, err = tx.ExecContext(ctx, `INSERT INTO sign_ins (secret_hash, person_id, shared, device, created_at, used_at)
-			VALUES (?, ?, ?, ?, ?, ?)`, hash(secret), p.ID, shared, device, now.Unix(), now.Unix())
+			VALUES (?, ?, FALSE, ?, ?, ?)`, hash(secret), p.ID, device, now.Unix(), now.Unix())
 		return err
 	})
 	if err != nil {
 		return "", nil, err
 	}
 	return secret, old, nil
+}
+
+// ShareDevice makes a device a screen of the whole home, which is told nothing that is for one person.
+func (s *Store) ShareDevice(ctx context.Context, id int64) error {
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		_, err1 := tx.ExecContext(ctx, "UPDATE sign_ins SET shared = TRUE WHERE id = ?", id)
+		_, err2 := tx.ExecContext(ctx, "DELETE FROM notices WHERE sign_in_id = ?", id)
+		return errors.Join(err1, err2)
+	})
 }
 
 // Find returns the sign-in of a cookie's secret and its person, and notes the use. An expired one is not found.

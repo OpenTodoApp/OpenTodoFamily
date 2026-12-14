@@ -57,7 +57,7 @@ func ask(s *Server, method, path, body string, change ...func(*http.Request)) *h
 
 func as(t *testing.T, s *Server, p store.Person) func(*http.Request) {
 	t.Helper()
-	secret, _, err := s.Store.Create(context.Background(), p, "Phone", false, now)
+	secret, _, err := s.Store.Create(context.Background(), p, "Phone", now)
 	if err != nil {
 		t.Fatal(err)
 	}

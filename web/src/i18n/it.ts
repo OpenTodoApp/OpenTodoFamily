@@ -206,8 +206,6 @@ export const it: Messages = {
     signInWith: (where) => (where ? `Con il tuo account di ${where}` : 'Con il tuo account OpenTodo'),
     email: 'Email',
     password: 'Password',
-    sharedScreen: 'Uno schermo per tutta la casa',
-    sharedHint: 'Come un tablet in cucina. Chiede chi ha fatto cosa.',
     useToken: 'Usa un token',
     usePassword: 'Usa la password',
     token: 'Token di OpenTodo',
@@ -248,6 +246,13 @@ export const it: Messages = {
   },
 
   settings: 'Impostazioni',
+  deviceFor: 'Questo dispositivo è per',
+  forMe: 'Me',
+  forHome: 'Tutta la casa',
+  toHome:
+    'Come un tablet in cucina. Chiede chi ha fatto cosa, e mostra solo le liste che sono per tutti. Perché torni tuo, dovrai rifare l’accesso.',
+  toHomeGo: 'Usalo per tutta la casa',
+  toMe: 'La persona a cui è destinato entra con il proprio account.',
   devices: 'Dove hai fatto l’accesso',
   thisDevice: 'Questo',
   usedOn: (at) => new Intl.DateTimeFormat('it', { day: 'numeric', month: 'long' }).format(new Date(at)),

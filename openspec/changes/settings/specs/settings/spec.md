@@ -14,6 +14,18 @@ Every screen SHALL show the face of the person signed in, and it SHALL open Sett
 - **WHEN** the phone is signed in as Ari
 - **THEN** Ari's face is at the top, and Settings says Ari's name and email
 
+### Requirement: A device is for one person or for the whole home
+
+Sign-in and setup SHALL NOT ask what the device is for: it starts as the person's own. In Settings a person SHALL be able to give it to the whole home at any time; what only they may see SHALL leave the device, and notifications SHALL end there. Giving it back to one person SHALL need a new sign-in, because anyone may be standing in front of it.
+
+#### Scenario: A tablet for the kitchen
+- **WHEN** Sam signs in on a tablet and chooses "The whole home" in Settings
+- **THEN** it shows a column for each person, and Sam's own lists are gone from it
+
+#### Scenario: Taken back
+- **WHEN** someone chooses "Me" on that tablet
+- **THEN** it asks them to sign in, and shows nothing of Sam's before
+
 ### Requirement: The connection can be seen
 
 Settings SHALL show the home's name, the address of OpenTodo, its version and whether it answers, with a link to open it where a phone can.

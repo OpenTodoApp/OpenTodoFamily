@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test as base, type Browser, type BrowserContext, type Page } from '@playwright/test'
 import { password, startHouse, type House, type OpenTodoPerson } from './house.ts'
+import { share } from './share.ts'
 
 const test = base.extend<{ house: House; home: House }>({
   // oxlint-disable-next-line no-empty-pattern -- Playwright wants the braces
@@ -45,9 +46,9 @@ async function enter(
   await page.goto(house.url)
   await page.getByLabel('Email').fill(person.email)
   await page.getByLabel('Password').fill(password)
-  if (shared) await page.getByRole('checkbox', { name: /screen for the whole home/ }).check()
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
+  if (shared) await share(page)
   return page
 }
 async function addChore(page: Page, name: string, who?: string) {
@@ -518,7 +519,40 @@ test('settings on the shared screen, and when the address is set on the server',
   const screen = await enter(browser, home, home.sam, tablet, true)
   await screen.getByRole('link', { name: 'Settings', exact: true }).click()
   await expect(screen.getByRole('button', { name: 'Sign out' })).toBeVisible()
-  await expect(screen.getByRole('heading', { level: 2 })).toHaveText(['Look', 'Language', 'About', 'Support OpenTodo'])
+  await expect(screen.getByRole('heading', { level: 2 })).toHaveText([
+    'This device is for',
+    'Look',
+    'Language',
+    'About',
+    'Support OpenTodo',
+  ])
   await expect(screen.getByText(home.sam.email)).toHaveCount(0)
   await audit(screen)
+
+  // Back to one person only with their account, and nothing of it before.
+  await screen.getByRole('button', { name: 'Me', exact: true }).click()
+  await screen.getByRole('dialog').getByRole('button', { name: 'Sign in' }).click()
+  await expect(screen.getByLabel('Email')).toBeVisible()
+  await expect(screen.getByRole('checkbox')).toHaveCount(0)
+  await screen.getByLabel('Email').fill(home.ari.email)
+  await screen.getByLabel('Password').fill(password)
+  await screen.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(screen.getByRole('link', { name: 'Ari: settings' })).toBeVisible()
+})
+
+test('a list of one’s own leaves the device when it becomes everyone’s', async ({ browser, home }) => {
+  const page = await enter(browser, home, home.sam)
+  await page.getByRole('link', { name: 'Lists' }).click()
+  await page.getByRole('button', { name: 'New list' }).click()
+  await page.getByLabel('Name').fill('Present for Ari')
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(page.getByRole('link', { name: /Present for Ari/ })).toBeVisible()
+  await share(page)
+  await page.getByRole('link', { name: 'Lists' }).click()
+  await expect(page.getByRole('link', { name: 'Shopping' })).toBeVisible()
+  await expect(page.getByText('Present for Ari')).toHaveCount(0)
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('Present for Ari')
+  await page.reload()
+  await expect(page.getByRole('link', { name: 'Shopping' })).toBeVisible()
+  await expect(page.getByText('Present for Ari')).toHaveCount(0)
 })

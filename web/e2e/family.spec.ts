@@ -321,6 +321,7 @@ test.describe('The demo', () => {
 
 for (const [kind, viewport, shared] of [
   ['phone', { width: 390, height: 844 }, 0],
+  ['shared phone', { width: 390, height: 844 }, 1],
   ['tablet', tablet, 1],
   ['desktop', { width: 1440, height: 900 }, 0],
 ] as const)
@@ -362,6 +363,15 @@ test.describe('Settings', () => {
       await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
       await expect(page.getByRole('button', { name: /^Sam/ })).toBeVisible()
     }
+  })
+
+  test('a device is for one person or for the whole home', async ({ page }) => {
+    await open(page, 'sample=flatmates&as=sam', 'settings')
+    await page.getByRole('button', { name: 'The whole home' }).click()
+    await expect(page.getByRole('button', { name: /^Sam/ })).toHaveCount(0)
+    await page.reload()
+    await page.getByRole('button', { name: 'Me', exact: true }).click()
+    await expect(page.getByRole('button', { name: /^Sam/ })).toBeVisible()
   })
 
   test('light or dark is kept on this device', async ({ page }) => {

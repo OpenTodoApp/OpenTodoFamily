@@ -44,7 +44,7 @@ func setUp(t *testing.T) *fixture {
 	}{{f.ot.Ari, &f.ari}, {f.ot.Sam, &f.sam}} {
 		caller, token := f.ot.Token(t, p.person)
 		*p.actor = Actor{ID: p.person.ID, Caller: caller}
-		_, _, err := f.home.Store.Create(ctx, store.Person{ID: p.person.ID, Name: p.person.Name, Token: token.Secret, TokenID: token.ID}, "Phone", false, time.Now())
+		_, _, err := f.home.Store.Create(ctx, store.Person{ID: p.person.ID, Name: p.person.Name, Token: token.Secret, TokenID: token.ID}, "Phone", time.Now())
 		f.ok(err)
 	}
 	f.must(f.home.AddPerson(ctx, f.ari, f.key(), PersonInput{Name: "Bo", Icon: "turtle", Hue: "teal"}))

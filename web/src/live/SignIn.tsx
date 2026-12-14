@@ -1,15 +1,10 @@
 import { useState } from 'react'
 import { useMessages } from '../i18n'
 import { CodeFields } from '../ui/CodeFields'
-import { Button, CheckField, TextField } from '../ui/controls'
+import { Button, TextField } from '../ui/controls'
 import { call } from './api'
 import { deviceName } from './device'
 import { Page, StepForm, useStep } from './form'
-
-export function SharedChoice({ on, set }: { on: boolean; set: (on: boolean) => void }) {
-  const t = useMessages()
-  return <CheckField label={t.door.sharedScreen} hint={t.door.sharedHint} on={on} set={set} />
-}
 
 export function SignIn({ openTodo, onDone }: { openTodo?: string; onDone: () => Promise<void> }) {
   const t = useMessages()
@@ -18,11 +13,10 @@ export function SignIn({ openTodo, onDone }: { openTodo?: string; onDone: () => 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [token, setToken] = useState('')
-  const [shared, setShared] = useState(false)
   const [challenge, setChallenge] = useState('')
   const [code, setCode] = useState('')
   const [recovery, setRecovery] = useState(false)
-  const device = { device: deviceName(), shared }
+  const device = { device: deviceName() }
 
   const go = () =>
     step.run(async () => {
@@ -76,7 +70,6 @@ export function SignIn({ openTodo, onDone }: { openTodo?: string; onDone: () => 
                 <p className="mt-2 text-sm text-soft">{t.door.tokenHint}</p>
               </div>
             )}
-            <SharedChoice on={shared} set={setShared} />
           </>
         )}
       </StepForm>

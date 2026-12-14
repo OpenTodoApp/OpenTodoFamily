@@ -59,11 +59,31 @@ function Me({ email }: { email?: string }) {
   )
 }
 
+/** Whether a device is one person's or everyone's. */
+export function DeviceFor({ onChange }: { onChange: (shared: boolean) => void }) {
+  const t = useMessages()
+  const { shared } = useSession()
+  return (
+    <Group title={t.deviceFor}>
+      <Chips
+        label={t.deviceFor}
+        value={shared ? 'home' : 'me'}
+        options={[
+          { value: 'me', label: t.forMe },
+          { value: 'home', label: t.forHome },
+        ]}
+        onChange={(v) => (v === 'home') !== shared && onChange(v === 'home')}
+      />
+    </Group>
+  )
+}
+
 /** One column, the same in the demo and in a home, which fills in what only it has. */
 export function Settings({
   lang,
   setLang,
   email,
+  deviceFor,
   openTodo,
   notifications,
   devices,
@@ -72,6 +92,7 @@ export function Settings({
   lang: Lang
   setLang: (lang: Lang) => void
   email?: string
+  deviceFor: ReactNode
   openTodo?: ReactNode
   notifications?: ReactNode
   devices?: ReactNode
@@ -84,6 +105,7 @@ export function Settings({
   return (
     <div className="flex max-w-2xl flex-col gap-8">
       {!shared && <Me email={email} />}
+      {deviceFor}
       {!shared && openTodo && <Group title="OpenTodo">{openTodo}</Group>}
       {notifications}
       <Group title={t.look}>

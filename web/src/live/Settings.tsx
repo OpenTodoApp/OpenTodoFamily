@@ -1,12 +1,22 @@
 import { useEffect, useState } from 'react'
 import { problem, useMessages, type Lang } from '../i18n'
-import { Group, Settings } from '../app/Settings'
-import { Button, Chips } from '../ui/controls'
+import { DeviceFor, Group, Settings } from '../app/Settings'
+import { Button, Chips, Sheet } from '../ui/controls'
 import { call, Refused, type Device } from './api'
 import { OpenTodo, useConnection } from './Connection'
 import { deviceName } from './device'
 import { useStep } from './form'
-import { can, change, hours, readNotifications, turnOff, turnOn, type Hour, type Notifications } from './notifications'
+import {
+  can,
+  change,
+  forget,
+  hours,
+  readNotifications,
+  turnOff,
+  turnOn,
+  type Hour,
+  type Notifications,
+} from './notifications'
 
 function NotificationSettings({ lang }: { lang: Lang }) {
   const t = useMessages()
@@ -104,18 +114,49 @@ function Devices({ failed }: { failed: (e: unknown) => void }) {
   )
 }
 
+/** Giving a device to the whole home is one tap; taking it back is a new sign-in, as anyone may be standing there. */
+function LiveDeviceFor({ onShared, onSignOut }: { onShared: () => void; onSignOut: () => Promise<void> }) {
+  const t = useMessages()
+  const { busy, error, run } = useStep()
+  const [to, setTo] = useState<'home' | 'me'>()
+  const go = () =>
+    run(async () => {
+      if (to === 'me') return onSignOut()
+      await call('POST', '/device/shared', {})
+      await forget()
+      setTo(undefined)
+      onShared()
+    })
+  return (
+    <>
+      <DeviceFor onChange={(shared) => setTo(shared ? 'home' : 'me')} />
+      {to && (
+        <Sheet title={to === 'home' ? t.forHome : t.forMe} onClose={() => setTo(undefined)}>
+          <p>{to === 'home' ? t.toHome : t.toMe}</p>
+          {error && <p role="alert">{error}</p>}
+          <Button kind="main" disabled={busy} onClick={() => void go()}>
+            {busy ? t.wait : to === 'home' ? t.toHomeGo : t.door.signIn}
+          </Button>
+        </Sheet>
+      )}
+    </>
+  )
+}
+
 /** The settings of a real home. */
 export function LiveSettings({
   home,
   lang,
   setLang,
   shared,
+  onShared,
   onSignedOut,
 }: {
   home: string
   lang: Lang
   setLang: (lang: Lang) => void
   shared: boolean
+  onShared: () => void
   /** Also when the home itself was disconnected. */
   onSignedOut: () => void
 }) {
@@ -123,18 +164,20 @@ export function LiveSettings({
   const connection = useConnection(shared)
   const [error, setError] = useState<string>()
   const failed = (e: unknown) => setError(e instanceof Refused && !e.unreachable ? problem(t, e.code) : t.noAnswer)
+  const signOut = () => call('POST', '/sign-out', {}).then(onSignedOut)
   return (
     <Settings
       lang={lang}
       setLang={setLang}
       email={connection.now?.email}
+      deviceFor={<LiveDeviceFor onShared={onShared} onSignOut={signOut} />}
       openTodo={<OpenTodo {...connection} home={home} onEnded={onSignedOut} />}
       notifications={!shared && <NotificationSettings lang={lang} />}
       devices={!shared && <Devices failed={failed} />}
       signOut={
         <>
           {error && <p role="alert">{error}</p>}
-          <Button onClick={() => call('POST', '/sign-out', {}).then(onSignedOut, failed)}>{t.signOut}</Button>
+          <Button onClick={() => void signOut().catch(failed)}>{t.signOut}</Button>
         </>
       }
     />

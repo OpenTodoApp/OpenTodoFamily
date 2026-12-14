@@ -29,7 +29,7 @@ func open(t *testing.T, dir string) *Store {
 
 func signIn(t *testing.T, s *Store, p Person, at time.Time) string {
 	t.Helper()
-	secret, _, err := s.Create(ctx, p, "Phone", false, at)
+	secret, _, err := s.Create(ctx, p, "Phone", at)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -182,7 +182,7 @@ func TestNewTokenReplacesTheOldOne(t *testing.T) {
 	phone := signIn(t, s, ari, now)
 	renewed := ari
 	renewed.Token, renewed.TokenID = "otw_newer", "t9"
-	_, old, err := s.Create(ctx, renewed, "Laptop", false, now)
+	_, old, err := s.Create(ctx, renewed, "Laptop", now)
 	if err != nil || old == nil || old.TokenID != "t1" {
 		t.Fatalf("got %+v, %v", old, err)
 	}

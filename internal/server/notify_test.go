@@ -144,11 +144,7 @@ func TestNotifications(t *testing.T) {
 
 	enter := func(p opentodotest.Person, shared bool) func(*http.Request) {
 		t.Helper()
-		got := ask(s, "POST", "/api/sign-in", js(map[string]any{"email": p.Email, "password": opentodotest.Password, "shared": shared}))
-		if got.Code != 200 {
-			t.Fatal(got.Body)
-		}
-		return cookieOf(got)
+		return onDevice(t, s, p, "", shared)
 	}
 	tablet, aris, sams := enter(ot.Ari, true), enter(ot.Ari, false), enter(ot.Sam, false)
 	choice := func(target push.Target, zone string, hour int) string {

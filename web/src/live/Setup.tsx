@@ -7,7 +7,6 @@ import { call } from './api'
 import { AddressField } from './Connection'
 import { deviceName } from './device'
 import { Page, StepForm, useStep } from './form'
-import { SharedChoice } from './SignIn'
 
 interface Opened {
   setup: string
@@ -46,7 +45,6 @@ export function Setup({
   const [workspace, setWorkspace] = useState<string>()
   const [plan, setPlan] = useState<Planned[]>()
   const [use, setUse] = useState<Record<string, boolean>>({})
-  const [shared, setShared] = useState(false)
 
   const look = async (setup: string, id: string) => {
     setWorkspace(id)
@@ -186,7 +184,6 @@ export function Setup({
               lang,
               use: Object.fromEntries(chosen),
               device: deviceName(),
-              shared,
             })
             await onDone()
           })
@@ -237,7 +234,6 @@ export function Setup({
             </ul>
           </div>
         )}
-        <SharedChoice on={shared} set={setShared} />
       </StepForm>
     </Page>
   )

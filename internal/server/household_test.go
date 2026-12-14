@@ -96,11 +96,7 @@ func TestFromSetupToTheThread(t *testing.T) {
 
 	enter := func(t *testing.T, p opentodotest.Person, shared bool) func(*http.Request) {
 		t.Helper()
-		got := ask(s, "POST", "/api/sign-in", js(map[string]any{"email": p.Email, "password": opentodotest.Password, "shared": shared}))
-		if got.Code != 200 {
-			t.Fatal(got.Body)
-		}
-		return cookieOf(got)
+		return onDevice(t, s, p, "", shared)
 	}
 	tablet, phone := enter(t, ot.Ari, true), enter(t, ot.Sam, false)
 	n := 0
@@ -381,4 +377,20 @@ func TestFromSetupToTheThread(t *testing.T) {
 			t.Errorf("the log holds %q", planted)
 		}
 	}
+}
+
+// onDevice signs a person in, and makes the device a screen for the whole home when shared.
+func onDevice(t *testing.T, s *Server, p opentodotest.Person, name string, shared bool) func(*http.Request) {
+	t.Helper()
+	got := ask(s, "POST", "/api/sign-in", js(map[string]any{"email": p.Email, "password": opentodotest.Password, "device": name}))
+	if got.Code != http.StatusOK {
+		t.Fatal(got.Body)
+	}
+	who := cookieOf(got)
+	if shared {
+		if got := ask(s, "POST", "/api/device/shared", "{}", who); got.Code != http.StatusOK {
+			t.Fatal(got.Body)
+		}
+	}
+	return who
 }

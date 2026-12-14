@@ -254,11 +254,21 @@ func TestGuessingIsSlowedDown(t *testing.T) {
 
 func TestSharedScreenEndsNobodysDevice(t *testing.T) {
 	s, _ := newServer(t)
-	secret, _, err := s.Store.Create(context.Background(), ari, "Kitchen", true, now)
+	secret, _, err := s.Store.Create(context.Background(), ari, "Kitchen", now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := ask(s, "DELETE", "/api/devices/1", "", func(r *http.Request) { r.AddCookie(s.cookie(secret)) }); code(t, got) != "not_here" {
+	kitchen := func(r *http.Request) { r.AddCookie(s.cookie(secret)) }
+	// A person's own device becomes everyone's, and no request makes it theirs again.
+	for _, body := range []string{"{}", `{"shared":false}`} {
+		if got := ask(s, "POST", "/api/device/shared", body, kitchen); got.Code != http.StatusOK {
+			t.Fatal(got.Body)
+		}
+		if got := ask(s, "GET", "/api/status", "", kitchen); !strings.Contains(got.Body.String(), `"shared":true`) {
+			t.Error(got.Body)
+		}
+	}
+	if got := ask(s, "DELETE", "/api/devices/1", "", kitchen); code(t, got) != "not_here" {
 		t.Error(got.Body)
 	}
 }

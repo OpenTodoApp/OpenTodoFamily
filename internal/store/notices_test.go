@@ -19,7 +19,7 @@ func TestNotices(t *testing.T) {
 		t.Fatal(err)
 	}
 	signIn := func(id string) int64 {
-		secret, _, err := s.Create(ctx, Person{ID: id, Name: id, Token: "otw_x", TokenID: id}, "Phone", false, now)
+		secret, _, err := s.Create(ctx, Person{ID: id, Name: id, Token: "otw_x", TokenID: id}, "Phone", now)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -64,6 +64,12 @@ func TestNotices(t *testing.T) {
 	set(ari, push.Target{Endpoint: "https://web.push.apple.com/other"})
 	if got := people(now); got != "ari sam " {
 		t.Error(got)
+	}
+	if err := s.ShareDevice(ctx, ari); err != nil {
+		t.Fatal(err)
+	}
+	if got := people(now); got != "sam " {
+		t.Error("a screen for everyone is told what is for one person:", got)
 	}
 	if got := people(now.Add(Lasts)); got != "" {
 		t.Error("told after the sign-in expired:", got)

@@ -98,7 +98,7 @@ func TestTheConnection(t *testing.T) {
 		return cookieOf(done)
 	}
 	phone := connect(ot.WorkspaceID)
-	tablet := cookieOf(ask(s, "POST", "/api/sign-in", js(map[string]any{"email": ot.Sam.Email, "password": opentodotest.Password, "device": "Kitchen", "shared": true})))
+	tablet := onDevice(t, s, ot.Sam, "Kitchen", true)
 
 	t.Run("is shown", func(t *testing.T) {
 		var got told

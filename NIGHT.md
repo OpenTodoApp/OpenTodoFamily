@@ -74,3 +74,5 @@ Deciso: una valigia non sta nella spesa. La seconda voce della barra diventa «L
 **Demo:** ogni visitatore aveva già una casa sua, tenuta solo nel suo browser e nuova ogni giorno; la scritta in alto non lo diceva, ora sì, e una prova lo controlla con due visitatori. Una sandbox con un server vero, come quella di OpenTodo, servirebbe solo per mostrare due dispositivi insieme: non costruita, decide il proprietario.
 
 **14 dicembre:** la pagina di accesso dice di quale OpenTodo chiede l'account, quando ha un indirizzo visibile da fuori; un nome interno a Docker non si mostra a nessuno.
+
+**14 dicembre:** «Uno schermo per tutta la casa» si sceglieva all'accesso e non si cambiava più: sbagliato, e lo ha fatto notare il proprietario. Ora all'accesso e all'installazione non si chiede niente; in Impostazioni c'è «Questo dispositivo è per: Me / Tutta la casa». Verso la casa è subito; per tornare di una persona serve un accesso nuovo, perché in cucina può esserci chiunque e le liste private di chi l'ha configurato non devono aprirsi.

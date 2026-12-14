@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { App } from '../app/App'
-import { Settings } from '../app/Settings'
+import { DeviceFor, Settings } from '../app/Settings'
 import { dayOf } from '../household/days'
 import { browserStore } from '../household/store'
 import type { Household } from '../household/types'
@@ -92,6 +92,7 @@ export function Demo() {
           <Settings
             lang={lang}
             setLang={(l) => choose({ lang: l })}
+            deviceFor={<DeviceFor onChange={(shared) => choose({ shared })} />}
             openTodo={<p className="rounded-card bg-card p-4">{t.door.inDemo}</p>}
           />
         }

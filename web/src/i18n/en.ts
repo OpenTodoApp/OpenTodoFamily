@@ -208,8 +208,6 @@ export const en = {
     signInWith: (where?: string) => (where ? `With your account at ${where}` : 'With your OpenTodo account'),
     email: 'Email',
     password: 'Password',
-    sharedScreen: 'A screen for the whole home',
-    sharedHint: 'Such as a tablet in the kitchen. It asks who did what.',
     useToken: 'Use a token instead',
     usePassword: 'Use the password instead',
     token: 'OpenTodo token',
@@ -249,6 +247,13 @@ export const en = {
   },
 
   settings: 'Settings',
+  deviceFor: 'This device is for',
+  forMe: 'Me',
+  forHome: 'The whole home',
+  toHome:
+    'Such as a tablet in the kitchen. It asks who did what, and shows only the lists that are for everyone. To make it yours again, you sign in.',
+  toHomeGo: 'Use it for the whole home',
+  toMe: 'Whoever it is for signs in with their own account.',
   devices: 'Where you are signed in',
   thisDevice: 'This one',
   usedOn: (at: number) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' }).format(new Date(at)),

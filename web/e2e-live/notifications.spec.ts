@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { password, startHouse, type House } from './house.ts'
+import { share } from './share.ts'
 
 let house: House
 test.beforeAll(async () => {
@@ -13,9 +14,9 @@ async function enter(page: Page, shared = false) {
   await page.goto(house.url)
   await page.getByLabel('Email').fill(house.ari.email)
   await page.getByLabel('Password').fill(password)
-  if (shared) await page.getByRole('checkbox', { name: /screen for the whole home/ }).check()
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
+  if (shared) await share(page)
   await page.waitForFunction(() => !!navigator.serviceWorker.controller)
 }
 const openSettings = async (page: Page) => {

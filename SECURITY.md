@@ -18,7 +18,7 @@ account. It holds no password and no household data: that is in OpenTodo.
 | **Someone with the whole disk** | Has the key too, and so the tokens. Keep the key elsewhere with `OTF_SECRET_KEY_FILE`, and revoke the tokens in OpenTodo if it happens. |
 | **A member of the home** who would send everyone's access elsewhere | The address of OpenTodo is changed, and the home disconnected, only with a code from the server's log, new each time; a wrong one sends nothing anywhere. Set `OTF_OPENTODO_URL` and the app cannot change the address at all. |
 | **An OpenTodo user from outside the home** | Refused at sign-in, and nothing about the home is shown. |
-| **Whoever stands at the shared screen** | Can do daily things for the home. Cannot sign out other devices, change areas, or add people. |
+| **Whoever stands at the shared screen** | Can do daily things for the home. Cannot sign out other devices, change areas, or add people. Making the screen one person's own needs a sign-in; the server has no other way back. |
 | **A member of the home** | Acts with their own token, so OpenTodo's own rules decide. They can also open OpenTodo, where everything shared with them can be changed, their role included: roles keep a home tidy, they do not keep anyone out. |
 
 The server contacts the OpenTodo address it was given, the one being tried when someone with the code changes it, and, for phones where someone turned notifications on, the push

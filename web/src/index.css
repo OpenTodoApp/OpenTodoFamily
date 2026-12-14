@@ -12,10 +12,12 @@
   }
 }
 
-/* A computer, or a screen that the home shares: the places are in a rail on the left, not in a bar below. */
+/* A computer, or a tablet that the home shares: the places are in a rail on the left, not in a bar below. */
 @custom-variant wide {
-  [data-shared] & {
-    @slot;
+  @media (min-width: 37.5rem) {
+    [data-shared] & {
+      @slot;
+    }
   }
   @media (min-width: 64rem) {
     @slot;
@@ -138,8 +140,11 @@
     font-size: 16px;
     -webkit-text-size-adjust: 100%;
   }
-  html[data-shared] {
-    font-size: 22px;
+  /* Read from afar; a phone that the home shares is still held in the hand. */
+  @media (min-width: 37.5rem) {
+    html[data-shared] {
+      font-size: 22px;
+    }
   }
   body {
     min-height: 100dvh;

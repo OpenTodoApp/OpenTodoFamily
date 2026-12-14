@@ -157,6 +157,11 @@ export function Live() {
               lang={lang}
               setLang={setLang}
               shared={view.me.shared}
+              onShared={() => {
+                // What only this person may see leaves the device; what still waits is sent.
+                writeCopy({ me: { ...view.me, shared: true }, waiting: readCopy()?.waiting ?? [] })
+                void open()
+              }}
               onSignedOut={() => {
                 void forget()
                 dropCopy()

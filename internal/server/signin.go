@@ -35,7 +35,6 @@ const tokenName = "OpenTodoFamily"
 // device is what a sign-in says about the screen it happens on.
 type device struct {
 	Device string `json:"device"`
-	Shared bool   `json:"shared"`
 }
 
 func (s *Server) signInRoutes() {
@@ -47,6 +46,7 @@ func (s *Server) signInRoutes() {
 	s.handle("POST /api/sign-out", signedIn, s.signOut)
 	s.handle("GET /api/devices", signedIn, s.devices)
 	s.handle("DELETE /api/devices/{id}", signedIn, s.endDevice)
+	s.handle("POST /api/device/shared", signedIn, s.shareDevice)
 }
 
 func (s *Server) status(w http.ResponseWriter, r *http.Request, v *visitor) error {
@@ -194,7 +194,7 @@ func (s *Server) giveToken(w http.ResponseWriter, r *http.Request, got *opentodo
 	if err != nil {
 		return refused(err, errNoTokens)
 	}
-	secret, old, err := s.Store.Create(ctx, store.Person{ID: got.User.ID, Name: got.User.Name, Token: token.Secret, TokenID: token.ID}, d.name(), d.Shared, s.Now())
+	secret, old, err := s.Store.Create(ctx, store.Person{ID: got.User.ID, Name: got.User.Name, Token: token.Secret, TokenID: token.ID}, d.name(), s.Now())
 	unused := ""
 	if err != nil {
 		unused = token.ID
@@ -284,7 +284,7 @@ func (s *Server) signInToken(w http.ResponseWriter, r *http.Request, _ *visitor)
 		if !writes {
 			return errTokenReads
 		}
-		cookie, _, err := s.Store.Create(ctx, store.Person{ID: me.ID, Name: me.Name, Token: secret}, in.name(), in.Shared, s.Now())
+		cookie, _, err := s.Store.Create(ctx, store.Person{ID: me.ID, Name: me.Name, Token: secret}, in.name(), s.Now())
 		if err != nil {
 			return err
 		}
@@ -338,6 +338,16 @@ func (s *Server) endDevice(w http.ResponseWriter, r *http.Request, v *visitor) e
 	}
 	s.live.tell(v.person.ID) // the device asks for something, and learns that it is out
 	s.answer(w, http.StatusOK, map[string]bool{"ended": true})
+	return nil
+}
+
+// shareDevice makes this device a screen for the whole home. There is no way back but to sign in: whoever stands in the
+// kitchen must not get at the lists of the person who set it up.
+func (s *Server) shareDevice(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	if err := s.Store.ShareDevice(r.Context(), v.signIn.ID); err != nil {
+		return err
+	}
+	s.answer(w, http.StatusOK, map[string]bool{"shared": true})
 	return nil
 }
 
