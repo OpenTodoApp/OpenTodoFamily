@@ -68,7 +68,7 @@ export interface Connection {
   link: string
   /** The address is set on the server, not here. */
   fixed: boolean
-  /** Missing when OpenTodo does not answer. */
+  /** Missing when OpenTodo does not answer, and empty when it does not say. */
   version?: string
   email?: string
 }

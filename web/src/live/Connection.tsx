@@ -115,7 +115,7 @@ export function OpenTodo({
       <div className="flex flex-col gap-0.5 p-4">
         {home && <p className="font-medium break-words">{home}</p>}
         <p className="break-all">{now.address}</p>
-        <p className="text-sm text-soft">{now.version ? t.door.answers(now.version) : t.door.silent}</p>
+        <p className="text-sm text-soft">{now.version !== undefined ? t.door.answers(now.version) : t.door.silent}</p>
         {now.fixed && <p className="text-sm text-soft">{t.door.fixed}</p>}
       </div>
       {now.link && <Away href={now.link}>{t.door.open}</Away>}

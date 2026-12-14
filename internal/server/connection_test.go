@@ -56,6 +56,7 @@ func TestTheConnection(t *testing.T) {
 		return ask(s, "POST", "/api/setup/address", js(map[string]string{"setupCode": code, "address": address}))
 	}
 	old, _ := elsewhere(t, says(`{"status":"ok","version":"v1.17.4"}`))
+	other, _ := elsewhere(t, says(`{"status":"ok"}`))
 	website, asked := elsewhere(t, says(`<h1>Hello</h1>`))
 
 	t.Run("setup asks for the address", func(t *testing.T) {
@@ -72,7 +73,7 @@ func TestTheConnection(t *testing.T) {
 		}
 		for address, want := range map[string]string{
 			"todo.example.com": "address", "https://x.example.com/path": "address", "http://1.1.1.1": "address_plain",
-			"http://127.0.0.1:1": "address_silent", website: "address_silent", old: "address_old",
+			"http://127.0.0.1:1": "address_silent", website: "address_silent", other: "address_silent", old: "address_old",
 		} {
 			if got := give(setupCode, address); code(t, got) != want {
 				t.Errorf("%s: %s", address, got.Body)

@@ -65,7 +65,7 @@ func (s *Server) connection(w http.ResponseWriter, r *http.Request, v *visitor) 
 	ctx, cancel := context.WithTimeout(r.Context(), versionWait)
 	defer cancel()
 	answer := map[string]any{"address": s.address(), "link": s.link(), "fixed": s.AddressFixed}
-	if version, err := s.openTodo.Version(ctx); err == nil {
+	if version, err := s.openTodo.WithToken(v.person.Token).Version(ctx); err == nil {
 		answer["version"] = version
 	}
 	if answer["version"] != nil && !v.signIn.Shared {
@@ -132,7 +132,7 @@ func (s *Server) lookAt(ctx context.Context, address string) (*opentodo.Client, 
 		return nil, errPlain
 	}
 	found := opentodo.New(u)
-	version, err := found.Version(ctx)
+	version, err := found.WithToken("").Version(ctx)
 	if err != nil {
 		s.Log.Warn("no OpenTodo at the address that was given", "error", err)
 		return nil, errNobody

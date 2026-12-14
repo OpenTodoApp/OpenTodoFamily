@@ -49,19 +49,24 @@ func CheckPlain(ctx context.Context, u *url.URL) error {
 	return nil
 }
 
-// Version asks the server which OpenTodo it is, such as "1.18.0".
-func (c *Client) Version(ctx context.Context) (string, error) {
-	var got struct{ Status, Version string }
-	if _, err := (&Caller{client: c}).do(ctx, http.MethodGet, "/health", nil, nil, &got); err != nil {
+// Version asks the server which OpenTodo it is, such as "1.18.0". Later ones tell that only to someone with an account,
+// and nobody else learns more than that it is an OpenTodo: the version is then empty.
+func (c *Caller) Version(ctx context.Context) (string, error) {
+	var got struct {
+		Status  string
+		Version *string
+	}
+	if _, err := c.do(ctx, http.MethodGet, "/health", nil, nil, &got); err != nil {
 		return "", err
 	}
-	if got.Status != "ok" || got.Version == "" {
+	if got.Status != "ok" || got.Version == nil {
 		return "", ErrUnreachable
 	}
-	return strings.TrimPrefix(got.Version, "v"), nil
+	return strings.TrimPrefix(*got.Version, "v"), nil
 }
 
-// CheckVersion refuses a version older than 1.18. One that is not a number, as of a development build, is accepted.
+// CheckVersion refuses a version older than 1.18. One that is not a number, as of a development build, is accepted, and
+// so is an empty one: those that tell it to everyone are 1.18 or older.
 func CheckVersion(version string) error {
 	parts := strings.SplitN(version, ".", 3)
 	if len(parts) < 2 {
