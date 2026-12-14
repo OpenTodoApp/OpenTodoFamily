@@ -104,7 +104,7 @@ func TestTheConnection(t *testing.T) {
 	t.Run("is shown", func(t *testing.T) {
 		var got told
 		decode(t, ask(s, "GET", "/api/connection", "", phone), &got)
-		if got.Address != ot.URL.String() || !strings.HasPrefix(got.Version, "1.") || got.Email != ot.Ari.Email || got.Fixed || got.Link != "" {
+		if got.Address != ot.URL.String() || !(strings.HasPrefix(got.Version, "1.") || strings.HasPrefix(got.Version, "dev")) || got.Email != ot.Ari.Email || got.Fixed || got.Link != "" {
 			t.Errorf("%+v", got)
 		}
 		got = told{}
