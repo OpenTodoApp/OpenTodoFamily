@@ -76,6 +76,33 @@ export function TextField({
   )
 }
 
+export function CheckField({
+  label,
+  hint,
+  on,
+  set,
+}: {
+  label: string
+  hint?: string
+  on: boolean
+  set: (on: boolean) => void
+}) {
+  return (
+    <label className="flex min-h-11 items-center gap-3">
+      <input
+        type="checkbox"
+        checked={on}
+        onChange={(e) => set(e.target.checked)}
+        className="size-6 shrink-0 accent-(--act)"
+      />
+      <span>
+        <span className="block">{label}</span>
+        {hint && <span className="block text-sm text-soft">{hint}</span>}
+      </span>
+    </label>
+  )
+}
+
 /** A sheet from the bottom of a phone, a box in the middle of a larger screen. */
 export function Sheet({ title, onClose, children }: { title: ReactNode; onClose: () => void; children: ReactNode }) {
   const t = useMessages()

@@ -3,6 +3,7 @@ import { addArea, answerArea, changeArea, hold, passArea, removeArea, takeBackAr
 import { addChore, changeChore, dayFor, giveBack, monthly, removeChore, take, tick, usualHolder, whose } from './chores'
 import { addDays, addMonth, daysBetween } from './days'
 import { addPerson, changePerson, removePerson } from './people'
+import { addRole, changeRole, giveRole, may, removeRole } from './roles'
 import { addShopping, moveItem, orderAisles, parseLine, placed, shoppingView, tickItem } from './shopping'
 import type { Chore, Household } from './types'
 
@@ -28,6 +29,8 @@ const home = (over: Partial<Household> = {}): Household => ({
   areas: [],
   shopping: [],
   aisleMemory: {},
+  ownerId: 'ari',
+  roles: [],
   aisles: ['produce', 'dairy', 'bakery', 'pantry', 'other'].map((id) => ({
     id,
     name: id,
@@ -284,5 +287,45 @@ describe('shopping', () => {
     h = orderAisles(h, ['produce', 'bakery', 'dairy', 'pantry', 'other']).household
     expect(order()).toEqual(['produce', 'bakery', 'dairy'])
     expect(orderAisles(h, ['bakery']).household).toBe(h)
+  })
+})
+
+describe('roles', () => {
+  const little = { name: 'Little ones', people: false, chores: false }
+  const can = (h: Household, id: string) =>
+    (['people', 'chores'] as const).filter((what) => may(h, id, false, what)).join()
+  it('limits nobody until there is one', () => {
+    expect([can(home(), 'ari'), can(home(), 'sam'), may(home(), '', true, 'chores')]).toEqual([
+      'people,chores',
+      'people,chores',
+      true,
+    ])
+  })
+  it('limits whoever has it, the shared screen with them, and never the owner', () => {
+    let h = addRole(home(), 'r1', little, 'sam').household
+    h = giveRole(h, 'ari', 'r1').household
+    expect([can(h, 'ari'), can(h, 'sam'), may(h, 'ari', true, 'chores')]).toEqual(['people,chores', '', false])
+    h = changeRole(h, 'r1', { ...little, chores: true }).household
+    expect([can(h, 'sam'), may(h, 'ari', true, 'chores')]).toEqual(['chores', true])
+  })
+  it('opens nothing when the role is gone, nor to a stranger', () => {
+    const h = home()
+    h.people = h.people.map((p) => ({ ...p, roleId: 'gone' }))
+    expect([can(h, 'sam'), can(h, 'stranger')]).toEqual(['', ''])
+  })
+  it('is not removed while someone has it', () => {
+    const h = addRole(home(), 'r1', little, 'sam').household
+    expect(removeRole(h, 'r1').household).toBe(h)
+    expect(removeRole(giveRole(h, 'sam', '').household, 'r1').household.roles).toEqual([])
+  })
+  it('can be undone', () => {
+    const made = addRole(home(), 'r1', little, 'sam')
+    expect(made.undo(made.household)).toEqual(home())
+    const taken = giveRole(made.household, 'sam', '')
+    expect(taken.undo(taken.household).people[1].roleId).toBe('r1')
+  })
+  it('refuses a name that is there', () => {
+    const h = addRole(home(), 'r1', little).household
+    expect(addRole(h, 'r2', { ...little, name: 'little ONES ' }).household).toBe(h)
   })
 })

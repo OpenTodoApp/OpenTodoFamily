@@ -114,7 +114,7 @@ func TestOddData(t *testing.T) {
 // A home with nothing in it sends empty lists, never null.
 func TestEmpty(t *testing.T) {
 	h := (&source{projects: map[string]bool{}}).household(Lists{Chores: "c", People: "p", Shopping: "s"}, time.Now())
-	if h.People == nil || h.Chores == nil || h.Completions == nil || h.Areas == nil || h.Aisles == nil || h.Shopping == nil || h.Bought == nil || len(h.Missing) != 3 {
+	if h.People == nil || h.Chores == nil || h.Completions == nil || h.Areas == nil || h.Aisles == nil || h.Shopping == nil || h.Bought == nil || len(h.Missing) != 4 {
 		t.Errorf("%+v", h)
 	}
 }

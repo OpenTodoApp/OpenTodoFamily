@@ -41,6 +41,7 @@ var (
 	errEmpty     = &Refusal{"empty", "It needs a name."}
 	errNameTaken = &Refusal{"name_taken", "There is already one with this name."}
 	errName      = &Refusal{"name", "A name cannot have a comma or an arrow."}
+	errInUse     = &Refusal{"in_use", "Someone still has this role."}
 	errNotReady  = &Refusal{"not_set_up", "This home is not ready yet."}
 )
 

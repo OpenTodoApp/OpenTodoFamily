@@ -275,7 +275,7 @@ func (v *view) properties(in ChoreInput) (map[string]any, error) {
 
 // AddChore adds a chore. key makes sending it again harmless.
 func (m *Home) AddChore(ctx context.Context, by Actor, key string, in ChoreInput) (Undo, error) {
-	v, err := m.view(ctx, by.Caller)
+	v, err := m.allowed(ctx, by, mayChores)
 	if err != nil {
 		return nil, err
 	}
@@ -294,7 +294,7 @@ func (m *Home) AddChore(ctx context.Context, by Actor, key string, in ChoreInput
 // ChangeChore replaces what a chore says. Its open day goes to the new holder too.
 func (m *Home) ChangeChore(ctx context.Context, by Actor, choreID string, in ChoreInput) (Undo, error) {
 	defer m.locks.lock(choreID)()
-	v, err := m.view(ctx, by.Caller)
+	v, err := m.allowed(ctx, by, mayChores)
 	if err != nil {
 		return nil, err
 	}
@@ -331,7 +331,7 @@ func (m *Home) ChangeChore(ctx context.Context, by Actor, choreID string, in Cho
 // RemoveChore moves a chore to OpenTodo's trash.
 func (m *Home) RemoveChore(ctx context.Context, by Actor, choreID string) (Undo, error) {
 	defer m.locks.lock(choreID)()
-	v, err := m.view(ctx, by.Caller)
+	v, err := m.allowed(ctx, by, mayChores)
 	if err != nil {
 		return nil, err
 	}

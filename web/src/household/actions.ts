@@ -1,6 +1,7 @@
 import { addArea, answerArea, changeArea, hold, passArea, removeArea, takeBackArea } from './areas'
 import { addChore, changeChore, giveBack, removeChore, take, tick, type ChoreInput } from './chores'
 import { addPerson, changePerson, removePerson, type PersonInput } from './people'
+import { addRole, changeRole, giveRole, removeRole, type RoleInput } from './roles'
 import { addShopping, moveItem, orderAisles, tickItem, type Placed } from './shopping'
 import type { Change, Day, Household } from './types'
 
@@ -24,6 +25,12 @@ type Doing =
   | ({ type: 'addPerson' } & PersonInput)
   | ({ type: 'changePerson'; person: string } & PersonInput)
   | { type: 'removePerson'; person: string }
+  /** `person` gets the new role. */
+  | ({ type: 'addRole'; person: string } & RoleInput)
+  | ({ type: 'changeRole'; role: string } & RoleInput)
+  | { type: 'removeRole'; role: string }
+  /** An empty `role` is none. */
+  | { type: 'giveRole'; person: string; role: string }
 
 /** `id` is the app's own, so that an action can be sent again without happening twice. */
 export type Action = Doing & { id: string }
@@ -77,5 +84,13 @@ export function apply(h: Household, a: Action, { me, now }: By): Change {
       return changePerson(h, a.person, a)
     case 'removePerson':
       return removePerson(h, a.person)
+    case 'addRole':
+      return addRole(h, a.id, a, a.person)
+    case 'changeRole':
+      return changeRole(h, a.role, a)
+    case 'removeRole':
+      return removeRole(h, a.role)
+    case 'giveRole':
+      return giveRole(h, a.person, a.role)
   }
 }

@@ -1,5 +1,6 @@
 import { createContext, useContext, useSyncExternalStore } from 'react'
 import type { Doing } from '../household/actions'
+import { may, type Permission } from '../household/roles'
 import type { HouseholdStore } from '../household/store'
 import type { Day } from '../household/types'
 
@@ -28,5 +29,7 @@ export function useSession() {
   const person = (id: string | null | undefined) => household.people.find((p) => p.id === id)
   /** Makes a change and gives back how to undo it, or nothing when there was nothing to change. */
   const act = (doing: Doing) => store.act({ ...doing, id: newId() }, { me: personId, now: Date.now() })
-  return { ...session, household, person, act }
+  /** Whether this person's role allows changing such things; on a shared screen, whether everyone's does. */
+  const allowed = (what: Permission) => may(household, personId, session.shared, what)
+  return { ...session, household, person, act, allowed }
 }

@@ -81,6 +81,9 @@ type action struct {
 	Input    household.ChoreInput `json:"input"`
 	Entries  []household.Entry    `json:"entries"`
 	Order    []string             `json:"order"`
+	Role     string               `json:"role"`
+	People   bool                 `json:"people"`
+	Chores   bool                 `json:"chores"`
 }
 
 var actionID = regexp.MustCompile(`^[A-Za-z0-9-]{8,64}$`)
@@ -99,6 +102,7 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 	if a.Person != nil {
 		person = *a.Person
 	}
+	role := household.Role{Name: a.Name, People: a.People, Chores: a.Chores}
 	look := household.PersonInput{Name: a.Name, Icon: a.Icon, Hue: a.Hue}
 	switch h := s.home; a.Type {
 	case "take":
@@ -141,6 +145,14 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 		return h.ChangePerson(ctx, by, person, look)
 	case "removePerson":
 		return h.RemovePerson(ctx, by, person)
+	case "addRole":
+		return h.AddRole(ctx, by, a.ID, role, person)
+	case "changeRole":
+		return h.ChangeRole(ctx, by, a.Role, role)
+	case "removeRole":
+		return h.RemoveRole(ctx, by, a.Role)
+	case "giveRole":
+		return h.GiveRole(ctx, by, person, a.Role)
 	}
 	return nil, errUnclear
 }

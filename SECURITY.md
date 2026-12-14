@@ -18,7 +18,7 @@ account. It holds no password and no household data: that is in OpenTodo.
 | **Someone with the whole disk** | Has the key too, and so the tokens. Keep the key elsewhere with `OTF_SECRET_KEY_FILE`, and revoke the tokens in OpenTodo if it happens. |
 | **An OpenTodo user from outside the home** | Refused at sign-in, and nothing about the home is shown. |
 | **Whoever stands at the shared screen** | Can do daily things for the home. Cannot sign out other devices, change areas, or add people. |
-| **A member of the home** | Acts with their own token, so OpenTodo's own rules decide. They can also open OpenTodo, where everything shared with them can be changed. |
+| **A member of the home** | Acts with their own token, so OpenTodo's own rules decide. They can also open OpenTodo, where everything shared with them can be changed, their role included: roles keep a home tidy, they do not keep anyone out. |
 
 The server contacts only the OpenTodo address in its settings and follows no redirects. There is no telemetry.
 

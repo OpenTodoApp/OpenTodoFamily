@@ -451,6 +451,131 @@ func TestHousehold(t *testing.T) {
 		}
 	})
 
+	t.Run("roles", func(t *testing.T) {
+		f := in(t)
+		tablet := Actor{ID: ari, Caller: f.ari.Caller, Shared: true}
+		role := func(name string) *Role {
+			h := f.read()
+			if id := roleNamed(h.Roles, name); id != "" && id != noRole {
+				return h.role(id)
+			}
+			f.Fatalf("no role %q in %+v", name, h.Roles)
+			return nil
+		}
+		has := func(person string) string {
+			h := f.read()
+			if r := h.role(h.person(person).RoleID); r != nil {
+				return r.Name
+			}
+			return h.person(person).RoleID
+		}
+		chore, area := f.add(ChoreInput{Title: "Sweep"}), ""
+		f.must(f.home.AddArea(ctx, f.ari, f.key(), "Porch", ""))
+		for _, a := range f.read().Areas {
+			if a.Name == "Porch" {
+				area = a.ID
+			}
+		}
+		f.must(f.home.AddChore(ctx, tablet, f.key(), ChoreInput{Title: "From the tablet", Day: now}))
+
+		key, little := f.key(), Role{Name: "Little ones"}
+		undo := f.must(f.home.AddRole(ctx, f.ari, key, little, f.bo))
+		if has(f.bo) != "Little ones" || len(f.read().People) != 3 {
+			f.Errorf("%+v", f.read().People)
+		}
+		if _, err := f.home.AddChore(ctx, tablet, f.key(), ChoreInput{Title: "X", Day: now}); err != errNotYours {
+			f.Error("the tablet does more than everyone may:", err)
+		}
+		f.must(f.home.Tick(ctx, tablet, f.add(ChoreInput{Title: "Anyway"}), now, &f.bo))
+		f.ok(undo(ctx, f.ari))
+		if has(f.bo) != "" || len(f.read().Roles) != 0 {
+			f.Errorf("%+v", f.read().Roles)
+		}
+
+		f.must(f.home.AddRole(ctx, f.ari, f.key(), little, sam))
+		id := role("little ONES").ID
+		nobody := func(err error) {
+			f.Helper()
+			if err != errNotYours {
+				f.Errorf("got %v", err)
+			}
+		}
+		try := func(_ Undo, err error) error { return err }
+		nobody(try(f.home.AddChore(ctx, f.sam, f.key(), ChoreInput{Title: "X", Day: now})))
+		nobody(try(f.home.ChangeChore(ctx, f.sam, chore, ChoreInput{Title: "X", Day: now})))
+		nobody(try(f.home.RemoveChore(ctx, f.sam, chore)))
+		nobody(try(f.home.AddArea(ctx, f.sam, f.key(), "X", "")))
+		nobody(try(f.home.ChangeArea(ctx, f.sam, area, "X", "")))
+		nobody(try(f.home.RemoveArea(ctx, f.sam, area)))
+		nobody(try(f.home.Hold(ctx, f.sam, area, ari, true)))
+		nobody(try(f.home.AddPerson(ctx, f.sam, f.key(), PersonInput{Name: "X"})))
+		nobody(try(f.home.ChangePerson(ctx, f.sam, f.bo, PersonInput{Name: "X"})))
+		nobody(try(f.home.RemovePerson(ctx, f.sam, f.bo)))
+		nobody(try(f.home.AddRole(ctx, f.sam, f.key(), Role{Name: "X", People: true}, sam)))
+		nobody(try(f.home.ChangeRole(ctx, f.sam, id, Role{Name: "X", People: true})))
+		nobody(try(f.home.RemoveRole(ctx, f.sam, id)))
+		nobody(try(f.home.GiveRole(ctx, f.sam, sam, "")))
+		f.must(f.home.Take(ctx, f.sam, chore, sam))
+		f.must(f.home.Hold(ctx, f.sam, area, sam, true))
+		f.must(f.home.ChangePerson(ctx, f.sam, sam, PersonInput{Icon: "moon", Hue: "blue"}))
+		if has(sam) != "Little ones" || f.read().person(sam).Icon != "moon" {
+			f.Errorf("a new drawing lost the role: %+v", f.read().person(sam))
+		}
+
+		undo = f.must(f.home.ChangeRole(ctx, f.ari, id, Role{Name: "Helpers", Chores: true}))
+		if r := role("Helpers"); has(sam) != "Helpers" || !r.Chores || r.People || f.read().person(sam).Icon != "moon" {
+			f.Errorf("%+v %s", r, has(sam))
+		}
+		f.must(f.home.ChangeChore(ctx, f.sam, chore, ChoreInput{Title: "Sweep the porch", Day: now}))
+		f.ok(undo(ctx, f.ari))
+		if r := role("Little ones"); r.Chores || has(sam) != "Little ones" {
+			f.Errorf("%+v", r)
+		}
+		if _, err := f.home.AddRole(ctx, f.ari, f.key(), Role{Name: "little ones"}, ""); err != errNameTaken {
+			f.Error(err)
+		}
+		if _, err := f.home.RemoveRole(ctx, f.ari, id); err != errInUse {
+			f.Error(err)
+		}
+
+		// The owner is never locked out.
+		f.must(f.home.GiveRole(ctx, f.ari, ari, id))
+		undo = f.must(f.home.GiveRole(ctx, f.ari, ari, ""))
+		f.ok(undo(ctx, f.ari))
+		if has(ari) != "Little ones" {
+			f.Error(has(ari))
+		}
+		f.must(f.home.GiveRole(ctx, f.ari, ari, ""))
+
+		// A home from before there were roles gets them when its owner signs in.
+		var lists, older Lists
+		f.ok(f.home.Store.Lists(ctx, &lists))
+		older = lists
+		older.Roles, older.Role, older.May = "", "", ""
+		f.ok(f.home.Store.SetLists(ctx, older))
+		if h := f.read(); !slices.Equal(h.Missing, []string{"roles"}) || len(h.People) < 3 {
+			f.Errorf("%+v", h)
+		}
+		if _, err := f.home.AddRole(ctx, f.ari, f.key(), Role{Name: "X"}, ""); err != errNotReady {
+			f.Error(err)
+		}
+		f.ok(f.home.Renew(ctx, f.ot.Ari.Session, f.ot.WorkspaceID))
+		older = Lists{}
+		f.ok(f.home.Store.Lists(ctx, &older))
+		if older != lists || has(sam) != "Little ones" {
+			f.Errorf("%+v, want %+v", older, lists)
+		}
+
+		// A role deleted in OpenTodo opens nothing.
+		f.ok(f.ari.Caller.DeleteTask(ctx, id))
+		if has(sam) != noRole {
+			f.Error(has(sam))
+		}
+		nobody(try(f.home.AddChore(ctx, f.sam, f.key(), ChoreInput{Title: "X", Day: now})))
+		f.must(f.home.GiveRole(ctx, f.ari, sam, ""))
+		f.must(f.home.RemoveChore(ctx, f.sam, chore))
+	})
+
 	t.Run("things outside the household cannot be reached", func(t *testing.T) {
 		f := in(t)
 		other, err := f.ari.Caller.CreateProject(ctx, opentodo.Project{Name: "Private", WorkspaceID: f.ot.WorkspaceID})
@@ -550,7 +675,7 @@ func TestSetupCanStopAnywhere(t *testing.T) {
 	}
 	sections, _ := ot.Ari.Session.Sections(ctx)
 	fields, _ := ot.Ari.Session.Fields(ctx)
-	if len(sections) != 11 || len(fields) != 5 {
+	if len(sections) != 12 || len(fields) != 7 {
 		t.Errorf("%d sections, %d fields", len(sections), len(fields))
 	}
 	seen, _ := ot.Sam.Session.Projects(ctx)

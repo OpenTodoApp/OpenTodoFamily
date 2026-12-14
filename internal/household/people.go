@@ -32,7 +32,7 @@ func (v *view) personProperties(in PersonInput) (map[string]any, error) {
 // AddPerson adds someone without an OpenTodo account.
 func (m *Home) AddPerson(ctx context.Context, by Actor, key string, in PersonInput) (Undo, error) {
 	defer m.locks.lock(peopleLock)()
-	v, err := m.view(ctx, by.Caller)
+	v, err := m.allowed(ctx, by, mayPeople)
 	if err != nil {
 		return nil, err
 	}
@@ -65,7 +65,7 @@ func (m *Home) ChangePerson(ctx context.Context, by Actor, id string, in PersonI
 	if p == nil {
 		return nil, errMissing
 	}
-	if by.Shared || p.Account && p.ID != by.ID {
+	if by.Shared || p.ID != by.ID && (p.Account || !v.may(by, mayPeople)) {
 		return nil, errNotYours
 	}
 	was := PersonInput{p.Name, p.Icon, p.Hue}
@@ -138,7 +138,7 @@ func (m *Home) rename(ctx context.Context, by Actor, v *view, from, to string) e
 // RemovePerson removes someone without an account. Their chores become anyone's.
 func (m *Home) RemovePerson(ctx context.Context, by Actor, id string) (Undo, error) {
 	defer m.locks.lock(peopleLock)()
-	v, err := m.view(ctx, by.Caller)
+	v, err := m.allowed(ctx, by, mayPeople)
 	if err != nil {
 		return nil, err
 	}

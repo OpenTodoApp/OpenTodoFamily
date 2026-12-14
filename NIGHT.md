@@ -44,3 +44,11 @@ Aggiunte non previste: modificare e rimuovere faccende, ambiti e persone; «Ogni
 **14 dicembre, ore 2:45.** Chiuso H, la spesa senza rete: l'app si apre senza segnale, si aggiunge e si spunta, e tutto si salva una volta sola al ritorno. Provato con un giro intero (dieci cose prese, app chiusa, una voce aggiunta da casa nel frattempo), con l'accesso scaduto e con un'altra persona sullo stesso telefono. L'app si può installare. Resta la prova in un negozio vero.
 
 **Difetto serio trovato e corretto:** chi entrava da un secondo dispositivo veniva scollegato da tutti entro 10 secondi. C'era dal blocco F; i test precedenti finivano troppo presto per vederlo. Ora c'è una prova apposta.
+
+**14 dicembre, blocco I, prima parte: i ruoli.** Nome libero e due permessi: persone e ruoli, faccende e ambiti. Senza ruoli tutti possono tutto, come prima. Chi possiede lo spazio può sempre gestire; lo schermo condiviso fa solo ciò che possono fare tutti. Decide il server: ogni azione vietata è provata contro un OpenTodo vero.
+
+Scelta diversa dal piano, da confermare: nessun ruolo proposto all'inizio (il piano diceva Adulto, Bambino, Ospite).
+
+**Resta del blocco I:** la visibilità, cioè la sorpresa. Servono liste oltre alla spesa, e condividerle chiede la password: la change è da scrivere. Poi J, le notifiche.
+
+I test sull'app intera lasciavano file in `/tmp` fino a riempirlo: un commit è partito con quel giro fallito per questo. Rifatto dopo la pulizia: verde. Ora i test puliscono da soli.

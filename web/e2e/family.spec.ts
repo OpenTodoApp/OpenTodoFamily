@@ -231,7 +231,10 @@ for (const [kind, viewport, shared] of [
             )
             expect(small).toEqual([])
             if (screen !== 'today') return
-            await page.getByRole('button', { name: 'New chore' }).click()
+            const add = page.getByRole('button', { name: 'New chore' })
+            // Not everyone there may change chores, so their shared screen does not offer it.
+            if (shared && sample === 'generations') return expect(add).toHaveCount(0)
+            await add.click()
             expect(await audit()).toEqual([])
           })
     })

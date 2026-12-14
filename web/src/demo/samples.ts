@@ -53,6 +53,7 @@ const base = (lang: Lang) => ({
   completions: [],
   aisles: aisleIds.map((id, i) => ({ id, name: aisleNames[lang][i], key: id === 'other' ? '' : id })),
   aisleMemory: {},
+  roles: [],
   missing: [],
 })
 
@@ -62,6 +63,7 @@ const flatmates: Build = (today, lang) => {
     ...base(lang),
     id: 'flatmates',
     name: s('Via Roma 12', '12 Mill Lane'),
+    ownerId: 'ari',
     people: [ari, sam],
     areas: [
       {
@@ -121,7 +123,9 @@ const generations: Build = (today, lang) => {
     ...base(lang),
     id: 'generations',
     name: s('Casa del melo', 'Appletree House'),
-    people: [noor, toni, ari, luce, bo, kai],
+    ownerId: 'noor',
+    roles: [{ id: 'small', name: s('Piccole mani', 'Small hands'), people: false, chores: false }],
+    people: [noor, toni, ari, { ...luce, roleId: 'small' }, { ...bo, roleId: 'small' }, kai],
     areas: [
       {
         id: 'kitchen',
@@ -204,6 +208,7 @@ const river: Build = (today, lang) => {
     ...base(lang),
     id: 'river',
     name: s('Casa sul fiume', 'River house'),
+    ownerId: 'kai',
     people: [kai, toni, noor],
     areas: [],
     chores: chores([
@@ -224,6 +229,7 @@ const centre: Build = (today, lang) => {
     ...base(lang),
     id: 'centre',
     name: s('Casa in centro', 'Flat in town'),
+    ownerId: 'kai',
     people: [kai, sam],
     areas: [{ id: 'kitchen', name: s('Cucina', 'Kitchen'), holderIds: ['sam', 'kai'] }],
     chores: chores([
@@ -254,6 +260,7 @@ const crowd: Build = (today, lang) => {
   const people = names.map((name, i): Person => ({ id: `p${i}`, name, icon: icons[i], hue: hues[i], account: true }))
   return {
     ...base(lang),
+    ownerId: 'p0',
     id: 'crowd',
     name: 'Crowd',
     people,

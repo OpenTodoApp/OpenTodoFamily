@@ -1,20 +1,22 @@
 import { useState } from 'react'
 import { nameProblem } from '../household/people'
-import { hues, type Hue, type Person } from '../household/types'
+import { hues, type Hue, type Person, type Role } from '../household/types'
 import { useMessages } from '../i18n'
-import { Button, Sheet, TextField } from '../ui/controls'
+import { Button, Chips, Sheet, TextField } from '../ui/controls'
 import { Face } from '../ui/Face'
 import { faceIcons } from '../ui/icons'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
+import { RoleForm } from './RoleForm'
 
 const drawings = Object.keys(faceIcons) as (keyof typeof faceIcons)[]
 
-/** Adds someone without an account, or changes how a person is shown. */
+/** Adds someone without an account, or changes how a person is shown and their role. */
 export function PersonSheet({ person, onClose }: { person?: Person; onClose: () => void }) {
   const t = useMessages()
   const say = useSay()
-  const { act, household } = useSession()
+  const { act, household, personId, allowed } = useSession()
+  const [roleForm, setRoleForm] = useState<{ role?: Role }>()
   const taken = household.people.filter((p) => p !== person)
   const [name, setName] = useState(person?.name ?? '')
   const [icon, setIcon] = useState(
@@ -34,76 +36,108 @@ export function PersonSheet({ person, onClose }: { person?: Person; onClose: () 
   }
   const choice = 'grid size-11 place-items-center rounded-full aria-pressed:outline-2 aria-pressed:outline-edge'
 
+  const looks = !person?.account || person.id === personId
+  const role = household.roles.find((r) => r.id === person?.roleId)
+  if (person && roleForm) return <RoleForm role={roleForm.role} person={person} onClose={onClose} />
+
   return (
     <Sheet title={person ? person.name : t.newPerson} onClose={onClose}>
-      <form onSubmit={save} className="flex flex-col gap-5">
-        {!person?.account && (
-          <div className="flex items-end gap-4">
-            <Face person={shown} size="l" hidden />
-            <div className="flex-1">
-              <TextField
-                label={t.personName}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                autoFocus={!person}
-                autoComplete="off"
-                error={problem && t.errors[problem]}
+      {person && allowed('people') && !household.missing.includes('roles') && (
+        <div>
+          <h3 className="mb-2 text-sm font-medium text-soft">{t.role}</h3>
+          <div className="flex flex-wrap items-center gap-2">
+            {household.roles.length > 0 && (
+              <Chips
+                label={t.role}
+                value={role ? role.id : person.roleId ? undefined : ''}
+                options={[
+                  { value: '', label: t.noRole },
+                  ...household.roles.map((r) => ({ value: r.id, label: r.name })),
+                ]}
+                onChange={(id) => act({ type: 'giveRole', person: person.id, role: id })}
               />
-            </div>
+            )}
+            <Button kind="quiet" onClick={() => setRoleForm({})} className="-ml-4">
+              {t.newRole}
+            </Button>
+            {role && (
+              <Button kind="quiet" onClick={() => setRoleForm({ role })} className="-ml-4">
+                {t.changeNamed(role.name)}
+              </Button>
+            )}
           </div>
-        )}
-        {!person && <p className="text-sm text-soft">{t.withAccount}</p>}
-        <div
-          role="group"
-          aria-label={t.drawing}
-          className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1"
-        >
-          {drawings.map((d) => (
-            <button
-              key={d}
-              type="button"
-              aria-label={t.drawings[d]}
-              aria-pressed={d === icon}
-              onClick={() => setIcon(d)}
-              className={choice}
-            >
-              <Face person={{ ...shown, icon: d }} hidden />
-            </button>
-          ))}
         </div>
-        <div
-          role="group"
-          aria-label={t.colour}
-          className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1"
-        >
-          {hues.map((c) => (
-            <button
-              key={c}
-              type="button"
-              aria-label={t.hues[c]}
-              aria-pressed={c === hue}
-              onClick={() => setHue(c)}
-              className={choice}
-            >
-              <span className="size-8 rounded-full" style={{ background: `var(--on-${c})` }} />
-            </button>
-          ))}
-        </div>
-        <Button kind="main" type="submit" disabled={!name.trim() || !!problem}>
-          {person ? t.save : t.add}
-        </Button>
-        {person && !person.account && (
-          <Button
-            kind="quiet"
-            onClick={() => {
-              say(t.removed(person.name), act({ type: 'removePerson', person: person.id }))
-              onClose()
-            }}
+      )}
+      {looks && (
+        <form onSubmit={save} className="flex flex-col gap-5">
+          {!person?.account && (
+            <div className="flex items-end gap-4">
+              <Face person={shown} size="l" hidden />
+              <div className="flex-1">
+                <TextField
+                  label={t.personName}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  autoFocus={!person}
+                  autoComplete="off"
+                  error={problem && t.errors[problem]}
+                />
+              </div>
+            </div>
+          )}
+          {!person && <p className="text-sm text-soft">{t.withAccount}</p>}
+          <div
+            role="group"
+            aria-label={t.drawing}
+            className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1"
           >
-            {t.remove}
+            {drawings.map((d) => (
+              <button
+                key={d}
+                type="button"
+                aria-label={t.drawings[d]}
+                aria-pressed={d === icon}
+                onClick={() => setIcon(d)}
+                className={choice}
+              >
+                <Face person={{ ...shown, icon: d }} hidden />
+              </button>
+            ))}
+          </div>
+          <div
+            role="group"
+            aria-label={t.colour}
+            className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1"
+          >
+            {hues.map((c) => (
+              <button
+                key={c}
+                type="button"
+                aria-label={t.hues[c]}
+                aria-pressed={c === hue}
+                onClick={() => setHue(c)}
+                className={choice}
+              >
+                <span className="size-8 rounded-full" style={{ background: `var(--on-${c})` }} />
+              </button>
+            ))}
+          </div>
+          <Button kind="main" type="submit" disabled={!name.trim() || !!problem}>
+            {person ? t.save : t.add}
           </Button>
-        )}
-      </form>
+          {person && !person.account && (
+            <Button
+              kind="quiet"
+              onClick={() => {
+                say(t.removed(person.name), act({ type: 'removePerson', person: person.id }))
+                onClose()
+              }}
+            >
+              {t.remove}
+            </Button>
+          )}
+        </form>
+      )}
     </Sheet>
   )
 }

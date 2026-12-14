@@ -1,26 +1,13 @@
 import { useState } from 'react'
 import { useMessages } from '../i18n'
-import { Button, TextField } from '../ui/controls'
+import { Button, CheckField, TextField } from '../ui/controls'
 import { call } from './api'
 import { deviceName } from './device'
 import { Page, StepForm, useStep } from './form'
 
 export function SharedChoice({ on, set }: { on: boolean; set: (on: boolean) => void }) {
   const t = useMessages()
-  return (
-    <label className="flex min-h-11 items-center gap-3">
-      <input
-        type="checkbox"
-        checked={on}
-        onChange={(e) => set(e.target.checked)}
-        className="size-6 shrink-0 accent-(--act)"
-      />
-      <span>
-        <span className="block">{t.door.sharedScreen}</span>
-        <span className="block text-sm text-soft">{t.door.sharedHint}</span>
-      </span>
-    </label>
-  )
+  return <CheckField label={t.door.sharedScreen} hint={t.door.sharedHint} on={on} set={set} />
 }
 
 /** The second factor, for signing in and for setup. */

@@ -6,6 +6,7 @@
 //     account; an area is a section of that project;
 //   - who holds an area is a task of the section "Who holds what", with the area's name as its title;
 //   - a person without an account, and anyone's drawing and colour, is a task of the people project;
+//   - a role is a task of its section "Roles";
 //   - a thing to buy is a task of the shopping project, whose sections are the aisles.
 package household
 
@@ -29,21 +30,27 @@ import (
 type Lists struct {
 	Chores, People, Shopping string // projects
 	Holders                  string // the section of Chores that says who holds which area
+	Roles                    string // the section of People with the roles
 	Who, Asked               string // fields of Chores
 	Drawing, Colour          string // fields of People
+	Role, May                string // fields of People
 	Quantity                 string // field of Shopping
+	Lang                     string // the language of the words written in OpenTodo
 }
 
-// Complete says whether setup got to its end.
+// Complete says whether setup got to its end. Roles came later, and a home works without them.
 func (l Lists) Complete() bool {
 	return !slices.Contains([]string{l.Chores, l.People, l.Shopping, l.Holders, l.Who, l.Asked, l.Drawing, l.Colour, l.Quantity}, "")
 }
 
 // Household is what the app shows; the web app's types.ts has the same shapes.
 type Household struct {
-	ID          string       `json:"id"`
-	Name        string       `json:"name"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// OwnerID is who owns the workspace, and can always change everything.
+	OwnerID     string       `json:"ownerId"`
 	People      []Person     `json:"people"`
+	Roles       []Role       `json:"roles"`
 	Chores      []Chore      `json:"chores"`
 	Completions []Completion `json:"completions"`
 	Areas       []Area       `json:"areas"`
@@ -51,7 +58,7 @@ type Household struct {
 	Shopping    []Item       `json:"shopping"`
 	// Bought is what was ticked a while ago: it says in which aisle things were.
 	Bought []Bought `json:"bought"`
-	// Missing names the lists that were deleted or archived in OpenTodo: "chores", "people", "shopping".
+	// Missing names the lists that were deleted or archived in OpenTodo: "chores", "people", "shopping"; and "roles".
 	Missing []string `json:"missing"`
 }
 
@@ -62,7 +69,9 @@ type Person struct {
 	Icon    string `json:"icon"`
 	Hue     string `json:"hue"`
 	Account bool   `json:"account"`
-	entry   string // their task in the people project, if any
+	// RoleID is empty without a role, and noRole when the role is gone.
+	RoleID string `json:"roleId,omitempty"`
+	entry  string // their task in the people project, if any
 }
 
 // Chore is something to do on its open day.
@@ -223,13 +232,17 @@ func text(t opentodo.Task, field string) string {
 
 func (s *source) household(l Lists, now time.Time) *Household {
 	h := &Household{
-		ID: s.workspace.ID, Name: s.workspace.Name, People: s.persons(l),
+		ID: s.workspace.ID, Name: s.workspace.Name, OwnerID: s.workspace.OwnerID, Roles: s.roles(l),
 		Chores: []Chore{}, Completions: []Completion{}, Areas: []Area{}, Aisles: []Aisle{}, Shopping: []Item{}, Bought: []Bought{}, Missing: []string{},
 	}
+	h.People = s.persons(l, h.Roles)
 	for _, list := range []struct{ id, name string }{{l.Chores, "chores"}, {l.People, "people"}, {l.Shopping, "shopping"}} {
 		if !s.projects[list.id] {
 			h.Missing = append(h.Missing, list.name)
 		}
+	}
+	if !hasSection(s.sections, l.Roles) {
+		h.Missing = append(h.Missing, "roles")
 	}
 	s.addAreas(h, l)
 	s.addChores(h, l, now)
@@ -238,7 +251,7 @@ func (s *source) household(l Lists, now time.Time) *Household {
 }
 
 // persons are the members with an account, then those in the people project only.
-func (s *source) persons(l Lists) []Person {
+func (s *source) persons(l Lists, roles []Role) []Person {
 	people := []Person{}
 	for _, m := range s.workspace.Members {
 		if m.Kind == "" || m.Kind == "person" || m.Kind == "human" {
@@ -249,7 +262,7 @@ func (s *source) persons(l Lists) []Person {
 	slices.SortStableFunc(entries, func(a, b opentodo.Task) int { return cmp.Compare(a.Position, b.Position) })
 	for _, t := range entries {
 		name := strings.TrimSpace(t.Title)
-		if t.DeletedAt != nil || t.CompletedAt != nil || t.ParentID != "" || name == "" {
+		if t.DeletedAt != nil || t.CompletedAt != nil || t.ParentID != "" || name == "" || t.SectionID == l.Roles && l.Roles != "" {
 			continue
 		}
 		i := slices.IndexFunc(people, func(p Person) bool { return p.entry == "" && p.Account && p.ID == t.AssigneeID })
@@ -261,6 +274,7 @@ func (s *source) persons(l Lists) []Person {
 			i = len(people) - 1
 		}
 		people[i].entry = t.ID
+		people[i].RoleID = roleNamed(roles, text(t, l.Role))
 		if icon := strings.ToLower(text(t, l.Drawing)); icon != "" {
 			people[i].Icon = icon
 		}

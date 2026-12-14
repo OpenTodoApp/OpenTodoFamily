@@ -89,7 +89,7 @@ function Group({ title, children }: { title: React.ReactNode; children: React.Re
 
 function ChoreDetails({ chore, onClose }: { chore: Chore; onClose: () => void }) {
   const t = useMessages()
-  const { person, personId, household, today, shared } = useSession()
+  const { person, personId, household, today, shared, allowed } = useSession()
   const actions = useChoreActions()
   const [editing, setEditing] = useState(false)
   const owner = person(whose(chore))
@@ -133,9 +133,11 @@ function ChoreDetails({ chore, onClose }: { chore: Chore; onClose: () => void })
           {t.take}
         </Button>
       )}
-      <Button kind="quiet" onClick={() => setEditing(true)} className="-my-2 -ml-4 self-start">
-        {t.change}
-      </Button>
+      {allowed('chores') && (
+        <Button kind="quiet" onClick={() => setEditing(true)} className="-my-2 -ml-4 self-start">
+          {t.change}
+        </Button>
+      )}
     </Sheet>
   )
 }
@@ -174,7 +176,7 @@ function WhoDidIt({ chore, onClose }: { chore: Chore; onClose: () => void }) {
 
 export function Today() {
   const t = useMessages()
-  const { household, personId, person, today, shared } = useSession()
+  const { household, personId, person, today, shared, allowed } = useSession()
   const actions = useChoreActions()
   const oneTap = useOneTap()
   const [open, setOpen] = useState<string>()
@@ -223,8 +225,10 @@ export function Today() {
       <div className="flex flex-col gap-6">
         <AreaRequests />
         <Gone list="chores" />
-        {starting && <FirstChores />}
-        {due.length === 0 && !starting && <p className="rounded-card bg-card p-6 text-center text-soft">{t.empty}</p>}
+        {starting && allowed('chores') && <FirstChores />}
+        {due.length === 0 && !(starting && allowed('chores')) && (
+          <p className="rounded-card bg-card p-6 text-center text-soft">{t.empty}</p>
+        )}
         {shared ? (
           <div className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-2">
             {day.anyones.length > 0 &&

@@ -151,7 +151,7 @@ func TestFromSetupToTheThread(t *testing.T) {
 	})
 
 	t.Run("the shared screen changes neither people nor areas", func(t *testing.T) {
-		for _, kind := range []string{"addArea", "changeArea", "removeArea", "hold", "pass", "takeBack", "addPerson", "changePerson", "removePerson"} {
+		for _, kind := range []string{"addArea", "changeArea", "removeArea", "hold", "pass", "takeBack", "addPerson", "changePerson", "removePerson", "addRole", "changeRole", "removeRole", "giveRole"} {
 			if got := act(tablet, map[string]any{"type": kind, "name": "X"}); code(t, got) != "not_here" {
 				t.Errorf("%s: %s", kind, got.Body)
 			}

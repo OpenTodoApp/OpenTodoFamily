@@ -1,7 +1,7 @@
 import { Plus, Settings } from 'lucide-react'
 import { useState } from 'react'
 import { nameProblem } from '../household/people'
-import type { Area } from '../household/types'
+import type { Area, Person } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button, Sheet, TextField } from '../ui/controls'
 import { Face, FaceButton, FacePicker } from '../ui/Face'
@@ -67,7 +67,7 @@ export function AreaRequests() {
 
 function AreaSheet({ area, onClose }: { area: Area; onClose: () => void }) {
   const t = useMessages()
-  const { act, household, person, personId, shared } = useSession()
+  const { act, household, person, personId, shared, allowed } = useSession()
   const [editing, setEditing] = useState(false)
   const others = household.people.filter((p) => !area.holderIds.includes(p.id))
   const to = person(area.passing?.to)
@@ -82,7 +82,7 @@ function AreaSheet({ area, onClose }: { area: Area; onClose: () => void }) {
             <FaceButton
               key={p.id}
               aria-pressed={area.holderIds.includes(p.id)}
-              disabled={shared}
+              disabled={shared || (p.id !== personId && !allowed('chores'))}
               onClick={() => act({ type: 'hold', area: area.id, person: p.id, on: !area.holderIds.includes(p.id) })}
               face={<Face person={p} size="m" hidden />}
               name={p.name}
@@ -111,7 +111,7 @@ function AreaSheet({ area, onClose }: { area: Area; onClose: () => void }) {
           </div>
         )
       )}
-      {!shared && (
+      {!shared && allowed('chores') && (
         <Button kind="quiet" onClick={() => setEditing(true)} className="-my-2 -ml-4 self-start">
           {t.change}
         </Button>
@@ -187,7 +187,8 @@ const faceFrame = 'flex w-full min-w-0 flex-col items-center gap-1 rounded-xl py
 
 export function Home() {
   const t = useMessages()
-  const { household, person, personId, shared, openSettings } = useSession()
+  const { household, person, personId, shared, openSettings, allowed } = useSession()
+  const roleOf = (p: Person) => household.roles.find((r) => r.id === p.roleId)?.name
   const [looking, setLooking] = useState<string | null>()
   const [open, setOpen] = useState<string>()
   const [adding, setAdding] = useState(false)
@@ -199,22 +200,24 @@ export function Home() {
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-x-2 gap-y-4">
           {household.people.map((p) => (
             <li key={p.id}>
-              {!shared && (p.id === personId || !p.account) ? (
+              {!shared && (p.id === personId || allowed('people')) ? (
                 <button type="button" aria-haspopup="dialog" onClick={() => setLooking(p.id)} className={faceFrame}>
                   <Face person={p} size="l" hidden />
                   <span className={`w-full text-center break-words ${p.id === personId ? 'font-semibold' : ''}`}>
                     {p.id === personId ? t.youAre(p.name) : p.name}
                   </span>
+                  {roleOf(p) && <span className="-mt-1 w-full text-center break-words text-soft">{roleOf(p)}</span>}
                 </button>
               ) : (
                 <div className={faceFrame}>
                   <Face person={p} size="l" hidden />
                   <span className="w-full text-center break-words">{p.name}</span>
+                  {roleOf(p) && <span className="-mt-1 w-full text-center break-words text-soft">{roleOf(p)}</span>}
                 </div>
               )}
             </li>
           ))}
-          {!shared && !household.missing.includes('people') && (
+          {!shared && allowed('people') && !household.missing.includes('people') && (
             <li>
               <button type="button" aria-haspopup="dialog" onClick={() => setLooking(null)} className={faceFrame}>
                 <span className="grid size-14 place-items-center rounded-full border border-dashed border-edge text-soft">
@@ -254,7 +257,7 @@ export function Home() {
             </li>
           ))}
         </ul>
-        {!shared && !household.missing.includes('chores') && (
+        {!shared && allowed('chores') && !household.missing.includes('chores') && (
           <Button onClick={() => setAdding(true)} className="self-start">
             {t.newArea}
           </Button>

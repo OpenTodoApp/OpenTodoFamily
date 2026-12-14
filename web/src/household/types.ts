@@ -9,6 +9,18 @@ export interface Person {
   hue: Hue
   /** Has an OpenTodo account: the name and whether they are here at all are decided there. */
   account: boolean
+  /** Missing without a role; a role that is gone stays as an id that stands for nothing. */
+  roleId?: string
+}
+
+/** A name the family chose, and what its people may change. */
+export interface Role {
+  id: string
+  name: string
+  /** People and roles. */
+  people: boolean
+  /** Chores and areas. */
+  chores: boolean
 }
 
 export const hues = [
@@ -88,7 +100,10 @@ export interface ShoppingItem {
 export interface Household {
   id: string
   name: string
+  /** Who owns the workspace, and can always change everything. */
+  ownerId: string
   people: Person[]
+  roles: Role[]
   chores: Chore[]
   completions: Completion[]
   areas: Area[]
@@ -97,7 +112,7 @@ export interface Household {
   /** The aisle a person chose for an item, by its `itemKey`. */
   aisleMemory: Record<string, string>
   /** Lists that are gone from OpenTodo. */
-  missing: ('chores' | 'people' | 'shopping')[]
+  missing: ('chores' | 'people' | 'shopping' | 'roles')[]
 }
 
 /** What an action gives back: the new household, and how to take only that action back. */

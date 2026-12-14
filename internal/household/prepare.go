@@ -11,15 +11,17 @@ import (
 
 // words are the names a person sees in OpenTodo.
 type words struct {
-	chores, people, shopping, holders            string
+	chores, people, shopping, holders, roles     string
 	who, asked, drawing, colour, quantity, other string
+	role, may, mayPeople, mayChores              string
 	choresNote, peopleNote                       string
 	aisles                                       map[string]string
 }
 
 var languages = map[string]words{
 	"en": {
-		chores: "Chores", people: "People", shopping: "Shopping", holders: "Who looks after what",
+		chores: "Chores", people: "People", shopping: "Shopping", holders: "Who looks after what", roles: "Roles",
+		role: "Role", may: "May change", mayPeople: "people", mayChores: "chores",
 		who: "Who", asked: "Handing over", drawing: "Drawing", colour: "Colour", quantity: "Quantity", other: "Other",
 		choresNote: "The home's chores. OpenTodoFamily shows them too.",
 		peopleNote: "People of the home, and how OpenTodoFamily shows them.",
@@ -27,7 +29,8 @@ var languages = map[string]words{
 			"pantry": "Cupboard", "frozen": "Frozen", "drinks": "Drinks", "household": "For the home", "personal": "Personal care"},
 	},
 	"it": {
-		chores: "Faccende", people: "Persone", shopping: "Spesa", holders: "Chi si occupa di cosa",
+		chores: "Faccende", people: "Persone", shopping: "Spesa", holders: "Chi si occupa di cosa", roles: "Ruoli",
+		role: "Ruolo", may: "Può cambiare", mayPeople: "persone", mayChores: "faccende",
 		who: "Chi", asked: "Passaggio", drawing: "Disegno", colour: "Colore", quantity: "Quantità", other: "Altro",
 		choresNote: "Le faccende di casa. Si vedono anche in OpenTodoFamily.",
 		peopleNote: "Le persone di casa, e come le mostra OpenTodoFamily.",
@@ -114,6 +117,7 @@ func (m *Home) Prepare(ctx context.Context, c *opentodo.Caller, workspaceID, lan
 			return p.ID == id && usable(p) && p.WorkspaceID == workspaceID
 		})
 	}
+	lists.Lang = lang
 	save := func() error { return m.Store.SetLists(ctx, lists) }
 	for _, l := range lists.plan(w) {
 		if there(*l.id) {
@@ -165,6 +169,9 @@ func (m *Home) Prepare(ctx context.Context, c *opentodo.Caller, workspaceID, lan
 	if lists.Holders, err = section(lists.Chores, w.holders, "", 1e6); err != nil {
 		return err
 	}
+	if lists.Roles, err = section(lists.People, w.roles, "", 1e6); err != nil {
+		return err
+	}
 	for i, aisle := range aisleOrder {
 		if _, err := section(lists.Shopping, w.aisles[aisle], aisle, float64(i+1)); err != nil {
 			return err
@@ -184,6 +191,7 @@ func (m *Home) Prepare(ctx context.Context, c *opentodo.Caller, workspaceID, lan
 	}{
 		{&lists.Who, lists.Chores, w.who}, {&lists.Asked, lists.Chores, w.asked},
 		{&lists.Drawing, lists.People, w.drawing}, {&lists.Colour, lists.People, w.colour},
+		{&lists.Role, lists.People, w.role}, {&lists.May, lists.People, w.may},
 		{&lists.Quantity, lists.Shopping, w.quantity},
 	} {
 		i := slices.IndexFunc(fields, func(o opentodo.Field) bool {
@@ -220,6 +228,23 @@ func create(ctx context.Context, what, workspaceID string, do func(context.Conte
 		}
 	}
 	return "", errors.New("could not make " + what)
+}
+
+// Renew is for when the owner signs in: it makes what a newer version of the app needs, and shares the lists with whoever
+// joined since. c must be their password session.
+func (m *Home) Renew(ctx context.Context, c *opentodo.Caller, workspaceID string) error {
+	var lists Lists
+	if err := m.Store.Lists(ctx, &lists); err != nil {
+		return err
+	}
+	sections, err := c.Sections(ctx)
+	if err != nil {
+		return err
+	}
+	if lists.Complete() && !hasSection(sections, lists.Roles) {
+		return m.Prepare(ctx, c, workspaceID, lists.Lang, nil)
+	}
+	return m.ShareWithMembers(ctx, c, workspaceID)
 }
 
 // ShareWithMembers lets every member of the workspace edit the lists, as after someone new has joined. c must be a

@@ -156,9 +156,9 @@ func (s *Server) enter(w http.ResponseWriter, r *http.Request, got *opentodo.Sig
 		return errOutside
 	}
 	if list[i].OwnerID == got.User.ID {
-		// Whoever joined the workspace since gets the lists now: sharing needs a password session, which is open here.
-		if err := s.home.ShareWithMembers(ctx, got.Session, workspace); err != nil {
-			s.Log.Warn("the lists could not be shared with every member", "error", err)
+		// Sharing lists with whoever joined since needs a password session, which is open here.
+		if err := s.home.Renew(ctx, got.Session, workspace); err != nil {
+			s.Log.Warn("the lists could not be brought up to date", "error", err)
 		}
 	}
 	return s.giveToken(w, r, got, workspace, d)

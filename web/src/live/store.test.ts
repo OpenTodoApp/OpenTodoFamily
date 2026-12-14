@@ -14,6 +14,8 @@ const by: By = { me: 'ari', now: Date.now() }
 const start: Sent = {
   id: 'h',
   name: 'Home',
+  ownerId: 'ari',
+  roles: [],
   people: [{ id: 'ari', name: 'Ari', icon: 'cat', hue: 'red', account: true }],
   chores: [
     { id: 'dishes', title: 'Dishes', holderId: null, day: today, repeat: { days: 1, from: 'fixed' } },
@@ -270,7 +272,13 @@ describe('the copy on the device', () => {
     expect(readCopy()).toBeUndefined()
   })
   it('is nothing when storage is broken, old, full or forbidden', () => {
-    for (const bad of ['{', '7', '{"version":0}', '{"version":1,"me":{}}']) {
+    for (const bad of [
+      '{',
+      '7',
+      '{"version":0}',
+      '{"version":1,"me":{"id":"ari"},"waiting":[]}',
+      '{"version":2,"me":{}}',
+    ]) {
       localStorage.setItem('family-home', bad)
       expect(readCopy()).toBeUndefined()
     }

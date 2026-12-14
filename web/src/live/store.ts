@@ -69,7 +69,7 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
   }
   const rename = (action: Action): Action => {
     const copy = { ...action } as Record<string, unknown>
-    for (const field of ['chore', 'area', 'item', 'person', 'aisle']) {
+    for (const field of ['chore', 'area', 'item', 'person', 'aisle', 'role']) {
       const id = named.get(copy[field] as string)
       if (id) copy[field] = id
     }
@@ -89,6 +89,7 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
     if (action.type === 'addShopping') match((h) => h.shopping, (i) => itemKey(i.name)) // prettier-ignore
     if (action.type === 'addChore') match((h) => h.chores, (c) => c.title) // prettier-ignore
     if (action.type === 'addArea') match((h) => h.areas, (a) => a.name) // prettier-ignore
+    if (action.type === 'addRole') match((h) => h.roles, (r) => r.name) // prettier-ignore
     if (action.type === 'addPerson') match((h) => h.people, (p) => p.name) // prettier-ignore
   }
 

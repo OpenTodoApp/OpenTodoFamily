@@ -2,10 +2,10 @@ import { CloudOff, House, Plus, ShoppingBasket, Sun, type LucideIcon } from 'luc
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { dayOf } from '../household/days'
 import type { HouseholdStore } from '../household/store'
-import { catalogues, MessagesContext, type Lang } from '../i18n'
+import { catalogues, MessagesContext, useMessages, type Lang } from '../i18n'
 import { ToastArea } from '../ui/Toast'
 import { ChoreForm } from './ChoreForm'
-import { SessionContext } from './context'
+import { SessionContext, useSession } from './context'
 import { Home } from './Home'
 import { Shopping } from './Shopping'
 import { Today } from './Today'
@@ -51,6 +51,26 @@ const barFrame =
   'pointer-events-none fixed inset-x-0 bottom-0 mx-auto *:pointer-events-auto flex max-w-2xl gap-2 px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))]'
 const railFrame = 'fixed inset-y-0 left-0 flex w-28 flex-col justify-center gap-6 border-r border-line px-3'
 
+function NewChore() {
+  const t = useMessages()
+  const { allowed } = useSession()
+  const [adding, setAdding] = useState(false)
+  if (!allowed('chores')) return null
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={t.newChore}
+        onClick={() => setAdding(true)}
+        className="grid size-16 shrink-0 place-items-center self-center rounded-full bg-act text-on-act shadow-lg"
+      >
+        <Plus aria-hidden className="size-6" strokeWidth={1.75} />
+      </button>
+      {adding && <ChoreForm onClose={() => setAdding(false)} />}
+    </>
+  )
+}
+
 export interface AppProps {
   store: HouseholdStore
   personId: string
@@ -77,7 +97,6 @@ export function App({ store, personId, shared, lang, banner, openSettings, repai
     document.documentElement.toggleAttribute('data-shared', shared)
   }, [lang, shared])
   const Current = screens[screen]
-  const [adding, setAdding] = useState(false)
   return (
     <MessagesContext value={t}>
       <SessionContext value={session}>
@@ -123,18 +142,8 @@ export function App({ store, personId, shared, lang, banner, openSettings, repai
                 })}
               </ul>
             </nav>
-            {screen === 'today' && (
-              <button
-                type="button"
-                aria-label={t.newChore}
-                onClick={() => setAdding(true)}
-                className="grid size-16 shrink-0 place-items-center self-center rounded-full bg-act text-on-act shadow-lg"
-              >
-                <Plus aria-hidden className="size-6" strokeWidth={1.75} />
-              </button>
-            )}
+            {screen === 'today' && <NewChore />}
           </div>
-          {adding && <ChoreForm onClose={() => setAdding(false)} />}
         </ToastArea>
       </SessionContext>
     </MessagesContext>

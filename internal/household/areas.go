@@ -73,7 +73,7 @@ func (m *Home) onArea(ctx context.Context, by Actor, areaID string, change func(
 // AddArea adds an area that nobody holds yet.
 func (m *Home) AddArea(ctx context.Context, by Actor, key, name, includes string) (Undo, error) {
 	defer m.locks.lock(areasLock)()
-	v, err := m.view(ctx, by.Caller)
+	v, err := m.allowed(ctx, by, mayChores)
 	if err != nil {
 		return nil, err
 	}
@@ -113,6 +113,9 @@ func (m *Home) ChangeArea(ctx context.Context, by Actor, areaID, name, includes 
 	}
 	old := ""
 	undo, err := m.onArea(ctx, by, areaID, func(v *view, a *Area) error {
+		if !v.may(by, mayChores) {
+			return errNotYours
+		}
 		if slices.ContainsFunc(v.Areas, func(o Area) bool { return o.ID != areaID && same(o.Name, name) }) {
 			return errNameTaken
 		}
@@ -132,7 +135,7 @@ func (m *Home) ChangeArea(ctx context.Context, by Actor, areaID, name, includes 
 
 // RemoveArea removes an area. Its chores stay, in no area.
 func (m *Home) RemoveArea(ctx context.Context, by Actor, areaID string) (Undo, error) {
-	v, err := m.view(ctx, by.Caller)
+	v, err := m.allowed(ctx, by, mayChores)
 	if err != nil {
 		return nil, err
 	}
@@ -161,6 +164,9 @@ func (m *Home) Hold(ctx context.Context, by Actor, areaID, personID string, hold
 	return m.onArea(ctx, by, areaID, func(v *view, a *Area) error {
 		if v.person(personID) == nil {
 			return errMissing
+		}
+		if personID != by.ID && !v.may(by, mayChores) {
+			return errNotYours
 		}
 		a.HolderIDs = slices.DeleteFunc(a.HolderIDs, func(id string) bool { return id == personID })
 		if holds {
