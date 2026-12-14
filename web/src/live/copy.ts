@@ -19,13 +19,16 @@ export interface Copy {
 }
 
 const key = 'family-home'
+/** Goes up when a household looks different. The actions in `waiting` only ever grow, as the server takes old ones too. */
 const version = 9
 
 /** Storage may be full, forbidden or hold something old; the app then works while it stays open. */
 export function readCopy(): Copy | undefined {
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? 'null')
-    return saved?.version === version && saved.me?.id && Array.isArray(saved.waiting) ? saved : undefined
+    if (!saved?.version || !saved.me?.id || !Array.isArray(saved.waiting)) return undefined
+    // After an update the home is read again, and what waited is still sent.
+    return saved.version === version ? saved : { me: saved.me, waiting: saved.waiting }
   } catch {
     return undefined
   }

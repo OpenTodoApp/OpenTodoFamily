@@ -74,11 +74,13 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: ./scripts/get-opentodo.sh "$RUNNER_TEMP/opentodo"
+      - name: The releases whose homes must open
+        run: ./scripts/get-releases.sh "$RUNNER_TEMP/releases"
       - run: npm ci
         working-directory: web
       - run: npx playwright install --with-deps chromium
         working-directory: web
-      - run: OTF_TEST_OPENTODO="$RUNNER_TEMP/opentodo" npm run e2e:live
+      - run: OTF_TEST_OPENTODO="$RUNNER_TEMP/opentodo" OTF_TEST_RELEASES="$RUNNER_TEMP/releases" npm run e2e:live
         working-directory: web
   image:
     name: Image (builds, starts read-only)

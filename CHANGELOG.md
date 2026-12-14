@@ -9,6 +9,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
   the moment you made it.
 - **A list shows what was ticked in the last two days.** The rest is behind Show all, and Use it again still takes all of it.
 - **An icon opens the page it was saved from,** such as Meals or one list, and a device can have more than one.
+- What was ticked without a network is still sent after an update of the app.
 - The turn goes on also when a new chore is finished in OpenTodo the moment it was added.
 
 ## 0.2.0 - 2026-12-14

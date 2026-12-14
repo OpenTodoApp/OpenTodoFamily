@@ -48,6 +48,7 @@ export async function startHouse({
   host = '127.0.0.1',
   tellAddress = true,
   keep,
+  release,
 }: {
   port?: number
   host?: string
@@ -55,6 +56,8 @@ export async function startHouse({
   tellAddress?: boolean
   /** A folder to keep the home in, so that it is the same one next time. Give a port too: OpenTodo gets the next one. */
   keep?: string
+  /** A released server to begin with, until `update`. */
+  release?: string
 } = {}) {
   const openTodo = process.env.OTF_TEST_OPENTODO
   if (!openTodo) throw new Error('set OTF_TEST_OPENTODO to an OpenTodo binary; scripts/get-opentodo.sh fetches one')
@@ -103,13 +106,17 @@ export async function startHouse({
     throw new Error(`no new code in the log\n${log}`)
   }
   let todoServer = await startTodo()
-  const familyServer = run(family, {
-    OTF_OPENTODO_URL: tellAddress ? todo : '',
-    OTF_PUBLIC_URL: url,
-    OTF_DATA_DIR: join(data, 'family'),
-    OTF_ADDR: `${host === '127.0.0.1' ? host : '0.0.0.0'}:${familyPort}`,
-  })
-  await up(`http://127.0.0.1:${familyPort}/healthz`).catch((e) => Promise.reject(new Error(`${e.message}\n${log}`)))
+  const startFamily = async (file: string) => {
+    const child = run(file, {
+      OTF_OPENTODO_URL: tellAddress ? todo : '',
+      OTF_PUBLIC_URL: url,
+      OTF_DATA_DIR: join(data, 'family'),
+      OTF_ADDR: `${host === '127.0.0.1' ? host : '0.0.0.0'}:${familyPort}`,
+    })
+    await up(`http://127.0.0.1:${familyPort}/healthz`).catch((e) => Promise.reject(new Error(`${e.message}\n${log}`)))
+    return child
+  }
+  let familyServer = await startFamily(release ?? family)
 
   const join2 = async (name: string, body: Record<string, string>): Promise<OpenTodoPerson> => {
     const email = `${name.toLowerCase()}@example.com`
@@ -154,6 +161,11 @@ export async function startHouse({
     log: () => log,
     stopOpenTodo: () => stop(todoServer),
     startOpenTodo: async () => void (todoServer = await startTodo()),
+    /** The server of this checkout takes over the same data. */
+    update: async () => {
+      await stop(familyServer)
+      familyServer = await startFamily(family)
+    },
     /** Connects the home without the screens, for tests about what comes after. */
     setUp: async () => {
       if ((await (await fetch(`${url}/api/status`)).json()).setUp) return

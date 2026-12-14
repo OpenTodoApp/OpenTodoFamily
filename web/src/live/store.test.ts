@@ -423,14 +423,14 @@ describe('the copy on the device', () => {
     dropCopy()
     expect(readCopy()).toBeUndefined()
   })
+  it('from an older app still has what waited, and not the home', () => {
+    const waiting = [{ action: { id: 'tick-1', type: 'tickItem', item: 's1', on: true }, by }]
+    const household = received(start, today, itemKey)
+    localStorage.setItem('family-home', JSON.stringify({ version: 8, me, household, waiting }))
+    expect(readCopy()).toEqual({ me, waiting })
+  })
   it('is nothing when storage is broken, old, full or forbidden', () => {
-    for (const bad of [
-      '{',
-      '7',
-      '{"version":0}',
-      '{"version":1,"me":{"id":"ari"},"waiting":[]}',
-      '{"version":2,"me":{}}',
-    ]) {
+    for (const bad of ['{', '7', '{"version":0}', '{"version":1,"me":{"id":"ari"}}', '{"version":2,"me":{}}']) {
       localStorage.setItem('family-home', bad)
       expect(readCopy()).toBeUndefined()
     }
