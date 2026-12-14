@@ -18,7 +18,8 @@ shows when it is done. Stop using this app and it all stays, readable.
 **Early work.** It runs, and has not yet lived in a real home. [Install it](docs/install.md) ·
 [Security](SECURITY.md) · what comes next is in [PLAN.md](PLAN.md) (in Italian) and `openspec/changes/`.
 
-To try it without a server:
+Try it at [demo-family.open-todo.app](https://demo-family.open-todo.app), where nothing leaves your browser, or on your
+computer:
 
 ```sh
 cd web && npm ci && npm run dev:demo

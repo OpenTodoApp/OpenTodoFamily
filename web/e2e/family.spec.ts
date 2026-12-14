@@ -71,6 +71,7 @@ test.describe('Today on a phone', () => {
   test('an empty day says so', async ({ page }) => {
     await open(page, 'sample=river')
     const tick = page.getByRole('button', { name: /^Done:/ })
+    await tick.first().waitFor()
     for (let left = await tick.count(); left > 0; left--) {
       await tick.first().focus()
       await page.keyboard.press('Enter')
