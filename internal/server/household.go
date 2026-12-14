@@ -93,6 +93,7 @@ type action struct {
 	Recipe      string   `json:"recipe"`
 	Ingredients []string `json:"ingredients"`
 	Text        string   `json:"text"`
+	Mealtime    string   `json:"mealtime"`
 	// Away is nil when the person is here.
 	Away *household.Away `json:"away"`
 }
@@ -104,7 +105,7 @@ var everyday = map[string]bool{
 	"take": true, "giveBack": true, "tick": true, "addChore": true, "changeChore": true, "removeChore": true, "answer": true,
 	"addShopping": true, "tickItem": true, "moveItem": true, "addToList": true, "removeItem": true,
 	"addSection": true, "renameSection": true, "removeSection": true, "orderSections": true,
-	"setAway": true, "setDinner": true, "removeDinner": true, "addRecipe": true, "changeRecipe": true, "removeRecipe": true,
+	"setAway": true, "setMeal": true, "removeMeal": true, "addRecipe": true, "changeRecipe": true, "removeRecipe": true,
 }
 
 func (s *Server) do(ctx context.Context, by household.Actor, a action) (household.Undo, error) {
@@ -174,10 +175,10 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 		return h.OrderSections(ctx, by, a.List, a.Order)
 	case "setAway":
 		return h.SetAway(ctx, by, person, a.Away)
-	case "setDinner":
-		return h.SetDinner(ctx, by, a.ID, a.Day, a.Dish, a.Person)
-	case "removeDinner":
-		return h.RemoveDinner(ctx, by, a.Day)
+	case "setMeal":
+		return h.SetMeal(ctx, by, a.ID, a.Day, a.Mealtime, a.Dish, a.Person)
+	case "removeMeal":
+		return h.RemoveMeal(ctx, by, a.Day, a.Mealtime)
 	case "addRecipe":
 		return h.AddRecipe(ctx, by, a.ID, recipe)
 	case "changeRecipe":

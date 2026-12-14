@@ -1,12 +1,14 @@
 import { addArea, answerArea, changeArea, hold, passArea, removeArea, takeBackArea } from './areas'
+import { dayOf } from './days'
+import { setAway } from './turns'
 import { addChore, changeChore, giveBack, removeChore, take, tick, type ChoreInput } from './chores'
-import { addRecipe, changeRecipe, removeDinner, removeRecipe, setDinner, type RecipeInput } from './dinner'
+import { addRecipe, changeRecipe, removeMeal, removeRecipe, setMeal, type RecipeInput } from './meals'
 import { addList, addToList, removeItem, removeList, renameList, shareList, tickListItem } from './lists'
 import { addPerson, admit, changePerson, removePerson, type PersonInput } from './people'
 import { addRole, changeRole, giveRole, removeRole, type RoleInput } from './roles'
 import { addSection, moveItem, orderSections, removeSection, renameSection } from './sections'
 import { addShopping, tickItem, type Entry, type Placed } from './shopping'
-import type { Change, Day, Household, Seers } from './types'
+import type { Away, Change, Day, Household, Seers } from './types'
 
 /** Everything a person can do. The server reads the same shape, in internal/server/household.go. */
 type Doing =
@@ -39,14 +41,16 @@ type Doing =
   | { type: 'removeSection'; list: string; section: string }
   | { type: 'orderSections'; list: string; order: string[] }
   /** `person` cooks, or nobody has said yet. */
-  | { type: 'setDinner'; day: Day; dish: string; person: string | null }
-  | { type: 'removeDinner'; day: Day }
+  | { type: 'setMeal'; day: Day; mealtime: string; dish: string; person: string | null }
+  | { type: 'removeMeal'; day: Day; mealtime: string }
   | ({ type: 'addRecipe' } & RecipeInput)
   | ({ type: 'changeRecipe'; recipe: string } & RecipeInput)
   | { type: 'removeRecipe'; recipe: string }
   | ({ type: 'addPerson' } & PersonInput)
   | ({ type: 'changePerson'; person: string } & PersonInput)
   | { type: 'removePerson'; person: string }
+  /** Null when they are here. */
+  | { type: 'setAway'; person: string; away: Away | null }
   /** Only without a server, which may need a password for it. An empty `as` is nobody. */
   | { type: 'admit'; people: string[]; as: string }
   /** `person` gets the new role. */
@@ -122,10 +126,10 @@ export function apply(h: Household, a: Action, { me, now }: By): Change {
       return removeSection(h, a.list, a.section)
     case 'orderSections':
       return orderSections(h, a.list, a.order)
-    case 'setDinner':
-      return setDinner(h, { day: a.day, dish: a.dish, cookId: a.person })
-    case 'removeDinner':
-      return removeDinner(h, a.day)
+    case 'setMeal':
+      return setMeal(h, { day: a.day, mealtimeId: a.mealtime, dish: a.dish, cookId: a.person })
+    case 'removeMeal':
+      return removeMeal(h, a.day, a.mealtime)
     case 'addRecipe':
       return addRecipe(h, a.id, a)
     case 'changeRecipe':
@@ -136,6 +140,8 @@ export function apply(h: Household, a: Action, { me, now }: By): Change {
       return addPerson(h, a.id, a)
     case 'changePerson':
       return changePerson(h, a.person, a)
+    case 'setAway':
+      return setAway(h, a.person, a.away, dayOf(new Date(now)))
     case 'removePerson':
       return removePerson(h, a.person)
     case 'admit':

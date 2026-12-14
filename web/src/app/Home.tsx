@@ -203,7 +203,7 @@ export function Home() {
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-x-2 gap-y-4">
             {household.people.map((p) => (
               <li key={p.id}>
-                {!shared && (p.id === personId || allowed('people')) ? (
+                {!p.account || (!shared && (p.id === personId || allowed('people'))) ? (
                   <button type="button" aria-haspopup="dialog" onClick={() => setLooking(p.id)} className={faceFrame}>
                     <span className="relative">
                       <Face person={p} size="l" hidden />
@@ -218,15 +218,17 @@ export function Home() {
                       )}
                     </span>
                     <span className={`w-full text-center break-words ${p.id === personId ? 'font-semibold' : ''}`}>
-                      {p.id === personId ? t.youAre(p.name) : p.name}
+                      {!shared && p.id === personId ? t.youAre(p.name) : p.name}
                     </span>
                     {roleOf(p) && <span className="-mt-1 w-full text-center break-words text-soft">{roleOf(p)}</span>}
+                    {p.away && <span className="-mt-1 w-full text-center text-soft">{t.awayDays(p.away)}</span>}
                   </button>
                 ) : (
                   <div className={faceFrame}>
                     <Face person={p} size="l" hidden />
                     <span className="w-full text-center break-words">{p.name}</span>
                     {roleOf(p) && <span className="-mt-1 w-full text-center break-words text-soft">{roleOf(p)}</span>}
+                    {p.away && <span className="-mt-1 w-full text-center text-soft">{t.awayDays(p.away)}</span>}
                   </div>
                 )}
               </li>

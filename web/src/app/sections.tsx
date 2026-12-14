@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, Ellipsis, LayoutList, Plus, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { sectionsOf } from '../household/sections'
+import { mealtimes, sectionsOf } from '../household/sections'
 import { itemKey } from '../household/shopping'
 import type { ListItem, Section } from '../household/types'
 import { useMessages } from '../i18n'
@@ -24,10 +24,14 @@ export function SectionsButton({ list }: { list: string }) {
   )
 }
 
-function SectionsSheet({ list, onClose }: { list: string; onClose: () => void }) {
+/** The sections of a list, to name, order, add and remove: aisles, mealtimes, or a list's own. */
+export function SectionsSheet({ list, onClose }: { list: string; onClose: () => void }) {
   const t = useMessages()
   const { act, household } = useSession()
   const sections = sectionsOf(household, list) ?? []
+  const meals = list === mealtimes
+  const [title, another] = meals ? [t.meals, t.newMealtime] : list ? [t.sections, t.newSection] : [t.aisles, t.newAisle]
+  const ready = meals ? t.mealtimes.filter((m) => !sections.some((s) => itemKey(s.name) === itemKey(m))) : []
   const [name, setName] = useState('')
   /** What happened last. A toast would be behind this sheet. */
   const [line, setLine] = useState<{ text: string; undo?: () => void }>()
@@ -83,7 +87,10 @@ function SectionsSheet({ list, onClose }: { list: string; onClose: () => void })
         type="button"
         aria-label={t.removeSection(s.name)}
         onClick={() =>
-          setLine({ text: t.notOnList(s.name), undo: act({ type: 'removeSection', list, section: s.id }) })
+          setLine({
+            text: meals ? t.removed(s.name) : t.notOnList(s.name),
+            undo: act({ type: 'removeSection', list, section: s.id }),
+          })
         }
         className={round}
       >
@@ -93,7 +100,7 @@ function SectionsSheet({ list, onClose }: { list: string; onClose: () => void })
   )
 
   return (
-    <Sheet title={list ? t.sections : t.aisles} onClose={onClose}>
+    <Sheet title={title} onClose={onClose}>
       {sections.length > 0 && <ol className="divide-y divide-line rounded-card bg-card">{sections.map(row)}</ol>}
       <form
         onSubmit={(e) => {
@@ -105,8 +112,8 @@ function SectionsSheet({ list, onClose }: { list: string; onClose: () => void })
         className="flex items-center rounded-xl border border-edge bg-card pr-1"
       >
         <input
-          aria-label={list ? t.newSection : t.newAisle}
-          placeholder={list ? t.newSection : t.newAisle}
+          aria-label={another}
+          placeholder={another}
           value={name}
           onChange={(e) => setName(e.target.value)}
           autoComplete="off"
@@ -123,6 +130,23 @@ function SectionsSheet({ list, onClose }: { list: string; onClose: () => void })
           </button>
         )}
       </form>
+      {ready.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {ready.map((name) => (
+            <Button
+              key={name}
+              onClick={() => {
+                setLine(undefined)
+                act({ type: 'addSection', list, name })
+              }}
+              className="flex items-center gap-1.5"
+            >
+              <Plus aria-hidden className="size-4" strokeWidth={2} />
+              {name}
+            </Button>
+          ))}
+        </div>
+      )}
       <div role="status" className={line ? 'flex min-h-11 flex-wrap items-center gap-x-2' : 'sr-only'}>
         {line?.text}
         {line?.undo && (

@@ -126,7 +126,7 @@ func (s *source) arrange(h *Household, t opentodo.Task, l Lists, today string) a
 	on := max(day, today) // a chore from before is for today
 	away := a.usual != nil && h.isAway(*a.usual, on)
 	switch {
-	case away && is(a.now, a.usual):
+	case away && (is(a.now, a.usual) || a.written.Away && (a.now == nil || h.isAway(*a.now, on))):
 		a.now, a.written.Away = after(a.turns, a.usual, func(id string) bool { return !h.isAway(id, on) }), true
 	case !away && a.written.Away:
 		a.now, a.written.Away = a.usual, false

@@ -99,7 +99,7 @@ func (m *Home) ChangePerson(ctx context.Context, by Actor, id string, in PersonI
 	}, nil
 }
 
-// rename changes a name where it is written: on open chores, on dinners to come, on areas and in the stand-ins.
+// rename changes a name where it is written: on open chores, on meals to come, on areas and in the stand-ins.
 func (m *Home) rename(ctx context.Context, by Actor, v *view, from, to string) error {
 	if from == to {
 		return nil
@@ -133,7 +133,7 @@ func (m *Home) rename(ctx context.Context, by Actor, v *view, from, to string) e
 			errs = append(errs, gone(err))
 		}
 	}
-	for _, t := range v.src.dinners {
+	for _, t := range v.src.meals {
 		if t.DeletedAt == nil && t.CompletedAt == nil && same(text(t, v.lists.Cook), from) {
 			_, err := by.Caller.PatchTask(ctx, t.ID, map[string]any{"fields": map[string]any{v.lists.Cook: to}})
 			errs = append(errs, gone(err))

@@ -4,12 +4,18 @@ import type { Messages } from './en'
 const list = (names: string[]) => new Intl.ListFormat('it').format(names)
 const weekday = (day: Day) => new Intl.DateTimeFormat('it', { weekday: 'long', timeZone: 'UTC' }).format(new Date(day))
 
+const span = (from: Day, to: Day) =>
+  new Intl.DateTimeFormat('it', { day: 'numeric', month: 'short', timeZone: 'UTC' }).formatRange(
+    new Date(from),
+    new Date(to),
+  )
+
 export const it: Messages = {
   nav: 'Principale',
   today: 'Oggi',
   shopping: 'Spesa',
   lists: 'Liste',
-  dinner: 'Cena',
+  meals: 'Pasti',
   home: 'Casa',
   date: (day) =>
     new Intl.DateTimeFormat('it', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(
@@ -24,6 +30,14 @@ export const it: Messages = {
   optional: 'Facoltativo',
   changed: (c) => `${c}: modificato`,
   removed: (c) => `${c}: rimosso`,
+  away: (p) => `${p} è via`,
+  iAmAway: 'Sono via',
+  from: 'Dal',
+  until: 'Al',
+  awayDays: ({ from, to }) => `Via ${span(from, to)}`,
+  hereAgain: (p) => `${p} è di nuovo qui`,
+  iAmHere: 'Sono di nuovo qui',
+
   stale: 'Nessun collegamento. Potrebbe non essere aggiornato.',
   waits: 'Nessun collegamento. Le liste si salveranno.',
 
@@ -66,6 +80,9 @@ export const it: Messages = {
   more: 'Altro',
   area: 'Ambito',
   none: 'Nessuno',
+  inTurns: 'A turno',
+  whoseTurn: 'A chi tocca?',
+  then: (names) => `Poi ${names.join(', ')}`,
   repeats: 'Si ripete',
   once: 'Una volta sola',
   daily: 'Ogni giorno',
@@ -94,13 +111,15 @@ export const it: Messages = {
   up: (c) => `${c}: prima`,
   down: (c) => `${c}: dopo`,
 
-  whatsForDinner: 'Cosa c’è per cena?',
+  mealtimes: ['Colazione', 'Pranzo', 'Merenda', 'Cena'],
+  newMealtime: 'Un altro pasto',
+  whatsFor: (mealtime) => (mealtime ? `Cosa c’è a ${mealtime.toLowerCase()}?` : 'Cosa si mangia?'),
+  plan: (mealtime) => `${mealtime}: scegli`,
   whoCooks: 'Chi cucina?',
   leftovers: 'Avanzi',
-  eatingOut: 'Cena fuori',
+  eatingOut: 'Fuori casa',
   choose: 'Scegli',
   somethingElse: 'Qualcos’altro',
-  nextDinners: 'I prossimi giorni',
   recipes: 'Ricette',
   recipe: 'Ricetta',
   newRecipe: 'Nuova ricetta',
@@ -230,7 +249,7 @@ export const it: Messages = {
     chores: 'La lista delle faccende non c’è più in OpenTodo.',
     people: 'La lista delle persone non c’è più in OpenTodo.',
     shopping: 'La lista della spesa non c’è più in OpenTodo.',
-    dinner: 'In OpenTodo non c’è una lista per le cene.',
+    meals: 'In OpenTodo non c’è una lista per i pasti.',
   },
   repair: 'Creala',
 

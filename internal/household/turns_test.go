@@ -241,4 +241,16 @@ func TestAway(t *testing.T) {
 	f.must(f.home.SetAway(ctx, f.sam, sam, week))
 	f.must(f.home.SetAway(ctx, tablet, bo, week))
 	f.want("Solo", now+" Bo, today anyone")
+
+	// Whoever stands in goes away too.
+	f.must(f.home.SetAway(ctx, f.sam, sam, nil))
+	f.must(f.home.SetAway(ctx, tablet, bo, nil))
+	three := f.add(ChoreInput{Title: "Three", Repeat: daily, Turns: []string{sam, bo, ari}})
+	f.must(f.home.SetAway(ctx, f.sam, sam, week))
+	f.want("Three", now+" Sam, today Bo")
+	f.must(f.home.SetAway(ctx, tablet, bo, week))
+	f.want("Three", now+" Sam, today Ari")
+	if got := f.inOpenTodo(three); got != "Ari" {
+		t.Error(got)
+	}
 }

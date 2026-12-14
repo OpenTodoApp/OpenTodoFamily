@@ -1,4 +1,5 @@
 import { addDays, addMonth, dayOf } from './days'
+import { after as follows, settle, withTurns } from './turns'
 import type { Change, Chore, Day, Household, Repeat } from './types'
 
 const nothing = (household: Household): Change => ({ household, undo: (h) => h })
@@ -59,13 +60,19 @@ export function tick(
   if (!before || before.finished || before.day !== day) return nothing(h)
   const completion = { choreId, title: before.title, day, personId, at: now }
   const { standIn: _, ...standing } = before
+  const today = dayOf(new Date(now))
+  // Whoever did it had a turn.
+  const by = personId !== null && before.turns?.includes(personId) ? personId : before.holderId
+  const holderId = before.turns ? follows(before.turns, by) : before.holderId
   const after: Chore = before.repeat
-    ? { ...standing, day: nextDay(before, dayOf(new Date(now))) }
+    ? { ...standing, holderId, day: nextDay(before, today) }
     : { ...before, finished: true }
+  const household = settle({ ...swap(h, after), completions: [...h.completions, completion] }, today)
+  const left = find(household, choreId)
   return {
-    household: { ...swap(h, after), completions: [...h.completions, completion] },
+    household,
     undo: (now) =>
-      find(now, choreId) === after
+      find(now, choreId) === left
         ? { ...swap(now, before), completions: now.completions.filter((c) => c !== completion) }
         : now,
   }
@@ -79,6 +86,7 @@ export interface ChoreInput {
   areaId?: string
   repeat?: Repeat
   doneMeans?: string
+  turns?: string[]
 }
 
 /** Who gets a new chore of an area when nobody says: its only holder, or else anyone. */
@@ -91,7 +99,7 @@ export function addChore(h: Household, id: string, input: ChoreInput): Change {
   const title = input.title.trim()
   if (!title) return nothing(h)
   return {
-    household: { ...h, chores: [...h.chores, { ...input, id, title }] },
+    household: { ...h, chores: [...h.chores, withTurns({ ...input, id, title })] },
     undo: (now) => ({ ...now, chores: now.chores.filter((c) => c.id !== id) }),
   }
 }
@@ -102,7 +110,7 @@ export function changeChore(h: Household, choreId: string, input: ChoreInput): C
   if (!before || before.finished || !title) return nothing(h)
   // Today's stand-in stays only when neither the holder nor the day is what changed.
   const standIn = before.holderId === input.holderId && before.day === input.day ? before.standIn : undefined
-  return change(h, before, { ...input, id: choreId, title, ...(standIn && { standIn }) })
+  return change(h, before, withTurns({ ...input, id: choreId, title, ...(standIn && { standIn }) }))
 }
 
 export function removeChore(h: Household, choreId: string): Change {

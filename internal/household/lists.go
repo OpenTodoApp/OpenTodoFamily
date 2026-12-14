@@ -56,7 +56,7 @@ func (h *Household) accounts(makerID string) []string {
 func (s *source) lists(h *Household, l Lists, by Actor) []List {
 	all := []List{}
 	for id, p := range s.projects {
-		if id == l.Chores || id == l.People || id == l.Shopping || id == l.Dinner {
+		if id == l.Chores || id == l.People || id == l.Shopping || id == l.Meals {
 			continue
 		}
 		known, written := s.shared[id]

@@ -4,14 +4,19 @@ import type { Change, Household, Section } from './types'
 const nothing = (household: Household): Change => ({ household, undo: (h) => h })
 const clean = (name: string) => name.trim().replace(/\s+/g, ' ')
 
+/** Names the list of meals, whose sections are breakfast, lunch and whatever else the home plans. */
+export const mealtimes = 'mealtimes'
+
 /** The sections of a list; an empty `list` is Shopping, whose sections are its aisles. */
 export const sectionsOf = (h: Household, list: string): Section[] | undefined =>
-  list ? h.lists.find((l) => l.id === list)?.sections : h.aisles
+  list === '' ? h.aisles : list === mealtimes ? h.mealtimes : h.lists.find((l) => l.id === list)?.sections
 
 const put = (h: Household, list: string, change: (s: Section[]) => Section[]): Household =>
-  list
-    ? { ...h, lists: h.lists.map((l) => (l.id === list ? { ...l, sections: change(l.sections) } : l)) }
-    : { ...h, aisles: change(h.aisles) }
+  list === ''
+    ? { ...h, aisles: change(h.aisles) }
+    : list === mealtimes
+      ? { ...h, mealtimes: change(h.mealtimes) }
+      : { ...h, lists: h.lists.map((l) => (l.id === list ? { ...l, sections: change(l.sections) } : l)) }
 
 const taken = (sections: Section[], name: string, but?: string) =>
   sections.some((s) => s.id !== but && itemKey(s.name) === itemKey(name))

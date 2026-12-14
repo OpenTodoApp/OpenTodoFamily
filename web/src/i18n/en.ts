@@ -1,16 +1,22 @@
-import type { Day, Hue, Repeat } from '../household/types'
+import type { Away, Day, Hue, Repeat } from '../household/types'
 import type { faceIcons } from '../ui/icons'
 
 const list = (names: string[]) => new Intl.ListFormat('en').format(names)
 const weekday = (day: Day) =>
   new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: 'UTC' }).format(new Date(day))
 
+const span = (from: Day, to: Day) =>
+  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).formatRange(
+    new Date(from),
+    new Date(to),
+  )
+
 export const en = {
   nav: 'Main',
   today: 'Today',
   shopping: 'Shopping',
   lists: 'Lists',
-  dinner: 'Dinner',
+  meals: 'Meals',
   home: 'Home',
   date: (day: Day) =>
     new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(
@@ -25,6 +31,14 @@ export const en = {
   optional: 'Optional',
   changed: (c: string) => `${c}: changed`,
   removed: (c: string) => `${c}: removed`,
+  away: (p: string) => `${p} is away`,
+  iAmAway: 'I’m away',
+  from: 'From',
+  until: 'Until',
+  awayDays: ({ from, to }: Away) => `Away ${span(from, to)}`,
+  hereAgain: (p: string) => `${p} is here again`,
+  iAmHere: 'I’m here again',
+
   stale: 'No connection. This may be out of date.',
   waits: 'No connection. Lists will be saved.',
 
@@ -69,6 +83,9 @@ export const en = {
   area: 'Area',
   none: 'None',
   repeats: 'Again',
+  inTurns: 'In turns',
+  whoseTurn: 'Whose turn?',
+  then: (names: string[]) => `Then ${names.join(', ')}`,
   once: 'Just once',
   daily: 'Every day',
   weekly: 'Every week',
@@ -96,13 +113,16 @@ export const en = {
   up: (c: string) => `${c}: earlier`,
   down: (c: string) => `${c}: later`,
 
-  whatsForDinner: 'What’s for dinner?',
+  /** Offered where a home adds one. */
+  mealtimes: ['Breakfast', 'Lunch', 'Snack', 'Packed lunch', 'Dinner'],
+  newMealtime: 'Another meal',
+  whatsFor: (mealtime: string) => (mealtime ? `What’s for ${mealtime.toLowerCase()}?` : 'What’s to eat?'),
+  plan: (mealtime: string) => `${mealtime}: choose`,
   whoCooks: 'Who cooks?',
   leftovers: 'Leftovers',
   eatingOut: 'Eating out',
   choose: 'Choose',
   somethingElse: 'Something else',
-  nextDinners: 'The next days',
   recipes: 'Recipes',
   recipe: 'Recipe',
   newRecipe: 'New recipe',
@@ -232,7 +252,7 @@ export const en = {
     chores: 'The list of chores is no longer in OpenTodo.',
     people: 'The list of people is no longer in OpenTodo.',
     shopping: 'The shopping list is no longer in OpenTodo.',
-    dinner: 'There is no list for dinners in OpenTodo.',
+    meals: 'There is no list for meals in OpenTodo.',
   },
   repair: 'Make it',
 

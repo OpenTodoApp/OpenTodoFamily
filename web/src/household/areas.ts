@@ -76,7 +76,7 @@ export function answerArea(h: Household, areaId: string, personId: string, accep
   const { from } = area.passing
   const held: Area = { ...without(area), holderIds: area.holderIds.map((p) => (p === from ? personId : p)) }
   const chores = h.chores.map((c) => {
-    if (c.areaId !== areaId || c.finished) return c
+    if (c.areaId !== areaId || c.finished || c.turns) return c // turns go on as they are
     return {
       ...c,
       holderId: c.holderId === from ? personId : c.holderId,

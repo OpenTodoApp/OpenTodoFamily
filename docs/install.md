@@ -92,7 +92,7 @@ counts):
 
 ## Backup
 
-Chores, shopping, dinners, recipes, people and areas are in OpenTodo: back that up. This server keeps only who is signed in and which
+Chores, shopping, meals, recipes, people and areas are in OpenTodo: back that up. This server keeps only who is signed in and which
 lists it uses. If its data is lost, set it up again with the same workspace and choose "Use it" for each list.
 
 A copy of the database is useless without `secret.key`, so keep the two apart.
@@ -106,13 +106,21 @@ git pull && docker compose up -d --build
 When a new version needs a new list in OpenTodo, it is made the next time the owner of the workspace signs in, or at once
 with "Make it" where the app misses it.
 
-## Dinner and recipes
+## Meals and recipes
 
-They are in the list **Dinner** in OpenTodo: a dinner is a task with a day, a recipe is a note. Any note you write in that
-list is a recipe here. Put the ingredients in a list, under the heading "Ingredients" if there are other lists too.
+They are in the list **Meals** in OpenTodo: its sections are your meals, what you plan is a task with a day, a recipe is a
+note. Choose which meals you plan in Settings, or change the sections there: it is the same. Any note you write in that list
+is a recipe here. Put the ingredients in a list, under the heading "Ingredients" if there are other lists too.
 
-The server ticks off a dinner once its day is over. It goes by its own clock: set `TZ` in `.env`, such as
-`TZ=Europe/Rome`, if dinners leave OpenTodo too early or too late.
+The server ticks off a meal once its day is over. It goes by its own clock: set `TZ` in `.env`, such as
+`TZ=Europe/Rome`, if meals leave OpenTodo too early or too late.
+
+## Turns and being away
+
+When everyone who takes turns has an account, OpenTodo hands the chore over by itself. As soon as one person has none, the
+order is in the field **Turns** of the chore, and this server hands over, also while nobody has the app open.
+
+Whoever is away has the days in the field **Away** in the list People. "Today" is the server's, see `TZ` above.
 
 ## Stop using it
 

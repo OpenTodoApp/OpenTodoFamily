@@ -10,7 +10,7 @@ import (
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
 )
 
-// Recipe is how the home makes a dish. It is a note in OpenTodo, and belongs to the dinners that have its name.
+// Recipe is how the home makes a dish. It is a note in OpenTodo, and belongs to the meals that have its name.
 type Recipe struct {
 	ID string `json:"id"`
 	RecipeInput
@@ -161,7 +161,7 @@ func (m *Home) recipes(ctx context.Context, by Actor, in RecipeInput, other stri
 	if err != nil {
 		return nil, in, err
 	}
-	v, err := m.dinners(ctx, by)
+	v, err := m.meals(ctx, by)
 	if err != nil {
 		return nil, in, err
 	}
@@ -179,7 +179,7 @@ func (m *Home) AddRecipe(ctx context.Context, by Actor, key string, in RecipeInp
 		return nil, err
 	}
 	made, err := by.Caller.CreateNote(opentodo.WithKey(ctx, key), map[string]any{
-		"project_id": v.lists.Dinner, "title": in.Name, "description": recipeText{start: -1}.with(in, say(v.lists.Lang))})
+		"project_id": v.lists.Meals, "title": in.Name, "description": recipeText{start: -1}.with(in, say(v.lists.Lang))})
 	if err != nil {
 		return nil, gone(err)
 	}
@@ -194,7 +194,7 @@ func (v *view) note(id string) *opentodo.Note {
 	return &v.src.notes[i]
 }
 
-// ChangeRecipe replaces what a recipe says. The dinners of that dish get its new name too.
+// ChangeRecipe replaces what a recipe says. The meals of that dish get its new name too.
 func (m *Home) ChangeRecipe(ctx context.Context, by Actor, id string, in RecipeInput) (Undo, error) {
 	defer m.locks.lock(recipesLock)()
 	v, in, err := m.recipes(ctx, by, in, id)
@@ -219,7 +219,7 @@ func (m *Home) ChangeRecipe(ctx context.Context, by Actor, id string, in RecipeI
 			return nil
 		}
 		var errs []error
-		for _, t := range v.src.dinners {
+		for _, t := range v.src.meals {
 			if t.DeletedAt == nil && same(t.Title, before.Title) {
 				_, err := by.Caller.PatchTask(ctx, t.ID, map[string]any{"title": to})
 				if !opentodo.IsStatus(err, 404) {
@@ -245,10 +245,10 @@ func (m *Home) ChangeRecipe(ctx context.Context, by Actor, id string, in RecipeI
 	}, nil
 }
 
-// RemoveRecipe moves a recipe to OpenTodo's trash. Dinners of that dish stay.
+// RemoveRecipe moves a recipe to OpenTodo's trash. Meals of that dish stay.
 func (m *Home) RemoveRecipe(ctx context.Context, by Actor, id string) (Undo, error) {
 	defer m.locks.lock(recipesLock)()
-	v, err := m.dinners(ctx, by)
+	v, err := m.meals(ctx, by)
 	if err != nil {
 		return nil, err
 	}

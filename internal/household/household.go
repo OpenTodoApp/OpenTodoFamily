@@ -8,7 +8,7 @@
 //   - a person without an account, and anyone's drawing and colour, is a task of the people project;
 //   - a role is a task of its section "Roles";
 //   - a thing to buy is a task of the shopping project, whose sections are the aisles;
-//   - a dinner is a task of the dinner project, with the dish as its title, and a recipe is a note there;
+//   - a meal is a task of the meals project, with the dish as its title, and a recipe is a note there;
 //   - every other project of the workspace is a list, and OpenTodo decides who sees it.
 package household
 
@@ -37,15 +37,16 @@ type Lists struct {
 	Drawing, Colour          string // fields of People
 	Role, May                string // fields of People
 	Quantity                 string // field of Shopping
-	Dinner                   string // a project too; it came later
-	Cook                     string // field of Dinner
+	Meals                    string `json:"Dinner"` // a project too; it came later, for dinner only
+	Cook                     string // field of Meals
 	Turns                    string // field of Chores, made when someone without an account takes turns
 	Away                     string // field of People, made when someone is away
 	Aisled                   bool   // the first aisles were made; from then on they are the home's own
+	Mealed                   bool   // the same for the first mealtimes
 	Lang                     string // the language of the words written in OpenTodo
 }
 
-// Complete says whether setup got to its end. Roles and dinners came later, and a home works without them.
+// Complete says whether setup got to its end. Roles and meals came later, and a home works without them.
 func (l Lists) Complete() bool {
 	return !slices.Contains([]string{l.Chores, l.People, l.Shopping, l.Holders, l.Who, l.Asked, l.Drawing, l.Colour, l.Quantity}, "")
 }
@@ -67,14 +68,16 @@ type Household struct {
 	Areas       []Area       `json:"areas"`
 	Aisles      []Section    `json:"aisles"`
 	Shopping    []Item       `json:"shopping"`
-	// Dinners are those of the last days and all that are planned, the newest first, and before them the last of each dish.
-	Dinners []Dinner `json:"dinners"`
-	Recipes []Recipe `json:"recipes"`
+	// Meals are those of the last days and all that are planned, the newest first, and before them the last of each dish.
+	Meals []Meal `json:"meals"`
+	// Mealtimes are the meals the home plans, such as breakfast.
+	Mealtimes []Section `json:"mealtimes"`
+	Recipes   []Recipe  `json:"recipes"`
 	// Lists are the others, as far as the person may see them.
 	Lists []List `json:"lists"`
 	// Bought is what was ticked a while ago: it says in which aisle things were.
 	Bought []Bought `json:"bought"`
-	// Missing names the lists that were deleted or archived in OpenTodo: "chores", "people", "shopping", "dinner"; and "roles".
+	// Missing names the lists that were deleted or archived in OpenTodo: "chores", "people", "shopping", "meals"; and "roles".
 	Missing []string `json:"missing"`
 }
 
@@ -197,8 +200,8 @@ type source struct {
 	sections                 []opentodo.Section
 	chores, people, shopping []opentodo.Task
 	others                   map[string][]opentodo.Task // by project
-	dinners                  []opentodo.Task
-	notes                    []opentodo.Note // of the dinner project
+	meals                    []opentodo.Task
+	notes                    []opentodo.Note // of the meals project
 	standIns                 map[string]store.StandIn
 	shared                   map[string]store.SharedList
 	members                  []string // the accounts that are in the home
@@ -219,7 +222,7 @@ func fetch(ctx context.Context, c *opentodo.Caller, workspaceID string, l Lists)
 		func() (err error) { s.sections, err = c.Sections(ctx); return err },
 		func() (err error) { tasks, err = c.Tasks(ctx, ""); return err },
 		func() (err error) {
-			if l.Dinner != "" {
+			if l.Meals != "" {
 				notes, err = c.Notes(ctx)
 			}
 			return err
@@ -240,7 +243,7 @@ func fetch(ctx context.Context, c *opentodo.Caller, workspaceID string, l Lists)
 		}
 	}
 	for _, n := range notes {
-		if n.ProjectID == l.Dinner && n.DeletedAt == nil && n.ShelvedAt == nil && !n.Template {
+		if n.ProjectID == l.Meals && n.DeletedAt == nil && n.ShelvedAt == nil && !n.Template {
 			s.notes = append(s.notes, n)
 		}
 	}
@@ -255,8 +258,8 @@ func fetch(ctx context.Context, c *opentodo.Caller, workspaceID string, l Lists)
 			s.people = append(s.people, t)
 		case l.Shopping:
 			s.shopping = append(s.shopping, t)
-		case l.Dinner:
-			s.dinners = append(s.dinners, t)
+		case l.Meals:
+			s.meals = append(s.meals, t)
 		default:
 			s.others[t.ProjectID] = append(s.others[t.ProjectID], t)
 		}
@@ -290,10 +293,10 @@ func text(t opentodo.Task, field string) string {
 func (s *source) household(l Lists, now time.Time) *Household {
 	h := &Household{
 		ID: s.workspace.ID, Name: s.workspace.Name, OwnerID: s.workspace.OwnerID, Roles: s.roles(l),
-		Chores: []Chore{}, Completions: []Completion{}, Areas: []Area{}, Aisles: []Section{}, Shopping: []Item{}, Dinners: []Dinner{}, Recipes: []Recipe{}, Lists: []List{}, Bought: []Bought{}, Missing: []string{},
+		Chores: []Chore{}, Completions: []Completion{}, Areas: []Area{}, Aisles: []Section{}, Shopping: []Item{}, Meals: []Meal{}, Mealtimes: []Section{}, Recipes: []Recipe{}, Lists: []List{}, Bought: []Bought{}, Missing: []string{},
 	}
 	h.People, h.Outside = s.persons(l, h.Roles, now.Format(time.DateOnly))
-	for _, list := range []struct{ id, name string }{{l.Chores, "chores"}, {l.People, "people"}, {l.Shopping, "shopping"}, {l.Dinner, "dinner"}} {
+	for _, list := range []struct{ id, name string }{{l.Chores, "chores"}, {l.People, "people"}, {l.Shopping, "shopping"}, {l.Meals, "meals"}} {
 		if _, there := s.projects[list.id]; !there {
 			h.Missing = append(h.Missing, list.name)
 		}
@@ -304,7 +307,7 @@ func (s *source) household(l Lists, now time.Time) *Household {
 	s.addAreas(h, l)
 	s.addChores(h, l, now)
 	s.addShopping(h, l, now)
-	s.addDinners(h, l, now)
+	s.addMeals(h, l, now)
 	s.addRecipes(h)
 	return h
 }

@@ -1,4 +1,4 @@
-# Dinner and recipes
+# Meals and recipes
 
 ## Why
 
@@ -7,19 +7,20 @@ almost has: what this home eats, who cooks, and what is missing from the cupboar
 
 ## What Changes
 
-- Today says what is for dinner and who cooks, or asks.
-- A new place, Dinner: the next seven days, and the home's recipes.
+- The home says which meals it plans: breakfast, lunch, dinner, or its own, in its own order, in Settings.
+- Today says what there is to eat and who cooks, or asks.
+- A new place, Meals: the next seven days, and the home's recipes.
 - Choosing a dish starts from what the home has not eaten for a while. "Leftovers" and "Eating out" are answers too.
 - A recipe is a note in OpenTodo: its ingredients, and how to make it.
 - The ingredients of a dish go to Shopping together, without those that are there already.
 
-Out of scope: other meals, servings and sums, pictures, recipes from a web address, a cupboard, and suggestions from an AI.
+Out of scope: times of day, several dishes as separate entries in one meal, servings and sums, pictures, recipes from a web address, a cupboard, and suggestions from an AI.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `dinner`: what is for dinner, on which day, and who cooks.
+- `meals`: which meals the home plans, what there is, on which day, and who cooks.
 - `recipes`: how the home makes its dishes.
 
 ### Modified Capabilities

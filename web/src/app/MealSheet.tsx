@@ -1,11 +1,11 @@
-import { ShoppingBasket } from 'lucide-react'
+import { Plus, ShoppingBasket } from 'lucide-react'
 import { useState } from 'react'
-import { cooked, dinnerOn, recipeOf, suggestions, toBuy } from '../household/dinner'
+import { cooked, mealOn, mealsOf, recipeOf, suggestions, toBuy } from '../household/meals'
 import { daysBetween } from '../household/days'
 import type { Day, Recipe } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button, CheckField, Sheet, TextField } from '../ui/controls'
-import { FacePicker } from '../ui/Face'
+import { Face, FacePicker } from '../ui/Face'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
 import { RecipeForm } from './RecipeForm'
@@ -16,41 +16,100 @@ export function useDayName() {
   return (day: Day) => (day === today ? t.today : t.on(daysBetween(today, day), day))
 }
 
-/** What a day's dinner is, and all that follows from it. */
-export function DinnerSheet({ day, onClose }: { day: Day; onClose: () => void }) {
+/** What a day has to eat: what is planned in rows, and what is still open in one line. */
+export function DayMeals({ day }: { day: Day }) {
+  const t = useMessages()
+  const { household, person, shared } = useSession()
+  const [open, setOpen] = useState<string>()
+  const all = mealsOf(household, day)
+  const planned = all.filter((m) => m.meal)
+  const free = all.filter((m) => !m.meal)
+  return (
+    <div className={`overflow-hidden rounded-card bg-card ${shared ? 'text-lg' : ''}`}>
+      {planned.length > 0 && (
+        <ul className="divide-y divide-line">
+          {planned.map(({ id, name, meal }) => {
+            const cook = person(meal!.cookId)
+            return (
+              <li key={id}>
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={() => setOpen(id)}
+                  className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left"
+                >
+                  {household.mealtimes.length > 0 && (
+                    <span className="w-20 shrink-0 text-sm break-words text-soft">{name || t.noSection}</span>
+                  )}
+                  <span className="min-w-0 flex-1 break-words">{meal!.dish}</span>
+                  {cook && <Face person={cook} />}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {free.length > 0 && (
+        <div className={`flex flex-wrap gap-x-1 px-2 ${planned.length ? 'border-t border-line' : 'py-1'}`}>
+          {free.map(({ id, name }) => (
+            <button
+              key={id}
+              type="button"
+              aria-haspopup="dialog"
+              aria-label={name ? t.plan(name) : t.choose}
+              onClick={() => setOpen(id)}
+              className="flex min-h-11 items-center gap-1 rounded-full px-2 text-sm text-soft"
+            >
+              <Plus aria-hidden className="size-4" strokeWidth={1.75} />
+              {name || t.choose}
+            </button>
+          ))}
+        </div>
+      )}
+      {open !== undefined && <MealSheet day={day} mealtime={open} onClose={() => setOpen(undefined)} />}
+    </div>
+  )
+}
+
+/** What there is at a mealtime, and all that follows from it. */
+function MealSheet({ day, mealtime, onClose }: { day: Day; mealtime: string; onClose: () => void }) {
   const t = useMessages()
   const say = useSay()
   const dayName = useDayName()
   const { act, household } = useSession()
   const [step, setStep] = useState<'choose' | 'buy' | 'write'>()
-  const dinner = dinnerOn(household, day)
-  const recipe = dinner && recipeOf(household, dinner.dish)
+  const meal = mealOn(household, day, mealtime)
+  const recipe = meal && recipeOf(household, meal.dish)
+  const name = household.mealtimes.find((m) => m.id === mealtime)?.name ?? ''
+  const when = [dayName(day), name].filter(Boolean).join(' · ')
 
-  if (!dinner || step === 'choose')
+  if (!meal || step === 'choose')
     return (
       <Choose
-        title={<span className="block first-letter:uppercase">{dayName(day)}</span>}
+        title={<span className="block first-letter:uppercase">{when}</span>}
+        mealtime={mealtime}
+        question={t.whatsFor(name)}
         onClose={onClose}
         onPick={(dish) => {
-          act({ type: 'setDinner', day, dish, person: dinner?.cookId ?? null })
+          act({ type: 'setMeal', day, mealtime, dish, person: meal?.cookId ?? null })
           setStep(undefined)
         }}
       />
     )
   if (step === 'buy' && recipe) return <Buy recipe={recipe} onClose={onClose} />
-  if (step === 'write') return <RecipeForm name={dinner.dish} onClose={() => setStep(undefined)} />
+  if (step === 'write') return <RecipeForm name={meal.dish} onClose={() => setStep(undefined)} />
   return (
-    <Sheet title={dinner.dish} onClose={onClose}>
-      <p className="-mt-4 text-soft first-letter:uppercase">{dayName(day)}</p>
-      {cooked(dinner.dish) && (
+    <Sheet title={meal.dish} onClose={onClose}>
+      <p className="-mt-4 text-soft first-letter:uppercase">{when}</p>
+      {cooked(meal.dish) && (
         <div>
           <h3 className="mb-1 text-sm font-medium text-soft">{t.whoCooks}</h3>
           <FacePicker
             label={t.whoCooks}
             people={household.people}
-            chosen={dinner.cookId}
+            chosen={meal.cookId}
             onPick={(id) =>
-              act({ type: 'setDinner', day, dish: dinner.dish, person: id === dinner.cookId ? null : id })
+              act({ type: 'setMeal', day, mealtime, dish: meal.dish, person: id === meal.cookId ? null : id })
             }
           />
         </div>
@@ -64,7 +123,7 @@ export function DinnerSheet({ day, onClose }: { day: Day; onClose: () => void })
             </Button>
           )}
           <a
-            href={`#/dinner/${recipe.id}`}
+            href={`#/meals/${recipe.id}`}
             onClick={onClose}
             className="flex min-h-11 items-center justify-center rounded-xl bg-well px-4 py-2 font-medium"
           >
@@ -72,7 +131,7 @@ export function DinnerSheet({ day, onClose }: { day: Day; onClose: () => void })
           </a>
         </>
       )}
-      {!recipe && cooked(dinner.dish) && !household.missing.includes('dinner') && (
+      {!recipe && cooked(meal.dish) && !household.missing.includes('meals') && (
         <Button onClick={() => setStep('write')}>{t.writeRecipe}</Button>
       )}
       <div className="-my-2 -ml-4 flex flex-wrap">
@@ -82,7 +141,7 @@ export function DinnerSheet({ day, onClose }: { day: Day; onClose: () => void })
         <Button
           kind="quiet"
           onClick={() => {
-            say(t.removed(dinner.dish), act({ type: 'removeDinner', day }))
+            say(t.removed(meal.dish), act({ type: 'removeMeal', day, mealtime }))
             onClose()
           }}
         >
@@ -96,17 +155,21 @@ export function DinnerSheet({ day, onClose }: { day: Day; onClose: () => void })
 /** The home's dishes, or whatever is typed. */
 function Choose({
   title,
+  mealtime,
+  question,
   onPick,
   onClose,
 }: {
   title: React.ReactNode
+  mealtime: string
+  question: string
   onPick: (dish: string) => void
   onClose: () => void
 }) {
   const t = useMessages()
   const { household, today } = useSession()
   const [line, setLine] = useState('')
-  const dishes = suggestions(household, today, line).slice(0, 8)
+  const dishes = suggestions(household, today, mealtime, line).slice(0, 8)
   return (
     <Sheet title={title} onClose={onClose}>
       <form
@@ -117,7 +180,7 @@ function Choose({
         }}
       >
         <TextField
-          label={t.whatsForDinner}
+          label={question}
           value={line}
           onChange={(e) => setLine(e.target.value)}
           enterKeyHint="done"

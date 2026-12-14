@@ -8,6 +8,9 @@ import (
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
 )
 
+// mealtimes names the list of meals where sections are changed.
+const mealtimes = "mealtimes"
+
 // partsOf finds the sections and the things of a list that is seen here. An empty id is Shopping.
 func (v *view) partsOf(listID string) (projectID string, sections []Section, things []opentodo.Task, err error) {
 	if listID == "" {
@@ -15,6 +18,12 @@ func (v *view) partsOf(listID string) (projectID string, sections []Section, thi
 			return "", nil, nil, errMissing
 		}
 		return v.lists.Shopping, v.Aisles, v.src.shopping, nil
+	}
+	if listID == mealtimes {
+		if slices.Contains(v.Missing, "meals") {
+			return "", nil, nil, errNotReady
+		}
+		return v.lists.Meals, v.Mealtimes, v.src.meals, nil
 	}
 	l := v.list(listID)
 	if l == nil {

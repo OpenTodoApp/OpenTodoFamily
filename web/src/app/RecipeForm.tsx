@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { nameFree } from '../household/dinner'
+import { nameFree } from '../household/meals'
 import type { Recipe } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button, Sheet, TextArea, TextField } from '../ui/controls'

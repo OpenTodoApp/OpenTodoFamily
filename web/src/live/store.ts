@@ -76,7 +76,7 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
   }
   const rename = (action: Action): Action => {
     const copy = { ...action } as Record<string, unknown>
-    for (const field of ['chore', 'area', 'item', 'person', 'section', 'role', 'list', 'recipe']) {
+    for (const field of ['chore', 'area', 'item', 'person', 'section', 'role', 'list', 'recipe', 'mealtime']) {
       const id = named.get(copy[field] as string)
       if (id) copy[field] = id
     }

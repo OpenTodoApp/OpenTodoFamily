@@ -1,6 +1,11 @@
 /** A calendar day, `YYYY-MM-DD`, with no time zone. */
 export type Day = string
 
+export interface Away {
+  from: Day
+  to: Day
+}
+
 export interface Person {
   id: string
   name: string
@@ -11,6 +16,8 @@ export interface Person {
   account: boolean
   /** Missing without a role; a role that is gone stays as an id that stands for nothing. */
   roleId?: string
+  /** The days on which they do nothing here, both included. */
+  away?: Away
 }
 
 /** Has an account next to this home, and was not added to it. */
@@ -61,7 +68,9 @@ export interface Chore {
   /** The day it is open for. */
   day: Day
   /** Who has only this day: a person, or null when it was given back. */
-  standIn?: { personId: string | null }
+  standIn?: { personId: string | null; /** The app chose, because the usual one is away. */ away?: boolean }
+  /** The people who do it one after the other. `holderId` is then whose turn it is. */
+  turns?: string[]
   repeat?: Repeat
   areaId?: string
   doneMeans?: string
@@ -87,7 +96,7 @@ export interface Area {
   passing?: { from: string; to: string }
 }
 
-/** A part of a list, such as an aisle of the store. */
+/** A part of a list, such as an aisle of the store, or a mealtime. */
 export interface Section {
   id: string
   name: string
@@ -129,15 +138,17 @@ export interface List extends Seers {
   items: ListItem[]
 }
 
-/** The dish of one day. A day has one. */
-export interface Dinner {
+/** What there is to eat at a mealtime of a day. Each has one dish. */
+export interface Meal {
   day: Day
+  /** Empty when nobody said which, or the id of one that was removed. */
+  mealtimeId: string
   dish: string
   /** Null while nobody said who cooks. */
   cookId: string | null
 }
 
-/** How the home makes a dish. It belongs to the dinners that have its name. */
+/** How the home makes a dish. It belongs to the meals that have its name. */
 export interface Recipe {
   id: string
   name: string
@@ -162,12 +173,14 @@ export interface Household {
   shopping: ShoppingItem[]
   lists: List[]
   /** Those of the last days and all that are planned, and of older ones the last of each dish. */
-  dinners: Dinner[]
+  meals: Meal[]
+  /** The meals the home plans, such as breakfast. */
+  mealtimes: Section[]
   recipes: Recipe[]
   /** The aisle a person chose for an item, by its `itemKey`. */
   aisleMemory: Record<string, string>
   /** Lists that are gone from OpenTodo. */
-  missing: ('chores' | 'people' | 'shopping' | 'dinner' | 'roles')[]
+  missing: ('chores' | 'people' | 'shopping' | 'meals' | 'roles')[]
 }
 
 /** What an action gives back: the new household, and how to take only that action back. */

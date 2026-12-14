@@ -1,26 +1,25 @@
 import { ArrowLeft, Pencil, Plus, ShoppingBasket } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { findRecipes, week } from '../household/dinner'
-import type { Day, Recipe } from '../household/types'
+import { findRecipes, week } from '../household/meals'
+import type { Recipe } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button, TextField } from '../ui/controls'
-import { Face } from '../ui/Face'
 import { useSession } from './context'
-import { Buy, DinnerSheet, useDayName } from './DinnerSheet'
+import { Buy, DayMeals, useDayName } from './MealSheet'
 import { Gone } from './Gone'
 import { RecipeForm } from './RecipeForm'
 import { useScreenOn } from './useScreenOn'
 
 /** The next days, and the home's recipes. `at` is the recipe in the address. */
-export function Dinner({ at }: { at?: string }) {
+export function Meals({ at }: { at?: string }) {
   const { household, store } = useSession()
   const id = at && store.idNow(at)
   const recipe = household.recipes.find((r) => r.id === id)
   useEffect(() => {
     // Once the server has named a new recipe, the address should outlive this page.
-    if (id && id !== at) history.replaceState(null, '', `#/dinner/${id}`)
+    if (id && id !== at) history.replaceState(null, '', `#/meals/${id}`)
   }, [id, at])
-  if (household.missing.includes('dinner')) return <Gone list="dinner" />
+  if (household.missing.includes('meals')) return <Gone list="meals" />
   if (recipe) return <OneRecipe recipe={recipe} />
   return (
     <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:*:min-w-0 lg:*:flex-1">
@@ -31,39 +30,17 @@ export function Dinner({ at }: { at?: string }) {
 }
 
 function Week() {
-  const t = useMessages()
   const dayName = useDayName()
-  const { household, person, today } = useSession()
-  const [open, setOpen] = useState<Day>()
+  const { today } = useSession()
   return (
-    <section aria-label={t.nextDinners}>
-      <ul className="divide-y divide-line overflow-hidden rounded-card bg-card">
-        {week(household, today).map(({ day, dinner }) => {
-          const cook = person(dinner?.cookId)
-          return (
-            <li key={day}>
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                onClick={() => setOpen(day)}
-                className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left"
-              >
-                <span className="w-24 shrink-0 text-sm text-soft first-letter:uppercase">{dayName(day)}</span>
-                {dinner ? (
-                  <span className="min-w-0 flex-1 break-words">{dinner.dish}</span>
-                ) : (
-                  <span className="flex-1 text-soft">
-                    <Plus role="img" aria-label={t.choose} className="size-5" strokeWidth={1.75} />
-                  </span>
-                )}
-                {cook && <Face person={cook} />}
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-      {open && <DinnerSheet day={open} onClose={() => setOpen(undefined)} />}
-    </section>
+    <div className="flex flex-col gap-5">
+      {week(today).map((day) => (
+        <section key={day} aria-label={dayName(day)} className="flex flex-col gap-2">
+          <h2 className="px-1 text-sm font-medium text-soft first-letter:uppercase">{dayName(day)}</h2>
+          <DayMeals day={day} />
+        </section>
+      ))}
+    </div>
   )
 }
 
@@ -98,7 +75,7 @@ function Recipes() {
         <ul className="divide-y divide-line overflow-hidden rounded-card bg-card">
           {found.map((r) => (
             <li key={r.id}>
-              <a href={`#/dinner/${r.id}`} className="flex min-h-13 items-center px-4 py-2">
+              <a href={`#/meals/${r.id}`} className="flex min-h-13 items-center px-4 py-2">
                 <span className="min-w-0 break-words">{r.name}</span>
               </a>
             </li>
@@ -126,7 +103,7 @@ function OneRecipe({ recipe }: { recipe: Recipe }) {
   const [open, setOpen] = useState<'buy' | 'change'>()
   return (
     <article className="flex flex-col gap-5">
-      <a href="#/dinner" className="-my-3 flex min-h-11 items-center gap-1.5 self-start text-link">
+      <a href="#/meals" className="-my-3 flex min-h-11 items-center gap-1.5 self-start text-link">
         <ArrowLeft aria-hidden className="size-4" strokeWidth={2} />
         {t.recipes}
       </a>
@@ -171,7 +148,7 @@ function OneRecipe({ recipe }: { recipe: Recipe }) {
           recipe={recipe}
           onClose={(removed) => {
             setOpen(undefined)
-            if (removed) location.hash = '#/dinner'
+            if (removed) location.hash = '#/meals'
           }}
         />
       )}

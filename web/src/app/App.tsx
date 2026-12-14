@@ -7,16 +7,16 @@ import { Face } from '../ui/Face'
 import { ToastArea } from '../ui/Toast'
 import { ChoreForm } from './ChoreForm'
 import { SessionContext, useSession, type WithServer } from './context'
-import { Dinner } from './Dinner'
+import { Meals } from './Meals'
 import { Home } from './Home'
 import { Lists } from './Lists'
 import { Today } from './Today'
 
-const screens = { today: Today, lists: Lists, dinner: Dinner, home: Home }
+const screens = { today: Today, lists: Lists, meals: Meals, home: Home }
 type Screen = keyof typeof screens
 /** Settings are rare: they open from the face at the top, not from the bar. */
 type Place = Screen | 'settings'
-const icons: Record<Screen, LucideIcon> = { today: Sun, lists: ListChecks, dinner: CookingPot, home: House }
+const icons: Record<Screen, LucideIcon> = { today: Sun, lists: ListChecks, meals: CookingPot, home: House }
 
 /** `#/lists/<id>`: the screen, and what is open on it. */
 const here = (): { screen: Place; at?: string } => {

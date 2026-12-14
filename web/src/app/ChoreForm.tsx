@@ -4,7 +4,7 @@ import { addDays } from '../household/days'
 import type { Chore, Repeat } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button, Chips, Sheet, TextField } from '../ui/controls'
-import { FacePicker } from '../ui/Face'
+import { Face, FaceButton, FacePicker } from '../ui/Face'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
 
@@ -38,8 +38,16 @@ export function ChoreForm({ chore, onClose }: { chore?: Chore; onClose: () => vo
   const [areaId, setAreaId] = useState(chore?.areaId ?? '')
   const [repeat, setRepeat] = useState(() => often(chore?.repeat))
   const [doneMeans, setDoneMeans] = useState(chore?.doneMeans ?? '')
+  const [order, setOrder] = useState(chore?.turns ?? [])
   const tomorrow = addDays(today, 1)
-  const holderId = who !== undefined ? who : usualHolder(household, areaId)
+  const usual = who !== undefined ? who : usualHolder(household, areaId)
+  const turns = repeat !== 'once' && order.length > 1 ? order : undefined
+  const holderId = turns && !turns.includes(usual ?? '') ? turns[0] : usual
+  const turn = (id: string) =>
+    setOrder((now) => {
+      if (now.includes(id)) return now.filter((p) => p !== id)
+      return !now.length && holderId && holderId !== id ? [holderId, id] : [...now, id]
+    })
   const kept = chore?.repeat
   const every = kept && (kept.rule ? t.asInOpenTodo : t.everyDays(kept.days))
 
@@ -53,6 +61,7 @@ export function ChoreForm({ chore, onClose }: { chore?: Chore; onClose: () => vo
       areaId: areaId || undefined,
       repeat: repeat === 'other' ? kept : repeats[repeat],
       doneMeans: doneMeans.trim() || undefined,
+      turns,
     }
     const undo = act(chore ? { type: 'changeChore', chore: chore.id, input } : { type: 'addChore', input })
     if (undo) say(chore ? t.changed(input.title) : t.added(input.title), undo)
@@ -71,8 +80,14 @@ export function ChoreForm({ chore, onClose }: { chore?: Chore; onClose: () => vo
           autoComplete="off"
         />
         <div>
-          <p className="mb-1 text-sm font-medium text-soft">{t.who}</p>
-          <FacePicker label={t.who} people={household.people} anyone={t.anyone} chosen={holderId} onPick={setWho} />
+          <p className="mb-1 text-sm font-medium text-soft">{turns ? t.whoseTurn : t.who}</p>
+          <FacePicker
+            label={turns ? t.whoseTurn : t.who}
+            people={turns ? household.people.filter((p) => turns.includes(p.id)) : household.people}
+            anyone={turns ? undefined : t.anyone}
+            chosen={holderId}
+            onPick={setWho}
+          />
         </div>
         <div>
           <p className="mb-2 text-sm font-medium text-soft">{t.when}</p>
@@ -110,6 +125,34 @@ export function ChoreForm({ chore, onClose }: { chore?: Chore; onClose: () => vo
                 ]}
               />
             </div>
+            {repeat !== 'once' && household.people.length > 1 && (
+              <div>
+                <p className="mb-1 text-sm font-medium text-soft">{t.inTurns}</p>
+                <div role="group" aria-label={t.inTurns} className="flex flex-wrap gap-1">
+                  {household.people.map((p) => {
+                    const at = order.indexOf(p.id)
+                    return (
+                      <FaceButton
+                        key={p.id}
+                        aria-pressed={at >= 0}
+                        onClick={() => turn(p.id)}
+                        name={p.name}
+                        face={
+                          <span className="relative">
+                            <Face person={p} size="m" hidden />
+                            {at >= 0 && (
+                              <span className="absolute -right-1 -bottom-0.5 grid size-5 place-items-center rounded-full bg-act text-xs font-semibold text-on-act">
+                                {at + 1}
+                              </span>
+                            )}
+                          </span>
+                        }
+                      />
+                    )
+                  })}
+                </div>
+              </div>
+            )}
             {household.areas.length > 0 && (
               <div>
                 <p className="mb-2 text-sm font-medium text-soft">{t.area}</p>

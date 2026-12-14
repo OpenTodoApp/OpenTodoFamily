@@ -93,7 +93,7 @@ func (m *Home) reach(ctx context.Context, c *opentodo.Caller, w opentodo.Workspa
 	if err := m.Store.Lists(ctx, &lists); err != nil {
 		return err
 	}
-	for _, project := range []string{lists.Chores, lists.People, lists.Shopping, lists.Dinner} {
+	for _, project := range []string{lists.Chores, lists.People, lists.Shopping, lists.Meals} {
 		if project == "" {
 			continue
 		}
@@ -196,7 +196,7 @@ func (m *Home) become(ctx context.Context, by Actor, v *view, from *Person, to P
 			return err
 		}
 	}
-	for _, t := range v.src.dinners {
+	for _, t := range v.src.meals {
 		if t.DeletedAt != nil || !same(text(t, v.lists.Cook), from.Name) {
 			continue
 		}

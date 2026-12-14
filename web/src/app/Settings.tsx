@@ -1,11 +1,13 @@
-import { Coffee, ExternalLink, Heart } from 'lucide-react'
+import { ChevronRight, Coffee, ExternalLink, Heart } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { mealtimes } from '../household/sections'
 import { useMessages, type Lang } from '../i18n'
 import { Chips } from '../ui/controls'
 import { Face } from '../ui/Face'
 import { useSession } from './context'
 import { chooseLook, readLook, type Look } from './look'
 import { PersonSheet } from './PersonSheet'
+import { SectionsSheet } from './sections'
 
 const repo = 'https://github.com/OpenTodoApp/OpenTodoFamily'
 
@@ -78,6 +80,28 @@ export function DeviceFor({ onChange }: { onChange: (shared: boolean) => void })
   )
 }
 
+/** Which meals the home plans. */
+function Meals() {
+  const t = useMessages()
+  const { household } = useSession()
+  const [open, setOpen] = useState(false)
+  if (household.missing.includes('meals')) return null
+  return (
+    <Group title={t.meals}>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+        className="flex min-h-12 items-center justify-between gap-3 rounded-card bg-card px-4 py-2 text-left"
+      >
+        <span className="min-w-0 break-words">{household.mealtimes.map((m) => m.name).join(', ') || t.add}</span>
+        <ChevronRight aria-hidden className="size-4 shrink-0 text-soft" strokeWidth={1.75} />
+      </button>
+      {open && <SectionsSheet list={mealtimes} onClose={() => setOpen(false)} />}
+    </Group>
+  )
+}
+
 /** One column, the same in the demo and in a home, which fills in what only it has. */
 export function Settings({
   lang,
@@ -107,6 +131,7 @@ export function Settings({
       {!shared && <Me email={email} />}
       {deviceFor}
       {!shared && openTodo && <Group title="OpenTodo">{openTodo}</Group>}
+      <Meals />
       {notifications}
       <Group title={t.look}>
         <Chips

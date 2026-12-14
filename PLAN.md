@@ -69,7 +69,7 @@ I turni usano quelli di OpenTodo tra persone con account. Tra persone senza acco
 
 ## 4. Versione 1.1
 
-### Cena, per prima (fatta, con le ricette)
+### Pasti e ricette (fatti), turni e «sono via» (fatti)
 - Una riga in Oggi: "Stasera: pasta al forno · cucina Sam".
 - Propone i piatti di casa, partendo da quelli che mancano da un po'.
 - Ingredienti nella spesa, dopo aver tolto quelli che ci sono già.
@@ -104,7 +104,7 @@ I turni usano quelli di OpenTodo tra persone con account. Tra persone senza acco
 | Ruoli e permessi | Progetto "Persone", modificabile solo da chi gestisce; un gruppo del workspace per la visibilità |
 | Spesa | Lista riutilizzabile, corsie come sezioni |
 | Altre liste | Un progetto ciascuna, condiviso con chi la vede |
-| Cena | Progetto "Cene": una voce con data, ingredienti nella descrizione |
+| Pasti | Progetto "Pasti": una sezione per pasto, una voce con data; le ricette sono note |
 | Stelle | Campo numerico; totale = faccende completate meno premi presi |
 
 ## 7. Architettura

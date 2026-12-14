@@ -3,7 +3,7 @@ import { Button } from '../ui/controls'
 import { useSession } from './context'
 
 /** Says that a list was deleted in OpenTodo, where it would be. */
-export function Gone({ list }: { list: 'chores' | 'people' | 'shopping' | 'dinner' }) {
+export function Gone({ list }: { list: 'chores' | 'people' | 'shopping' | 'meals' }) {
   const t = useMessages()
   const { household, repair } = useSession()
   if (!household.missing.includes(list)) return null

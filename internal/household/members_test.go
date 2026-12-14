@@ -155,7 +155,7 @@ func TestFromANameToAnAccount(t *testing.T) {
 		kitchen.Shared = true
 		f.must(f.home.GiveBack(ctx, kitchen, lent, f.bo))
 		f.must(f.home.Take(ctx, f.sam, lent, f.sam.ID))
-		f.must(f.home.SetDinner(ctx, f.ari, f.key(), now, "Soup", &f.bo))
+		f.must(f.home.SetMeal(ctx, f.ari, f.key(), now, f.mealtime("Dinner"), "Soup", &f.bo))
 		mia := f.ot.Join(t, "Mia")
 
 		proxy := httputil.NewSingleHostReverseProxy(f.ot.URL)
@@ -207,7 +207,7 @@ func TestFromANameToAnAccount(t *testing.T) {
 		}
 		f.want("Dishes", now+" Mia")
 		f.want("Table", now+" Mia, today Sam")
-		f.wantDinners(now + " Soup Mia")
+		f.wantMeals(now + " Dinner Soup Mia")
 		if f.as(f.actor(mia)) == nil || f.reaches(mia) != 4 {
 			f.Error("Mia has no lists")
 		}

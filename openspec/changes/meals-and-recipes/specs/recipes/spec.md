@@ -15,7 +15,7 @@ A recipe SHALL be a name, ingredients and a text, kept as one note in OpenTodo w
 - **THEN** OpenTodo has a note with that name, a list of three under "Ingredients", and the text under "Method"
 
 #### Scenario: Written there
-- **WHEN** someone writes a note in the list "Dinner" in OpenTodo, with a list and some lines about a grandmother
+- **WHEN** someone writes a note in the list "Meals" in OpenTodo, with a list and some lines about a grandmother
 - **THEN** it is a recipe here, with those ingredients and those lines
 
 #### Scenario: Changed here
@@ -32,7 +32,7 @@ Recipes SHALL be found by name or ingredient. An open recipe SHALL keep the scre
 
 ### Requirement: Changing a recipe
 
-Anyone in the home SHALL be able to add, change and remove recipes, with Undo. Two recipes SHALL NOT have the same name. A new name SHALL follow to the dinners of that dish.
+Anyone in the home SHALL be able to add, change and remove recipes, with Undo. Two recipes SHALL NOT have the same name. A new name SHALL follow to the meals of that dish.
 
 #### Scenario: A better name
 - **WHEN** "Pasta" is renamed "Baked pasta"

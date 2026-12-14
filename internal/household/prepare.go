@@ -15,7 +15,8 @@ type words struct {
 	who, asked, drawing, colour, quantity    string
 	role, may, mayPeople, mayChores          string
 	choresNote, peopleNote                   string
-	dinner, dinnerNote, ingredients, method  string
+	meals, mealsNote, ingredients, method    string
+	mealtimes                                []string // the last is what a home had before there were others
 	turns, away                              string
 	aisles                                   map[string]string
 }
@@ -27,8 +28,9 @@ var languages = map[string]words{
 		who: "Who", asked: "Handing over", drawing: "Drawing", colour: "Colour", quantity: "Quantity",
 		choresNote: "The home's chores. OpenTodoFamily shows them too.",
 		peopleNote: "People of the home, and how OpenTodoFamily shows them.",
-		dinner:     "Dinner", ingredients: "Ingredients", method: "Method", turns: "Turns", away: "Away",
-		dinnerNote: "What is for dinner, one a day, and the home's recipes as notes. OpenTodoFamily shows them too.",
+		meals:      "Meals", ingredients: "Ingredients", method: "Method", turns: "Turns", away: "Away",
+		mealsNote: "What there is to eat on which day, and the home's recipes as notes. OpenTodoFamily shows them too.",
+		mealtimes: []string{"Breakfast", "Lunch", "Dinner"},
 		aisles: map[string]string{"produce": "Fruit and veg", "bakery": "Bakery", "dairy": "Dairy and eggs", "meat": "Meat and fish",
 			"pantry": "Cupboard", "frozen": "Frozen", "drinks": "Drinks", "household": "For the home", "personal": "Personal care"},
 	},
@@ -38,8 +40,9 @@ var languages = map[string]words{
 		who: "Chi", asked: "Passaggio", drawing: "Disegno", colour: "Colore", quantity: "Quantità",
 		choresNote: "Le faccende di casa. Si vedono anche in OpenTodoFamily.",
 		peopleNote: "Le persone di casa, e come le mostra OpenTodoFamily.",
-		dinner:     "Cena", ingredients: "Ingredienti", method: "Preparazione", turns: "Turni", away: "Via",
-		dinnerNote: "Cosa c'è per cena, una al giorno, e le ricette di casa come note. Si vedono anche in OpenTodoFamily.",
+		meals:      "Pasti", ingredients: "Ingredienti", method: "Preparazione", turns: "Turni", away: "Via",
+		mealsNote: "Cosa si mangia e quando, e le ricette di casa come note. Si vedono anche in OpenTodoFamily.",
+		mealtimes: []string{"Colazione", "Pranzo", "Cena"},
 		aisles: map[string]string{"produce": "Frutta e verdura", "bakery": "Pane", "dairy": "Latticini e uova", "meat": "Carne e pesce",
 			"pantry": "Dispensa", "frozen": "Surgelati", "drinks": "Bevande", "household": "Per la casa", "personal": "Igiene"},
 	},
@@ -73,7 +76,7 @@ func (l *Lists) plan(w words) []plannedList {
 		{"chores", w.chores, w.choresNote, false, &l.Chores},
 		{"people", w.people, w.peopleNote, false, &l.People},
 		{"shopping", w.shopping, "", true, &l.Shopping},
-		{"dinner", w.dinner, w.dinnerNote, false, &l.Dinner},
+		{"meals", w.meals, w.mealsNote, false, &l.Meals},
 	}
 }
 
@@ -144,8 +147,12 @@ func (m *Home) Prepare(ctx context.Context, c *opentodo.Caller, workspaceID, lan
 				}
 			}
 			*l.id = id
-			if l.name == "shopping" {
-				lists.Aisled = slices.ContainsFunc(sections, func(s opentodo.Section) bool { return s.ProjectID == id && s.DeletedAt == nil })
+			sectioned := slices.ContainsFunc(sections, func(s opentodo.Section) bool { return s.ProjectID == id && s.DeletedAt == nil })
+			switch l.name {
+			case "shopping":
+				lists.Aisled = sectioned
+			case "meals":
+				lists.Mealed = sectioned
 			}
 		} else if *l.id, err = create(ctx, "project-"+l.name, workspaceID, func(ctx context.Context) (string, bool, error) {
 			p, err := c.CreateProject(ctx, opentodo.Project{Name: l.label, Description: l.note, WorkspaceID: workspaceID, Reusable: l.reusable})
@@ -157,6 +164,8 @@ func (m *Home) Prepare(ctx context.Context, c *opentodo.Caller, workspaceID, lan
 			return err
 		} else if l.name == "shopping" {
 			lists.Aisled = false
+		} else if l.name == "meals" {
+			lists.Mealed = false
 		}
 		if err := save(); err != nil {
 			return err
@@ -196,6 +205,12 @@ func (m *Home) Prepare(ctx context.Context, c *opentodo.Caller, workspaceID, lan
 		}
 	}
 	lists.Aisled = true
+	if !lists.Mealed {
+		if err := m.firstMealtimes(ctx, c, lists, w, projects, section); err != nil {
+			return err
+		}
+		lists.Mealed = true
+	}
 
 	fields, err := c.Fields(ctx)
 	if err != nil {
@@ -208,7 +223,7 @@ func (m *Home) Prepare(ctx context.Context, c *opentodo.Caller, workspaceID, lan
 		{&lists.Who, lists.Chores, w.who}, {&lists.Asked, lists.Chores, w.asked},
 		{&lists.Drawing, lists.People, w.drawing}, {&lists.Colour, lists.People, w.colour},
 		{&lists.Role, lists.People, w.role}, {&lists.May, lists.People, w.may},
-		{&lists.Quantity, lists.Shopping, w.quantity}, {&lists.Cook, lists.Dinner, w.who},
+		{&lists.Quantity, lists.Shopping, w.quantity}, {&lists.Cook, lists.Meals, w.who},
 	} {
 		i := slices.IndexFunc(fields, func(o opentodo.Field) bool {
 			return o.ProjectID == f.project && o.Type == "text" && (o.ID == *f.id || same(o.Name, f.name))
@@ -227,6 +242,40 @@ func (m *Home) Prepare(ctx context.Context, c *opentodo.Caller, workspaceID, lan
 		return err
 	}
 	return m.ShareWithMembers(ctx, c, workspaceID)
+}
+
+// firstMealtimes makes the meals a home starts with. What was planned before there were any was
+// dinner, in a list of that name.
+func (m *Home) firstMealtimes(ctx context.Context, c *opentodo.Caller, lists Lists, w words, projects []opentodo.Project,
+	section func(project, name, aisle string, position float64) (string, error)) error {
+	dinner := ""
+	for i, name := range w.mealtimes {
+		id, err := section(lists.Meals, name, "", float64(i+1))
+		if err != nil {
+			return err
+		}
+		dinner = id
+	}
+	for _, p := range projects {
+		if p.ID == lists.Meals && same(p.Name, w.mealtimes[len(w.mealtimes)-1]) {
+			if err := c.PatchProject(ctx, p.ID, map[string]any{"name": w.meals, "description": w.mealsNote}); err != nil {
+				return err
+			}
+		}
+	}
+	tasks, err := c.Tasks(ctx, lists.Meals)
+	if err != nil {
+		return err
+	}
+	for _, t := range tasks {
+		if t.DeletedAt != nil || t.ParentID != "" || t.SectionID != "" {
+			continue
+		}
+		if _, err := c.PatchTask(ctx, t.ID, map[string]any{"section_id": dinner}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // create makes one thing under a key of its own, so that a setup that was interrupted finds what it made. When that was
@@ -257,8 +306,8 @@ func (m *Home) Renew(ctx context.Context, c *opentodo.Caller, workspaceID string
 	if err != nil {
 		return err
 	}
-	// A list for dinners that was deleted stays so, until someone asks for it.
-	if lists.Complete() && (!hasSection(sections, lists.Roles) || lists.Cook == "") {
+	// A list for meals that was deleted stays so, until someone asks for it.
+	if lists.Complete() && (!hasSection(sections, lists.Roles) || lists.Cook == "" || !lists.Mealed) {
 		return m.Prepare(ctx, c, workspaceID, lists.Lang, nil)
 	}
 	return m.ShareWithMembers(ctx, c, workspaceID)

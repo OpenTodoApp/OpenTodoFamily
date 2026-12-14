@@ -53,9 +53,15 @@ const chores = (list: Omit<Chore, 'id'>[]): Chore[] => list.map((c, i) => ({ ...
 
 type Build = (today: Day, lang: Lang) => Household
 
-/** `[days from today, dish, cook]` */
-const dinners = (today: Day, list: [number, string, string?][]) =>
-  list.map(([days, dish, cookId]) => ({ day: addDays(today, days), dish, cookId: cookId ?? null }))
+/** `[days from today, mealtime, dish, cook]` */
+const meals = (today: Day, list: [number, string, string, string?][]) =>
+  list.map(([days, mealtimeId, dish, cookId]) => ({
+    day: addDays(today, days),
+    mealtimeId,
+    dish,
+    cookId: cookId ?? null,
+  }))
+const mealtimes = (names: Record<string, string>) => Object.entries(names).map(([id, name]) => ({ id, name, key: '' }))
 const recipes = (list: [string, string, string?][]) =>
   list.map(([name, ingredients, text], i) => ({
     id: `r${i}`,
@@ -72,7 +78,12 @@ const base = (lang: Lang) => ({
   canInvite: false,
   roles: [],
   lists: [],
-  dinners: [],
+  meals: [],
+  mealtimes: mealtimes(
+    lang === 'it'
+      ? { breakfast: 'Colazione', lunch: 'Pranzo', dinner: 'Cena' }
+      : { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner' },
+  ),
   recipes: [],
   missing: [],
 })
@@ -134,9 +145,9 @@ const flatmates: Build = (today, lang) => {
       [s('carta igienica', 'toilet paper'), 'household'],
       [s('pane', 'bread'), 'bakery'],
     ]),
-    dinners: dinners(today, [
-      [-3, s('Curry di lenticchie', 'Lentil curry'), 'sam'],
-      [-5, s('Insalata di riso', 'Rice salad'), 'ari'],
+    meals: meals(today, [
+      [-3, 'dinner', s('Curry di lenticchie', 'Lentil curry'), 'sam'],
+      [-5, 'dinner', s('Insalata di riso', 'Rice salad'), 'ari'],
     ]),
     recipes: recipes([
       [
@@ -212,6 +223,13 @@ const generations: Build = (today, lang) => {
         day: addDays(today, -2),
       },
       { title: s('Portare fuori la spazzatura', 'Take the bins out'), holderId: null, day: today, repeat: weekly },
+      {
+        title: s('Aspirapolvere in corridoio', 'Vacuum the hall'),
+        holderId: 'kai',
+        day: addDays(today, 1),
+        repeat: weekly,
+        turns: ['ari', 'kai', 'bo'],
+      },
       { title: s('Accompagnare Noor alla visita', 'Go with Noor to the appointment'), holderId: 'kai', day: today },
       {
         title: s('Pulire il frigorifero', 'Clean the fridge'),
@@ -241,16 +259,29 @@ const generations: Build = (today, lang) => {
       [s('crocchette per il gatto', 'cat food'), ''],
       [s('detersivo', 'detergent'), 'household'],
     ]),
-    dinners: dinners(today, [
-      [0, s('Pasta al forno', 'Baked pasta'), 'toni'],
-      [1, s('Zuppa di ceci', 'Chickpea soup'), 'ari'],
-      [3, s('Cena fuori', 'Eating out')],
-      [-1, s('Riso con le zucchine', 'Rice with courgettes'), 'kai'],
-      [-2, s('Avanzi', 'Leftovers')],
-      [-4, s('Frittata', 'Frittata'), 'noor'],
-      [-9, s('Pizza', 'Pizza'), 'ari'],
-      [-16, s('Curry di verdure', 'Vegetable curry'), 'kai'],
-      [-25, s('Polpette', 'Meatballs'), 'toni'],
+    mealtimes: mealtimes({
+      breakfast: s('Colazione', 'Breakfast'),
+      lunch: s('Pranzo', 'Lunch'),
+      snack: s('Merenda', 'Snack'),
+      dinner: s('Cena', 'Dinner'),
+    }),
+    meals: meals(today, [
+      [0, 'dinner', s('Pasta al forno', 'Baked pasta'), 'toni'],
+      [1, 'dinner', s('Zuppa di ceci', 'Chickpea soup'), 'ari'],
+      [3, 'dinner', s('Fuori casa', 'Eating out')],
+      [0, 'lunch', s('Panini', 'Sandwiches')],
+      [1, 'lunch', s('Avanzi', 'Leftovers')],
+      [0, 'snack', s('Mela e biscotti', 'Apple and biscuits')],
+      [-1, 'lunch', s('Insalata di farro', 'Spelt salad'), 'noor'],
+      [-6, 'breakfast', s('Porridge', 'Porridge'), 'toni'],
+      [-8, 'breakfast', s('Pancake', 'Pancakes'), 'ari'],
+      [5, 'breakfast', s('Pancake', 'Pancakes'), 'ari'],
+      [-1, 'dinner', s('Riso con le zucchine', 'Rice with courgettes'), 'kai'],
+      [-2, 'dinner', s('Avanzi', 'Leftovers')],
+      [-4, 'dinner', s('Frittata', 'Frittata'), 'noor'],
+      [-9, 'dinner', s('Pizza', 'Pizza'), 'ari'],
+      [-16, 'dinner', s('Curry di verdure', 'Vegetable curry'), 'kai'],
+      [-25, 'dinner', s('Polpette', 'Meatballs'), 'toni'],
     ]),
     recipes: recipes([
       [

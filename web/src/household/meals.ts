@@ -1,42 +1,53 @@
 import { aisleOf } from './aisles'
 import { addDays } from './days'
 import { itemKey, parseThing, type Placed } from './shopping'
-import type { Change, Day, Dinner, Household, Recipe } from './types'
+import type { Change, Day, Meal, Household, Recipe } from './types'
 
 const nothing = (household: Household): Change => ({ household, undo: (h) => h })
 const tidy = (text: string) => text.trim().replace(/\s+/g, ' ')
 
-/** Evenings without cooking, in every language a home may have used. They are no dishes to suggest. */
-const noCooking = new Set(['leftovers', 'eating out', 'avanzi', 'cena fuori'])
+/** Meals without cooking, in every language a home may have used. They are no dishes to suggest. */
+const noCooking = new Set(['leftovers', 'eating out', 'avanzi', 'fuori casa', 'cena fuori'])
 export const cooked = (dish: string) => !noCooking.has(itemKey(dish))
 
-/** How many evenings can be planned, with tonight. */
+/** How many days can be planned, with today. */
 export const ahead = 7
+export const week = (today: Day): Day[] => Array.from({ length: ahead }, (_, i) => addDays(today, i))
 
-export const dinnerOn = (h: Household, day: Day) => h.dinners.find((d) => d.day === day)
 export const recipeOf = (h: Household, dish: string) => h.recipes.find((r) => itemKey(r.name) === itemKey(dish))
 
-export const week = (h: Household, today: Day): { day: Day; dinner?: Dinner }[] =>
-  Array.from({ length: ahead }, (_, i) => addDays(today, i)).map((day) => ({ day, dinner: dinnerOn(h, day) }))
+/** Where a meal shows: at its mealtime, or at none once that was removed. */
+const timeOf = (h: Household, meal: Meal) => (h.mealtimes.some((m) => m.id === meal.mealtimeId) ? meal.mealtimeId : '')
+export const mealOn = (h: Household, day: Day, mealtime: string) =>
+  h.meals.find((m) => m.day === day && timeOf(h, m) === mealtime)
 
-/** Says what a day's dinner is; undefined leaves it without. Undo does nothing once someone has changed it. */
-function put(h: Household, day: Day, next: Dinner | undefined): Change {
-  const was = dinnerOn(h, day)
-  const swap = (x: Household, dinner: Dinner | undefined): Household => ({
-    ...x,
-    dinners: [...x.dinners.filter((d) => d.day !== day), ...(dinner ? [dinner] : [])],
-  })
-  return { household: swap(h, next), undo: (now) => (dinnerOn(now, day) === next ? swap(now, was) : now) }
+/** What a day has in the order of the home, and last what has no mealtime. A home without any plans one thing a day. */
+export function mealsOf(h: Household, day: Day): { id: string; name: string; meal?: Meal }[] {
+  const all = h.mealtimes.map(({ id, name }) => ({ id, name, meal: mealOn(h, day, id) }))
+  const other = mealOn(h, day, '')
+  return other || !all.length ? [...all, { id: '', name: '', meal: other }] : all
 }
 
-export function setDinner(h: Household, { day, dish, cookId }: Dinner): Change {
-  const was = dinnerOn(h, day)
+/** Says what there is; undefined leaves it open. Undo does nothing once someone has changed it. */
+function put(h: Household, day: Day, mealtime: string, next: Meal | undefined): Change {
+  const was = mealOn(h, day, mealtime)
+  const swap = (x: Household, meal: Meal | undefined): Household => {
+    const now = mealOn(x, day, mealtime)
+    return { ...x, meals: [...x.meals.filter((m) => m !== now), ...(meal ? [meal] : [])] }
+  }
+  return { household: swap(h, next), undo: (now) => (mealOn(now, day, mealtime) === next ? swap(now, was) : now) }
+}
+
+export function setMeal(h: Household, { day, mealtimeId, dish, cookId }: Meal): Change {
+  const was = mealOn(h, day, mealtimeId)
   const name = tidy(dish)
   if (!name || (was?.dish === name && was.cookId === cookId)) return nothing(h)
-  return put(h, day, { day, dish: name, cookId })
+  if (mealtimeId && !h.mealtimes.some((m) => m.id === mealtimeId)) return nothing(h)
+  return put(h, day, mealtimeId, { day, mealtimeId, dish: name, cookId })
 }
 
-export const removeDinner = (h: Household, day: Day): Change => (dinnerOn(h, day) ? put(h, day, undefined) : nothing(h))
+export const removeMeal = (h: Household, day: Day, mealtime: string): Change =>
+  mealOn(h, day, mealtime) ? put(h, day, mealtime, undefined) : nothing(h)
 
 /** The home's dishes that a line finds, by name or ingredient. */
 function found(h: Household, dish: string, line: string) {
@@ -45,19 +56,23 @@ function found(h: Household, dish: string, line: string) {
 }
 
 /**
- * What the home could eat, the longest ago first and what was never made before that. Without a line to look for, what
- * is planned for these days is left out.
+ * What the home could eat at a mealtime: first what it had then or has never had, so that breakfast does not begin with
+ * lasagne, and of those the longest ago. Without a line to look for, what is planned for these days is left out.
  */
-export function suggestions(h: Household, today: Day, line = ''): string[] {
-  const all = new Map<string, { dish: string; last: Day }>()
-  for (const { dish, day } of h.dinners) {
-    const last = all.get(itemKey(dish))?.last ?? ''
-    if (cooked(dish) && day >= last) all.set(itemKey(dish), { dish, last: day })
+export function suggestions(h: Household, today: Day, mealtime: string, line = ''): string[] {
+  const all = new Map<string, { dish: string; last: Day; fits: boolean }>()
+  for (const meal of h.meals) {
+    const { dish, day } = meal
+    if (!cooked(dish)) continue
+    const known = all.get(itemKey(dish))
+    const fits = timeOf(h, meal) === mealtime || !!known?.fits
+    all.set(itemKey(dish), known && known.last > day ? { ...known, fits } : { dish, last: day, fits })
   }
-  for (const { name } of h.recipes) all.set(itemKey(name), { dish: name, last: all.get(itemKey(name))?.last ?? '' })
+  for (const { name } of h.recipes)
+    all.set(itemKey(name), { last: '', fits: true, ...all.get(itemKey(name)), dish: name })
   return [...all.values()]
     .filter(({ dish, last }) => (line.trim() ? found(h, dish, line) : last < today))
-    .sort((a, b) => a.last.localeCompare(b.last) || a.dish.localeCompare(b.dish))
+    .sort((a, b) => +b.fits - +a.fits || a.last.localeCompare(b.last) || a.dish.localeCompare(b.dish))
     .map((d) => d.dish)
 }
 
@@ -105,7 +120,7 @@ export function addRecipe(h: Household, id: string, input: RecipeInput): Change 
   }
 }
 
-/** The dinners of that dish get its new name too. */
+/** The meals of that dish get its new name too. */
 export function changeRecipe(h: Household, id: string, input: RecipeInput): Change {
   const before = h.recipes.find((r) => r.id === id)
   const after = { id, ...clean(input) }
@@ -113,10 +128,10 @@ export function changeRecipe(h: Household, id: string, input: RecipeInput): Chan
   const swap = (x: Household, from: Recipe, to: Recipe): Household => ({
     ...x,
     recipes: x.recipes.map((r) => (r === from ? to : r)),
-    dinners:
+    meals:
       from.name === to.name
-        ? x.dinners
-        : x.dinners.map((d) => (itemKey(d.dish) === itemKey(from.name) ? { ...d, dish: to.name } : d)),
+        ? x.meals
+        : x.meals.map((d) => (itemKey(d.dish) === itemKey(from.name) ? { ...d, dish: to.name } : d)),
   })
   return {
     household: swap(h, before, after),

@@ -1,8 +1,8 @@
-import { Check, CookingPot } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { dayFor, whose } from '../household/chores'
 import { daysBetween } from '../household/days'
-import { dinnerOn } from '../household/dinner'
+import { inOrder } from '../household/turns'
 import type { Chore, Person } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button, Sheet } from '../ui/controls'
@@ -10,7 +10,7 @@ import { Face, FacePicker } from '../ui/Face'
 import { useSay } from '../ui/Toast'
 import { useOneTap } from '../ui/useOneTap'
 import { ChoreForm } from './ChoreForm'
-import { DinnerSheet } from './DinnerSheet'
+import { DayMeals } from './MealSheet'
 import { AreaRequests } from './Home'
 import { FirstChores } from './FirstChores'
 import { Gone } from './Gone'
@@ -109,6 +109,15 @@ function ChoreDetails({ chore, onClose }: { chore: Chore; onClose: () => void })
             .join(' · ')}
         </p>
       </div>
+      {chore.turns && (
+        <p className="-mt-3 text-soft">
+          {t.then(
+            inOrder(chore)
+              .slice(1)
+              .flatMap((id) => person(id)?.name ?? []),
+          )}
+        </p>
+      )}
       {chore.doneMeans && (
         <div className="rounded-card bg-card p-4">
           <h3 className="mb-1 text-sm font-medium text-soft">{t.doneMeans}</h3>
@@ -177,29 +186,13 @@ function WhoDidIt({ chore, onClose }: { chore: Chore; onClose: () => void }) {
   )
 }
 
-/** Tonight in one line. */
-function Tonight() {
+function Meals() {
   const t = useMessages()
-  const { household, person, shared, today } = useSession()
-  const [open, setOpen] = useState(false)
-  if (household.missing.includes('dinner')) return null
-  const dinner = dinnerOn(household, today)
-  const cook = person(dinner?.cookId)
+  const { household, today } = useSession()
+  if (household.missing.includes('meals')) return null
   return (
-    <section aria-label={t.dinner}>
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
-        className={`flex min-h-14 w-full items-center gap-3 rounded-card bg-card px-4 py-2 text-left ${shared ? 'text-lg' : ''}`}
-      >
-        <CookingPot aria-hidden className="size-6 shrink-0 text-soft" strokeWidth={1.75} />
-        <span className={`min-w-0 flex-1 break-words ${dinner ? '' : 'text-soft'}`}>
-          {dinner ? dinner.dish : t.whatsForDinner}
-        </span>
-        {cook && <Face person={cook} />}
-      </button>
-      {open && <DinnerSheet day={today} onClose={() => setOpen(false)} />}
+    <section aria-label={t.meals}>
+      <DayMeals day={today} />
     </section>
   )
 }
@@ -273,7 +266,7 @@ export function Today() {
       <div className="flex flex-col gap-6">
         <AreaRequests />
         <Gone list="chores" />
-        <Tonight />
+        <Meals />
         {starting && allowed('chores') && <FirstChores />}
         {due.length === 0 && !(starting && allowed('chores')) && (
           <p className="rounded-card bg-card p-6 text-center text-soft">{t.empty}</p>

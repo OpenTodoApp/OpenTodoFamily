@@ -59,6 +59,7 @@ export function removePerson(h: Household, id: string): Change {
       ...c,
       holderId: c.holderId === id ? null : c.holderId,
       standIn: c.standIn?.personId === id ? { personId: null } : c.standIn,
+      turns: c.turns && c.turns.length > 2 ? c.turns.filter((p) => p !== id) : undefined,
     })),
     areas: h.areas.map((a) => ({
       ...a,

@@ -669,12 +669,12 @@ func TestSetupCanStopAnywhere(t *testing.T) {
 		}
 	}
 	slices.Sort(names)
-	if !slices.Equal(names, []string{"Cena", "Faccende", "Persone", "Spesa"}) {
+	if !slices.Equal(names, []string{"Faccende", "Pasti", "Persone", "Spesa"}) {
 		t.Errorf("%v", names)
 	}
 	sections, _ := ot.Ari.Session.Sections(ctx)
 	fields, _ := ot.Ari.Session.Fields(ctx)
-	if len(sections) != 11 || len(fields) != 8 {
+	if len(sections) != 14 || len(fields) != 8 {
 		t.Errorf("%d sections, %d fields", len(sections), len(fields))
 	}
 	seen, _ := ot.Sam.Session.Projects(ctx)
