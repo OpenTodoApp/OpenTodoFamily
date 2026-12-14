@@ -110,6 +110,8 @@ Con ✓ quelle fatte. «Chi accompagna» è l'ultima perché parte dagli appunta
 
 Prima l'affidabilità, poi l'installazione ovunque, poi il resto. La prova in una casa vera (tappa 5) va avanti insieme, e può cambiare l'ordine di ciò che viene dopo la 0.3.
 
+**Stato al 15 dicembre:** della 0.3 sono fatti 1, 2, 3 (manca la prova su un iPad vero), 4 e 5; il 6 chiede una persona. Della 0.4 sono superati i tre ostacoli e ci sono i modelli per tutte e diciassette le piattaforme, avviati nella CI come li avvierebbe ciascuna dove si può; nessuno è ancora stato provato su una piattaforma vera. Il punto 4 ha trovato due difetti veri, ora corretti: con i calendari spenti in OpenTodo l'app non diceva niente, e un appuntamento spostato perdeva le sue faccende perché OpenTodo gli cambia id.
+
 **0.3: ci si può fidare**
 
 | | Cosa | È fatta quando |
