@@ -1,35 +1,36 @@
-import { CloudOff, House, Plus, ShoppingBasket, Sun, type LucideIcon } from 'lucide-react'
+import { CloudOff, House, ListChecks, Plus, Sun, type LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { dayOf } from '../household/days'
 import type { HouseholdStore } from '../household/store'
 import { catalogues, MessagesContext, useMessages, type Lang } from '../i18n'
 import { ToastArea } from '../ui/Toast'
 import { ChoreForm } from './ChoreForm'
-import { SessionContext, useSession } from './context'
+import { SessionContext, useSession, type Share } from './context'
 import { Home } from './Home'
-import { Shopping } from './Shopping'
+import { Lists } from './Lists'
 import { Today } from './Today'
 
-const screens = { today: Today, shopping: Shopping, home: Home }
+const screens = { today: Today, lists: Lists, home: Home }
 type Screen = keyof typeof screens
-const icons: Record<Screen, LucideIcon> = { today: Sun, shopping: ShoppingBasket, home: House }
+const icons: Record<Screen, LucideIcon> = { today: Sun, lists: ListChecks, home: House }
 
-const here = (): Screen => {
-  const name = location.hash.replace(/^#\/?/, '')
-  return name in screens ? (name as Screen) : 'today'
+/** `#/lists/<id>`: the screen, and what is open on it. */
+const here = (): { screen: Screen; at?: string } => {
+  const [name, at] = location.hash.replace(/^#\/?/, '').split('/')
+  return { screen: Object.hasOwn(screens, name) ? (name as Screen) : 'today', at }
 }
 
 function useScreen() {
-  const [screen, setScreen] = useState(here)
+  const [place, setPlace] = useState(here)
   useEffect(() => {
     const follow = () => {
-      setScreen(here())
+      setPlace(here())
       scrollTo(0, 0)
     }
     addEventListener('hashchange', follow)
     return () => removeEventListener('hashchange', follow)
   }, [])
-  return screen
+  return place
 }
 
 /** The current day, also on a tablet that nobody reloads for weeks. */
@@ -80,15 +81,16 @@ export interface AppProps {
   banner?: ReactNode
   openSettings?: () => void
   repair?: () => void
+  share?: Share
 }
 
-export function App({ store, personId, shared, lang, banner, openSettings, repair }: AppProps) {
+export function App({ store, personId, shared, lang, banner, openSettings, repair, share }: AppProps) {
   const t = catalogues[lang]
-  const screen = useScreen()
+  const { screen, at } = useScreen()
   const today = useToday()
   const session = useMemo(
-    () => ({ store, personId, shared, today, openSettings, repair }),
-    [store, personId, shared, today, openSettings, repair],
+    () => ({ store, personId, shared, today, openSettings, repair, share }),
+    [store, personId, shared, today, openSettings, repair, share],
   )
   const fresh = useSyncExternalStore(store.subscribe, store.fresh)
   const waits = useSyncExternalStore(store.subscribe, store.waits)
@@ -117,7 +119,7 @@ export function App({ store, personId, shared, lang, banner, openSettings, repai
               <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">{t[screen]}</h1>
               {screen === 'today' && <p className="text-soft first-letter:uppercase">{t.date(today)}</p>}
             </header>
-            <Current key={`${personId} ${shared}`} />
+            <Current key={`${personId} ${shared}`} at={at} />
           </main>
           <div className={shared ? railFrame : barFrame}>
             <nav

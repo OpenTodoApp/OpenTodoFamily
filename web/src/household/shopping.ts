@@ -11,7 +11,7 @@ export interface Entry {
 }
 
 /** "latte, 6 uova e pane" is three things; "sale e pepe" is one. */
-export function parseLine(line: string): Entry[] {
+export function splitLine(line: string): string[] {
   // A comma between digits is a decimal ("1,5 l di latte"), not the end of an item.
   const parts = line
     .split(/\n|;|,(?!\d)|(?<!\d),/)
@@ -21,14 +21,15 @@ export function parseLine(line: string): Entry[] {
     const last = parts.pop()!
     parts.push(...last.split(/\s+(?:e|ed|and)\s+/i))
   }
-  return parts
-    .map((p) => p.replace(/^(?:e|ed|and)\s+/i, '').trim())
-    .filter(Boolean)
-    .map((part) => {
-      const m = /^(\d+(?:[.,]\d+)?(?:\s?(?:kg|g|l|ml|cl))?)\s+(?:(?:di|of)\s+)?(.+)$/i.exec(part)
-      return m ? { quantity: m[1], name: m[2] } : { name: part }
-    })
+  return parts.map((p) => p.replace(/^(?:e|ed|and)\s+/i, '').trim()).filter(Boolean)
 }
+
+/** The things of a line with how many of each. */
+export const parseLine = (line: string): Entry[] =>
+  splitLine(line).map((part) => {
+    const m = /^(\d+(?:[.,]\d+)?(?:\s?(?:kg|g|l|ml|cl))?)\s+(?:(?:di|of)\s+)?(.+)$/i.exec(part)
+    return m ? { quantity: m[1], name: m[2] } : { name: part }
+  })
 
 /** An entry with the aisle it goes to. */
 export interface Placed extends Entry {

@@ -8,7 +8,7 @@ for (const scheme of ['light', 'dark'])
     ['phone', { width: 390, height: 844 }, 'shared=0'],
     ['tablet', { width: 1180, height: 820 }, 'shared=1'],
   ])
-    for (const screen of ['today', 'shopping', 'home']) {
+    for (const screen of ['today', 'lists', 'home']) {
       const page = await browser.newPage({ viewport, colorScheme: scheme })
       page.on('pageerror', (e) => console.log('ERROR', screen, e.message))
       await page.goto(`${base}/?sample=generations&lang=it&${q}#/${screen}`)
@@ -27,7 +27,7 @@ for (const [kind, width, height] of [
   const page = await browser.newPage({ viewport: { width, height } })
   const files =
     kind === 'phone'
-      ? ['light', 'dark'].flatMap((s) => ['today', 'shopping', 'home'].map((n) => `${kind}-${n}-${s}`))
+      ? ['light', 'dark'].flatMap((s) => ['today', 'lists', 'home'].map((n) => `${kind}-${n}-${s}`))
       : ['tablet-today-light', 'tablet-home-dark']
   await page.setContent(
     `<body style="margin:0;display:flex;flex-wrap:wrap;gap:10px;background:#888">${files.map(img).join('')}`,

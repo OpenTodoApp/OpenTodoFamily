@@ -150,7 +150,7 @@ test('someone without an account, and changing a chore', async ({ browser, home 
 
 test('shopping: written on one phone, ticked on another, and undone', async ({ browser, home }) => {
   const [aris, sams] = [await enter(browser, home, home.ari), await enter(browser, home, home.sam)]
-  for (const page of [aris, sams]) await page.getByRole('link', { name: 'Shopping' }).click()
+  for (const page of [aris, sams]) await page.getByRole('link', { name: 'Lists' }).click()
   await aris.getByLabel('What do we need?').fill('milk, 6 eggs and bread')
   await aris.keyboard.press('Enter')
   await aris.getByRole('checkbox', { name: 'bread' }).click() // before the server has named it
@@ -195,12 +195,12 @@ test('a shopping list deleted in OpenTodo is made again, and nothing else stops'
   const page = await enter(browser, home, home.ari)
   const { projects } = await home.ari.call<{ projects: { id: string; name: string }[] }>('GET', '/projects')
   await home.ari.call('DELETE', `/projects/${projects.find((p) => p.name === 'Shopping')!.id}`)
-  await page.getByRole('link', { name: 'Shopping' }).click()
+  await page.getByRole('link', { name: 'Lists' }).click()
   await expect(page.getByText('The shopping list is no longer in OpenTodo.')).toBeVisible({ timeout: 15_000 })
   await page.getByRole('link', { name: 'Today' }).click()
   await addChore(page, 'Dishes')
   await expect(group(page, 'Who can?')).toContainText('Dishes')
-  await page.getByRole('link', { name: 'Shopping' }).click()
+  await page.getByRole('link', { name: 'Lists' }).click()
   await page.getByRole('button', { name: 'Make it again' }).click()
   await page.getByLabel('Email').fill(home.ari.email)
   await page.getByLabel('Password').fill(password)
@@ -222,7 +222,7 @@ test('someone who joins later finds the lists once the owner has signed in', asy
 test('a whole trip to the store without a network', async ({ browser, home }) => {
   const context = await browser.newContext(phone)
   let page = await enter(browser, home, home.sam, phone, false, context)
-  await page.getByRole('link', { name: 'Shopping' }).click()
+  await page.getByRole('link', { name: 'Lists' }).click()
   const things = ['milk', 'eggs', 'bread', 'apples', 'rice', 'coffee', 'peas', 'soap', 'water', 'tofu']
   const field = page.getByLabel('What do we need?')
   await field.fill(things.join(', '))
@@ -242,18 +242,18 @@ test('a whole trip to the store without a network', async ({ browser, home }) =>
   await expect(group(page, 'Taken').getByRole('checkbox')).toHaveCount(10)
   await field.fill('tahini')
   await page.keyboard.press('Enter')
-  await expect(page.getByText('No connection. Shopping will be saved.')).toBeVisible()
+  await expect(page.getByText('No connection. Lists will be saved.')).toBeVisible()
   await audit(page)
   await page.close()
 
   const atHome = await enter(browser, home, home.ari)
-  await atHome.getByRole('link', { name: 'Shopping' }).click()
+  await atHome.getByRole('link', { name: 'Lists' }).click()
   await atHome.getByLabel('What do we need?').fill('lemons')
   await atHome.keyboard.press('Enter')
   await expect(atHome.getByText('11 things')).toBeVisible()
 
   page = await context.newPage()
-  await page.goto(`${home.url}/#/shopping`)
+  await page.goto(`${home.url}/#/lists`)
   await expect(group(page, 'Taken').getByRole('checkbox')).toHaveCount(10)
   await context.setOffline(false)
   for (const p of [page, atHome]) {
@@ -301,11 +301,11 @@ test('signed out while shopping waits: it is saved for the same person, and for 
   ] as const) {
     const context = await browser.newContext(phone)
     const page = await enter(browser, home, home.sam, phone, false, context)
-    await page.getByRole('link', { name: 'Shopping' }).click()
+    await page.getByRole('link', { name: 'Lists' }).click()
     await context.setOffline(true)
     await page.getByLabel('What do we need?').fill(thing)
     await page.keyboard.press('Enter')
-    await expect(page.getByText('No connection. Shopping will be saved.')).toBeVisible()
+    await expect(page.getByText('No connection. Lists will be saved.')).toBeVisible()
     await other.getByRole('button', { name: 'Settings' }).click()
     await other.getByRole('button', { name: /^Sign out: / }).click()
     await expect(other.getByRole('button', { name: /^Sign out: / })).toHaveCount(0)
@@ -318,7 +318,7 @@ test('signed out while shopping waits: it is saved for the same person, and for 
     await page.getByLabel('Email').fill(who.email)
     await page.getByLabel('Password').fill(password)
     await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-    await page.getByRole('link', { name: 'Shopping' }).click()
+    await page.getByRole('link', { name: 'Lists' }).click()
     await expect(page.getByRole('checkbox', { name: thing })).toHaveCount(saved ? 1 : 0)
     const { tasks } = await home.sam.call<{ tasks: { title: string }[] }>('GET', '/tasks')
     expect(tasks.filter((t) => t.title === thing)).toHaveLength(saved ? 1 : 0)
@@ -361,4 +361,63 @@ test('a role made for one person limits them and the tablet, and nobody else', a
   await aris.getByRole('group', { name: 'Role' }).getByRole('button', { name: 'None' }).click()
   await aris.getByRole('button', { name: 'Close' }).click()
   await expect(sams.getByRole('button', { name: 'Add', exact: true })).toBeVisible()
+})
+
+test('a surprise: two phones and the kitchen', async ({ browser, home }) => {
+  const sams = await enter(browser, home, home.sam)
+  const aris = await enter(browser, home, home.ari)
+  const kitchen = await enter(browser, home, home.sam, tablet, true)
+  for (const page of [sams, aris, kitchen]) await page.getByRole('link', { name: 'Lists' }).click()
+  const chips = (page: Page) => page.getByRole('navigation', { name: 'Lists' }).getByRole('link')
+  const sheet = sams.getByRole('dialog')
+
+  await sams.getByRole('button', { name: 'New list' }).click()
+  await audit(sams)
+  await sheet.getByLabel('Name').fill('Present for Ari')
+  await sheet.getByRole('button', { name: 'Add', exact: true }).click()
+  await sams.getByLabel('Add to the list').fill('book, scarf')
+  await sams.keyboard.press('Enter')
+  await sams.getByRole('checkbox', { name: 'book' }).click()
+  await expect(group(sams, 'Done')).toContainText('book')
+  await sams.reload()
+  await expect(group(sams, 'Done')).toContainText('book')
+  await audit(sams)
+  for (const page of [aris, kitchen]) {
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Lists', level: 1 })).toBeVisible()
+    await expect(chips(page)).toHaveText(['Shopping'])
+    expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('Present')
+  }
+
+  // One for everyone needs the password, and a wrong one shares nothing.
+  await sams.getByRole('button', { name: 'New list' }).click()
+  await sheet.getByLabel('Name').fill('Bags')
+  await sheet.getByRole('button', { name: 'Everyone' }).click()
+  await sheet.getByLabel('Your OpenTodo password').fill('wrong-password-1')
+  await sheet.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(sheet.getByRole('alert')).toHaveText('The password is not right.')
+  await audit(sams)
+  await sheet.getByLabel('Your OpenTodo password').fill(password)
+  await sheet.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(sheet).toHaveCount(0)
+  await sams.getByLabel('Add to the list').fill('socks')
+  await sams.keyboard.press('Enter')
+  for (const page of [aris, kitchen]) {
+    await expect(chips(page)).toHaveText(['Shopping', 'Bags'])
+    await page.getByRole('link', { name: 'Bags' }).click()
+    await expect(page.getByRole('button', { name: 'Change “Bags”' })).toHaveCount(0)
+  }
+  await aris.getByRole('checkbox', { name: 'socks' }).click()
+  for (const page of [sams, kitchen]) await expect(group(page, 'Done')).toContainText('socks')
+
+  // Taken back: it goes from the other screens, and what was open there is Shopping again.
+  await sams.getByRole('button', { name: 'Change “Bags”' }).click()
+  await sheet.getByRole('button', { name: 'Only me' }).click()
+  await sheet.getByLabel('Your OpenTodo password').fill(password)
+  await sheet.getByRole('button', { name: 'Save' }).click()
+  for (const page of [aris, kitchen]) {
+    await expect(chips(page)).toHaveText(['Shopping'])
+    await expect(page.getByLabel('What do we need?')).toBeVisible()
+  }
+  await expect(chips(sams)).toHaveCount(3)
 })

@@ -218,6 +218,7 @@ func TestFromSetupToTheThread(t *testing.T) {
 		}
 		wait("on opening")
 		var h household.Household
+		decode(t, ask(s, "GET", "/api/household", "", tablet), &h)
 		decode(t, ask(s, "GET", "/api/household", "", phone), &h)
 		chore := h.Chores[0].ID
 		decode(t, act(phone, map[string]any{"type": "take", "chore": chore, "person": ot.Sam.ID}), &h)
@@ -247,6 +248,119 @@ func TestFromSetupToTheThread(t *testing.T) {
 			}
 			time.Sleep(10 * time.Millisecond)
 		}
+	})
+
+	t.Run("a surprise", func(t *testing.T) {
+		aris := enter(t, ot.Ari, false)
+		share := func(who func(*http.Request), path string, in map[string]any) *httptest.ResponseRecorder {
+			return ask(s, "POST", path, js(in), who)
+		}
+		lists := func(who func(*http.Request)) string {
+			var h household.Household
+			decode(t, ask(s, "GET", "/api/household", "", who), &h)
+			names := []string{}
+			for _, l := range h.Lists {
+				names = append(names, l.Name)
+			}
+			return strings.Join(names, ", ")
+		}
+		// What Ari's devices were shown last; they are woken only when it changes.
+		s.live.devices = map[chan struct{}]*visitor{}
+		news := map[string]chan struct{}{}
+		for name, who := range map[string]func(*http.Request){"ari": aris, "sam": phone, "tablet": tablet} {
+			r := httptest.NewRequest("GET", "/", nil)
+			who(r)
+			c, _ := r.Cookie(s.cookieName())
+			signIn, person, err := s.Store.Find(ctx, c.Value, s.Now())
+			if err != nil {
+				t.Fatal(err)
+			}
+			channel, leave := s.live.join(&visitor{signIn, person})
+			defer leave()
+			news[name] = channel
+			lists(who)
+		}
+		woken := func() string {
+			s.poll(ctx)
+			names := []string{}
+			for _, name := range []string{"ari", "sam", "tablet"} {
+				select {
+				case <-news[name]:
+					names = append(names, name)
+				default:
+				}
+			}
+			return strings.Join(names, " ")
+		}
+		woken()
+
+		var h household.Household
+		decode(t, act(phone, map[string]any{"type": "addList", "name": "Present for Ari", "with": []string{}, "everyone": false}), &h)
+		id := h.Lists[0].ID
+		if got := woken(); got != "sam" {
+			t.Errorf("a new list woke %q", got)
+		}
+		decode(t, act(phone, map[string]any{"type": "addToList", "list": id, "entries": []map[string]string{{"name": "Book"}}}), &h)
+		item := h.Lists[0].Items[0].ID
+		decode(t, act(phone, map[string]any{"type": "tickItem", "item": item, "on": true}), &h)
+		if got := woken(); got != "sam" {
+			t.Errorf("a tick woke %q", got)
+		}
+		for name, who := range map[string]func(*http.Request){"ari": aris, "tablet": tablet} {
+			if got := ask(s, "GET", "/api/household", "", who); strings.Contains(got.Body.String(), "Present") || strings.Contains(got.Body.String(), id) {
+				t.Errorf("%s sees it: %s", name, got.Body)
+			}
+			for _, a := range []map[string]any{
+				{"type": "addToList", "entries": []map[string]string{{"name": "X"}}}, {"type": "tickItem", "item": item}, {"type": "removeItem", "item": item},
+			} {
+				answers := []string{}
+				for _, list := range []string{id, "00000000-0000-4000-8000-000000000000"} {
+					a["id"], a["list"] = nil, list
+					if a["item"] != nil && list != id {
+						a["item"] = list
+					}
+					answers = append(answers, act(who, a).Body.String())
+				}
+				if answers[0] != answers[1] || !strings.Contains(answers[0], "not_found") {
+					t.Errorf("%s, %s: %v", name, a["type"], answers)
+				}
+			}
+		}
+
+		in := map[string]any{"id": "share-list-1", "list": id, "everyone": true}
+		if got := share(phone, "/api/lists/share", in); code(t, got) != "password_needed" {
+			t.Error(got.Body)
+		}
+		in["password"] = "wrong-password-1"
+		if got := share(phone, "/api/lists/share", in); got.Code != 401 || code(t, got) != "no_match" || lists(aris) != "" {
+			t.Error(got.Body)
+		}
+		in["password"] = opentodotest.Password
+		if got := share(tablet, "/api/lists/share", in); code(t, got) != "not_here" {
+			t.Error(got.Body)
+		}
+		if got := share(aris, "/api/lists/share", in); code(t, got) != "not_found" {
+			t.Error(got.Body)
+		}
+		sam := ot.Sam
+		secret := ot.EnableSecondFactor(t, &sam, totp)
+		var asked struct{ Challenge string }
+		decode(t, share(phone, "/api/lists/share", in), &asked)
+		if asked.Challenge == "" || lists(aris) != "" {
+			t.Fatal("shared without the second factor")
+		}
+		in["password"], in["challenge"], in["code"] = "", asked.Challenge, totp(secret, time.Now().Add(30*time.Second))
+		decode(t, share(phone, "/api/lists/share", in), &h)
+		if lists(aris) != "Present for Ari" || lists(tablet) != "Present for Ari" || !h.Lists[0].Everyone {
+			t.Errorf("%+v", h.Lists)
+		}
+		if got := act(tablet, map[string]any{"type": "removeList", "list": id}); code(t, got) != "not_here" {
+			t.Error(got.Body)
+		}
+		if got := act(aris, map[string]any{"type": "removeList", "list": id}); code(t, got) != "not_yours" {
+			t.Error(got.Body)
+		}
+		decode(t, act(phone, map[string]any{"type": "removeList", "list": id}), &h)
 	})
 
 	t.Run("OpenTodo is down", func(t *testing.T) {

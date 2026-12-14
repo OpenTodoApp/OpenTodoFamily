@@ -22,6 +22,18 @@ account. It holds no password and no household data: that is in OpenTodo.
 
 The server contacts only the OpenTodo address in its settings and follows no redirects. There is no telemetry.
 
+## Lists that only some people see
+
+OpenTodo keeps them: this server reads for each person with that person's token, so it never has for someone what they
+may not see, the owner of the workspace included. Others are not told that anything changed, and asking for such a list
+gets the same answer as for one that does not exist. The shared screen shows only lists that were shared with everyone
+here. What this cannot do:
+
+- Leaving someone out **in OpenTodo** of a list that is for everyone reaches the shared screen only when the list's maker
+  signs in here again. Change it here instead, and it goes at once.
+- Whoever picks up an unlocked phone sees what its person sees.
+- Whoever runs either server can read its database.
+
 ## Good to know
 
 - Each browser keeps a copy of the home, so that the app opens without a network. Signing out there removes it. Signing a

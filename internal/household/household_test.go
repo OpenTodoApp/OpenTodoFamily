@@ -38,7 +38,7 @@ func TestOddData(t *testing.T) {
 	s := &source{
 		workspace: opentodo.Workspace{ID: "w", Name: "Home", Members: []opentodo.Member{
 			{UserID: "ari", Name: "Ari"}, {UserID: "sam", Name: "Sam"}, {UserID: "bot", Name: "Robot", Kind: "agent"}}},
-		projects: map[string]bool{"c": true, "p": true, "s": true},
+		projects: map[string]opentodo.Project{"c": {}, "p": {}, "s": {}},
 		sections: []opentodo.Section{
 			{ID: "garden", ProjectID: "c", Name: "Garden", Position: 2}, {ID: "kitchen", ProjectID: "c", Name: " Kitchen ", Position: 1},
 			{ID: "holders", ProjectID: "c", Name: "Who looks after what"}, {ID: "gone", ProjectID: "c", Name: "Attic", DeletedAt: at(0)},
@@ -113,8 +113,8 @@ func TestOddData(t *testing.T) {
 
 // A home with nothing in it sends empty lists, never null.
 func TestEmpty(t *testing.T) {
-	h := (&source{projects: map[string]bool{}}).household(Lists{Chores: "c", People: "p", Shopping: "s"}, time.Now())
-	if h.People == nil || h.Chores == nil || h.Completions == nil || h.Areas == nil || h.Aisles == nil || h.Shopping == nil || h.Bought == nil || len(h.Missing) != 4 {
+	h := (&source{}).household(Lists{Chores: "c", People: "p", Shopping: "s"}, time.Now())
+	if h.People == nil || h.Chores == nil || h.Completions == nil || h.Areas == nil || h.Aisles == nil || h.Shopping == nil || h.Lists == nil || h.Bought == nil || len(h.Missing) != 4 {
 		t.Errorf("%+v", h)
 	}
 }

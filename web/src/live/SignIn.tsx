@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useMessages } from '../i18n'
+import { CodeFields } from '../ui/CodeFields'
 import { Button, CheckField, TextField } from '../ui/controls'
 import { call } from './api'
 import { deviceName } from './device'
@@ -8,48 +9,6 @@ import { Page, StepForm, useStep } from './form'
 export function SharedChoice({ on, set }: { on: boolean; set: (on: boolean) => void }) {
   const t = useMessages()
   return <CheckField label={t.door.sharedScreen} hint={t.door.sharedHint} on={on} set={set} />
-}
-
-/** The second factor, for signing in and for setup. */
-export function CodeFields({
-  code,
-  setCode,
-  recovery,
-  setRecovery,
-}: {
-  code: string
-  setCode: (code: string) => void
-  recovery: boolean
-  setRecovery: (on: boolean) => void
-}) {
-  const t = useMessages()
-  return (
-    <>
-      <TextField
-        key={String(recovery)}
-        label={recovery ? t.door.recovery : t.door.code}
-        hint={recovery ? undefined : t.door.codeHint}
-        value={code}
-        onChange={(e) => setCode(e.target.value)}
-        inputMode={recovery ? 'text' : 'numeric'}
-        autoComplete="one-time-code"
-        autoFocus
-        required
-      />
-      {!recovery && (
-        <Button
-          kind="quiet"
-          onClick={() => {
-            setCode('')
-            setRecovery(true)
-          }}
-          className="-my-2 -ml-4 self-start"
-        >
-          {t.door.useRecovery}
-        </Button>
-      )}
-    </>
-  )
 }
 
 export function SignIn({ onDone }: { onDone: () => Promise<void> }) {

@@ -42,6 +42,9 @@ const aisleNames: Record<Lang, string[]> = {
   ],
 }
 
+const things = (id: string, names: string[], ticked: number) =>
+  names.map((name, i) => ({ id: `${id}${i}`, name, ...(i < ticked && { tickedAt: 1 }) }))
+
 /** `[name, aisle, quantity]` */
 type Item = [string, string, string?]
 const items = (list: Item[]) => list.map(([name, aisleId, quantity], i) => ({ id: `s${i}`, name, aisleId, quantity }))
@@ -54,6 +57,7 @@ const base = (lang: Lang) => ({
   aisles: aisleIds.map((id, i) => ({ id, name: aisleNames[lang][i], key: id === 'other' ? '' : id })),
   aisleMemory: {},
   roles: [],
+  lists: [],
   missing: [],
 })
 
@@ -114,6 +118,16 @@ const flatmates: Build = (today, lang) => {
       [s('carta igienica', 'toilet paper'), 'household'],
       [s('pane', 'bread'), 'bakery'],
     ]),
+    lists: [
+      {
+        id: 'gift',
+        name: s('Regalo per Sam', 'Present for Sam'),
+        by: 'ari',
+        with: [],
+        everyone: false,
+        items: things('g', [s('Vaso di terracotta', 'Clay pot'), s('Semi di basilico', 'Basil seeds')], 0),
+      },
+    ],
   }
 }
 
@@ -199,6 +213,38 @@ const generations: Build = (today, lang) => {
       [s('crocchette per il gatto', 'cat food'), 'other'],
       [s('detersivo', 'detergent'), 'household'],
     ]),
+    lists: [
+      {
+        id: 'gift',
+        name: s('Regalo per Toni', 'Present for Toni'),
+        by: 'ari',
+        with: [],
+        everyone: false,
+        items: things(
+          'g',
+          [s('Guanti da giardino', 'Gardening gloves'), s('Biglietto', 'Card'), s('Cioccolato', 'Chocolate')],
+          1,
+        ),
+      },
+      {
+        id: 'bags',
+        name: s('Valigia per il mare', 'Bags for the sea'),
+        by: 'toni',
+        with: ['noor', 'ari', 'kai'],
+        everyone: true,
+        items: things(
+          'b',
+          [
+            s('Costumi', 'Swimsuits'),
+            s('Crema solare', 'Sun cream'),
+            s('Cibo per il gatto', 'Food for the cat'),
+            s('Caricatori', 'Chargers'),
+            s('Carte da gioco', 'Playing cards'),
+          ],
+          2,
+        ),
+      },
+    ],
   }
 }
 

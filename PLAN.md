@@ -61,7 +61,7 @@ I turni usano quelli di OpenTodo tra persone con account. Tra persone senza acco
 - Immagini grandi o testo: lo sceglie la persona, non il ruolo.
 
 ### Visibilità
-- Per lista: tutti, un ruolo, solo alcuni, tutti tranne, solo io.
+- Per lista: solo io, alcuni, tutti.
 - Il tablet condiviso mostra solo ciò che vedono tutti.
 
 ### Notifiche

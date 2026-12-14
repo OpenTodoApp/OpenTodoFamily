@@ -221,6 +221,9 @@ type Project struct {
 	Reusable    bool    `json:"reusable,omitempty"`
 	Archived    bool    `json:"archived,omitempty"`
 	DeletedAt   *Millis `json:"deleted_at,omitempty"`
+	Position    float64 `json:"position,omitempty"`
+	// OwnerID is empty for a project that was never shared: then only its owner sees it.
+	OwnerID string `json:"owner_id,omitempty"`
 }
 
 // Projects lists the projects the caller can see.
@@ -258,6 +261,18 @@ func (c *Caller) ProjectMembers(ctx context.Context, id string) ([]string, error
 // Share lets a member of the workspace edit a project. It needs a password session.
 func (c *Caller) Share(ctx context.Context, projectID, userID string) error {
 	_, err := c.do(ctx, http.MethodPost, "/projects/"+url.PathEscape(projectID)+"/members", nil, map[string]string{"userId": userID, "role": "editor"}, nil)
+	return err
+}
+
+// Unshare takes a project away from someone. It needs a password session.
+func (c *Caller) Unshare(ctx context.Context, projectID, userID string) error {
+	_, err := c.do(ctx, http.MethodDelete, "/projects/"+url.PathEscape(projectID)+"/members/"+url.PathEscape(userID), nil, nil, nil)
+	return err
+}
+
+// DeleteProject moves a project with its tasks to OpenTodo's trash.
+func (c *Caller) DeleteProject(ctx context.Context, id string) error {
+	_, err := c.do(ctx, http.MethodDelete, "/projects/"+url.PathEscape(id), nil, nil, nil)
 	return err
 }
 
@@ -361,10 +376,14 @@ type Task struct {
 	Reused string `json:"reused"`
 }
 
-// Tasks lists a project's tasks, open and completed.
+// Tasks lists a project's tasks, open and completed, or with an empty projectID all that the caller can see.
 func (c *Caller) Tasks(ctx context.Context, projectID string) ([]Task, error) {
 	var got struct{ Tasks []Task }
-	_, err := c.do(ctx, http.MethodGet, "/tasks", url.Values{"project_id": {projectID}}, nil, &got)
+	query := url.Values{}
+	if projectID != "" {
+		query.Set("project_id", projectID)
+	}
+	_, err := c.do(ctx, http.MethodGet, "/tasks", query, nil, &got)
 	return got.Tasks, err
 }
 

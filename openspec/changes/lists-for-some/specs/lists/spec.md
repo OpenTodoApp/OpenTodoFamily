@@ -19,8 +19,20 @@ A person SHALL be able to make a list with a name and choose only themselves, so
 - **THEN** the app asks for Sam's OpenTodo password once, and Noor finds the list
 
 #### Scenario: A wrong password
-- **WHEN** the password is refused, or the connection drops before the list is shared
-- **THEN** the list stays with Sam alone, and the app says so
+- **WHEN** the password is refused
+- **THEN** nothing is made or shared, and the app says so
+
+#### Scenario: Sharing stops halfway
+- **WHEN** the connection drops after the first of two people got the list
+- **THEN** it is taken back from them, Sam alone has the list, and trying again finishes it without a second list
+
+#### Scenario: Another choice later
+- **WHEN** Sam changes a list from everyone to only themselves, with the password
+- **THEN** it goes from the other devices and from the shared screen
+
+#### Scenario: Someone joins the home
+- **WHEN** a person joined after a list was made for everyone
+- **THEN** they get it the next time its maker signs in
 
 #### Scenario: A double tap
 - **WHEN** the button is tapped twice, or the request is sent again
@@ -50,9 +62,21 @@ The shared screen SHALL show a list only when it was made for everyone, also whe
 - **WHEN** someone makes a list in OpenTodo and shares it with everyone there
 - **THEN** it is on their phones and not on the shared screen
 
+### Requirement: Lists have one place
+
+Shopping SHALL be the first of the lists and open first, with the others beside it. Only who made a list SHALL be able to rename it, share it or remove it, and renaming and removing SHALL be undoable.
+
+#### Scenario: A home with only Shopping
+- **WHEN** nobody has made another list
+- **THEN** Shopping opens with one tap, as before
+
+#### Scenario: Someone else's list
+- **WHEN** Ari opens the list that Sam made for everyone
+- **THEN** Ari adds and ticks things, and is not offered to rename, share or remove it
+
 ### Requirement: Without a network
 
-A person's lists SHALL be there without a network like Shopping, and changes to their things SHALL wait in the same way. Making, sharing and removing a list SHALL NOT wait.
+A person's lists SHALL be there without a network like Shopping, and what is added and ticked SHALL wait in the same way. Making, sharing and removing a list SHALL NOT wait.
 
 #### Scenario: In the store
 - **WHEN** Sam ticks the present without a network

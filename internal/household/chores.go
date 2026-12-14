@@ -40,7 +40,7 @@ func (m *Home) GiveBack(ctx context.Context, by Actor, choreID, personID string)
 // reassign moves a chore's open day from one to another, and only that day when it repeats.
 func (m *Home) reassign(ctx context.Context, by Actor, choreID string, from, to *string) (Undo, error) {
 	defer m.locks.lock(choreID)()
-	v, err := m.view(ctx, by.Caller)
+	v, err := m.view(ctx, by)
 	if err != nil {
 		return nil, err
 	}
@@ -91,7 +91,7 @@ func (m *Home) standIn(ctx context.Context, by Actor, v *view, c *Chore, backToH
 // by two people at once, it finishes that day only.
 func (m *Home) Tick(ctx context.Context, by Actor, choreID, day string, personID *string) (Undo, error) {
 	defer m.locks.lock(choreID)()
-	v, err := m.view(ctx, by.Caller)
+	v, err := m.view(ctx, by)
 	if err != nil {
 		return nil, err
 	}
@@ -148,7 +148,7 @@ func dayOf(t *opentodo.Task) string {
 func (m *Home) untick(was *Chore, before *opentodo.Task, movedTo string) Undo {
 	return func(ctx context.Context, by Actor) error {
 		defer m.locks.lock(was.ID)()
-		v, err := m.view(ctx, by.Caller)
+		v, err := m.view(ctx, by)
 		if err != nil {
 			return err
 		}

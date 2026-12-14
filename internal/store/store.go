@@ -49,6 +49,11 @@ var migrations = []string{
 	   who TEXT NOT NULL,
 	   person_id TEXT NOT NULL -- whose token made the change
 	 ) STRICT;`,
+	`CREATE TABLE shared_lists ( -- with whom the app shared a list: OpenTodo does not tell this to a token
+	   list_id TEXT PRIMARY KEY,
+	   people TEXT NOT NULL, -- a JSON list of OpenTodo users
+	   everyone INTEGER NOT NULL
+	 ) STRICT;`,
 }
 
 const (

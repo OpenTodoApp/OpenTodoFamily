@@ -1,11 +1,12 @@
 import { Check, ListTodo, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useMessages, type Lang } from '../i18n'
+import { CodeFields } from '../ui/CodeFields'
 import { Button, Chips, TextField } from '../ui/controls'
 import { call } from './api'
 import { deviceName } from './device'
 import { Page, StepForm, useStep } from './form'
-import { CodeFields, SharedChoice } from './SignIn'
+import { SharedChoice } from './SignIn'
 
 interface Opened {
   setup: string

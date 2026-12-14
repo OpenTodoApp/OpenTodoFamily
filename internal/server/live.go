@@ -28,15 +28,23 @@ const (
 type live struct {
 	mu      sync.Mutex
 	devices map[chan struct{}]*visitor
-	seen    map[string][32]byte // by person, the household as last read
+	seen    map[viewer][32]byte // the household as last read
 }
+
+// viewer is what decides what a device may show.
+type viewer struct {
+	personID string
+	shared   bool
+}
+
+func (v *visitor) viewer() viewer { return viewer{v.person.ID, v.signIn.Shared} }
 
 func (l *live) join(v *visitor) (news chan struct{}, leave func()) {
 	news = make(chan struct{}, 1)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.devices == nil {
-		l.devices, l.seen = map[chan struct{}]*visitor{}, map[string][32]byte{}
+		l.devices, l.seen = map[chan struct{}]*visitor{}, map[viewer][32]byte{}
 	}
 	l.devices[news] = v
 	return news, func() {
@@ -44,20 +52,24 @@ func (l *live) join(v *visitor) (news chan struct{}, leave func()) {
 		defer l.mu.Unlock()
 		delete(l.devices, news)
 		for _, other := range l.devices {
-			if other.person.ID == v.person.ID {
+			if other.viewer() == v.viewer() {
 				return
 			}
 		}
-		delete(l.seen, v.person.ID)
+		delete(l.seen, v.viewer())
 	}
 }
 
 // tell wakes a person's devices, or everyone's when personID is empty.
 func (l *live) tell(personID string) {
+	l.wake(func(v *visitor) bool { return personID == "" || v.person.ID == personID })
+}
+
+func (l *live) wake(whose func(*visitor) bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	for news, v := range l.devices {
-		if personID == "" || v.person.ID == personID {
+		if whose(v) {
 			select {
 			case news <- struct{}{}:
 			default: // it has not read the last news yet
@@ -77,19 +89,19 @@ func (l *live) renew(p *store.Person) {
 	}
 }
 
-// looking gives one device of each person that is looking.
-func (l *live) looking() map[string]*visitor {
+// looking gives one device of each person that is looking, and one shared screen of each.
+func (l *live) looking() map[viewer]*visitor {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	people := map[string]*visitor{}
+	people := map[viewer]*visitor{}
 	for _, v := range l.devices {
-		people[v.person.ID] = v
+		people[v.viewer()] = v
 	}
 	return people
 }
 
-// saw remembers what a person who is looking was shown last, and wakes their devices when that changed.
-func (l *live) saw(personID string, what any) error {
+// saw remembers what someone who is looking was shown last, and wakes their devices when that changed.
+func (l *live) saw(who *visitor, what any) error {
 	text, err := json.Marshal(what)
 	if err != nil {
 		return err
@@ -98,15 +110,15 @@ func (l *live) saw(personID string, what any) error {
 	l.mu.Lock()
 	looking := false
 	for _, v := range l.devices {
-		looking = looking || v.person.ID == personID
+		looking = looking || v.viewer() == who.viewer()
 	}
-	before, known := l.seen[personID]
+	before, known := l.seen[who.viewer()]
 	if looking {
-		l.seen[personID] = sum
+		l.seen[who.viewer()] = sum
 	}
 	l.mu.Unlock()
 	if looking && known && before != sum {
-		l.tell(personID)
+		l.wake(func(v *visitor) bool { return v.viewer() == who.viewer() })
 	}
 	return nil
 }
@@ -122,6 +134,8 @@ func (s *Server) Run(ctx context.Context) {
 		select {
 		case <-ctx.Done():
 			return
+		case <-s.look:
+			s.poll(ctx)
 		case <-poll.C:
 			s.poll(ctx)
 		case <-restore.C:
@@ -138,20 +152,20 @@ func (s *Server) Run(ctx context.Context) {
 // poll reads the household once for each person who is looking, and wakes the devices of those for whom it changed.
 func (s *Server) poll(ctx context.Context) {
 	var wg sync.WaitGroup
-	for id, v := range s.live.looking() {
+	for _, v := range s.live.looking() {
 		wg.Go(func() {
 			err := s.asPerson(ctx, v, func(by household.Actor) error {
-				h, err := s.home.Read(ctx, by.Caller)
+				h, err := s.home.Read(ctx, by)
 				if err != nil {
 					return err
 				}
-				return s.live.saw(id, h)
+				return s.live.saw(v, h)
 			})
 			if errors.Is(err, errUnreachable) {
-				_ = s.live.saw(id, "unreachable") // the devices ask, and learn that what they show may be old
+				_ = s.live.saw(v, "unreachable") // the devices ask, and learn that what they show may be old
 			}
 			if errors.Is(err, errSignedOut) {
-				s.live.tell(id)
+				s.live.tell(v.person.ID)
 			}
 		})
 	}

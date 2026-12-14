@@ -88,6 +88,12 @@ func Start(t *testing.T) *Server {
 	return s
 }
 
+// Join adds another member to the workspace.
+func (s *Server) Join(t *testing.T, name string) Person {
+	t.Helper()
+	return s.register(t, name, map[string]string{"workspaceInvite": s.invite(t)})
+}
+
 func tail(s string, n int) string { return s[max(0, len(s)-n):] }
 
 func (s *Server) invite(t *testing.T) string {

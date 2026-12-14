@@ -2,7 +2,7 @@ import type { Action, By } from '../household/actions'
 import type { Household } from '../household/types'
 import type { Me } from './api'
 
-/** A shopping change that waits for the network. */
+/** A change to a list that waits for the network. */
 export interface Kept {
   action: Action
   by: By
@@ -17,7 +17,7 @@ export interface Copy {
 }
 
 const key = 'family-home'
-const version = 2
+const version = 3
 
 /** Storage may be full, forbidden or hold something old; the app then works while it stays open. */
 export function readCopy(): Copy | undefined {

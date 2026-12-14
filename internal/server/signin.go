@@ -161,6 +161,9 @@ func (s *Server) enter(w http.ResponseWriter, r *http.Request, got *opentodo.Sig
 			s.Log.Warn("the lists could not be brought up to date", "error", err)
 		}
 	}
+	if err := s.home.RenewLists(ctx, got.Session, got.User.ID); err != nil {
+		s.Log.Warn("the lists this person shared could not be brought up to date", "error", err)
+	}
 	return s.giveToken(w, r, got, workspace, d)
 }
 

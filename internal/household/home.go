@@ -42,6 +42,8 @@ var (
 	errNameTaken = &Refusal{"name_taken", "There is already one with this name."}
 	errName      = &Refusal{"name", "A name cannot have a comma or an arrow."}
 	errInUse     = &Refusal{"in_use", "Someone still has this role."}
+	errPassword  = &Refusal{"password_needed", "Sharing a list needs your OpenTodo password."}
+	errNotShared = &Refusal{"not_shared", "The list could not be shared."}
 	errNotReady  = &Refusal{"not_set_up", "This home is not ready yet."}
 )
 
@@ -86,7 +88,7 @@ type view struct {
 	src   *source
 }
 
-func (m *Home) view(ctx context.Context, c *opentodo.Caller) (*view, error) {
+func (m *Home) view(ctx context.Context, by Actor) (*view, error) {
 	var lists Lists
 	workspace, err := m.Store.Workspace(ctx)
 	if err != nil {
@@ -103,17 +105,23 @@ func (m *Home) view(ctx context.Context, c *opentodo.Caller) (*view, error) {
 	if err != nil {
 		return nil, err
 	}
-	src, err := fetch(ctx, c, workspace, lists)
+	shared, err := m.Store.SharedLists(ctx)
 	if err != nil {
 		return nil, err
 	}
-	src.standIns = standIns
-	return &view{src.household(lists, m.Now()), lists, src}, nil
+	src, err := fetch(ctx, by.Caller, workspace, lists)
+	if err != nil {
+		return nil, err
+	}
+	src.standIns, src.shared = standIns, shared
+	h := src.household(lists, m.Now())
+	h.Lists = src.lists(h, lists, by)
+	return &view{h, lists, src}, nil
 }
 
-// Read gives the household as the person can see it.
-func (m *Home) Read(ctx context.Context, c *opentodo.Caller) (*Household, error) {
-	v, err := m.view(ctx, c)
+// Read gives the household as the person can see it, and on a shared screen only what is for everyone.
+func (m *Home) Read(ctx context.Context, by Actor) (*Household, error) {
+	v, err := m.view(ctx, by)
 	if err != nil {
 		return nil, err
 	}

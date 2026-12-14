@@ -122,6 +122,7 @@ export function Live() {
           lang={lang}
           openSettings={openSettings}
           repair={repair}
+          share={view.store.share}
         />
       )}
       {settings && view.at === 'home' && (

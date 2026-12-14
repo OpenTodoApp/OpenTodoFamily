@@ -104,3 +104,41 @@ func (s *Store) Tokens(ctx context.Context, now time.Time) (people []Person, err
 	}
 	return people, rows.Err()
 }
+
+// SharedList says with whom the app shared a list.
+type SharedList struct {
+	People   []string
+	Everyone bool
+}
+
+// SharedLists gives them all, by list.
+func (s *Store) SharedLists(ctx context.Context) (all map[string]SharedList, err error) {
+	rows, err := s.db.QueryContext(ctx, "SELECT list_id, people, everyone FROM shared_lists")
+	if err != nil {
+		return nil, err
+	}
+	defer func() { err = errors.Join(err, rows.Close()) }()
+	all = map[string]SharedList{}
+	for rows.Next() {
+		var id, people string
+		var l SharedList
+		if err := rows.Scan(&id, &people, &l.Everyone); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal([]byte(people), &l.People); err != nil {
+			return nil, err
+		}
+		all[id] = l
+	}
+	return all, rows.Err()
+}
+
+// SetSharedList writes one down, replacing what was known.
+func (s *Store) SetSharedList(ctx context.Context, listID string, l SharedList) error {
+	people, err := json.Marshal(append([]string{}, l.People...))
+	if err != nil {
+		return err
+	}
+	_, err = s.db.ExecContext(ctx, "INSERT OR REPLACE INTO shared_lists (list_id, people, everyone) VALUES (?, ?, ?)", listID, string(people), l.Everyone)
+	return err
+}

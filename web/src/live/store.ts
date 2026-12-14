@@ -2,6 +2,7 @@ import { apply, type Action } from '../household/actions'
 import { dayOf } from '../household/days'
 import { itemKey } from '../household/shopping'
 import { listeners, type HouseholdStore } from '../household/store'
+import type { Share } from '../app/context'
 import type { Household } from '../household/types'
 import { received, Refused, type Call, type Sent } from './api'
 import type { Kept } from './copy'
@@ -12,11 +13,13 @@ type Waiting = (Kept & { sent?: boolean }) | { undo: string; sent?: boolean }
 export interface RemoteStore extends HouseholdStore {
   /** Sends what waits, and reads the household again. */
   refresh: () => Promise<void>
+  /** Says who sees a list, with the person's password. Only with a network. */
+  share: Share
 }
 
 export interface Start {
   household: Household
-  /** Shopping changes from an earlier visit. */
+  /** Changes to lists from an earlier visit. */
   waiting?: Kept[]
   /** Hears everything worth keeping on this device. */
   keep?: (household: Household, waiting: Kept[]) => void
@@ -29,7 +32,7 @@ const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
 /** These say what should be true, so it does no harm to send them late or twice. The rest depends on who was first. */
 const canWait = (w: Waiting): w is Kept =>
-  !('undo' in w) && ['addShopping', 'tickItem', 'moveItem'].includes(w.action.type)
+  !('undo' in w) && ['addShopping', 'tickItem', 'moveItem', 'addToList'].includes(w.action.type)
 
 /**
  * Keeps what the server said last, and shows the changes still on their way on top of it. They are sent one at a time
@@ -69,7 +72,7 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
   }
   const rename = (action: Action): Action => {
     const copy = { ...action } as Record<string, unknown>
-    for (const field of ['chore', 'area', 'item', 'person', 'aisle', 'role']) {
+    for (const field of ['chore', 'area', 'item', 'person', 'aisle', 'role', 'list']) {
       const id = named.get(copy[field] as string)
       if (id) copy[field] = id
     }
@@ -87,6 +90,9 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
       }
     }
     if (action.type === 'addShopping') match((h) => h.shopping, (i) => itemKey(i.name)) // prettier-ignore
+    if (action.type === 'addList') match((h) => h.lists, (l) => l.name) // prettier-ignore
+    if (action.type === 'addToList')
+      match((h) => h.lists.find((l) => l.id === action.list)?.items ?? [], (i) => itemKey(i.name)) // prettier-ignore
     if (action.type === 'addChore') match((h) => h.chores, (c) => c.title) // prettier-ignore
     if (action.type === 'addArea') match((h) => h.areas, (a) => a.name) // prettier-ignore
     if (action.type === 'addRole') match((h) => h.roles, (r) => r.name) // prettier-ignore
@@ -130,7 +136,7 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
       } catch (e) {
         if (signedOut(e)) break
         if (e instanceof Refused && e.unreachable) {
-          // Shopping waits for the network. What cannot wait goes back now, wherever it stands.
+          // Lists wait for the network. What cannot wait goes back now, wherever it stands.
           fresh = false
           const ids = new Set(waiting.map((x) => !('undo' in x) && x.action.id))
           const lost = waiting.some((x) => ('undo' in x ? !ids.has(x.undo) : !canWait(x)))
@@ -184,6 +190,24 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
     onRefusal: refused.add,
     refresh,
     waits: () => waiting.some(canWait),
+    idNow: (id) => named.get(id) ?? id,
+    share: async (sharing) => {
+      try {
+        const sent = await call<Sent & { challenge?: string }>('POST', '/lists/share', sharing)
+        if (sent.challenge) return { challenge: sent.challenge }
+        const before = new Set(base.lists.map((l) => l.id))
+        base = take(sent)
+        answers++
+        fresh = true
+        const made = !sharing.list && base.lists.find((l) => !before.has(l.id) && l.name === sharing.name)
+        if (made) named.set(sharing.id, made.id)
+        show()
+        return {}
+      } catch (e) {
+        void refresh() // the list may be there, for its maker alone
+        throw e
+      }
+    },
     act: (action, by) => {
       const next = apply(shown, rename(action), by).household
       if (next === shown) return undefined

@@ -55,4 +55,6 @@ I test sull'app intera lasciavano file in `/tmp` fino a riempirlo: un commit è 
 
 **14 dicembre, blocco I, seconda parte: scritta, non costruita.** La change `lists-for-some` descrive le liste che vedono solo alcuni. Provato su OpenTodo 1.18.0: una lista non condivisa è invisibile anche a chi possiede lo spazio; condividerla chiede la password; con il nostro token non si può sapere chi la vede, quindi il tablet mostra solo ciò che Family stessa ha condiviso con tutti.
 
-Da decidere insieme prima di costruirla: le liste stanno dentro Spesa (proposta) o hanno un posto loro nella barra?
+Deciso: una valigia non sta nella spesa. La seconda voce della barra diventa «Liste»: la Spesa è la prima e si apre subito, le altre accanto.
+
+**14 dicembre, blocco I chiuso: le liste e la sorpresa.** Una lista la vede solo chi l'ha fatta, alcuni o tutti. Provato con due telefoni e un tablet su un OpenTodo vero: gli altri non trovano traccia, nemmeno nell'avviso che fa aggiornare gli schermi. Condividere chiede la password una volta per lista; se si interrompe a metà, torna indietro. Da una lista, e ora anche dalla Spesa, si può togliere una cosa. Resta J, le notifiche.

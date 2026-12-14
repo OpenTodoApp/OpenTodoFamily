@@ -40,7 +40,7 @@ func (m *Home) writeArea(ctx context.Context, by Actor, v *view, a *Area) error 
 // onArea reads an area, lets change alter it, and writes it. Undo writes it as it was.
 func (m *Home) onArea(ctx context.Context, by Actor, areaID string, change func(v *view, a *Area) error) (Undo, error) {
 	defer m.locks.lock(areasLock)()
-	v, err := m.view(ctx, by.Caller)
+	v, err := m.view(ctx, by)
 	if err != nil {
 		return nil, err
 	}
@@ -59,7 +59,7 @@ func (m *Home) onArea(ctx context.Context, by Actor, areaID string, change func(
 	was.entry = a.entry
 	return func(ctx context.Context, by Actor) error {
 		defer m.locks.lock(areasLock)()
-		v, err := m.view(ctx, by.Caller)
+		v, err := m.view(ctx, by)
 		if err != nil {
 			return err
 		}
@@ -248,7 +248,7 @@ func (m *Home) handOver(ctx context.Context, by Actor, chores []Chore, from, to 
 	for _, c := range chores {
 		err := func() error {
 			defer m.locks.lock(c.ID)()
-			v, err := m.view(ctx, by.Caller)
+			v, err := m.view(ctx, by)
 			if err != nil {
 				return err
 			}

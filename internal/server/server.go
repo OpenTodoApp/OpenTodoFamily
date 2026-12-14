@@ -46,6 +46,7 @@ type Server struct {
 
 	pollEvery time.Duration
 	closing   chan struct{}
+	look      chan struct{} // asks for a poll now
 	closeOnce sync.Once
 }
 
@@ -75,7 +76,7 @@ const maxBody = 64 << 10
 
 // New makes the server.
 func New(c Config) *Server {
-	s := &Server{Config: c, mux: http.NewServeMux(), openTodo: opentodo.New(c.OpenTodoURL), pollEvery: pollEvery, closing: make(chan struct{})}
+	s := &Server{Config: c, mux: http.NewServeMux(), openTodo: opentodo.New(c.OpenTodoURL), pollEvery: pollEvery, closing: make(chan struct{}), look: make(chan struct{}, 1)}
 	s.home = &household.Home{Store: c.Store, Now: c.Now}
 	s.handle("GET /healthz", public("the container's health check"), s.health)
 	s.handle("/", public("the app's files hold no data"), s.app)

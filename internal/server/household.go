@@ -18,6 +18,7 @@ func (s *Server) householdRoutes() {
 	s.handle("POST /api/actions", signedIn, s.act)
 	s.handle("POST /api/undo", signedIn, s.undo)
 	s.handle("GET /api/events", signedIn, s.events)
+	s.handle("POST /api/lists/share", signedIn, s.shareList)
 }
 
 // asPerson runs a call with a person's own token. When OpenTodo no longer accepts it, that person has to sign in again,
@@ -54,12 +55,12 @@ func (s *Server) asPerson(ctx context.Context, v *visitor, call func(household.A
 
 func (s *Server) readHousehold(w http.ResponseWriter, r *http.Request, v *visitor) error {
 	return s.asPerson(r.Context(), v, func(by household.Actor) error {
-		h, err := s.home.Read(r.Context(), by.Caller)
+		h, err := s.home.Read(r.Context(), by)
 		if err != nil {
 			return err
 		}
 		s.answer(w, http.StatusOK, h)
-		return s.live.saw(by.ID, h)
+		return s.live.saw(v, h)
 	})
 }
 
@@ -72,6 +73,7 @@ type action struct {
 	Person   *string              `json:"person"`
 	Area     string               `json:"area"`
 	Item     string               `json:"item"`
+	List     string               `json:"list"`
 	Aisle    string               `json:"aisle"`
 	On       bool                 `json:"on"`
 	Name     string               `json:"name"`
@@ -84,6 +86,7 @@ type action struct {
 	Role     string               `json:"role"`
 	People   bool                 `json:"people"`
 	Chores   bool                 `json:"chores"`
+	household.Seers
 }
 
 var actionID = regexp.MustCompile(`^[A-Za-z0-9-]{8,64}$`)
@@ -91,7 +94,7 @@ var actionID = regexp.MustCompile(`^[A-Za-z0-9-]{8,64}$`)
 // daily is what a shared screen may do: the things of every day, and nothing about who lives here or looks after what.
 var daily = map[string]bool{
 	"take": true, "giveBack": true, "tick": true, "addChore": true, "changeChore": true, "removeChore": true, "answer": true,
-	"addShopping": true, "tickItem": true, "moveItem": true, "orderAisles": true,
+	"addShopping": true, "tickItem": true, "moveItem": true, "orderAisles": true, "addToList": true, "removeItem": true,
 }
 
 func (s *Server) do(ctx context.Context, by household.Actor, a action) (household.Undo, error) {
@@ -137,6 +140,19 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 		return h.TickItem(ctx, by, a.Item, a.On)
 	case "moveItem":
 		return h.MoveItem(ctx, by, a.Item, a.Aisle)
+	case "removeItem":
+		return h.RemoveItem(ctx, by, a.Item)
+	case "addList":
+		if a.Everyone || len(a.With) > 0 {
+			return nil, errUnclear // sharing has a route of its own, with the password
+		}
+		return h.AddList(ctx, by, a.ID, a.Name)
+	case "renameList":
+		return h.RenameList(ctx, by, a.List, a.Name)
+	case "removeList":
+		return h.RemoveList(ctx, by, a.List)
+	case "addToList":
+		return h.AddToList(ctx, by, a.ID, a.List, a.Entries)
 	case "orderAisles":
 		return h.OrderAisles(ctx, by, a.Order)
 	case "addPerson":
@@ -174,7 +190,7 @@ func (s *Server) act(w http.ResponseWriter, r *http.Request, v *visitor) error {
 		if err != nil {
 			return err
 		}
-		return s.changed(ctx, w, by)
+		return s.changed(ctx, w, v, by)
 	})
 }
 
@@ -195,21 +211,24 @@ func (s *Server) undo(w http.ResponseWriter, r *http.Request, v *visitor) error 
 		if err := undo(ctx, by); err != nil {
 			return err
 		}
-		return s.changed(ctx, w, by)
+		return s.changed(ctx, w, v, by)
 	})
 }
 
 var errTooLate = &failure{http.StatusGone, "too_late", "It is too late to undo this."}
 
-// changed tells the other devices, and gives this one the household as it is now.
-func (s *Server) changed(ctx context.Context, w http.ResponseWriter, by household.Actor) error {
-	s.live.tell("")
-	h, err := s.home.Read(ctx, by.Caller)
+// changed gives this device the household as it is now. The others are told only when something changed that they see.
+func (s *Server) changed(ctx context.Context, w http.ResponseWriter, v *visitor, by household.Actor) error {
+	select {
+	case s.look <- struct{}{}:
+	default: // someone asked for a look already
+	}
+	h, err := s.home.Read(ctx, by)
 	if err != nil {
 		return err
 	}
 	s.answer(w, http.StatusOK, h)
-	return s.live.saw(by.ID, h)
+	return s.live.saw(v, h)
 }
 
 // undos keeps how to take back the changes of the last minutes. A restart forgets them; the changes stay.

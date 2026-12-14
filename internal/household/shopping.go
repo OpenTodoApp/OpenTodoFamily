@@ -26,7 +26,7 @@ func (m *Home) AddShopping(ctx context.Context, by Actor, key string, entries []
 		return nil, errEmpty
 	}
 	defer m.locks.lock("shopping")()
-	v, err := m.view(ctx, by.Caller)
+	v, err := m.view(ctx, by)
 	if err != nil {
 		return nil, err
 	}
@@ -81,18 +81,23 @@ func (m *Home) quantity(ctx context.Context, by Actor, v *view, id, quantity str
 	return gone(err)
 }
 
-// onItem runs change when id is a thing on the shopping list.
+// onItem runs change when id is a thing on the shopping list, or on another list that is seen here.
 func (m *Home) onItem(ctx context.Context, by Actor, id string, change func(v *view, t *opentodo.Task) (Undo, error)) (Undo, error) {
 	defer m.locks.lock(id)()
-	v, err := m.view(ctx, by.Caller)
+	v, err := m.view(ctx, by)
 	if err != nil {
 		return nil, err
 	}
-	i := slices.IndexFunc(v.src.shopping, func(t opentodo.Task) bool { return t.ID == id && t.DeletedAt == nil })
-	if i < 0 {
-		return nil, errMissing
+	here := [][]opentodo.Task{v.src.shopping}
+	for _, l := range v.Lists {
+		here = append(here, v.src.others[l.ID])
 	}
-	return change(v, &v.src.shopping[i])
+	for _, things := range here {
+		if i := slices.IndexFunc(things, func(t opentodo.Task) bool { return t.ID == id && t.DeletedAt == nil }); i >= 0 {
+			return change(v, &things[i])
+		}
+	}
+	return nil, errMissing
 }
 
 // TickItem says whether a thing is in the trolley. Saying it twice changes nothing.
@@ -115,9 +120,25 @@ func (m *Home) TickItem(ctx context.Context, by Actor, id string, ticked bool) (
 	})
 }
 
+// RemoveItem takes a thing off its list.
+func (m *Home) RemoveItem(ctx context.Context, by Actor, id string) (Undo, error) {
+	return m.onItem(ctx, by, id, func(*view, *opentodo.Task) (Undo, error) {
+		if err := by.Caller.DeleteTask(ctx, id); err != nil {
+			return nil, gone(err)
+		}
+		return func(ctx context.Context, by Actor) error {
+			_, err := by.Caller.PatchTask(ctx, id, map[string]any{"deleted_at": nil})
+			return gone(err)
+		}, nil
+	})
+}
+
 // MoveItem puts a thing in an aisle, where it also comes back next time.
 func (m *Home) MoveItem(ctx context.Context, by Actor, id, aisleID string) (Undo, error) {
 	return m.onItem(ctx, by, id, func(v *view, t *opentodo.Task) (Undo, error) {
+		if t.ProjectID != v.lists.Shopping {
+			return nil, errMissing // only the shopping list has aisles
+		}
 		if aisleID != "" && !slices.ContainsFunc(v.Aisles, func(a Aisle) bool { return a.ID == aisleID }) {
 			return nil, errMissing
 		}
@@ -135,7 +156,7 @@ func (m *Home) MoveItem(ctx context.Context, by Actor, id, aisleID string) (Undo
 // OrderAisles puts the aisles in the order of the shop. ids must be all of them.
 func (m *Home) OrderAisles(ctx context.Context, by Actor, ids []string) (Undo, error) {
 	defer m.locks.lock("aisles")()
-	v, err := m.view(ctx, by.Caller)
+	v, err := m.view(ctx, by)
 	if err != nil {
 		return nil, err
 	}

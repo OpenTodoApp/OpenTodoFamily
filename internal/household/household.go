@@ -7,7 +7,8 @@
 //   - who holds an area is a task of the section "Who holds what", with the area's name as its title;
 //   - a person without an account, and anyone's drawing and colour, is a task of the people project;
 //   - a role is a task of its section "Roles";
-//   - a thing to buy is a task of the shopping project, whose sections are the aisles.
+//   - a thing to buy is a task of the shopping project, whose sections are the aisles;
+//   - every other project of the workspace is a list, and OpenTodo decides who sees it.
 package household
 
 import (
@@ -56,6 +57,8 @@ type Household struct {
 	Areas       []Area       `json:"areas"`
 	Aisles      []Aisle      `json:"aisles"`
 	Shopping    []Item       `json:"shopping"`
+	// Lists are the others, as far as the person may see them.
+	Lists []List `json:"lists"`
 	// Bought is what was ticked a while ago: it says in which aisle things were.
 	Bought []Bought `json:"bought"`
 	// Missing names the lists that were deleted or archived in OpenTodo: "chores", "people", "shopping"; and "roles".
@@ -164,10 +167,12 @@ var icons = []string{"cat", "dog", "rabbit", "bird", "fish", "turtle", "squirrel
 // source is what one person can read in OpenTodo, before it is turned into a Household.
 type source struct {
 	workspace                opentodo.Workspace
-	projects                 map[string]bool // those that are there and not archived
+	projects                 map[string]opentodo.Project // those that are there and not archived
 	sections                 []opentodo.Section
 	chores, people, shopping []opentodo.Task
+	others                   map[string][]opentodo.Task // by project
 	standIns                 map[string]store.StandIn
+	shared                   map[string]store.SharedList
 }
 
 // ErrGone says that the workspace itself is out of reach.
@@ -177,20 +182,12 @@ func fetch(ctx context.Context, c *opentodo.Caller, workspaceID string, l Lists)
 	var s source
 	var projects []opentodo.Project
 	var workspaces []opentodo.Workspace
-	tasks := func(project string, into *[]opentodo.Task) func() error {
-		return func() (err error) {
-			*into, err = c.Tasks(ctx, project)
-			if opentodo.IsStatus(err, 404) || opentodo.IsStatus(err, 403) {
-				return nil // a list that is gone; projects tells
-			}
-			return err
-		}
-	}
+	var tasks []opentodo.Task
 	err := together(
 		func() (err error) { workspaces, err = c.Workspaces(ctx); return err },
 		func() (err error) { projects, err = c.Projects(ctx); return err },
 		func() (err error) { s.sections, err = c.Sections(ctx); return err },
-		tasks(l.Chores, &s.chores), tasks(l.People, &s.people), tasks(l.Shopping, &s.shopping),
+		func() (err error) { tasks, err = c.Tasks(ctx, ""); return err },
 	)
 	if err != nil {
 		return nil, err
@@ -200,9 +197,23 @@ func fetch(ctx context.Context, c *opentodo.Caller, workspaceID string, l Lists)
 		return nil, ErrGone
 	}
 	s.workspace = workspaces[i]
-	s.projects = map[string]bool{}
+	s.projects, s.others = map[string]opentodo.Project{}, map[string][]opentodo.Task{}
 	for _, p := range projects {
-		s.projects[p.ID] = !p.Archived && p.DeletedAt == nil
+		if usable(p) && p.WorkspaceID == workspaceID {
+			s.projects[p.ID] = p
+		}
+	}
+	for _, t := range tasks {
+		switch t.ProjectID {
+		case l.Chores:
+			s.chores = append(s.chores, t)
+		case l.People:
+			s.people = append(s.people, t)
+		case l.Shopping:
+			s.shopping = append(s.shopping, t)
+		default:
+			s.others[t.ProjectID] = append(s.others[t.ProjectID], t)
+		}
 	}
 	return &s, nil
 }
@@ -233,11 +244,11 @@ func text(t opentodo.Task, field string) string {
 func (s *source) household(l Lists, now time.Time) *Household {
 	h := &Household{
 		ID: s.workspace.ID, Name: s.workspace.Name, OwnerID: s.workspace.OwnerID, Roles: s.roles(l),
-		Chores: []Chore{}, Completions: []Completion{}, Areas: []Area{}, Aisles: []Aisle{}, Shopping: []Item{}, Bought: []Bought{}, Missing: []string{},
+		Chores: []Chore{}, Completions: []Completion{}, Areas: []Area{}, Aisles: []Aisle{}, Shopping: []Item{}, Lists: []List{}, Bought: []Bought{}, Missing: []string{},
 	}
 	h.People = s.persons(l, h.Roles)
 	for _, list := range []struct{ id, name string }{{l.Chores, "chores"}, {l.People, "people"}, {l.Shopping, "shopping"}} {
-		if !s.projects[list.id] {
+		if _, there := s.projects[list.id]; !there {
 			h.Missing = append(h.Missing, list.name)
 		}
 	}

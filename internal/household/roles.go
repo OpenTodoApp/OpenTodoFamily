@@ -87,7 +87,7 @@ func (h *Household) may(by Actor, what permission) bool {
 
 // allowed reads the household for a change that needs a permission.
 func (m *Home) allowed(ctx context.Context, by Actor, what permission) (*view, error) {
-	v, err := m.view(ctx, by.Caller)
+	v, err := m.view(ctx, by)
 	if err == nil && !v.may(by, what) {
 		return nil, errNotYours
 	}

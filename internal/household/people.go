@@ -57,7 +57,7 @@ func (m *Home) AddPerson(ctx context.Context, by Actor, key string, in PersonInp
 // ChangePerson changes how a person is shown, and their name when they have no account.
 func (m *Home) ChangePerson(ctx context.Context, by Actor, id string, in PersonInput) (Undo, error) {
 	defer m.locks.lock(peopleLock)()
-	v, err := m.view(ctx, by.Caller)
+	v, err := m.view(ctx, by)
 	if err != nil {
 		return nil, err
 	}

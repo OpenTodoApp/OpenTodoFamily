@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { addArea, answerArea, changeArea, hold, passArea, removeArea, takeBackArea } from './areas'
 import { addChore, changeChore, dayFor, giveBack, monthly, removeChore, take, tick, usualHolder, whose } from './chores'
 import { addDays, addMonth, daysBetween } from './days'
+import { addList, addToList, removeItem, removeList, renameList, sees, shareList, tickListItem } from './lists'
 import { addPerson, changePerson, removePerson } from './people'
 import { addRole, changeRole, giveRole, may, removeRole } from './roles'
 import { addShopping, moveItem, orderAisles, parseLine, placed, shoppingView, tickItem } from './shopping'
@@ -28,6 +29,7 @@ const home = (over: Partial<Household> = {}): Household => ({
   completions: [],
   areas: [],
   shopping: [],
+  lists: [],
   aisleMemory: {},
   ownerId: 'ari',
   roles: [],
@@ -327,5 +329,54 @@ describe('roles', () => {
   it('refuses a name that is there', () => {
     const h = addRole(home(), 'r1', little).household
     expect(addRole(h, 'r2', { ...little, name: 'little ONES ' }).household).toBe(h)
+  })
+})
+
+describe('lists', () => {
+  const me = { with: [], everyone: false }
+  const gift = () => addList(home(), 'l1', ' Present  for Ari ', me, 'sam').household
+  const items = (h: Household) => h.lists[0].items.map((i) => (i.tickedAt ? `(${i.name})` : i.name))
+  it('are seen by whoever they are for, and on the shared screen only when for everyone', () => {
+    const seen = (seers: Parameters<typeof shareList>[2]) => {
+      const l = shareList(gift(), 'l1', seers).household.lists[0]
+      return [sees(l, 'sam', false), sees(l, 'ari', false), sees(l, 'sam', true)]
+    }
+    expect(seen(me)).toEqual([true, false, false])
+    expect(seen({ with: ['ari'], everyone: false })).toEqual([true, true, false])
+    expect(seen({ with: null, everyone: false })).toEqual([true, true, false])
+    expect(seen({ with: ['ari'], everyone: true })).toEqual([true, true, true])
+  })
+  it('have each thing once, and bring a ticked one back', () => {
+    const add = (h: Household, id: string, ...names: string[]) =>
+      addToList(h, id, 'l1', names.map((name) => ({ name }))) // prettier-ignore
+    let h = add(gift(), 'a', 'Book', 'Scarf').household
+    h = tickListItem(h, 'a-0', true, 5).household
+    expect(items(h)).toEqual(['(Book)', 'Scarf'])
+    expect(tickListItem(h, 'a-0', true, 9).household).toBe(h)
+    expect(add(h, 'b', 'scarf').household).toBe(h)
+    const again = add(h, 'c', 'book', 'Card')
+    expect(items(again.household)).toEqual(['Book', 'Scarf', 'Card'])
+    expect(again.undo(again.household)).toEqual(h)
+    const off = removeItem(h, 'a-0')
+    expect(items(off.household)).toEqual(['Scarf'])
+    expect(off.undo(off.household)).toEqual(h)
+  })
+  it('can be renamed and removed, and that undone', () => {
+    const h = gift()
+    expect(h.lists[0].name).toBe('Present for Ari')
+    for (const c of [
+      renameList(h, 'l1', 'Surprise'),
+      removeList(h, 'l1'),
+      shareList(h, 'l1', { with: ['ari'], everyone: false }),
+    ]) {
+      expect(c.household).not.toEqual(h)
+      expect(c.undo(c.household)).toEqual(h)
+    }
+  })
+  it('take things off Shopping too', () => {
+    const h = addShopping(home(), 'a', placed(home(), 'latte, pane')).household
+    const off = removeItem(h, 'a-0')
+    expect(off.household.shopping).toHaveLength(1)
+    expect(off.undo(off.household)).toEqual(h)
   })
 })

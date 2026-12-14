@@ -1,9 +1,10 @@
 import { addArea, answerArea, changeArea, hold, passArea, removeArea, takeBackArea } from './areas'
 import { addChore, changeChore, giveBack, removeChore, take, tick, type ChoreInput } from './chores'
+import { addList, addToList, removeItem, removeList, renameList, shareList, tickListItem } from './lists'
 import { addPerson, changePerson, removePerson, type PersonInput } from './people'
 import { addRole, changeRole, giveRole, removeRole, type RoleInput } from './roles'
-import { addShopping, moveItem, orderAisles, tickItem, type Placed } from './shopping'
-import type { Change, Day, Household } from './types'
+import { addShopping, moveItem, orderAisles, tickItem, type Entry, type Placed } from './shopping'
+import type { Change, Day, Household, Seers } from './types'
 
 /** Everything a person can do. The server reads the same shape, in internal/server/household.go. */
 type Doing =
@@ -19,7 +20,15 @@ type Doing =
   | { type: 'hold' | 'answer'; area: string; person: string; on: boolean }
   | { type: 'pass'; area: string; person: string }
   | { type: 'addShopping'; entries: Placed[] }
+  /** On Shopping or another list. */
   | { type: 'tickItem'; item: string; on: boolean }
+  | { type: 'removeItem'; item: string }
+  /** The server only makes a list for oneself this way: sharing one needs a password. */
+  | ({ type: 'addList'; name: string } & Seers)
+  | ({ type: 'shareList'; list: string } & Seers)
+  | { type: 'renameList'; list: string; name: string }
+  | { type: 'removeList'; list: string }
+  | { type: 'addToList'; list: string; entries: Entry[] }
   | { type: 'moveItem'; item: string; aisle: string }
   | { type: 'orderAisles'; order: string[] }
   | ({ type: 'addPerson' } & PersonInput)
@@ -73,7 +82,21 @@ export function apply(h: Household, a: Action, { me, now }: By): Change {
     case 'addShopping':
       return addShopping(h, a.id, a.entries)
     case 'tickItem':
-      return tickItem(h, a.item, a.on, now)
+      return h.shopping.some((i) => i.id === a.item)
+        ? tickItem(h, a.item, a.on, now)
+        : tickListItem(h, a.item, a.on, now)
+    case 'removeItem':
+      return removeItem(h, a.item)
+    case 'addList':
+      return addList(h, a.id, a.name, { with: a.with, everyone: a.everyone }, me)
+    case 'shareList':
+      return shareList(h, a.list, { with: a.with, everyone: a.everyone })
+    case 'renameList':
+      return renameList(h, a.list, a.name)
+    case 'removeList':
+      return removeList(h, a.list)
+    case 'addToList':
+      return addToList(h, a.id, a.list, a.entries)
     case 'moveItem':
       return moveItem(h, a.item, a.aisle)
     case 'orderAisles':

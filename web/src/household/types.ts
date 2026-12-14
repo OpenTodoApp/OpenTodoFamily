@@ -97,6 +97,28 @@ export interface ShoppingItem {
   tickedAt?: number
 }
 
+/** Who besides its maker sees a list. `with` is null when OpenTodo knows and does not say. */
+export interface Seers {
+  with: string[] | null
+  everyone: boolean
+}
+
+export interface ListItem {
+  id: string
+  name: string
+  /** When it was ticked, in milliseconds. */
+  tickedAt?: number
+}
+
+/** A list besides Shopping. */
+export interface List extends Seers {
+  id: string
+  name: string
+  /** Who made it, and alone can change its name, who sees it, or remove it. */
+  by: string
+  items: ListItem[]
+}
+
 export interface Household {
   id: string
   name: string
@@ -109,6 +131,7 @@ export interface Household {
   areas: Area[]
   aisles: Aisle[]
   shopping: ShoppingItem[]
+  lists: List[]
   /** The aisle a person chose for an item, by its `itemKey`. */
   aisleMemory: Record<string, string>
   /** Lists that are gone from OpenTodo. */

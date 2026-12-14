@@ -56,6 +56,7 @@ function openStore(choice: Choice, anew: boolean) {
   const today = dayOf(new Date())
   const saved = anew ? null : (read(key) as { day: string; household: Household } | null)
   const household = saved?.day === today ? saved.household : samples[choice.sample](today, choice.lang)
+  household.lists ??= [] // left here by the version before lists
   const save = (h: Household) => write(key, { day: today, household: h })
   save(household)
   return browserStore(household, save)

@@ -83,7 +83,7 @@ func (f *fixture) key() string { return fmt.Sprintf("test-%d", keys.Add(1)) }
 
 func (f *fixture) read() *Household {
 	f.Helper()
-	h, err := f.home.Read(ctx, f.sam.Caller)
+	h, err := f.home.Read(ctx, f.sam)
 	f.ok(err)
 	return h
 }
@@ -587,7 +587,7 @@ func TestHousehold(t *testing.T) {
 		if err != errMissing || missing != errMissing {
 			f.Error(err, missing)
 		}
-		if _, err := f.home.TickItem(ctx, f.ari, task.ID, true); err != errMissing {
+		if _, err := f.home.TickItem(ctx, f.sam, task.ID, true); err != errMissing {
 			f.Error(err)
 		}
 	})
@@ -686,13 +686,13 @@ func TestSetupCanStopAnywhere(t *testing.T) {
 	if err := ot.Ari.Session.PatchProject(ctx, chores, map[string]any{"deleted_at": time.Now().UnixMilli()}); err != nil {
 		t.Fatal(err)
 	}
-	if h, err := home.Read(ctx, ot.Ari.Session); err != nil || !slices.Equal(h.Missing, []string{"chores"}) || len(h.Aisles) != 10 {
+	if h, err := home.Read(ctx, Actor{ID: ot.Ari.ID, Caller: ot.Ari.Session}); err != nil || !slices.Equal(h.Missing, []string{"chores"}) || len(h.Aisles) != 10 {
 		t.Errorf("%+v, %v", h, err)
 	}
 	if err := home.Prepare(ctx, ot.Ari.Session, ot.WorkspaceID, "it", nil); err != nil {
 		t.Fatal(err)
 	}
-	if h, err := home.Read(ctx, ot.Ari.Session); err != nil || len(h.Missing) != 0 {
+	if h, err := home.Read(ctx, Actor{ID: ot.Ari.ID, Caller: ot.Ari.Session}); err != nil || len(h.Missing) != 0 {
 		t.Errorf("%+v, %v", h, err)
 	}
 }

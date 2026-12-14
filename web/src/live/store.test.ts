@@ -28,6 +28,7 @@ const start: Sent = {
     { id: 'a2', name: 'Other', key: '' },
   ],
   shopping: [],
+  lists: [],
   bought: [{ name: 'Tahini', aisleId: 'a1' }],
   missing: [],
 }
@@ -215,6 +216,26 @@ describe('shopping without a network', () => {
     expect(names(s.state())).toEqual(['(milk)', 'bread'])
     expect(second.store.get().shopping).toEqual(s.state().shopping)
     expect([second.store.waits(), second.store.fresh(), second.kept()]).toEqual([false, true, []])
+  })
+  it('knows a new list by the id it was made with, and things for it wait too', async () => {
+    const s = server()
+    const { store } = open(s)
+    store.act({ id: 'list-one', type: 'addList', name: 'Present', with: [], everyone: false }, by)
+    await settle()
+    const id = store.idNow('list-one')
+    expect(id).toBe(s.state().lists[0].id)
+    expect(id).not.toBe('list-one')
+    s.set({ down: true })
+    store.act({ id: 'thing-one', type: 'addToList', list: id, entries: [{ name: 'Book' }] }, by)
+    const book = store.get().lists[0].items[0].id
+    store.act({ id: 'tick-one', type: 'tickItem', item: book, on: true }, by)
+    await settle()
+    expect(store.waits()).toBe(true)
+    s.set({ down: false })
+    await store.refresh()
+    await settle()
+    expect(s.state().lists[0].items).toMatchObject([{ name: 'Book', tickedAt: expect.any(Number) }])
+    expect(store.get().lists).toEqual(s.state().lists)
   })
   it('puts a chore back at once, wherever it stands in the queue', async () => {
     const s = server()

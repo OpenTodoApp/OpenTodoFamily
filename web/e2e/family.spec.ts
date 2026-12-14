@@ -82,7 +82,7 @@ test.describe('Today on a phone', () => {
 
 test.describe('Shopping', () => {
   test('one line becomes three things, each in its aisle', async ({ page }) => {
-    await page.goto('/?lang=it&sample=centre#/shopping')
+    await page.goto('/?lang=it&sample=centre#/lists')
     await page.getByLabel('Cosa serve?').fill('latte, 6 uova e pane')
     await page.keyboard.press('Enter')
     await expect(page.getByRole('checkbox')).toHaveCount(3)
@@ -93,14 +93,14 @@ test.describe('Shopping', () => {
   })
 
   test('a double tap takes one thing', async ({ page }) => {
-    await open(page, 'sample=generations', 'shopping')
+    await open(page, 'sample=generations', 'lists')
     await group(page, 'Fruit and veg').getByRole('checkbox').first().dblclick()
     await expect(group(page, 'Taken').getByRole('checkbox')).toHaveCount(1)
     await expect(group(page, 'Fruit and veg').getByRole('checkbox')).toHaveCount(2)
   })
 
   test('an item is taught its aisle', async ({ page }) => {
-    await open(page, 'sample=centre', 'shopping')
+    await open(page, 'sample=centre', 'lists')
     const field = page.getByLabel('What do we need?')
     await field.fill('tahini')
     await page.keyboard.press('Enter')
@@ -135,6 +135,49 @@ test.describe('Areas', () => {
     await page.getByRole('button', { name: 'New chore' }).click()
     await page.getByText('More').click()
     await expect(page.getByText('Area', { exact: true })).toHaveCount(0)
+  })
+})
+
+test.describe('Lists', () => {
+  test('a surprise stays one', async ({ page }) => {
+    await open(page, 'sample=flatmates', 'lists')
+    await page.getByRole('link', { name: 'Only you see it Present for Sam' }).click()
+    await expect(page.getByRole('checkbox')).toHaveCount(2)
+    await page.reload()
+    await expect(page.getByRole('checkbox', { name: 'Clay pot' })).toBeVisible()
+    for (const who of ['as=sam', 'as=ari&shared=1']) {
+      await page.goto('about:blank')
+      await open(page, `sample=flatmates&${who}`, 'lists/gift')
+      await expect(page.getByRole('navigation', { name: 'Lists' }).getByRole('link')).toHaveText(['Shopping'])
+      await expect(page.getByText('Clay pot')).toHaveCount(0)
+    }
+  })
+
+  test('a list is made, filled, shared and removed', async ({ page }) => {
+    await open(page, 'sample=river', 'lists')
+    await page.getByRole('button', { name: 'New list' }).click()
+    const sheet = page.getByRole('dialog')
+    await sheet.getByLabel('Name').fill('shopping')
+    await expect(sheet.getByRole('button', { name: 'Add', exact: true })).toBeDisabled()
+    await sheet.getByLabel('Name').fill('Bags')
+    await sheet.getByRole('button', { name: 'Some' }).click()
+    await expect(sheet.getByRole('button', { name: 'Add', exact: true })).toBeDisabled()
+    await sheet.getByRole('button', { name: 'Noor' }).click()
+    await sheet.getByRole('button', { name: 'Add', exact: true }).click()
+    await page.getByLabel('Add to the list').fill('3 shirts, socks')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('checkbox')).toHaveText(['3 shirts', 'socks'])
+    await page.getByRole('checkbox', { name: 'socks' }).click()
+    await expect(group(page, 'Done')).toContainText('socks')
+    await page.getByRole('button', { name: 'Take off 3 shirts' }).click()
+    await expect(page.getByRole('checkbox')).toHaveCount(1)
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(page.getByRole('checkbox')).toHaveCount(2)
+    await page.getByRole('button', { name: 'Change “Bags”' }).click()
+    await sheet.getByRole('button', { name: 'Remove' }).click()
+    await expect(page.getByRole('link', { name: 'Bags' })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(page.getByRole('link', { name: 'Bags' })).toBeVisible()
   })
 })
 
@@ -201,7 +244,7 @@ test.describe('The demo', () => {
     await page.evaluate(() => document.fonts.ready)
     await context.setOffline(true)
     await page.getByRole('button', { name: 'I’ll take it: Dishes' }).click()
-    await page.getByRole('link', { name: 'Shopping' }).click()
+    await page.getByRole('link', { name: 'Lists' }).click()
     await page.getByRole('checkbox').first().click()
     await page.getByRole('link', { name: 'Today' }).click()
     await expect(group(page, 'Yours')).toContainText('Dishes')
@@ -233,7 +276,7 @@ for (const [kind, viewport, shared] of [
     test.describe(`Everyone can use it: ${kind}, ${colorScheme}`, () => {
       test.use({ viewport, colorScheme, contextOptions: { reducedMotion: 'reduce' } })
       for (const sample of ['generations', 'crowd'])
-        for (const screen of ['today', 'shopping', 'home'])
+        for (const screen of ['today', 'lists', 'home'])
           test(`${sample} ${screen}`, async ({ page }) => {
             await open(page, `sample=${sample}&shared=${shared}`, screen)
             await page.getByRole('heading', { level: 1 }).waitFor()

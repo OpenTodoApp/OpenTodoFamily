@@ -6,6 +6,7 @@ A present for Ari cannot go on the list that Ari reads. Today the only list is t
 
 ## What Changes
 
+- The bar's "Shopping" becomes "Lists", with Shopping first.
 - People can make lists besides Shopping, and say who sees each: only me, some people, or everyone.
 - A list someone may not see does not exist for them: no name, no count, no news.
 - The shared screen shows only Shopping and the lists that were made for everyone.

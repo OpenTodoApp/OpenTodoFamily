@@ -1,26 +1,24 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, Ellipsis, Plus } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, Ellipsis } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { itemKey, placed, shoppingView } from '../household/shopping'
 import type { ShoppingItem } from '../household/types'
 import { useMessages } from '../i18n'
-import { Chips, Sheet } from '../ui/controls'
+import { Button, Chips, Sheet } from '../ui/controls'
 import { useSay } from '../ui/Toast'
 import { useOneTap } from '../ui/useOneTap'
 import { useSession } from './context'
 import { Gone } from './Gone'
-import { useScreenOn } from './useScreenOn'
+import { AddField, ItemRow } from './items'
 
 export function Shopping() {
   const t = useMessages()
   const say = useSay()
   const { act, household, shared } = useSession()
-  const oneTap = useOneTap()
-  useScreenOn()
-  const [line, setLine] = useState('')
   const [moving, setMoving] = useState<string>()
   const [ordering, setOrdering] = useState(false)
   /** The names just added: an item gets another id when the server answers. */
   const [pointed, setPointed] = useState<string[]>([])
+  const oneTap = useOneTap()
   const list = useRef<HTMLDivElement>(null)
   const gone = household.missing.includes('shopping')
   const view = shoppingView(household)
@@ -33,19 +31,12 @@ export function Shopping() {
     return () => clearTimeout(timer)
   }, [pointed])
 
-  const add = (e: React.FormEvent) => {
-    e.preventDefault()
+  const add = (line: string) => {
     const entries = placed(household, line)
-    if (!entries.length) return
+    if (!entries.length) return false
     say(t.onList(entries.map((i) => i.name)), act({ type: 'addShopping', entries }))
     setPointed(entries.map((i) => itemKey(i.name)))
-    setLine('')
-  }
-  const tap = (i: ShoppingItem) => {
-    // A second tap within a second is the same tap.
-    if (i.tickedAt !== undefined && Date.now() - i.tickedAt < 1000) return
-    const on = i.tickedAt === undefined
-    say(on ? t.got(i.name) : t.back(i.name), act({ type: 'tickItem', item: i.id, on }))
+    return true
   }
   const move = (from: number, to: number) => {
     const order = household.aisles.map((a) => a.id)
@@ -53,43 +44,29 @@ export function Shopping() {
     act({ type: 'orderAisles', order })
   }
 
-  const row = (i: ShoppingItem) => {
-    const ticked = i.tickedAt !== undefined
-    return (
-      <li
-        key={i.id}
-        data-item={itemKey(i.name)}
-        className={`flex min-h-13 items-center ${pointed.includes(itemKey(i.name)) ? 'bg-well' : ''}`}
-      >
+  const row = (i: ShoppingItem) => (
+    <ItemRow
+      key={i.id}
+      mark={itemKey(i.name)}
+      name={i.name}
+      detail={i.quantity}
+      tickedAt={i.tickedAt}
+      lit={pointed.includes(itemKey(i.name))}
+      oneTap={oneTap}
+      onTick={(on) => say(on ? t.got(i.name) : t.back(i.name), act({ type: 'tickItem', item: i.id, on }))}
+    >
+      {i.tickedAt === undefined && (
         <button
           type="button"
-          role="checkbox"
-          aria-checked={ticked}
-          onClick={(e) => oneTap(e) && tap(i)}
-          className="flex min-h-13 min-w-0 flex-1 items-center gap-3 px-4 py-2 text-left"
+          aria-label={t.aisleOf(i.name)}
+          onClick={() => setMoving(i.id)}
+          className="grid size-12 shrink-0 place-items-center rounded-full text-soft"
         >
-          <span
-            aria-hidden
-            className={`grid size-6 shrink-0 place-items-center rounded-full border-[1.5px] ${ticked ? 'border-soft bg-soft text-page' : 'border-edge text-transparent'}`}
-          >
-            <Check className="size-4" strokeWidth={2.5} />
-          </span>
-          <span className={`min-w-0 break-words ${ticked ? 'text-soft line-through' : ''}`}>{i.name}</span>
-          {i.quantity && <span className="ml-auto shrink-0 pl-2 text-soft">{i.quantity}</span>}
+          <Ellipsis aria-hidden className="size-5" strokeWidth={1.75} />
         </button>
-        {!ticked && (
-          <button
-            type="button"
-            aria-label={t.aisleOf(i.name)}
-            onClick={() => setMoving(i.id)}
-            className="grid size-12 shrink-0 place-items-center rounded-full text-soft"
-          >
-            <Ellipsis aria-hidden className="size-5" strokeWidth={1.75} />
-          </button>
-        )}
-      </li>
-    )
-  }
+      )}
+    </ItemRow>
+  )
 
   return (
     <>
@@ -126,32 +103,7 @@ export function Shopping() {
           </section>
         )}
       </div>
-      <form
-        onSubmit={add}
-        hidden={gone}
-        className="fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] px-4 py-2 in-data-shared:bottom-0 in-data-shared:left-28"
-      >
-        <div className="mx-auto flex max-w-2xl items-center rounded-full border border-line bg-card pr-1 shadow-lg focus-within:border-edge">
-          <input
-            aria-label={t.shoppingField}
-            placeholder={t.shoppingField}
-            value={line}
-            onChange={(e) => setLine(e.target.value)}
-            enterKeyHint="done"
-            autoComplete="off"
-            className="min-h-13 min-w-0 flex-1 rounded-full px-5 placeholder:text-soft"
-          />
-          {line.trim() && (
-            <button
-              type="submit"
-              aria-label={t.add}
-              className="grid size-11 place-items-center rounded-full bg-act text-on-act"
-            >
-              <Plus aria-hidden className="size-5" strokeWidth={2} />
-            </button>
-          )}
-        </div>
-      </form>
+      {!gone && <AddField label={t.shoppingField} onAdd={add} />}
       {item && (
         <Sheet title={t.aisleOf(item.name)} onClose={() => setMoving(undefined)}>
           <Chips
@@ -163,6 +115,15 @@ export function Shopping() {
               setMoving(undefined)
             }}
           />
+          <Button
+            kind="quiet"
+            onClick={() => {
+              say(t.notOnList(item.name), act({ type: 'removeItem', item: item.id }))
+              setMoving(undefined)
+            }}
+          >
+            {t.remove}
+          </Button>
         </Sheet>
       )}
       {ordering && (

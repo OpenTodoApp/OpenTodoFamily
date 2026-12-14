@@ -1,0 +1,140 @@
+import { Lock, Pencil, Plus, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { splitLine } from '../household/shopping'
+import type { List } from '../household/types'
+import { useMessages } from '../i18n'
+import { useSay } from '../ui/Toast'
+import { useOneTap } from '../ui/useOneTap'
+import { useSession } from './context'
+import { AddField, ItemRow } from './items'
+import { ListSheet } from './ListSheet'
+import { Shopping } from './Shopping'
+import { useScreenOn } from './useScreenOn'
+
+const chip =
+  'flex min-h-11 max-w-56 shrink-0 items-center gap-2 rounded-xl border border-line bg-card px-4 aria-[current]:border-act aria-[current]:bg-act aria-[current]:text-on-act'
+
+/** Shopping first, then the lists that this person sees. `at` is the one in the address. */
+export function Lists({ at }: { at?: string }) {
+  const t = useMessages()
+  const { lists, personId, shared, store } = useSession()
+  useScreenOn()
+  const [adding, setAdding] = useState(false)
+  const id = at && store.idNow(at)
+  const list = lists.find((l) => l.id === id)
+  const nav = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    // Once the server has named a new list, the address should outlive this page.
+    if (id && id !== at) history.replaceState(null, '', `#/lists/${id}`)
+  }, [id, at])
+  useEffect(() => {
+    nav.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
+  }, [list?.id])
+
+  return (
+    <>
+      <nav
+        ref={nav}
+        aria-label={t.lists}
+        className="relative -mx-5 mb-6 flex gap-2 overflow-x-auto px-5 py-1 [scrollbar-width:none]"
+      >
+        <a href="#/lists" aria-current={list ? undefined : 'page'} className={chip}>
+          {t.shopping}
+        </a>
+        {lists.map((l) => {
+          const mine = l.by === personId && !l.everyone && l.with?.length === 0
+          return (
+            <a key={l.id} href={`#/lists/${l.id}`} aria-current={l === list ? 'page' : undefined} className={chip}>
+              {mine && <Lock role="img" aria-label={t.onlyYouSee} className="size-4 shrink-0" strokeWidth={1.75} />}
+              <span className="truncate">{l.name}</span>
+            </a>
+          )
+        })}
+        {!shared && (
+          <button
+            type="button"
+            onClick={() => setAdding(true)}
+            className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-link"
+          >
+            <Plus aria-hidden className="size-4" strokeWidth={2} />
+            {t.newList}
+          </button>
+        )}
+      </nav>
+      {list ? <OneList key={list.id} list={list} /> : <Shopping />}
+      {adding && <ListSheet onClose={() => setAdding(false)} />}
+    </>
+  )
+}
+
+function OneList({ list }: { list: List }) {
+  const t = useMessages()
+  const say = useSay()
+  const { act, personId, shared } = useSession()
+  const oneTap = useOneTap()
+  const [changing, setChanging] = useState(false)
+  const open = list.items.filter((i) => i.tickedAt === undefined)
+  const ticked = list.items.filter((i) => i.tickedAt !== undefined)
+
+  const row = (i: List['items'][number]) => (
+    <ItemRow
+      key={i.id}
+      name={i.name}
+      tickedAt={i.tickedAt}
+      oneTap={oneTap}
+      onTick={(on) => say(on ? t.ticked(i.name) : t.back(i.name), act({ type: 'tickItem', item: i.id, on }))}
+    >
+      <button
+        type="button"
+        aria-label={t.off(i.name)}
+        onClick={() => say(t.notOnList(i.name), act({ type: 'removeItem', item: i.id }))}
+        className="grid size-12 shrink-0 place-items-center rounded-full text-soft"
+      >
+        <X aria-hidden className="size-4" strokeWidth={1.75} />
+      </button>
+    </ItemRow>
+  )
+
+  return (
+    <>
+      <div className="flex flex-col gap-6 pb-20">
+        <div className="-mt-3 -mb-4 flex min-h-11 items-center justify-between">
+          <p className="px-1 text-soft">{open.length > 0 && t.left(open.length)}</p>
+          {list.by === personId && !shared && (
+            <button
+              type="button"
+              aria-label={t.changeList(list.name)}
+              onClick={() => setChanging(true)}
+              className="grid size-11 place-items-center rounded-full text-soft"
+            >
+              <Pencil aria-hidden className="size-5" strokeWidth={1.75} />
+            </button>
+          )}
+        </div>
+        {open.length === 0 && (
+          <p className="rounded-card bg-card p-6 text-center text-soft">{ticked.length ? t.listDone : t.listEmpty}</p>
+        )}
+        {open.length > 0 && (
+          <ul className="divide-y divide-line overflow-hidden rounded-card bg-card">{open.map(row)}</ul>
+        )}
+        {ticked.length > 0 && (
+          <section className="flex flex-col gap-1">
+            <h2 className="px-1 text-sm font-medium text-soft">{t.listTicked}</h2>
+            <ul>{ticked.map(row)}</ul>
+          </section>
+        )}
+      </div>
+      <AddField
+        label={t.listField}
+        onAdd={(line) => {
+          const entries = splitLine(line).map((name) => ({ name }))
+          if (!entries.length) return false
+          say(t.onList(entries.map((i) => i.name)), act({ type: 'addToList', list: list.id, entries }))
+          return true
+        }}
+      />
+      {changing && <ListSheet list={list} onClose={() => setChanging(false)} />}
+    </>
+  )
+}
