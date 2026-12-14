@@ -22,6 +22,6 @@ notifications about events, and several people for one calendar.
 
 ## Impact
 
-Needs an OpenTodo with shared calendars (its change `workspace-calendars`, after 1.18.0). With an older one, or one whose
+Needs an OpenTodo with shared calendars (its change `workspace-calendars`, after 1.20.0). With an older one, or one whose
 owner switched calendar feeds off, nothing about calendars shows and the rest works as before. One table, three actions,
 no new dependency, no new route. This server never opens a calendar's address: OpenTodo does.

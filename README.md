@@ -43,7 +43,7 @@
 - **Meals.** Plan the week with the mealtimes your home has. Say who cooks, keep your recipes, and put their ingredients on
   the shopping list.
 - **Calendars.** "15:30 · Dentist", with Bo's face, where everyone looks. Read only, and it needs the OpenTodo that comes
-  after 1.18.
+  after 1.20.
 - **Home.** Who lives here and who looks after what. You choose the names, and the roles if you want any.
 
 ### Fair, without keeping score

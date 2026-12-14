@@ -124,7 +124,7 @@ Whoever is away has the days in the field **Away** in the list People. "Today" i
 
 ## Calendars
 
-They need an OpenTodo that can share calendars, which comes after 1.18.0. With an older one, Settings does not mention them.
+They need an OpenTodo that can share calendars, which comes after 1.20.0. With an older one, Settings does not mention them.
 
 In **Settings → Calendars**, add a calendar by its address, often called secret or iCal address and ending in `.ics`, and say
 whose it is. OpenTodo reads it, usually once an hour, and everyone here sees its events in Today. Nothing is ever written to it.
