@@ -52,3 +52,7 @@ Scelta diversa dal piano, da confermare: nessun ruolo proposto all'inizio (il pi
 **Resta del blocco I:** la visibilità, cioè la sorpresa. Servono liste oltre alla spesa, e condividerle chiede la password: la change è da scrivere. Poi J, le notifiche.
 
 I test sull'app intera lasciavano file in `/tmp` fino a riempirlo: un commit è partito con quel giro fallito per questo. Rifatto dopo la pulizia: verde. Ora i test puliscono da soli.
+
+**14 dicembre, blocco I, seconda parte: scritta, non costruita.** La change `lists-for-some` descrive le liste che vedono solo alcuni. Provato su OpenTodo 1.18.0: una lista non condivisa è invisibile anche a chi possiede lo spazio; condividerla chiede la password; con il nostro token non si può sapere chi la vede, quindi il tablet mostra solo ciò che Family stessa ha condiviso con tutti.
+
+Da decidere insieme prima di costruirla: le liste stanno dentro Spesa (proposta) o hanno un posto loro nella barra?
