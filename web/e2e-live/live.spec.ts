@@ -66,7 +66,7 @@ test('from an empty server to Today, on a phone', async ({ browser, house }) => 
   await code.fill('AAAA-BBBB-CCCC')
   await page.getByRole('button', { name: 'Next' }).click()
   await expect(page.getByRole('alert')).toContainText('not the code')
-  await code.fill(house.code())
+  await code.fill(await house.code())
   await page.getByRole('button', { name: 'Next' }).click()
   await page.getByLabel('Email').fill(house.ari.email)
   await page.getByLabel('Password').fill('wrong')
@@ -430,7 +430,7 @@ test('OpenTodo is connected, moved and disconnected from the app', async ({ brow
   try {
     const page = await (await browser.newContext(phone)).newPage()
     const connect = async () => {
-      await page.getByLabel('Code from the server’s log').fill(house.code())
+      await page.getByLabel('Code from the server’s log').fill(await house.code())
       await page.getByRole('button', { name: 'Next' }).click()
       await expect(page.getByRole('heading', { name: 'Where is your OpenTodo?' })).toBeVisible()
     }
@@ -463,14 +463,14 @@ test('OpenTodo is connected, moved and disconnected from the app', async ({ brow
     await sheet.getByLabel('Code from the server’s log').fill('AAAA-AAAA-AAAA')
     await sheet.getByRole('button', { name: 'Save' }).click()
     await expect(sheet.getByRole('alert')).toContainText('not the code')
-    await sheet.getByLabel('Code from the server’s log').fill(house.code())
+    await sheet.getByLabel('Code from the server’s log').fill(await house.code())
     await sheet.getByRole('button', { name: 'Save' }).click()
     await expect(sheet).toHaveCount(0)
     await expect(card).toContainText(moved)
 
     await page.getByRole('button', { name: 'Disconnect' }).click()
     await sheet.getByRole('button', { name: 'Next' }).click()
-    await sheet.getByLabel('Code from the server’s log').fill(house.code())
+    await sheet.getByLabel('Code from the server’s log').fill(await house.code())
     await sheet.getByRole('button', { name: 'Disconnect' }).click()
     await expect(page.getByRole('heading', { name: 'Welcome home' })).toBeVisible()
     await connect()

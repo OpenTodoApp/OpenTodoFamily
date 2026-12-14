@@ -86,6 +86,16 @@ export async function startHouse({
     await up(`${todo}/api/v1/health`)
     return child
   }
+  let given = ''
+  /** The next code that the server prints, for setup or for changing the connection. Its log arrives a little later. */
+  const code = async () => {
+    for (let i = 0; i < 200; i++) {
+      const last = [...log.matchAll(/code=([A-Z0-9-]{14})/g)].at(-1)?.[1]
+      if (last && last !== given) return (given = last)
+      await new Promise((r) => setTimeout(r, 25))
+    }
+    throw new Error(`no new code in the log\n${log}`)
+  }
   let todoServer = await startTodo()
   const familyServer = run(family, {
     OTF_OPENTODO_URL: tellAddress ? todo : '',
@@ -129,8 +139,7 @@ export async function startHouse({
     sam,
     invite: async (name: string) => join2(name, await invite()),
     openTodo: todo,
-    /** The code that the server printed last, for whoever sets it up or changes the connection. */
-    code: () => [...log.matchAll(/code=([A-Z0-9-]{14})/g)].at(-1)?.[1] ?? '',
+    code,
     log: () => log,
     stopOpenTodo: () => stop(todoServer),
     startOpenTodo: async () => void (todoServer = await startTodo()),
@@ -146,7 +155,7 @@ export async function startHouse({
         if (!answer.ok) throw new Error(`${path}: ${JSON.stringify(got)}`)
         return got
       }
-      const setupCode = [...log.matchAll(/code=([A-Z0-9-]{14})/g)].at(-1)![1]
+      const setupCode = await code()
       if (!tellAddress) await post('/setup/address', { setupCode, address: todo })
       const { setup } = await post('/setup/start', { setupCode, email: ari.email, password })
       await post('/setup/finish', { setup, workspace: workspace.id, lang: 'en', device: 'Setup' })
@@ -162,10 +171,10 @@ export type House = Awaited<ReturnType<typeof startHouse>>
 
 if (import.meta.main) {
   const house = await startHouse({ port: Number(process.env.PORT ?? 5181), host: process.env.HOST, tellAddress: false })
-  console.log(
-    `${house.url}\n  code      ${house.code()}\n  people    ari@example.com, sam@example.com\n  password  ${password}`,
-  )
-  if (process.argv.includes('--ready')) await house.setUp()
+  const ready = process.argv.includes('--ready')
+  console.log(`${house.url}\n  people    ari@example.com, sam@example.com\n  password  ${password}`)
+  if (ready) await house.setUp()
+  else console.log(`  OpenTodo  ${house.openTodo}\n  code      ${await house.code()}`)
   process.on('SIGINT', () => void house.stop().then(() => process.exit()))
   process.on('SIGTERM', () => void house.stop().then(() => process.exit()))
 }
