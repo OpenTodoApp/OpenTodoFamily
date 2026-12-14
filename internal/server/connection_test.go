@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo/opentodotest"
@@ -17,10 +18,10 @@ import (
 var codeInLog = regexp.MustCompile(`code=([A-Z0-9-]{14})`)
 
 // elsewhere serves something on an address of its own and counts who asks.
-func elsewhere(t *testing.T, h http.Handler) (address string, asked *int) {
+func elsewhere(t *testing.T, h http.Handler) (address string, asked *atomic.Int32) {
 	t.Helper()
-	asked = new(int)
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { *asked++; h.ServeHTTP(w, r) }))
+	asked = new(atomic.Int32)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { asked.Add(1); h.ServeHTTP(w, r) }))
 	t.Cleanup(srv.Close)
 	return srv.URL, asked
 }
@@ -66,7 +67,7 @@ func TestTheConnection(t *testing.T) {
 		if first.Fixed || first.Address != "" {
 			t.Errorf("%+v", first)
 		}
-		if got := give("AAAA-AAAA-AAAA", website); code(t, got) != "setup_code" || *asked != 0 {
+		if got := give("AAAA-AAAA-AAAA", website); code(t, got) != "setup_code" || asked.Load() != 0 {
 			t.Error("a wrong code reached the address", got.Body)
 		}
 		for address, want := range map[string]string{
@@ -133,8 +134,8 @@ func TestTheConnection(t *testing.T) {
 		if right == setupCode || lastCode() != right {
 			t.Error("the code is not one of its own, or changed while someone was typing it")
 		}
-		*asked = 0
-		if got := ask2("/api/connection", map[string]string{"code": setupCode, "address": website}, phone); code(t, got) != "setup_code" || *asked != 0 {
+		asked.Store(0)
+		if got := ask2("/api/connection", map[string]string{"code": setupCode, "address": website}, phone); code(t, got) != "setup_code" || asked.Load() != 0 {
 			t.Error("a wrong code reached the address", got.Body)
 		}
 		other := opentodotest.Start(t)
