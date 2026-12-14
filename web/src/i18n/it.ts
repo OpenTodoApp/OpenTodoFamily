@@ -111,6 +111,8 @@ export const it: Messages = {
   changeRole: 'Modifica il ruolo',
   changeNamed: (r: string) => `Modifica «${r}»`,
   roleName: 'Nome',
+  readyRoles: 'Ruoli pronti',
+  rolePresets: { adult: 'Adulto', child: 'Bambino', guest: 'Ospite' },
   mayChange: 'Può cambiare',
   mayChores: 'Faccende e ambiti',
   mayPeople: 'Persone e ruoli',

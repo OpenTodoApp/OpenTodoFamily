@@ -113,6 +113,8 @@ export const en = {
   changeRole: 'Change the role',
   changeNamed: (r: string) => `Change “${r}”`,
   roleName: 'Name',
+  readyRoles: 'Ready-made roles',
+  rolePresets: { adult: 'Adult', child: 'Child', guest: 'Guest' },
   mayChange: 'Can change',
   mayChores: 'Chores and areas',
   mayPeople: 'People and roles',

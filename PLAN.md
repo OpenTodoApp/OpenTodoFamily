@@ -56,7 +56,7 @@ I turni usano quelli di OpenTodo tra persone con account. Tra persone senza acco
 ### Persone e ruoli
 - Con o senza account: nome, disegno, colore.
 - Un ruolo è un nome più dei permessi: gestire persone e ruoli, modificare faccende, approvare premi.
-- Proposte iniziali: Adulto, Bambino, Ospite. Si rinominano, si eliminano, se ne aggiungono.
+- All'inizio nessun ruolo. Chi ne aggiunge uno può partire da Adulto, Bambino o Ospite e cambiare tutto.
 - Almeno una persona con account può sempre gestire.
 - Immagini grandi o testo: lo sceglie la persona, non il ruolo.
 

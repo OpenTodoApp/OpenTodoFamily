@@ -5,6 +5,14 @@ import type { Change, Household, Role } from './types'
 export type Permission = 'people' | 'chores'
 export type RoleInput = Omit<Role, 'id'>
 
+/** Starting points for a new role. They only fill in the form: the role made from one is like any other. */
+export const rolePresets = {
+  adult: { people: true, chores: true },
+  child: { people: false, chores: false },
+  guest: { people: false, chores: false },
+} satisfies Record<string, Omit<RoleInput, 'name'>>
+export type RolePreset = keyof typeof rolePresets
+
 const nothing = (household: Household): Change => ({ household, undo: (h) => h })
 
 /**

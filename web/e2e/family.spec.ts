@@ -138,6 +138,26 @@ test.describe('Areas', () => {
   })
 })
 
+test.describe('Roles', () => {
+  test('a ready-made role fills in the form, and everything can be changed', async ({ page }) => {
+    await open(page, 'sample=river', 'home')
+    await expect(page.getByText('Adult')).toHaveCount(0)
+    const person = page.getByRole('button', { name: /^Toni/ })
+    await person.click()
+    const sheet = page.getByRole('dialog')
+    await sheet.getByRole('button', { name: 'New role' }).click()
+    const ready = sheet.getByRole('group', { name: 'Ready-made roles' })
+    await ready.getByRole('button', { name: 'Adult' }).click()
+    await expect(sheet.getByRole('checkbox', { name: 'People and roles' })).toBeChecked()
+    await ready.getByRole('button', { name: 'Child' }).click()
+    await expect(sheet.getByRole('checkbox', { name: 'People and roles' })).not.toBeChecked()
+    await sheet.getByLabel('Name').fill('Teenager')
+    await sheet.getByRole('checkbox', { name: 'Chores and areas' }).check()
+    await sheet.getByRole('button', { name: 'Add', exact: true }).click()
+    await expect(person).toContainText('Teenager')
+  })
+})
+
 test.describe('The shared tablet', () => {
   test.use({ viewport: tablet })
 

@@ -8,7 +8,11 @@ Who may change how the home is arranged, in the family's own words, for homes th
 
 ### Requirement: Roles are the family's own
 
-A role SHALL have a free name and say whether its people may change people and roles, and whether they may change chores and areas. The app SHALL suggest no role and SHALL work the same when there are none.
+A role SHALL have a free name and say whether its people may change people and roles, and whether they may change chores and areas. A home SHALL start without roles and SHALL work the same when there are none. A new role SHALL be able to start from a ready-made one, which only fills in the form.
+
+#### Scenario: A ready-made role
+- **WHEN** a person adds a role, chooses "Guest" and changes its name or permissions
+- **THEN** the role is made with what the form says, and nothing was made before that
 
 #### Scenario: A home without roles
 - **WHEN** nobody has made a role

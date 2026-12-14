@@ -336,7 +336,7 @@ test('a role made for one person limits them and the tablet, and nobody else', a
   await aris.getByRole('button', { name: 'Sam', exact: true }).click()
   await expect(aris.getByRole('group', { name: 'Drawing' })).toHaveCount(0)
   await aris.getByRole('button', { name: 'New role' }).click()
-  await aris.getByLabel('Name').fill('Guest')
+  await aris.getByRole('group', { name: 'Ready-made roles' }).getByRole('button', { name: 'Guest' }).click()
   await audit(aris)
   await aris.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click()
   await expect(aris.getByRole('button', { name: 'Sam Guest' })).toBeVisible()

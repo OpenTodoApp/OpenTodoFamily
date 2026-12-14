@@ -5,3 +5,4 @@
 - [x] 2.1 The same rules in the app. Verify: unit tests.
 - [x] 2.2 Screens: person, role, Home, Today without the buttons that do not apply. Verify: full-stack browser test with two people and a tablet; looked at on phone and tablet, light and dark.
 - [x] 2.3 `SECURITY.md` says what roles do not do.
+- [x] 2.4 Ready-made roles fill in the form of a new one. Verify: browser test; looked at on a phone, light and dark.

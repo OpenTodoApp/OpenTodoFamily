@@ -47,7 +47,7 @@ describe('words', () => {
   it.each([
     ['en', en, /\b(mum|mom|dad|mother|father|parents?|kids?|child(ren)?|wife|husband|son|daughter)\b/i],
     ['it', italian, /\b(mamma|papà|madre|padre|genitor[ei]|figli[oa]?|bambin[oiae]|moglie|marito)\b/i],
-  ])('%s names no family role', (_, messages, banned) => {
+  ])('%s names no family role, except in the ready-made roles', (_, { rolePresets: ___, ...messages }, banned) => {
     expect(text(messages)).not.toMatch(banned)
   })
   it.each([

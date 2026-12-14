@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { nameProblem } from '../household/people'
-import { roleInUse } from '../household/roles'
+import { roleInUse, rolePresets, type RolePreset } from '../household/roles'
 import type { Person, Role } from '../household/types'
 import { useMessages } from '../i18n'
-import { Button, CheckField, Sheet, TextField } from '../ui/controls'
+import { Button, CheckField, Chips, Sheet, TextField } from '../ui/controls'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
 
@@ -16,6 +16,9 @@ export function RoleForm({ role, person, onClose }: { role?: Role; person: Perso
   const [people, setPeople] = useState(role?.people ?? false)
   const [chores, setChores] = useState(role?.chores ?? false)
   const problem = nameProblem(household.roles, name, role?.id)
+  const presets = role
+    ? []
+    : (Object.keys(rolePresets) as RolePreset[]).filter((p) => !nameProblem(household.roles, t.rolePresets[p]))
   return (
     <Sheet title={role ? t.changeRole : t.newRole} onClose={onClose}>
       <form
@@ -31,11 +34,23 @@ export function RoleForm({ role, person, onClose }: { role?: Role; person: Perso
           onClose()
         }}
       >
+        {presets.length > 0 && (
+          <Chips
+            label={t.readyRoles}
+            value={presets.find((p) => t.rolePresets[p] === name)}
+            options={presets.map((p) => ({ value: p, label: t.rolePresets[p] }))}
+            onChange={(p) => {
+              setName(t.rolePresets[p])
+              setPeople(rolePresets[p].people)
+              setChores(rolePresets[p].chores)
+            }}
+          />
+        )}
         <TextField
           label={t.roleName}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          autoFocus={!role}
+          autoFocus={!role && !presets.length}
           autoComplete="off"
           error={problem && t.errors[problem]}
         />

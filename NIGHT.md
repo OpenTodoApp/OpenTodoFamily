@@ -47,7 +47,7 @@ Aggiunte non previste: modificare e rimuovere faccende, ambiti e persone; «Ogni
 
 **14 dicembre, blocco I, prima parte: i ruoli.** Nome libero e due permessi: persone e ruoli, faccende e ambiti. Senza ruoli tutti possono tutto, come prima. Chi possiede lo spazio può sempre gestire; lo schermo condiviso fa solo ciò che possono fare tutti. Decide il server: ogni azione vietata è provata contro un OpenTodo vero.
 
-Scelta diversa dal piano, da confermare: nessun ruolo proposto all'inizio (il piano diceva Adulto, Bambino, Ospite).
+Deciso: all'inizio nessun ruolo; chi ne aggiunge uno può partire da Adulto, Bambino o Ospite.
 
 **Resta del blocco I:** la visibilità, cioè la sorpresa. Servono liste oltre alla spesa, e condividerle chiede la password: la change è da scrivere. Poi J, le notifiche.
 
