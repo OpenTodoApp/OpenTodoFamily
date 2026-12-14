@@ -38,7 +38,7 @@ function ChoreRow({
   children?: React.ReactNode
 }) {
   const t = useMessages()
-  const { today } = useSession()
+  const { today, shared } = useSession()
   const oneTap = useOneTapOfList()
   const days = daysBetween(chore.day, today)
   const when = days > 0 ? t.since(days, chore.day) : days < 0 ? t.on(-days, chore.day) : undefined
@@ -67,8 +67,9 @@ function ChoreRow({
         onClick={onOpen}
         className="min-h-14 min-w-0 flex-1 rounded-xl py-2 text-left"
       >
-        <span className="block break-words">{chore.title}</span>
-        {when && <span className="block text-sm text-soft">{when}</span>}
+        {/* The columns of a shared screen are narrow: a little smaller, its large letters still read from afar. */}
+        <span className={`block break-words ${shared ? 'text-sm text-balance' : ''}`}>{chore.title}</span>
+        {when && <span className={`block text-soft ${shared ? 'text-xs' : 'text-sm'}`}>{when}</span>}
       </button>
       {children}
     </li>
