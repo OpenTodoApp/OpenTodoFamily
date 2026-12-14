@@ -218,6 +218,8 @@ export interface Household {
   recipes: Recipe[]
   /** Null when the OpenTodo of this home does not share any. */
   calendars: Calendar[] | null
+  /** This OpenTodo could read calendars, if its owner turned that on. */
+  calendarsOff?: boolean
   /** Those of these days. */
   events: CalendarEvent[]
   dates: HomeDate[]

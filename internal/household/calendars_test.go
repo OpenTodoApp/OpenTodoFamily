@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -57,6 +58,15 @@ func (f *fixture) wantCalendars(by Actor, want string) {
 	}
 }
 
+// noCalendars skips a test on an OpenTodo from before 1.21. CI has a newer one, where that must not go unnoticed.
+func noCalendars(t *testing.T) {
+	t.Helper()
+	if os.Getenv("CI") != "" {
+		t.Fatal("this OpenTodo does not share calendars")
+	}
+	t.Skip("this OpenTodo does not share calendars")
+}
+
 func TestCalendars(t *testing.T) {
 	f := setUp(t)
 	h, today := f.home, strings.ReplaceAll(day(0), "-", "")
@@ -68,7 +78,19 @@ func TestCalendars(t *testing.T) {
 		if f.read().Events == nil {
 			t.Error("no list of events")
 		}
-		t.Skip("this OpenTodo does not share calendars")
+		noCalendars(t)
+	}
+	// Its owner can turn that off. Then the home says so instead of hiding that there is such a thing.
+	reads := func(on bool) {
+		f.ot.Put(t, f.ot.Ari, "/settings/calendar-feeds", map[string]any{"enabled": on})
+	}
+	reads(false)
+	if got := f.read(); got.Calendars != nil || !got.CalendarsOff {
+		t.Errorf("%+v %v", got.Calendars, got.CalendarsOff)
+	}
+	reads(true)
+	if got := f.read(); got.Calendars == nil || got.CalendarsOff {
+		t.Errorf("%+v %v", got.Calendars, got.CalendarsOff)
 	}
 	at := f.published(map[string]string{
 		"/bo.ics": ics("SUMMARY:Dentist\nLOCATION:Via Verdi 3\nDTSTART;TZID=America/New_York:"+today+"T093000\nDTEND;TZID=America/New_York:"+today+"T100000",

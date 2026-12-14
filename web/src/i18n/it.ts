@@ -169,6 +169,8 @@ export const it: Messages = {
   calendars: 'Calendari',
   newCalendar: 'Nuovo calendario',
   calendarAddress: 'Indirizzo',
+  calendarsOff:
+    'Il tuo OpenTodo non legge ancora i calendari. Chi lo gestisce può attivarli lì: Impostazioni → Integrazioni → Calendari → Feed.',
   calendarHow: 'Google, Apple, Outlook e molte scuole danno a un calendario un indirizzo, che spesso finisce in .ics.',
   calendarName: 'Nome',
   whoseCalendar: 'Di chi è?',
@@ -566,7 +568,7 @@ export const it: Messages = {
     calendar_private: 'OpenTodo non apre indirizzi della rete di casa, se chi lo gestisce non lo permette.',
     calendar_unread: 'A questo indirizzo non si legge nessun calendario.',
     calendar_limit: 'Hai già tutti i calendari che OpenTodo permette.',
-    calendars_off: 'Il tuo OpenTodo non condivide calendari.',
+    calendars_off: 'Il tuo OpenTodo non legge i calendari.',
     push_blocked: 'Questo browser le blocca. Permettile nelle sue impostazioni.',
     push_failed: 'Non ha funzionato. Riprova più tardi.',
     push_unknown: 'Con questo browser non funzionano.',

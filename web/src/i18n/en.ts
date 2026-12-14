@@ -173,6 +173,8 @@ export const en = {
   calendars: 'Calendars',
   newCalendar: 'New calendar',
   calendarAddress: 'Address',
+  calendarsOff:
+    'Your OpenTodo does not read calendars yet. Its owner can turn that on there: Settings → Integrations → Calendars → Feeds.',
   calendarHow: 'Google, Apple, Outlook and many schools give a calendar an address, often ending in .ics.',
   calendarName: 'Name',
   whoseCalendar: 'Whose is it?',
@@ -570,7 +572,7 @@ export const en = {
     calendar_private: 'OpenTodo does not open addresses in the home network, unless its owner allows it.',
     calendar_unread: 'No calendar could be read at this address.',
     calendar_limit: 'You have as many calendars in OpenTodo as it allows.',
-    calendars_off: 'Your OpenTodo does not share calendars.',
+    calendars_off: 'Your OpenTodo does not read calendars.',
     push_blocked: 'This browser blocks them. Allow them in its settings.',
     push_failed: 'It did not work. Try again later.',
     push_unknown: 'They do not work with this browser.',

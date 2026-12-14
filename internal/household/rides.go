@@ -65,6 +65,13 @@ func (m *Home) SetRides(ctx context.Context, by Actor, key, eventID string, want
 	if err != nil {
 		return nil, err
 	}
+	if found, err := m.findMoved(ctx, by, v); err != nil {
+		return nil, err
+	} else if found { // or it would get a second pair of chores
+		if v, err = m.allowed(ctx, by, mayChores); err != nil {
+			return nil, err
+		}
+	}
 	e := v.event(eventID)
 	if e == nil || slices.ContainsFunc(wanted, func(w RideInput) bool { return !slices.Contains(ways, w.Way) }) {
 		return nil, errMissing
@@ -93,7 +100,7 @@ func (m *Home) SetRides(ctx context.Context, by Actor, key, eventID string, want
 			var id string
 			id, undo, err = m.addChore(ctx, by, v, key+"-"+way, ChoreInput{Title: w.Title, Day: w.Day, HolderID: w.PersonID})
 			if err == nil {
-				err = m.Store.SetRide(ctx, store.Ride{ChoreID: id, EventID: eventID, Way: way, At: e.at(way), Day: w.Day})
+				err = m.Store.SetRide(ctx, store.Ride{ChoreID: id, EventID: eventID, Way: way, At: e.at(way), Day: w.Day, Source: v.src.sourceOf(eventID)})
 			}
 		}
 		if err != nil {
@@ -108,6 +115,56 @@ func (m *Home) SetRides(ctx context.Context, by Actor, key, eventID string, want
 		}
 		return errors.Join(errs...)
 	}, nil
+}
+
+// lasting is what stays of an event when it moves, or nothing if the calendar does not say.
+func lasting(e opentodo.Event) string {
+	if e.UID == "" {
+		return ""
+	}
+	return e.SubscriptionID + "/" + e.UID
+}
+
+func (s *source) sourceOf(eventID string) string {
+	i := slices.IndexFunc(s.events, func(e opentodo.Event) bool { return e.ID == eventID })
+	if i < 0 {
+		return ""
+	}
+	return lasting(s.events[i])
+}
+
+// findMoved looks for the appointments that are gone from where they were, and ties their chores to them again. One of a
+// series is not looked for: what is left of the series are other appointments.
+func (m *Home) findMoved(ctx context.Context, by Actor, v *view) (found bool, err error) {
+	lost := []store.Ride{}
+	for id, r := range v.src.rides {
+		if r.Source != "" && v.Calendars != nil && v.chore(id) != nil && v.event(r.EventID) == nil {
+			lost = append(lost, r)
+		}
+	}
+	if len(lost) == 0 {
+		return false, nil
+	}
+	// As far as OpenTodo answers at once, so that a series shows more than one of its appointments.
+	now := m.Now()
+	events, _, err := by.Caller.Events(ctx, now.AddDate(0, 0, -60).Format(time.DateOnly), now.AddDate(0, 0, 31).Format(time.DateOnly))
+	if err != nil {
+		return false, err
+	}
+	ids := map[string][]string{}
+	for _, e := range events {
+		ids[lasting(e)] = append(ids[lasting(e)], e.ID)
+	}
+	for _, r := range lost {
+		if now := ids[r.Source]; len(now) == 1 && now[0] != r.EventID {
+			r.EventID = now[0]
+			if err := m.Store.SetRide(ctx, r); err != nil {
+				return found, err
+			}
+			v.src.rides[r.ChoreID], found = r, true
+		}
+	}
+	return found, nil
 }
 
 // strayed are the chores whose appointment is at another time than when they were made.
@@ -165,6 +222,9 @@ func dayIn(at string, zone *time.Location) (time.Time, error) {
 
 // goAlongAll moves what has to. It does not need anyone to have the app open.
 func (m *Home) goAlongAll(ctx context.Context, by Actor, v *view) error {
+	if _, err := m.findMoved(ctx, by, v); err != nil {
+		return err
+	}
 	var errs []error
 	for _, id := range v.strayed() {
 		err := m.goAlong(ctx, by, id)

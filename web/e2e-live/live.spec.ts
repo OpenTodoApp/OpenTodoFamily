@@ -404,16 +404,25 @@ test('meals: chosen in the kitchen, cooked from a recipe written in OpenTodo', a
 })
 
 test('calendars: added on a phone, seen in the kitchen', async ({ browser, home }) => {
+  test.setTimeout(150_000) // chores go along within half a minute, and here they do it twice
   const aris = await enter(browser, home, home.ari)
   const settings = `${home.url}/#/settings`
   const { calendars } = await aris.evaluate(() => fetch('/api/household').then((r) => r.json()))
   if (!calendars) {
+    if (process.env.CI) throw new Error('this OpenTodo does not share calendars')
     // An OpenTodo from before shared calendars: nothing speaks of them.
     await aris.goto(settings)
     await expect(aris.getByRole('heading', { name: 'Language' })).toBeVisible()
     await expect(aris.getByText('Calendars')).toHaveCount(0)
     return
   }
+  await home.ari.call('PUT', '/settings/calendar-feeds', { enabled: false })
+  await aris.goto(settings)
+  await expect(aris.getByText('Its owner can turn that on there')).toBeVisible({ timeout: 15_000 })
+  await audit(aris)
+  await home.ari.call('PUT', '/settings/calendar-feeds', { enabled: true })
+  await expect(aris.getByRole('button', { name: 'New calendar' })).toBeVisible({ timeout: 15_000 })
+  await aris.goto(home.url)
   let day = new Date().toLocaleDateString('sv').replaceAll('-', '')
   const school = createServer((r, answer) => {
     if (r.url !== '/bo.ics') return void answer.writeHead(404).end()
@@ -442,7 +451,7 @@ test('calendars: added on a phone, seen in the kitchen', async ({ browser, home 
   await sheet.getByRole('button', { name: 'Add' }).click()
   await expect(group(aris, 'Calendars').getByRole('button', { name: /^School/ })).toBeVisible()
   const events = (page: Page) => page.getByRole('list', { name: 'Calendars' })
-  await expect(events(kitchen)).toContainText('15:30Dentist', { timeout: 15_000 })
+  await expect(events(kitchen)).toContainText(/15:30\s*Dentist/, { timeout: 15_000 })
   await expect(events(kitchen).getByRole('img', { name: 'Bo' })).toBeVisible()
   await audit(kitchen)
   await aris.getByRole('link', { name: 'Today' }).click()
@@ -472,7 +481,7 @@ test('calendars: added on a phone, seen in the kitchen', async ({ browser, home 
   await home.ari.call('POST', `/calendar-feeds/subscriptions/${subscriptions[0].id}/refresh`, {})
   await expect(async () => {
     await aris.reload()
-    await expect(group(aris, 'The next days')).toContainText('Drop off Bo', { timeout: 1000 })
+    await expect(group(aris, 'Next days')).toContainText('Drop off Bo', { timeout: 1000 })
     await expect(group(aris, 'Yours')).toHaveCount(0, { timeout: 1000 })
   }).toPass({ timeout: 40_000 })
   day = new Date().toLocaleDateString('sv').replaceAll('-', '')

@@ -140,7 +140,8 @@ chores, and a week before a birthday. They never say whose or what, because they
 
 ## Calendars
 
-They need an OpenTodo that can share calendars, which comes after 1.20.0. With an older one, Settings does not mention them.
+They need OpenTodo 1.21.1 or later; with an older one, Settings does not mention them. The owner of OpenTodo turns them on
+there once, in **Settings → Integrations → Calendars → Feeds**, unless you installed both with our Compose file.
 
 In **Settings → Calendars**, add a calendar by its address, often called secret or iCal address and ending in `.ics`, and say
 whose it is. OpenTodo reads it, usually once an hour, and everyone here sees its events in Today. Nothing is ever written to it.

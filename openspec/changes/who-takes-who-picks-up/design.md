@@ -10,4 +10,8 @@ chores are left. The time is not written into the chore but read from the appoin
 since, it is theirs and stays. An appointment that is out of sight, deleted or too far ahead, changes nothing: the two cannot be
 told apart, and removing a chore by mistake is worse than leaving one.
 
+**A moved appointment is found by its `uid`.** OpenTodo makes the id of an event from its time, so it is another one after a
+move. When an appointment is gone, its calendar and `uid` are looked for over three months: found once, it has moved; found more
+often, it is a series, and what is left are other appointments.
+
 **Not for bin days.** An appointment that lasts all day in a calendar of nobody in particular offers nothing.

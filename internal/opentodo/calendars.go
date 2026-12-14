@@ -20,10 +20,12 @@ type Calendar struct {
 // When is one end of an event: a day, with a time unless it is a whole day, and a zone unless the time is the same anywhere.
 type When struct{ Date, Time, TZ string }
 
-// Event is something in a calendar. The End of a whole day is the day after.
+// Event is something in a calendar. The End of a whole day is the day after. Its ID is another one once it begins at
+// another time; the UID is the calendar's own and stays, but every time of a series has the same.
 type Event struct {
 	ID             string `json:"id"`
 	SubscriptionID string `json:"subscriptionId"`
+	UID            string `json:"uid"`
 	Summary        string `json:"summary"`
 	Location       string `json:"location"`
 	Start          When   `json:"start"`

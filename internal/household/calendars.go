@@ -41,7 +41,7 @@ var (
 	errCalendarPrivate = &Refusal{"calendar_private", "OpenTodo does not open addresses in the home network, unless its owner allows it."}
 	errCalendarUnread  = &Refusal{"calendar_unread", "No calendar could be read at this address."}
 	errCalendarLimit   = &Refusal{"calendar_limit", "OpenTodo reads no more calendars for this person."}
-	errCalendarsOff    = &Refusal{"calendars_off", "This OpenTodo does not share calendars."}
+	errCalendarsOff    = &Refusal{"calendars_off", "This OpenTodo does not read calendars."}
 	errWait            = &Refusal{"wait", "Too many attempts. Wait a minute."}
 )
 
@@ -50,6 +50,8 @@ func (s *source) fetchEvents(ctx context.Context, c *opentodo.Caller, workspaceI
 	from := now.AddDate(0, 0, -1)
 	events, calendars, err := c.Events(ctx, from.Format(time.DateOnly), from.AddDate(0, 0, eventDays-1).Format(time.DateOnly))
 	if err != nil {
+		var refused *opentodo.Error
+		s.calendarsOff = errors.As(err, &refused) && refused.Code == "feeds_disabled" // an older one says something else
 		return ctx.Err()
 	}
 	s.calendars = []opentodo.Calendar{}
@@ -63,6 +65,7 @@ func (s *source) fetchEvents(ctx context.Context, c *opentodo.Caller, workspaceI
 }
 
 func (s *source) addCalendars(h *Household) {
+	h.CalendarsOff = s.calendarsOff
 	if s.calendars == nil {
 		return
 	}

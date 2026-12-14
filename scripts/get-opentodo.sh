@@ -2,7 +2,7 @@
 # Takes the OpenTodo binary for the contract tests out of its published image.
 #   scripts/get-opentodo.sh <file> [image]
 set -euo pipefail
-image=${2:-ghcr.io/opentodoapp/opentodo:1.20.0@sha256:96beddd882fb73783fc7ee0fa34b43b918cbb02bf2ed905a5e0a9d8a6e3302dc}
+image=${2:-ghcr.io/opentodoapp/opentodo:1.21.1@sha256:a053d895dc991ae4b26a8bc0741a1d7c45b8be57742d6e7942c2fc232dd23c14}
 box=$(docker create "$image")
 trap 'docker rm "$box" >/dev/null' EXIT
 docker cp "$box:/opentodo" "$1"

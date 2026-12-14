@@ -94,6 +94,7 @@ export async function startHouse({
       // Its own web app opens only at this address.
       OPENTODO_BASE_URL: host === '127.0.0.1' ? 'https://todo.example.com' : todo,
       OPENTODO_SETUP_TOKEN: 'house-setup-token',
+      OPENTODO_CALENDAR_FEEDS: 'true',
     })
     await up(`${todo}/api/v1/health`)
     return child

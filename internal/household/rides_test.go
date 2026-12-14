@@ -31,7 +31,7 @@ func TestShifted(t *testing.T) {
 func TestRides(t *testing.T) {
 	f := setUp(t)
 	if f.read().Calendars == nil {
-		t.Skip("this OpenTodo does not share calendars")
+		noCalendars(t)
 	}
 	dentist := func(offset int) string {
 		on := strings.ReplaceAll(day(offset), "-", "")
@@ -96,6 +96,7 @@ func TestRides(t *testing.T) {
 		f.ot.Post(t, f.ot.Ari, "/calendar-feeds/subscriptions/"+calendar+"/refresh", map[string]any{}, nil)
 		for range 100 {
 			if strings.HasPrefix(f.read().Events[0].From, day(offset)) {
+				event = f.read().Events[0].ID // another one, as it begins at another time
 				f.settle()
 				return
 			}
@@ -114,6 +115,26 @@ func TestRides(t *testing.T) {
 	want("there " + day(2) + " Ari, back " + day(5) + " anyone")
 	f.settle()
 	want("there " + day(2) + " Ari, back " + day(5) + " anyone")
+
+	// Whoever is quicker than that does not make a second pair.
+	calendars["/bo.ics"] = dentist(4)
+	f.ot.Post(t, f.ot.Ari, "/calendar-feeds/subscriptions/"+calendar+"/refresh", map[string]any{}, nil)
+	event = f.read().Events[0].ID
+	set(f.sam, there(&f.bo), back(nil))
+	f.settle()
+	want("there " + day(4) + " Bo, back " + day(5) + " anyone")
+
+	// One of a series is called off: its chores do not go to the next one.
+	calendars["/bo.ics"] = strings.Replace(dentist(1), "SUMMARY:", "RRULE:FREQ=WEEKLY;COUNT=5\r\nSUMMARY:", 1)
+	f.ot.Post(t, f.ot.Ari, "/calendar-feeds/subscriptions/"+calendar+"/refresh", map[string]any{}, nil)
+	f.must(f.home.SetRides(ctx, f.ari, f.key(), f.read().Events[0].ID, []RideInput{{"there", "Swimming", day(1), nil}}))
+	off := strings.ReplaceAll(day(1), "-", "") + "T153000"
+	calendars["/bo.ics"] = strings.Replace(calendars["/bo.ics"], "SUMMARY:", "EXDATE:"+off+"\r\nSUMMARY:", 1)
+	f.ot.Post(t, f.ot.Ari, "/calendar-feeds/subscriptions/"+calendar+"/refresh", map[string]any{}, nil)
+	f.settle()
+	if got := f.find("Swimming"); got.Day != day(1) {
+		t.Errorf("went along to %s", got.Day)
+	}
 
 	f.ok(f.home.Store.Disconnect(ctx))
 	if all, err := f.home.Store.Rides(ctx); err != nil || len(all) != 0 {

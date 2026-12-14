@@ -38,6 +38,10 @@ The appointment SHALL say who drops off and who picks up, and SHALL ask when it 
 When an appointment moves to another day, its open chores SHALL move by as many days, without anyone having the app open. A
 chore that someone moved meanwhile SHALL stay. An appointment that is not there any more SHALL leave its chores as they are.
 
+#### Scenario: One of a series is called off
+- **WHEN** this week's swimming lesson is cancelled, and next week's is not
+- **THEN** its chores stay where they are
+
 #### Scenario: A week later
 - **WHEN** the dentist moves the appointment from Monday to Tuesday
 - **THEN** both chores are on Tuesday

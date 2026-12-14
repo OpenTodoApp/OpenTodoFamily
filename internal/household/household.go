@@ -82,6 +82,8 @@ type Household struct {
 	Bought []Bought `json:"bought"`
 	// Calendars is nil when this OpenTodo does not share them.
 	Calendars []Calendar `json:"calendars"`
+	// CalendarsOff says that this OpenTodo could share calendars, if its owner turned that on.
+	CalendarsOff bool `json:"calendarsOff,omitempty"`
 	// Events are those of these days, by when they begin.
 	Events []Event `json:"events"`
 	// Dates are the birthdays and other days to look forward to.
@@ -224,6 +226,7 @@ type source struct {
 	rides                    map[string]store.Ride
 	shared                   map[string]store.SharedList
 	calendars                []opentodo.Calendar // nil when there cannot be any
+	calendarsOff             bool
 	events                   []opentodo.Event
 	calendarOf               map[string]string // the person, by calendar
 	members                  []string          // the accounts that are in the home

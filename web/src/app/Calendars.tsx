@@ -14,6 +14,13 @@ export function Calendars() {
   const { addCalendar, household, person, shared } = useSession()
   const [open, setOpen] = useState<string>()
   const calendars = household.calendars
+  if (!shared && household.calendarsOff)
+    return (
+      <section className="flex flex-col gap-2">
+        <h2 className="px-1 text-sm font-medium text-soft">{t.calendars}</h2>
+        <p className="rounded-card bg-card px-4 py-3 text-soft">{t.calendarsOff}</p>
+      </section>
+    )
   if (shared || !calendars || !(calendars.length || addCalendar)) return null
   const opened = calendars.find((c) => c.id === open)
   const row = 'flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left'

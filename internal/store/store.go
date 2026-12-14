@@ -81,6 +81,7 @@ var migrations = []string{
 	   at TEXT NOT NULL,
 	   day TEXT NOT NULL
 	 ) STRICT;`,
+	`ALTER TABLE rides ADD COLUMN source TEXT NOT NULL DEFAULT ''; -- how the appointment is found when it has another id`,
 }
 
 const (

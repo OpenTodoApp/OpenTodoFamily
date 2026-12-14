@@ -54,7 +54,7 @@ func Start(t *testing.T) *Server {
 	var log bytes.Buffer
 	cmd := exec.Command(binary)
 	cmd.Env = append(os.Environ(), "OPENTODO_ADDR="+addr, "OPENTODO_DATA_DIR="+t.TempDir(),
-		"OPENTODO_BASE_URL=https://todo.example.com", "OPENTODO_SETUP_TOKEN=contract-setup-token")
+		"OPENTODO_BASE_URL=https://todo.example.com", "OPENTODO_SETUP_TOKEN=contract-setup-token", "OPENTODO_CALENDAR_FEEDS=true")
 	cmd.Stdout, cmd.Stderr = &log, &log
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
@@ -135,6 +135,11 @@ func (s *Server) register(t *testing.T, name string, with map[string]string) Per
 func (s *Server) Post(t *testing.T, as Person, path string, body, into any) {
 	t.Helper()
 	s.call(t, http.MethodPost, as, path, body, into)
+}
+
+func (s *Server) Put(t *testing.T, as Person, path string, body any) {
+	t.Helper()
+	s.call(t, http.MethodPut, as, path, body, nil)
 }
 
 func (s *Server) call(t *testing.T, method string, as Person, path string, body, into any) {
