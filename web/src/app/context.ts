@@ -4,7 +4,7 @@ import { may, type Permission } from '../household/roles'
 import type { CalendarInput } from '../household/calendars'
 import type { HouseholdStore } from '../household/store'
 import { sees } from '../household/lists'
-import type { Day, Seers } from '../household/types'
+import type { Day, Meal, Seers } from '../household/types'
 
 /** A password, or what follows it when the account has a second factor. */
 export interface Proof {
@@ -32,12 +32,17 @@ export type Invite = (proof: Proof) => Promise<{ challenge?: string; link?: stri
 /** Lets OpenTodo read a calendar for everyone. Throws an error with a `code` when it cannot. */
 export type AddCalendar = (input: CalendarInput & { address: string }) => Promise<void>
 
+/** Every meal of seven days. The household only has those of the last two weeks. */
+export type WeekOfMeals = (from: Day) => Promise<Meal[]>
+
 /** What needs a server, and sometimes a password. The demo has neither. */
 export interface WithServer {
   share?: Share
   admit?: Admit
   invite?: Invite
   addCalendar?: AddCalendar
+  /** Missing when the household has every week. */
+  weekOfMeals?: WeekOfMeals
 }
 
 export interface Session extends WithServer {

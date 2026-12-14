@@ -3,7 +3,16 @@ import { changeCalendar, removeCalendar, type CalendarInput } from './calendars'
 import { dayOf } from './days'
 import { setAway } from './turns'
 import { addChore, changeChore, giveBack, removeChore, take, tick, type ChoreInput } from './chores'
-import { addRecipe, changeRecipe, removeMeal, removeRecipe, setMeal, type RecipeInput } from './meals'
+import {
+  addRecipe,
+  changeRecipe,
+  removeMeal,
+  removeRecipe,
+  setMeal,
+  setMeals,
+  type MealChange,
+  type RecipeInput,
+} from './meals'
 import { addList, addToList, removeItem, removeList, renameList, shareList, tickListItem } from './lists'
 import { addPerson, admit, changePerson, removePerson, type PersonInput } from './people'
 import { addRole, changeRole, giveRole, removeRole, type RoleInput } from './roles'
@@ -44,6 +53,7 @@ type Doing =
   /** `person` cooks, or nobody has said yet. */
   | { type: 'setMeal'; day: Day; mealtime: string; dish: string; person: string | null }
   | { type: 'removeMeal'; day: Day; mealtime: string }
+  | { type: 'setMeals'; meals: MealChange[] }
   | ({ type: 'addRecipe' } & RecipeInput)
   | ({ type: 'changeRecipe'; recipe: string } & RecipeInput)
   | { type: 'removeRecipe'; recipe: string }
@@ -133,6 +143,8 @@ export function apply(h: Household, a: Action, { me, now }: By): Change {
       return setMeal(h, { day: a.day, mealtimeId: a.mealtime, dish: a.dish, cookId: a.person })
     case 'removeMeal':
       return removeMeal(h, a.day, a.mealtime)
+    case 'setMeals':
+      return setMeals(h, a.meals)
     case 'addRecipe':
       return addRecipe(h, a.id, a)
     case 'changeRecipe':

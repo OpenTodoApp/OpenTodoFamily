@@ -4,11 +4,18 @@ import type { Messages } from './en'
 const list = (names: string[]) => new Intl.ListFormat('it').format(names)
 const weekday = (day: Day) => new Intl.DateTimeFormat('it', { weekday: 'long', timeZone: 'UTC' }).format(new Date(day))
 
+const shortDay = (day: Day) => {
+  const date = new Date(day)
+  return {
+    name: new Intl.DateTimeFormat('it', { weekday: 'short', timeZone: 'UTC' }).format(date),
+    number: date.getUTCDate(),
+  }
+}
+
 const span = (from: Day, to: Day) =>
-  new Intl.DateTimeFormat('it', { day: 'numeric', month: 'short', timeZone: 'UTC' }).formatRange(
-    new Date(from),
-    new Date(to),
-  )
+  new Intl.DateTimeFormat('it', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+    .formatRange(new Date(from), new Date(to))
+    .replace(/\b0(?=\d)/g, '') // "07–13 dic"
 
 export const it: Messages = {
   nav: 'Principale',
@@ -129,6 +136,43 @@ export const it: Messages = {
   eatingOut: 'Fuori casa',
   choose: 'Scegli',
   somethingElse: 'Qualcos’altro',
+  week: 'Settimana',
+  weekAway: (n) =>
+    n === 0
+      ? 'Questa settimana'
+      : n === 1
+        ? 'Prossima settimana'
+        : n === -1
+          ? 'Settimana scorsa'
+          : n < 0
+            ? `${-n} settimane fa`
+            : `Tra ${n} settimane`,
+  dates: span,
+  shortDay,
+  weekBefore: 'La settimana prima',
+  weekAfter: 'La settimana dopo',
+  backToNow: 'Oggi',
+  moreOn: (day) => `${day}: sposta, copia o svuota`,
+  moreOnWeek: 'Copia o svuota la settimana',
+  addMeal: (day) => `${day}: aggiungi un pasto`,
+  nothingThere: 'Niente',
+  nothingThatWeek: 'In questa settimana non c’era niente.',
+  noOldWeek: 'Senza rete questa settimana non si può mostrare.',
+  move: 'Sposta',
+  clear: 'Svuota',
+  moveTo: (day) => `${day} · sposta a`,
+  copyTo: (day) => `${day} · copia in`,
+  swaps: 'Si scambiano',
+  fills: 'Riempie i pasti liberi',
+  full: 'Niente di libero',
+  copyToNext: 'Copia nella settimana dopo',
+  clearWeek: 'Svuota la settimana',
+  clearFromToday: 'Svuota da oggi in poi',
+  planAgain: 'Rifai questa settimana',
+  moved: (day) => `${day}: spostato`,
+  cleared: (what) => `${what}: svuotato`,
+  mealsCopied: (n) => (n === 1 ? '1 pasto copiato' : `${n} pasti copiati`),
+  nothingFree: 'Non c’era niente di libero.',
   recipes: 'Ricette',
   recipe: 'Ricetta',
   newRecipe: 'Nuova ricetta',

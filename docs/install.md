@@ -132,6 +132,9 @@ They are in the list **Meals** in OpenTodo: its sections are your meals, what yo
 note. Choose which meals you plan in Settings, or change the sections there: it is the same. Any note you write in that list
 is a recipe here. Put the ingredients in a list, under the heading "Ingredients" if there are other lists too.
 
+The weeks of the last year can be looked at, and planned again. A meal that repeats in OpenTodo, such as pizza every Friday,
+is changed there: clearing a week here leaves it.
+
 The server ticks off a meal once its day is over. It goes by its own clock: set `TZ` in `.env`, such as
 `TZ=Europe/Rome`, if meals leave OpenTodo too early or too late.
 

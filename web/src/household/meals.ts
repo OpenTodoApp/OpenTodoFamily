@@ -1,5 +1,5 @@
 import { aisleOf } from './aisles'
-import { addDays } from './days'
+import { addDays, mondayOf } from './days'
 import { itemKey, parseThing, type Placed } from './shopping'
 import type { Change, Day, Meal, Household, Recipe } from './types'
 
@@ -10,9 +10,12 @@ const tidy = (text: string) => text.trim().replace(/\s+/g, ' ')
 const noCooking = new Set(['leftovers', 'eating out', 'avanzi', 'fuori casa', 'cena fuori'])
 export const cooked = (dish: string) => !noCooking.has(itemKey(dish))
 
-/** How many days can be planned, with today. */
-export const ahead = 7
-export const week = (today: Day): Day[] => Array.from({ length: ahead }, (_, i) => addDays(today, i))
+/** The seven days of a week, from its Monday. `away` counts weeks from this one. */
+export const week = (today: Day, away = 0): Day[] =>
+  Array.from({ length: 7 }, (_, i) => addDays(mondayOf(today), away * 7 + i))
+/** How many weeks can be planned after this one, and how many before it can be looked at. */
+export const weeksAhead = 4
+export const weeksBack = 51
 
 export const recipeOf = (h: Household, dish: string) => h.recipes.find((r) => itemKey(r.name) === itemKey(dish))
 
@@ -48,6 +51,59 @@ export function setMeal(h: Household, { day, mealtimeId, dish, cookId }: Meal): 
 
 export const removeMeal = (h: Household, day: Day, mealtime: string): Change =>
   mealOn(h, day, mealtime) ? put(h, day, mealtime, undefined) : nothing(h)
+
+/** One of many meals that change together. `was` is the dish that was seen there; an empty `dish` takes it away. */
+export interface MealChange {
+  day: Day
+  mealtime: string
+  was: string
+  dish: string
+  person: string | null
+}
+
+/** A meal that is not as it was seen any more is left alone. */
+export function setMeals(h: Household, changes: MealChange[]): Change {
+  const undos: Change['undo'][] = []
+  let next = h
+  for (const { day, mealtime, was, dish, person } of changes) {
+    if ((mealOn(next, day, mealtime)?.dish ?? '') !== was) continue
+    const cookId = h.people.some((p) => p.id === person) ? person : null
+    const change = dish ? setMeal(next, { day, mealtimeId: mealtime, dish, cookId }) : removeMeal(next, day, mealtime)
+    if (change.household === next) continue
+    next = change.household
+    undos.push(change.undo)
+  }
+  return { household: next, undo: (now) => undos.reduceRight((x, undo) => undo(x), now) }
+}
+
+const become = (day: Day, mealtime: string, was?: Meal, next?: Meal): MealChange => ({
+  day,
+  mealtime,
+  was: was?.dish ?? '',
+  dish: next?.dish ?? '',
+  person: next?.cookId ?? null,
+})
+
+export const clearDays = (h: Household, days: Day[]): MealChange[] =>
+  days.flatMap((day) => mealsOf(h, day).flatMap(({ id, meal }) => (meal ? [become(day, id, meal)] : [])))
+
+/** Two days change places. */
+export const swapDays = (h: Household, a: Day, b: Day): MealChange[] =>
+  [...h.mealtimes.map((m) => m.id), ''].flatMap((id) => {
+    const [one, other] = [mealOn(h, a, id), mealOn(h, b, id)]
+    return one || other ? [become(a, id, one, other), become(b, id, other, one)] : []
+  })
+
+/** Fills what is free on the days `to` with what there is on `from`, which may be a week from long ago. */
+export const copyDays = (h: Household, from: Household, pairs: { from: Day; to: Day }[]): MealChange[] =>
+  pairs.flatMap((p) =>
+    mealsOf(from, p.from).flatMap(({ id, meal }) =>
+      meal && !mealOn(h, p.to, id) ? [become(p.to, id, undefined, meal)] : [],
+    ),
+  )
+
+/** Where a week that is over is planned again: here, or from Friday in the next one. */
+export const againIn = (today: Day) => (week(today).indexOf(today) < 4 ? 0 : 1)
 
 /** The home's dishes that a line finds, by name or ingredient. */
 function found(h: Household, dish: string, line: string) {

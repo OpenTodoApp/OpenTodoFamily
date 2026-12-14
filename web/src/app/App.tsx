@@ -117,13 +117,14 @@ export function App({
   admit,
   invite,
   addCalendar,
+  weekOfMeals,
 }: AppProps) {
   const t = catalogues[lang]
   const { screen, at } = useScreen()
   const today = useToday()
   const session = useMemo(
-    () => ({ store, personId, shared, today, repair, share, admit, invite, addCalendar }),
-    [store, personId, shared, today, repair, share, admit, invite, addCalendar],
+    () => ({ store, personId, shared, today, repair, share, admit, invite, addCalendar, weekOfMeals }),
+    [store, personId, shared, today, repair, share, admit, invite, addCalendar, weekOfMeals],
   )
   const fresh = useSyncExternalStore(store.subscribe, store.fresh)
   const waits = useSyncExternalStore(store.subscribe, store.waits)

@@ -15,6 +15,7 @@ import (
 
 func (s *Server) householdRoutes() {
 	s.handle("GET /api/household", signedIn, s.readHousehold)
+	s.handle("GET /api/meals/{from}", signedIn, s.weekOfMeals)
 	s.handle("POST /api/actions", signedIn, s.act)
 	s.handle("POST /api/undo", signedIn, s.undo)
 	s.handle("GET /api/events", signedIn, s.events)
@@ -66,6 +67,17 @@ func (s *Server) readHousehold(w http.ResponseWriter, r *http.Request, v *visito
 	})
 }
 
+// weekOfMeals gives the seven days from one on; the household only has every meal of the last two weeks.
+func (s *Server) weekOfMeals(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	return s.asPerson(r.Context(), v, func(by household.Actor) error {
+		meals, err := s.home.WeekOfMeals(r.Context(), by, r.PathValue("from"))
+		if err == nil {
+			s.answer(w, http.StatusOK, map[string]any{"meals": meals})
+		}
+		return err
+	})
+}
+
 // action is one change. ID is chosen by the app, so that a change can be sent again when no answer came.
 type action struct {
 	ID       string               `json:"id"`
@@ -94,6 +106,8 @@ type action struct {
 	Ingredients []string `json:"ingredients"`
 	Text        string   `json:"text"`
 	Mealtime    string   `json:"mealtime"`
+	// Meals are changed together.
+	Meals []household.MealChange `json:"meals"`
 	// Away is nil when the person is here.
 	Away *household.Away `json:"away"`
 	// Address is a calendar's. It is passed on and not kept.
@@ -108,7 +122,7 @@ var everyday = map[string]bool{
 	"take": true, "giveBack": true, "tick": true, "addChore": true, "changeChore": true, "removeChore": true, "answer": true,
 	"addShopping": true, "tickItem": true, "moveItem": true, "addToList": true, "removeItem": true,
 	"addSection": true, "renameSection": true, "removeSection": true, "orderSections": true,
-	"setAway": true, "setMeal": true, "removeMeal": true, "addRecipe": true, "changeRecipe": true, "removeRecipe": true,
+	"setAway": true, "setMeal": true, "removeMeal": true, "setMeals": true, "addRecipe": true, "changeRecipe": true, "removeRecipe": true,
 }
 
 func (s *Server) do(ctx context.Context, by household.Actor, a action) (household.Undo, error) {
@@ -183,6 +197,8 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 		return h.SetMeal(ctx, by, a.ID, a.Day, a.Mealtime, a.Dish, a.Person)
 	case "removeMeal":
 		return h.RemoveMeal(ctx, by, a.Day, a.Mealtime)
+	case "setMeals":
+		return h.SetMeals(ctx, by, a.ID, a.Meals)
 	case "addRecipe":
 		return h.AddRecipe(ctx, by, a.ID, recipe)
 	case "changeRecipe":

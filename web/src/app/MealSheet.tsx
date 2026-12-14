@@ -4,7 +4,7 @@ import { cooked, mealOn, mealsOf, recipeOf, suggestions, toBuy } from '../househ
 import { daysBetween } from '../household/days'
 import type { Day, Recipe } from '../household/types'
 import { useMessages } from '../i18n'
-import { Button, CheckField, Sheet, TextField } from '../ui/controls'
+import { Button, CheckField, Chips, Sheet, TextField } from '../ui/controls'
 import { Face, FacePicker } from '../ui/Face'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
@@ -13,7 +13,11 @@ import { RecipeForm } from './RecipeForm'
 export function useDayName() {
   const t = useMessages()
   const { today } = useSession()
-  return (day: Day) => (day === today ? t.today : t.on(daysBetween(today, day), day))
+  return (day: Day) => {
+    const days = daysBetween(today, day)
+    // In another week a weekday alone would not say which one.
+    return days === 0 ? t.today : days > 0 && days < 7 ? t.on(days, day) : t.date(day)
+  }
 }
 
 /** What a day has to eat: what is planned in rows, and what is still open in one line. */
@@ -79,8 +83,20 @@ export function DayMeals({ day, across }: { day: Day; /** Side by side where the
   )
 }
 
-/** What there is at a mealtime, and all that follows from it. */
-function MealSheet({ day, mealtime, onClose }: { day: Day; mealtime: string; onClose: () => void }) {
+/** What there is at a mealtime, and all that follows from it. `among` are others it could be for, when that is open. */
+export function MealSheet({
+  day,
+  mealtime,
+  among = [],
+  onAnother,
+  onClose,
+}: {
+  day: Day
+  mealtime: string
+  among?: { id: string; name: string }[]
+  onAnother?: (mealtime: string) => void
+  onClose: () => void
+}) {
   const t = useMessages()
   const say = useSay()
   const dayName = useDayName()
@@ -97,6 +113,18 @@ function MealSheet({ day, mealtime, onClose }: { day: Day; mealtime: string; onC
         title={<span className="block first-letter:uppercase">{when}</span>}
         mealtime={mealtime}
         question={t.whatsFor(name)}
+        before={
+          !meal &&
+          onAnother &&
+          among.length > 1 && (
+            <Chips
+              label={t.meals}
+              options={among.map((m) => ({ value: m.id, label: m.name }))}
+              value={mealtime}
+              onChange={onAnother}
+            />
+          )
+        }
         onClose={onClose}
         onPick={(dish) => {
           act({ type: 'setMeal', day, mealtime, dish, person: meal?.cookId ?? null })
@@ -165,12 +193,14 @@ function Choose({
   title,
   mealtime,
   question,
+  before,
   onPick,
   onClose,
 }: {
   title: React.ReactNode
   mealtime: string
   question: string
+  before?: React.ReactNode
   onPick: (dish: string) => void
   onClose: () => void
 }) {
@@ -180,6 +210,7 @@ function Choose({
   const dishes = suggestions(household, today, mealtime, line).slice(0, 8)
   return (
     <Sheet title={title} onClose={onClose}>
+      {before}
       <form
         className="flex items-end gap-2 *:first:flex-1"
         onSubmit={(e) => {

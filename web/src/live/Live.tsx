@@ -176,6 +176,7 @@ export function Live() {
           admit={view.store.admit}
           invite={view.store.invite}
           addCalendar={view.store.addCalendar}
+          weekOfMeals={view.store.weekOfMeals}
         />
       )}
     </MessagesContext>

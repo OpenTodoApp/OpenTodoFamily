@@ -12,6 +12,12 @@ import {
   removeMeal,
   removeRecipe,
   setMeal,
+  setMeals,
+  swapDays,
+  copyDays,
+  clearDays,
+  againIn,
+  week,
   suggestions,
   toBuy,
 } from './meals'
@@ -474,6 +480,53 @@ describe('lists', () => {
     const off = removeItem(h, 'a-0')
     expect(off.household.shopping).toHaveLength(1)
     expect(off.undo(off.household)).toEqual(h)
+  })
+})
+
+describe('weeks of meals', () => {
+  const meal = (day: string, mealtimeId: string, dish: string, cookId: string | null = null) => ({ day, mealtimeId, dish, cookId }) // prettier-ignore
+  const on = (h: Household, day: string) =>
+    mealsOf(h, day).flatMap((m) => (m.meal ? [`${m.id} ${m.meal.dish} ${m.meal.cookId ?? '-'}`] : []))
+  const [a, b] = [addDays(today, 1), addDays(today, 3)]
+  const planned = () => ({
+    ...home(),
+    meals: [meal(a, 'lunch', 'Rice', 'sam'), meal(a, 'dinner', 'Soup'), meal(b, 'breakfast', 'Porridge')],
+  })
+
+  it('go from Monday to Sunday', () => {
+    expect(week('2026-12-20')).toEqual(week('2026-12-14'))
+    expect(week('2026-12-14')[0]).toBe('2026-12-14')
+    expect(week('2027-01-01', -1)).toEqual(['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27']) // prettier-ignore
+    expect([againIn('2026-12-14'), againIn('2026-12-17'), againIn('2026-12-18')]).toEqual([0, 0, 1])
+  })
+
+  it('a day that moves onto another changes places with it', () => {
+    const h = planned()
+    const moved = setMeals(h, swapDays(h, a, b))
+    expect(on(moved.household, b)).toEqual(['lunch Rice sam', 'dinner Soup -'])
+    expect(on(moved.household, a)).toEqual(['breakfast Porridge -'])
+    const back = moved.undo(moved.household)
+    expect([on(back, a), on(back, b)]).toEqual([on(h, a), on(h, b)])
+  })
+
+  it('a copy fills only what is free, without a cook who has left', () => {
+    const h = planned()
+    const old = { ...h, meals: [meal('2026-01-05', 'breakfast', 'Cake'), meal('2026-01-05', 'dinner', 'Pie', 'gone')] }
+    const copied = setMeals(h, copyDays(h, old, [{ from: '2026-01-05', to: b }]))
+    expect(on(copied.household, b)).toEqual(['breakfast Porridge -', 'dinner Pie -'])
+    expect(on(copied.undo(copied.household), b)).toEqual(['breakfast Porridge -'])
+  })
+
+  it('leave alone what somebody changed meanwhile, also when undone', () => {
+    const h = planned()
+    const clearing = clearDays(h, [a, b])
+    const other = setMeal(h, meal(a, 'dinner', 'Salad')).household
+    const cleared = setMeals(other, clearing)
+    expect(on(cleared.household, a)).toEqual(['dinner Salad -'])
+    const later = setMeal(cleared.household, meal(a, 'lunch', 'Bread')).household
+    const back = cleared.undo(later)
+    expect([on(back, a), on(back, b)]).toEqual([['lunch Bread -', 'dinner Salad -'], ['breakfast Porridge -']])
+    expect(setMeals(h, []).household).toBe(h)
   })
 })
 

@@ -40,8 +40,8 @@
 - **Today.** What is yours, and what anyone could take. One tap takes it, for today only.
 - **Lists.** Write "milk, 6 eggs and bread": it is sorted by aisle, without duplicates. Pack a suitcase together, or plan a
   present that only you can see.
-- **Meals.** Plan the week with the mealtimes your home has. Say who cooks, keep your recipes, and put their ingredients on
-  the shopping list.
+- **Meals.** Plan the week with the mealtimes your home has, move or clear a day at once, and have a good week again. Say
+  who cooks, keep your recipes, and put their ingredients on the shopping list.
 - **Calendars.** "15:30 · Dentist", with Bo's face, where everyone looks. Read only, and it needs the OpenTodo that comes
   after 1.20.
 - **Home.** Who lives here and who looks after what. You choose the names, and the roles if you want any.

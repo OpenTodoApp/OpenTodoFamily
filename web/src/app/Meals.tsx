@@ -1,16 +1,17 @@
 import { ArrowLeft, Pencil, Plus, ShoppingBasket } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { findRecipes, week } from '../household/meals'
+import { useEffect, useState, type ReactNode } from 'react'
+import { findRecipes } from '../household/meals'
 import type { Recipe } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button, TextField } from '../ui/controls'
 import { useSession } from './context'
-import { Buy, DayMeals, useDayName } from './MealSheet'
+import { Buy } from './MealSheet'
 import { Gone } from './Gone'
 import { RecipeForm } from './RecipeForm'
 import { useScreenOn } from './useScreenOn'
+import { Week } from './Week'
 
-/** The next days, and the home's recipes. `at` is the recipe in the address. */
+/** The week, and the home's recipes. `at` is `recipes`, or the recipe in the address. */
 export function Meals({ at }: { at?: string }) {
   const { household, store } = useSession()
   const id = at && store.idNow(at)
@@ -22,32 +23,39 @@ export function Meals({ at }: { at?: string }) {
   if (household.missing.includes('meals')) return <Gone list="meals" />
   if (recipe) return <OneRecipe recipe={recipe} />
   return (
-    <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:*:min-w-0 lg:*:flex-1">
-      <Week />
-      <Recipes />
+    <div className="@container">
+      {at === 'recipes' ? <Recipes views={<Views now="recipes" />} /> : <Week views={<Views now="week" />} />}
     </div>
   )
 }
 
-function Week() {
-  const dayName = useDayName()
-  const { today } = useSession()
+/** The two views of this place. */
+function Views({ now }: { now: 'week' | 'recipes' }) {
+  const t = useMessages()
+  const views = [
+    ['week', '#/meals', t.week],
+    ['recipes', '#/meals/recipes', t.recipes],
+  ] as const
   return (
-    <div className="flex flex-col gap-5">
-      {week(today).map((day) => (
-        <section key={day} aria-label={dayName(day)} className="flex flex-col gap-2">
-          <h2 className="px-1 text-sm font-medium text-soft first-letter:uppercase">{dayName(day)}</h2>
-          <DayMeals day={day} />
-        </section>
+    <nav aria-label={t.meals} className="flex w-full rounded-xl bg-well p-1 @2xl:mr-4 @2xl:w-auto">
+      {views.map(([view, href, text]) => (
+        <a
+          key={view}
+          href={href}
+          aria-current={view === now ? 'page' : undefined}
+          className="flex min-h-11 flex-1 items-center justify-center rounded-lg px-5 font-medium text-soft aria-[current]:bg-card aria-[current]:text-ink"
+        >
+          {text}
+        </a>
       ))}
-    </div>
+    </nav>
   )
 }
 
 /** From here on looking is faster than reading them all. */
 const many = 6
 
-function Recipes() {
+function Recipes({ views }: { views: ReactNode }) {
   const t = useMessages()
   const { household } = useSession()
   const [line, setLine] = useState('')
@@ -55,9 +63,10 @@ function Recipes() {
   const found = findRecipes(household, line)
   return (
     <section className="flex flex-col gap-3">
-      <div className="-my-2 flex min-h-11 items-center justify-between">
-        <h2 className="px-1 text-sm font-medium text-soft">{t.recipes}</h2>
-        <Button kind="quiet" onClick={() => setAdding(true)} className="-mr-3 flex items-center gap-1.5">
+      <div className="flex min-h-11 flex-wrap items-center justify-end gap-y-1">
+        {views}
+        <h2 className="sr-only">{t.recipes}</h2>
+        <Button kind="quiet" onClick={() => setAdding(true)} className="-mr-3 flex items-center gap-1.5 @2xl:ml-auto">
           <Plus aria-hidden className="size-4" strokeWidth={2} />
           {t.newRecipe}
         </Button>
@@ -103,7 +112,7 @@ function OneRecipe({ recipe }: { recipe: Recipe }) {
   const [open, setOpen] = useState<'buy' | 'change'>()
   return (
     <article className="flex flex-col gap-5">
-      <a href="#/meals" className="-my-3 flex min-h-11 items-center gap-1.5 self-start text-link">
+      <a href="#/meals/recipes" className="-my-3 flex min-h-11 items-center gap-1.5 self-start text-link">
         <ArrowLeft aria-hidden className="size-4" strokeWidth={2} />
         {t.recipes}
       </a>
@@ -148,7 +157,7 @@ function OneRecipe({ recipe }: { recipe: Recipe }) {
           recipe={recipe}
           onClose={(removed) => {
             setOpen(undefined)
-            if (removed) location.hash = '#/meals'
+            if (removed) location.hash = '#/meals/recipes'
           }}
         />
       )}

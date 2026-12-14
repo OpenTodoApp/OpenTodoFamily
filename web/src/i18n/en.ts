@@ -5,6 +5,14 @@ const list = (names: string[]) => new Intl.ListFormat('en').format(names)
 const weekday = (day: Day) =>
   new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: 'UTC' }).format(new Date(day))
 
+const shortDay = (day: Day) => {
+  const date = new Date(day)
+  return {
+    name: new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'UTC' }).format(date),
+    number: date.getUTCDate(),
+  }
+}
+
 const span = (from: Day, to: Day) =>
   new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).formatRange(
     new Date(from),
@@ -132,6 +140,43 @@ export const en = {
   eatingOut: 'Eating out',
   choose: 'Choose',
   somethingElse: 'Something else',
+  week: 'Week',
+  weekAway: (n: number) =>
+    n === 0
+      ? 'This week'
+      : n === 1
+        ? 'Next week'
+        : n === -1
+          ? 'Last week'
+          : n < 0
+            ? `${-n} weeks ago`
+            : `In ${n} weeks`,
+  dates: span,
+  shortDay,
+  weekBefore: 'The week before',
+  weekAfter: 'The week after',
+  backToNow: 'Today',
+  moreOn: (day: string) => `${day}: move, copy or clear`,
+  moreOnWeek: 'Copy or clear the week',
+  addMeal: (day: string) => `${day}: add a meal`,
+  nothingThere: 'Nothing',
+  nothingThatWeek: 'Nothing was planned this week.',
+  noOldWeek: 'This week cannot be shown without a network.',
+  move: 'Move',
+  clear: 'Clear',
+  moveTo: (day: string) => `${day} · move to`,
+  copyTo: (day: string) => `${day} · copy to`,
+  swaps: 'They swap',
+  fills: 'Fills what is free',
+  full: 'Nothing free',
+  copyToNext: 'Copy to the week after',
+  clearWeek: 'Clear the week',
+  clearFromToday: 'Clear from today on',
+  planAgain: 'Plan this week again',
+  moved: (day: string) => `${day}: moved`,
+  cleared: (what: string) => `${what}: cleared`,
+  mealsCopied: (n: number) => (n === 1 ? '1 meal copied' : `${n} meals copied`),
+  nothingFree: 'Nothing was free to fill.',
   recipes: 'Recipes',
   recipe: 'Recipe',
   newRecipe: 'New recipe',

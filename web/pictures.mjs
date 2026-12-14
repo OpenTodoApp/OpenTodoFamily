@@ -64,6 +64,7 @@ for (const scheme of ['light', 'dark']) {
   await strip('kitchen', scheme, [await screen(scheme, tablet, 'today', undefined, true)])
   await strip('details', scheme, [
     await screen(scheme, phone, 'meals', async (p) => {
+      await p.getByRole('link', { name: 'Recipes' }).click()
       await p.getByRole('link', { name: 'Baked pasta' }).click()
     }),
     await screen(scheme, phone, 'today', async (p) => {

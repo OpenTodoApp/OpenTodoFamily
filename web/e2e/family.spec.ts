@@ -334,12 +334,21 @@ test.describe('Turns and being away', () => {
 test.describe('Meals', () => {
   const now = (page: Page) => page.getByRole('region', { name: 'Meals' })
   const tonight = (page: Page) => now(page).getByRole('button', { name: /^Dinner/ })
-  /** The days that can be planned, today first. */
-  const days = (page: Page) => page.getByRole('region').filter({ has: page.getByRole('heading', { level: 2 }) })
-  const dinner = (page: Page, day: number) =>
-    days(page)
-      .nth(day)
-      .getByRole('button', { name: /^Dinner/ })
+  /** The days of the week that is shown, Monday first. */
+  const days = (page: Page) =>
+    page.getByRole('region').filter({ has: page.getByRole('heading', { level: 3 }), hasNot: page.getByRole('region') })
+  /** Next week is free to plan on whatever day these tests run. */
+  const nextWeek = async (page: Page) => {
+    await page.getByRole('button', { name: 'The week after' }).click()
+    await expect(page.getByRole('heading', { name: /^Next week/ })).toBeVisible()
+  }
+  const plan = async (page: Page, day: number, mealtime: string, dish: string) => {
+    await days(page).nth(day).getByRole('button', { name: /add a meal/ }).click() // prettier-ignore
+    const sheet = page.getByRole('dialog')
+    await sheet.getByRole('button', { name: mealtime, exact: true }).click()
+    await sheet.getByRole('textbox').fill(dish)
+    await page.keyboard.press('Enter')
+  }
 
   test('is chosen with one tap from what was not eaten for a while', async ({ page }) => {
     await open(page, 'sample=flatmates')
@@ -379,21 +388,26 @@ test.describe('Meals', () => {
 
   test('an evening without cooking asks nothing more', async ({ page }) => {
     await open(page, 'sample=generations', 'meals')
-    await expect(page.getByRole('button', { name: /^Dinner/ })).toHaveCount(7)
-    await dinner(page, 2).click()
+    await nextWeek(page)
+    await expect(days(page)).toHaveCount(7)
+    await days(page)
+      .nth(2)
+      .getByRole('button', { name: /add a meal/ })
+      .click()
     const sheet = page.getByRole('dialog')
+    await expect(sheet.getByRole('button', { name: 'Dinner' })).toHaveAttribute('aria-pressed', 'true')
+    await audit(page)
     await sheet.getByRole('button', { name: 'Leftovers' }).click()
     await expect(sheet).not.toContainText('Who cooks?')
     await page.keyboard.press('Escape')
-    await expect(dinner(page, 2)).toContainText('Leftovers')
+    await expect(days(page).nth(2)).toContainText('Leftovers')
   })
 
   test('a recipe is written, found, renamed and removed', async ({ page }) => {
     await open(page, 'sample=generations', 'meals')
-    await dinner(page, 4).click()
+    await nextWeek(page)
+    await plan(page, 4, 'Dinner', 'Leek pie')
     const sheet = page.getByRole('dialog')
-    await sheet.getByLabel('What’s for dinner?').fill('Leek pie')
-    await page.keyboard.press('Enter')
     await sheet.getByRole('button', { name: 'Write the recipe' }).click()
     await sheet.getByLabel('Ingredients').fill('3 leeks\n4 eggs')
     await audit(page)
@@ -407,7 +421,6 @@ test.describe('Meals', () => {
     await sheet.getByLabel('Dish').fill('Leek tart')
     await sheet.getByRole('button', { name: 'Save' }).click()
     await page.getByRole('link', { name: 'Recipes' }).click()
-    await expect(dinner(page, 4)).toContainText('Leek tart')
     await page.getByLabel('Find by name or ingredient').fill('leeks')
     const found = group(page, 'Recipes').getByRole('listitem')
     await expect(found).toHaveText(['Leek tart'])
@@ -415,10 +428,76 @@ test.describe('Meals', () => {
     await page.getByRole('button', { name: 'Change “Leek tart”' }).click()
     await sheet.getByRole('button', { name: 'Remove' }).click()
     await expect(group(page, 'Recipes').getByRole('listitem')).toHaveCount(7)
-    await expect(dinner(page, 4)).toContainText('Leek tart')
     await page.getByRole('button', { name: 'Undo' }).click()
     await expect(group(page, 'Recipes').getByRole('listitem')).toHaveCount(8)
+    await page.getByRole('link', { name: 'Week', exact: true }).click()
+    await nextWeek(page)
+    await expect(days(page).nth(4)).toContainText('Leek tart')
   })
+
+  test('a day is moved, copied and cleared at once', async ({ page }) => {
+    await open(page, 'sample=flatmates', 'meals')
+    await nextWeek(page)
+    const sheet = page.getByRole('dialog')
+    for (const [day, mealtime, dish] of [
+      [0, 'Lunch', 'Rice'],
+      [0, 'Dinner', 'Soup'],
+      [1, 'Breakfast', 'Cake'],
+    ] as const) {
+      await plan(page, day, mealtime, dish)
+      await page.keyboard.press('Escape')
+    }
+    const rows = days(page)
+    const more = (day: number) => rows.nth(day).getByRole('button', { name: /move, copy or clear/ })
+    const tuesday = (await rows.nth(1).getAttribute('aria-label'))!
+    await more(0).click()
+    await audit(page)
+    await sheet.getByRole('button', { name: 'Move' }).click()
+    await audit(page)
+    await expect(sheet.getByRole('button', { name: tuesday })).toContainText('They swap')
+    await sheet.getByRole('button', { name: tuesday }).click()
+    await expect(rows.nth(0)).toContainText('Cake')
+    await expect(rows.nth(0)).not.toContainText('Soup')
+    await expect(rows.nth(1)).toContainText(/Rice.*Soup/)
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(rows.nth(0)).toContainText(/Rice.*Soup/)
+    await expect(rows.nth(1)).toContainText('Cake')
+
+    await more(0).click()
+    await sheet.getByRole('button', { name: 'Copy' }).click()
+    await sheet.getByRole('button', { name: tuesday }).click()
+    await expect(page.getByRole('status')).toContainText('2 meals copied')
+    await expect(rows.nth(1)).toContainText(/Cake.*Rice.*Soup/)
+    await more(1).click()
+    await sheet.getByRole('button', { name: 'Clear' }).click()
+    await expect(more(1)).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Copy or clear the week' }).click()
+    await sheet.getByRole('button', { name: 'Copy to the week after' }).click()
+    await expect(page.getByRole('heading', { name: /^In 2 weeks/ })).toBeVisible()
+    await expect(rows.nth(0)).toContainText(/Rice.*Soup/)
+    await page.getByRole('button', { name: 'Copy or clear the week' }).click()
+    await sheet.getByRole('button', { name: 'Clear the week' }).click()
+    await expect(more(0)).toHaveCount(0)
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(rows.nth(0)).toContainText(/Rice.*Soup/)
+  })
+
+  for (const viewport of [{ width: 390, height: 844 }, tablet])
+    test(`a week that is over is planned again, at ${viewport.width}`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      await open(page, `sample=generations&shared=${viewport === tablet ? 1 : 0}`, 'meals')
+      const back = page.getByRole('button', { name: 'The week before' })
+      await back.click()
+      await back.click()
+      await expect(page.getByRole('heading', { name: /^2 weeks ago/ })).toBeVisible()
+      await audit(page)
+      await expect(days(page).getByRole('button', { name: /^(Dinner|Lunch|Breakfast)/ })).toHaveCount(0)
+      await page.getByRole('button', { name: 'Plan this week again' }).click()
+      await expect(page.getByRole('heading', { name: /^(This|Next) week/ })).toBeVisible()
+      await expect(page.getByRole('status')).toContainText(/meals? copied|Nothing was free/)
+      await audit(page)
+    })
 
   test('each meal has its own dish, and breakfast does not begin with lasagne', async ({ page }) => {
     await open(page, 'sample=generations')
@@ -573,7 +652,7 @@ for (const [kind, viewport, shared] of [
     test.describe(`Everyone can use it: ${kind}, ${colorScheme}`, () => {
       test.use({ viewport, colorScheme, contextOptions: { reducedMotion: 'reduce' } })
       for (const sample of ['generations', 'crowd'])
-        for (const screen of ['today', 'lists', 'meals', 'home', 'settings'])
+        for (const screen of ['today', 'lists', 'meals', 'meals/recipes', 'home', 'settings'])
           test(`${sample} ${screen}`, async ({ page }) => {
             await open(page, `sample=${sample}&shared=${shared}`, screen)
             await page.getByRole('heading', { level: 1 }).waitFor()

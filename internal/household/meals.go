@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -28,12 +29,12 @@ func (d *Meal) repeats() bool { return d.task.Recurrence != "" || d.task.SeriesI
 const (
 	mealLock = "meals"
 	// allMeals is how long every meal is sent; of older ones only the last of each dish at each mealtime, up to remembered.
-	allMeals   = 7 * 24 * time.Hour
+	allMeals   = 14 * 24 * time.Hour
 	remembered = 365 * 24 * time.Hour
 )
 
-func (s *source) addMeals(h *Household, l Lists, now time.Time) {
-	h.Mealtimes = s.sectionsOf(l.Meals)
+// planned is every meal of the last year and to come, the newest first and one for each mealtime of a day.
+func (s *source) planned(h *Household, l Lists, now time.Time) []Meal {
 	all := []Meal{}
 	for i, t := range s.meals {
 		day := cmp.Or(t.OccurrenceDate, dayOf(&t))
@@ -52,12 +53,13 @@ func (s *source) addMeals(h *Household, l Lists, now time.Time) {
 		}
 		return cmp.Or(cmp.Compare(b.Day, a.Day), cmp.Compare(a.MealtimeID, b.MealtimeID), cmp.Compare(once(a), once(b)), cmp.Compare(a.task.Position, b.task.Position), cmp.Compare(a.task.ID, b.task.ID))
 	})
+	return slices.CompactFunc(all, func(a, b Meal) bool { return a.Day == b.Day && a.MealtimeID == b.MealtimeID })
+}
+
+func (s *source) addMeals(h *Household, l Lists, now time.Time) {
+	h.Mealtimes = s.sectionsOf(l.Meals)
 	old := now.Add(-allMeals).Format(time.DateOnly)
-	for _, d := range all {
-		n := len(h.Meals)
-		if n > 0 && h.Meals[n-1].Day == d.Day && h.Meals[n-1].MealtimeID == d.MealtimeID {
-			continue
-		}
+	for _, d := range s.planned(h, l, now) {
 		if d.Day < old && slices.ContainsFunc(h.Meals, func(o Meal) bool { return o.MealtimeID == d.MealtimeID && same(o.Dish, d.Dish) }) {
 			continue
 		}
@@ -82,19 +84,60 @@ func (v *view) meal(day, mealtimeID string) *Meal {
 	return &v.Meals[i]
 }
 
-// SetMeal says what there is at a mealtime of a day, and who cooks, or nobody.
-func (m *Home) SetMeal(ctx context.Context, by Actor, key, day, mealtimeID, dish string, cookID *string) (Undo, error) {
-	defer m.locks.lock(mealLock)()
-	dish = strings.Join(strings.Fields(dish), " ")
-	if dish == "" {
-		return nil, errEmpty
-	}
-	if _, err := time.Parse(time.DateOnly, day); err != nil {
+// WeekOfMeals is everything there was on seven days, also long ago.
+func (m *Home) WeekOfMeals(ctx context.Context, by Actor, from string) ([]Meal, error) {
+	first, err := time.Parse(time.DateOnly, from)
+	if err != nil {
 		return nil, errMissing
 	}
 	v, err := m.meals(ctx, by)
 	if err != nil {
 		return nil, err
+	}
+	end := first.AddDate(0, 0, 7).Format(time.DateOnly)
+	return slices.DeleteFunc(v.src.planned(v.Household, v.lists, m.Now()), func(d Meal) bool { return d.Day < from || d.Day >= end }), nil
+}
+
+// put is what a change left at a mealtime, and how to take it back. An empty dish is none.
+type put struct {
+	day, mealtimeID, dish string
+	cookID                *string
+	back                  func(context.Context, Actor) error
+}
+
+// still says whether nobody has changed it since.
+func (p *put) still(v *view) bool {
+	now := v.meal(p.day, p.mealtimeID)
+	if p.dish == "" {
+		return now == nil || now.repeats()
+	}
+	return now != nil && now.Dish == p.dish && is(now.CookID, p.cookID)
+}
+
+// takeBack undoes what is still as it was left, and refuses when nothing is.
+func (m *Home) takeBack(all ...*put) Undo {
+	return func(ctx context.Context, by Actor) error {
+		defer m.locks.lock(mealLock)()
+		v, err := m.meals(ctx, by)
+		if err != nil {
+			return err
+		}
+		all := slices.DeleteFunc(slices.Clone(all), func(p *put) bool { return !p.still(v) })
+		if len(all) == 0 {
+			return errTaken
+		}
+		var errs []error
+		for _, p := range all {
+			errs = append(errs, gone(p.back(ctx, by)))
+		}
+		return errors.Join(errs...)
+	}
+}
+
+// set chooses a dish for a mealtime of a day. It gives nil when it was so already.
+func (v *view) set(ctx context.Context, by Actor, day, mealtimeID, dish string, cookID *string) (*put, error) {
+	if _, err := time.Parse(time.DateOnly, day); err != nil {
+		return nil, errMissing
 	}
 	if mealtimeID != "" && !slices.ContainsFunc(v.Mealtimes, func(s Section) bool { return s.ID == mealtimeID }) {
 		return nil, errMissing
@@ -104,74 +147,141 @@ func (m *Home) SetMeal(ctx context.Context, by Actor, key, day, mealtimeID, dish
 		return nil, err
 	}
 	p := map[string]any{"title": dish, "assignee_id": orNull(assigneeID), "fields": map[string]any{v.lists.Cook: orNull(who)}}
+	done := &put{day: day, mealtimeID: mealtimeID, dish: dish, cookID: cookID}
 	was := v.meal(day, mealtimeID)
 	if was != nil && was.Dish == dish && is(was.CookID, cookID) {
-		return nothing, nil
+		return nil, nil
 	}
 	if was == nil || was.repeats() {
 		p["project_id"], p["section_id"], p["due"] = v.lists.Meals, orNull(mealtimeID), opentodo.Due{Date: day}
-		made, err := by.Caller.CreateTask(opentodo.WithKey(ctx, key), p)
+		made, err := by.Caller.CreateTask(ctx, p)
 		if err != nil {
 			return nil, gone(err)
 		}
-		return func(ctx context.Context, by Actor) error {
-			return m.ifStill(ctx, by, day, mealtimeID, dish, cookID, func() error { return by.Caller.DeleteTask(ctx, made.ID) })
-		}, nil
+		done.back = func(ctx context.Context, by Actor) error { return by.Caller.DeleteTask(ctx, made.ID) }
+		return done, nil
 	}
 	if _, err := by.Caller.PatchTask(ctx, was.task.ID, p); err != nil {
 		return nil, gone(err)
 	}
 	back := map[string]any{"title": was.task.Title, "assignee_id": orNull(was.task.AssigneeID), "fields": map[string]any{v.lists.Cook: orNull(text(*was.task, v.lists.Cook))}}
-	return func(ctx context.Context, by Actor) error {
-		return m.ifStill(ctx, by, day, mealtimeID, dish, cookID, func() error {
-			_, err := by.Caller.PatchTask(ctx, was.task.ID, back)
-			return err
-		})
-	}, nil
-}
-
-// ifStill runs change unless somebody chose something else since.
-func (m *Home) ifStill(ctx context.Context, by Actor, day, mealtimeID, dish string, cookID *string, change func() error) error {
-	defer m.locks.lock(mealLock)()
-	v, err := m.meals(ctx, by)
-	if err != nil {
+	done.back = func(ctx context.Context, by Actor) error {
+		_, err := by.Caller.PatchTask(ctx, was.task.ID, back)
 		return err
 	}
-	if now := v.meal(day, mealtimeID); now == nil || now.Dish != dish || !is(now.CookID, cookID) {
-		return errTaken
-	}
-	return gone(change())
+	return done, nil
 }
 
-// RemoveMeal leaves a mealtime of a day without a dish.
-func (m *Home) RemoveMeal(ctx context.Context, by Actor, day, mealtimeID string) (Undo, error) {
-	defer m.locks.lock(mealLock)()
-	v, err := m.meals(ctx, by)
-	if err != nil {
-		return nil, err
-	}
+// clear leaves a mealtime of a day without a dish. It gives nil when there was none.
+func (v *view) clear(ctx context.Context, by Actor, day, mealtimeID string) (*put, error) {
 	was := v.meal(day, mealtimeID)
 	switch {
 	case was == nil:
-		return nothing, nil
+		return nil, nil
 	case was.repeats():
 		return nil, errRepeats
 	}
 	if err := by.Caller.DeleteTask(ctx, was.task.ID); err != nil {
 		return nil, gone(err)
 	}
-	return func(ctx context.Context, by Actor) error {
-		defer m.locks.lock(mealLock)()
-		v, err := m.meals(ctx, by)
+	return &put{day: day, mealtimeID: mealtimeID, back: func(ctx context.Context, by Actor) error {
+		_, err := by.Caller.PatchTask(ctx, was.task.ID, map[string]any{"deleted_at": nil})
+		return err
+	}}, nil
+}
+
+func tidy(dish string) string { return strings.Join(strings.Fields(dish), " ") }
+
+// SetMeal says what there is at a mealtime of a day, and who cooks, or nobody.
+func (m *Home) SetMeal(ctx context.Context, by Actor, key, day, mealtimeID, dish string, cookID *string) (Undo, error) {
+	if dish = tidy(dish); dish == "" {
+		return nil, errEmpty
+	}
+	return m.changeMeal(ctx, by, func(v *view) (*put, error) {
+		return v.set(opentodo.WithKey(ctx, key), by, day, mealtimeID, dish, cookID)
+	})
+}
+
+// RemoveMeal leaves a mealtime of a day without a dish.
+func (m *Home) RemoveMeal(ctx context.Context, by Actor, day, mealtimeID string) (Undo, error) {
+	return m.changeMeal(ctx, by, func(v *view) (*put, error) { return v.clear(ctx, by, day, mealtimeID) })
+}
+
+func (m *Home) changeMeal(ctx context.Context, by Actor, change func(*view) (*put, error)) (Undo, error) {
+	defer m.locks.lock(mealLock)()
+	v, err := m.meals(ctx, by)
+	if err != nil {
+		return nil, err
+	}
+	p, err := change(v)
+	if err != nil {
+		return nil, err
+	}
+	if p == nil {
+		return nothing, nil
+	}
+	return m.takeBack(p), nil
+}
+
+// MealChange is one of many at once. Was is the dish that the person saw there: when there is another one now, that meal
+// is left alone. An empty Dish takes the meal away.
+type MealChange struct {
+	Day        string  `json:"day"`
+	MealtimeID string  `json:"mealtime"`
+	Was        string  `json:"was"`
+	Dish       string  `json:"dish"`
+	CookID     *string `json:"person"`
+}
+
+// mostMeals is more than two weeks of what a home eats.
+const mostMeals = 200
+
+// SetMeals changes the meals of a day or a week together. What repeats in OpenTodo stays.
+func (m *Home) SetMeals(ctx context.Context, by Actor, key string, changes []MealChange) (Undo, error) {
+	if len(changes) == 0 || len(changes) > mostMeals {
+		return nil, errMissing
+	}
+	defer m.locks.lock(mealLock)()
+	v, err := m.meals(ctx, by)
+	if err != nil {
+		return nil, err
+	}
+	var done []*put
+	seen := map[[2]string]bool{}
+	for i, c := range changes {
+		at := [2]string{c.Day, c.MealtimeID}
+		was, now := v.meal(c.Day, c.MealtimeID), ""
+		if was != nil {
+			now = was.Dish
+		}
+		if seen[at] || now != c.Was {
+			continue
+		}
+		seen[at] = true
+		var p *put
+		if dish := tidy(c.Dish); dish != "" {
+			if c.CookID != nil && v.person(*c.CookID) == nil {
+				c.CookID = nil // they cooked it last year, and have left
+			}
+			p, err = v.set(opentodo.WithKey(ctx, fmt.Sprintf("%s-%d", key, i)), by, c.Day, c.MealtimeID, dish, c.CookID)
+		} else if was != nil && !was.repeats() {
+			p, err = v.clear(ctx, by, c.Day, c.MealtimeID)
+		}
 		if err != nil {
-			return err
+			// All or nothing: half a week is worse than none.
+			for _, p := range done {
+				err = errors.Join(err, p.back(ctx, by))
+			}
+			return nil, err
 		}
-		if now := v.meal(day, mealtimeID); now != nil && !now.repeats() {
-			return errTaken
+		if p != nil {
+			done = append(done, p)
 		}
-		_, err = by.Caller.PatchTask(ctx, was.task.ID, map[string]any{"deleted_at": nil})
-		return gone(err)
-	}, nil
+	}
+	if len(done) == 0 {
+		return nothing, nil
+	}
+	return m.takeBack(done...), nil
 }
 
 // CloseMeals ticks the meals whose day is over, so that they are not overdue in OpenTodo.

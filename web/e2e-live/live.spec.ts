@@ -279,6 +279,53 @@ test('turns: done in OpenTodo, and someone without an account is away, said in t
   await expect(kitchen.getByRole('button', { name: /Bo.*Away/ })).toBeVisible()
 })
 
+test('a week from long ago is read again, and planned again', async ({ browser, home }) => {
+  const { projects } = await home.ari.call<{ projects: { id: string; name: string }[] }>('GET', '/projects')
+  const project_id = projects.find((p) => p.name === 'Meals')!.id
+  const { sections } = await home.ari.call<{ sections: { id: string; name: string; project_id: string }[] }>('GET', '/sections') // prettier-ignore
+  const section_id = sections.find((s) => s.project_id === project_id && s.name === 'Dinner')!.id
+  const day = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)
+  const weekday = (new Date().getUTCDay() + 6) % 7
+  const monday = -weekday - 5 * 7
+  for (const [i, title] of ['Lentils', 'Gnocchi', 'Lentils', 'Gnocchi', 'Lentils', 'Gnocchi', 'Lentils'].entries())
+    await home.ari.call('POST', '/tasks', { title, project_id, section_id, due: { date: day(monday + i) } })
+
+  const sams = await enter(browser, home, home.sam)
+  const aris = await enter(browser, home, home.ari)
+  for (const page of [sams, aris]) await page.getByRole('link', { name: 'Meals' }).click()
+  const rows = (page: Page) => page.getByRole('region').filter({ hasNot: page.getByRole('region'), has: page.getByRole('heading', { level: 3 }) }) // prettier-ignore
+  const back = sams.getByRole('button', { name: 'The week before' })
+  for (let i = 0; i < 4; i++) await back.click()
+  await sams.context().setOffline(true)
+  await back.click()
+  await expect(sams.getByText('This week cannot be shown without a network.')).toBeVisible()
+  await audit(sams)
+  await sams.context().setOffline(false)
+  await sams.getByRole('button', { name: 'Try again' }).click()
+  await expect(sams.getByRole('heading', { name: /^5 weeks ago/ })).toBeVisible()
+  await expect(rows(sams)).toContainText(['Lentils', 'Gnocchi', 'Lentils', 'Gnocchi', 'Lentils', 'Gnocchi', 'Lentils'])
+  await sams.getByRole('button', { name: 'Plan this week again' }).click()
+  const there = weekday < 4 ? 'This week' : 'Next week'
+  await expect(sams.getByRole('heading', { name: new RegExp(`^${there}`) })).toBeVisible()
+  await expect(sams.getByRole('status')).toContainText('copied')
+  if (weekday >= 4) await aris.getByRole('button', { name: 'The week after' }).click()
+  await expect(rows(aris).last()).toContainText('Lentils', { timeout: 15_000 })
+  // Cleared by one, undone by the same, and the other sees both.
+  await sams.getByRole('button', { name: 'Copy or clear the week' }).click()
+  await sams
+    .getByRole('dialog')
+    .getByRole('button', { name: /^Clear/ })
+    .click()
+  await expect(rows(aris).last()).not.toContainText('Lentils', { timeout: 15_000 })
+  await sams.getByRole('button', { name: 'Undo' }).click()
+  await expect(rows(aris).last()).toContainText('Lentils', { timeout: 15_000 })
+  await sams.getByRole('button', { name: 'Copy or clear the week' }).click()
+  await sams
+    .getByRole('dialog')
+    .getByRole('button', { name: /^Clear/ })
+    .click()
+})
+
 test('meals: chosen in the kitchen, cooked from a recipe written in OpenTodo', async ({ browser, home }) => {
   const kitchen = await enter(browser, home, home.ari, tablet, true)
   const sams = await enter(browser, home, home.sam)
@@ -291,6 +338,7 @@ test('meals: chosen in the kitchen, cooked from a recipe written in OpenTodo', a
     description: 'As Grandma does.\n\n- 400 g pasta\n- cheese\n\nBake it.',
   })
   await sams.getByRole('link', { name: 'Meals' }).click()
+  await sams.getByRole('link', { name: 'Recipes' }).click()
   await sams.getByRole('link', { name: 'Baked pasta' }).click({ timeout: 15_000 })
   await expect(sams.getByRole('article')).toContainText('As Grandma does.')
   await audit(sams)
@@ -309,6 +357,7 @@ test('meals: chosen in the kitchen, cooked from a recipe written in OpenTodo', a
 
   // A recipe that was just written is still there after a reload, at the address the server gave it.
   await sams.getByRole('link', { name: 'Meals' }).click()
+  await sams.getByRole('link', { name: 'Recipes' }).click()
   await sams.getByRole('button', { name: 'New recipe' }).click()
   await sams.getByLabel('Dish').fill('Soup')
   await sams.getByLabel('Ingredients').fill('2 leeks')

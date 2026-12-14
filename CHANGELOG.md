@@ -3,6 +3,13 @@
 What changed for the people who use or run OpenTodoFamily. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0, a new 0.x may need a step, and it is written here.
 
+## Unreleased
+
+- **Meals by the week**, Monday to Sunday: short on a phone, a table on a larger screen, and up to four weeks ahead.
+- **Move, copy or clear a whole day**, and copy or clear a week, each with one Undo.
+- **The weeks before**, back to a year ago. A good one can be planned again with one tap.
+- Recipes have a view of their own in Meals.
+
 ## 0.1.0 - 2026-12-14
 
 The first release, and early work: it is tested against a real OpenTodo, and has not lived in a real home yet.

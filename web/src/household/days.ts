@@ -15,6 +15,9 @@ export function addMonth(day: Day): Day {
   return new Date(Date.UTC(y, m, Math.min(d, last))).toISOString().slice(0, 10)
 }
 
+/** The Monday of a day's week. */
+export const mondayOf = (day: Day): Day => addDays(day, -((new Date(toUTC(day)).getUTCDay() + 6) % 7))
+
 /** Whole days from `a` to `b`, negative when `b` is earlier. */
 export const daysBetween = (a: Day, b: Day) => Math.round((toUTC(b) - toUTC(a)) / 86_400_000)
 

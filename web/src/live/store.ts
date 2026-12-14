@@ -3,8 +3,8 @@ import { dayOf } from '../household/days'
 import { sectionsOf } from '../household/sections'
 import { itemKey } from '../household/shopping'
 import { listeners, type HouseholdStore } from '../household/store'
-import { newId, type AddCalendar, type Admit, type Invite, type Share } from '../app/context'
-import type { Household } from '../household/types'
+import { newId, type AddCalendar, type Admit, type Invite, type Share, type WeekOfMeals } from '../app/context'
+import type { Household, Meal } from '../household/types'
 import { received, Refused, type Call, type Sent } from './api'
 import type { Kept } from './copy'
 
@@ -20,6 +20,7 @@ export interface RemoteStore extends HouseholdStore {
   admit: Admit
   invite: Invite
   addCalendar: AddCalendar
+  weekOfMeals: WeekOfMeals
 }
 
 export interface Start {
@@ -84,6 +85,8 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
     const now = (id: string) => named.get(id) ?? id
     if (action.type === 'orderSections') copy.order = action.order.map(now)
     if (action.type === 'addShopping') copy.entries = action.entries.map((e) => ({ ...e, sectionId: now(e.sectionId) }))
+    if (action.type === 'setMeals')
+      copy.meals = action.meals.map((m) => ({ ...m, mealtime: now(m.mealtime), person: m.person && now(m.person) }))
     return copy as Action
   }
   /** Finds what an action added in the server's answer, where it has another id. */
@@ -245,6 +248,7 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
         throw e
       }
     },
+    weekOfMeals: async (from) => (await call<{ meals: Meal[] }>('GET', `/meals/${from}`)).meals,
     invite: (proof) => call('POST', '/people/invite', proof),
     act: (action, by) => {
       const next = apply(shown, rename(action), by).household
