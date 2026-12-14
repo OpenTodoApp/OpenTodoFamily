@@ -152,6 +152,16 @@ describe('the household from the server', () => {
     await settle()
     expect(s.calls).not.toContain('tick tick-2')
   })
+  it('ticks a ride the server has not named yet, whoever else goes', async () => {
+    const { s, store } = open()
+    const ride = { way: 'there' as const, title: 'Drop off Bo', day: today, person: 'ari' }
+    store.act({ id: 'rides-1', type: 'setRides', event: 'e', rides: [ride] }, by)
+    const { id } = store.get().chores.find((c) => c.ride)!
+    store.act({ id: 'tick-1', type: 'tick', chore: id, day: today, person: 'ari' }, by)
+    await settle()
+    expect(s.state().completions).toMatchObject([{ title: 'Drop off Bo', personId: 'ari' }])
+    expect(store.idNow(id)).not.toBe(id)
+  })
   it('lets a person go on with something the server has not named yet', async () => {
     const { s, store } = open()
     s.set({ hold: true })

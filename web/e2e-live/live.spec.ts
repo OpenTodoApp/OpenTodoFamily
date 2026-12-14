@@ -150,6 +150,11 @@ test('someone without an account, and changing a chore', async ({ browser, home 
   await page.getByRole('button', { name: 'Save' }).click()
   await page.getByRole('button', { name: 'Done: Set the table' }).click()
   await expect(group(page, 'Next days')).toContainText('tomorrow')
+  // It is shown before the server has it, and only lists are kept on the device until then.
+  await expect(async () => {
+    const { chores } = await page.evaluate(() => fetch('/api/household').then((r) => r.json()))
+    expect(chores.find((c: { title: string }) => c.title === 'Set the table').doneAt).toBeTruthy()
+  }).toPass()
   await page.reload()
   await expect(group(page, 'Next days')).toContainText('Set the table')
   await page

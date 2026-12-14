@@ -19,11 +19,14 @@ export type Call = <T>(method: string, path: string, body?: unknown) => Promise<
 
 export const call: Call = async (method, path, body) => {
   let answer: Response
+  const text = body === undefined ? undefined : JSON.stringify(body)
   try {
     answer = await fetch(`/api${path}`, {
       method,
       headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: text,
+      // It still arrives when the app is closed right after a tap. A browser takes 64 KB this way: no photos.
+      keepalive: !!text && text.length < 16_000,
       signal: AbortSignal.timeout(30_000),
     })
   } catch {

@@ -162,3 +162,5 @@ Provato con due dispositivi contro l'OpenTodo della PR #2959 e contro la 1.20.0,
 La CI del commit sull'aspetto della casa era rossa per una prova: se la cena arriva mentre Oggi è già aperta, la giornata resta aperta, e la prova aspettava di aprirla. Corretta. Primo caricamento da 119,7 a 118,5 KB, spostando fuori le impostazioni dei calendari.
 
 **Il piano della sezione 4 è finito.** Aspettano l'utente: la 0.2.0, e la PR #2959.
+
+**Dopo la pubblicazione:** CI rossa per una prova che ricaricava la pagina appena spuntata una faccenda. Riprodotta rallentando la rete: la spunta non era ancora partita. La prova ora aspetta il server. Nell'app, una richiesta già partita arriva anche se si chiude subito; **resta un limite:** se prima ne aspettano altre, con una rete lenta quelle dopo si perdono, perché solo le liste si tengono sul telefono. Corretto anche un errore nuovo: una faccenda appena nata da un appuntamento e spuntata subito avrebbe perso la spunta.
