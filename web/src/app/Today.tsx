@@ -192,7 +192,7 @@ function Meals() {
   if (household.missing.includes('meals')) return null
   return (
     <section aria-label={t.meals}>
-      <DayMeals day={today} />
+      <DayMeals day={today} across />
     </section>
   )
 }

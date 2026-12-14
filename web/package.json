@@ -16,7 +16,8 @@
     "e2e": "playwright test",
     "e2e:live": "playwright test -c playwright.live.config.ts",
     "house": "node e2e-live/house.ts",
-    "shots": "node shots.mjs"
+    "shots": "node shots.mjs",
+    "pictures": "node pictures.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.91.0",

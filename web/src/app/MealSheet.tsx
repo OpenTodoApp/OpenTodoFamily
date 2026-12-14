@@ -17,7 +17,7 @@ export function useDayName() {
 }
 
 /** What a day has to eat: what is planned in rows, and what is still open in one line. */
-export function DayMeals({ day }: { day: Day }) {
+export function DayMeals({ day, across }: { day: Day; /** Side by side where there is room. */ across?: boolean }) {
   const t = useMessages()
   const { household, person, shared } = useSession()
   const [open, setOpen] = useState<string>()
@@ -25,23 +25,29 @@ export function DayMeals({ day }: { day: Day }) {
   const planned = all.filter((m) => m.meal)
   const free = all.filter((m) => !m.meal)
   return (
-    <div className={`overflow-hidden rounded-card bg-card ${shared ? 'text-lg' : ''}`}>
+    <div
+      className={`overflow-hidden rounded-card bg-card ${shared ? 'text-lg' : ''} ${across ? 'wide:flex wide:items-stretch' : ''}`}
+    >
       {planned.length > 0 && (
-        <ul className="divide-y divide-line">
+        <ul className={`divide-y divide-line ${across ? 'wide:flex wide:flex-1 wide:divide-x wide:divide-y-0' : ''}`}>
           {planned.map(({ id, name, meal }) => {
             const cook = person(meal!.cookId)
             return (
-              <li key={id}>
+              <li key={id} className={across ? 'wide:min-w-0 wide:flex-1' : ''}>
                 <button
                   type="button"
                   aria-haspopup="dialog"
                   onClick={() => setOpen(id)}
                   className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left"
                 >
-                  {household.mealtimes.length > 0 && (
-                    <span className="w-20 shrink-0 text-sm break-words text-soft">{name || t.noSection}</span>
-                  )}
-                  <span className="min-w-0 flex-1 break-words">{meal!.dish}</span>
+                  <span className={`flex min-w-0 flex-1 items-center gap-x-3 ${across ? 'wide:block' : ''}`}>
+                    {household.mealtimes.length > 0 && (
+                      <span className={`w-20 shrink-0 text-sm break-words text-soft ${across ? 'wide:block' : ''}`}>
+                        {name || t.noSection}
+                      </span>
+                    )}
+                    <span className={`min-w-0 flex-1 break-words ${across ? 'wide:block' : ''}`}>{meal!.dish}</span>
+                  </span>
                   {cook && <Face person={cook} />}
                 </button>
               </li>
@@ -50,7 +56,9 @@ export function DayMeals({ day }: { day: Day }) {
         </ul>
       )}
       {free.length > 0 && (
-        <div className={`flex flex-wrap gap-x-1 px-2 ${planned.length ? 'border-t border-line' : 'py-1'}`}>
+        <div
+          className={`flex flex-wrap items-center gap-x-1 px-2 ${planned.length ? 'border-t border-line' : 'py-1'} ${across && planned.length ? 'wide:border-t-0 wide:border-l' : ''}`}
+        >
           {free.map(({ id, name }) => (
             <button
               key={id}

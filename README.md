@@ -1,35 +1,106 @@
-<picture><source srcset="brand/icon-dark.svg" media="(prefers-color-scheme: dark)"><img src="brand/icon-light.svg" width="96" alt=""></picture>
+<h1 align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icon-dark.svg"><img src="brand/icon-light.svg" width="96" alt=""></picture>
+  <br>OpenTodoFamily
+</h1>
 
-# OpenTodoFamily
+<p align="center"><strong>The home belongs to everyone. So does remembering it.</strong></p>
 
-The home belongs to everyone, and so does remembering it. A simple app for people who live together, using a workspace
-of your own [OpenTodo](https://github.com/OpenTodoApp/OpenTodo) server.
+<p align="center">Chores, shopping and meals for the people you live with, whoever they are.<br>Free, open source, and on your own server, with <a href="https://github.com/OpenTodoApp/OpenTodo">OpenTodo</a>.</p>
 
-- **Today**: what is yours, and what anyone could take. One tap takes it, for today only.
-- **Shopping**: write "milk, 6 eggs and bread" and it is sorted by aisle, and the aisles are yours to change. No duplicates.
-- **Lists**: a suitcase for everyone, or a present that only you see. Whoever may not see a list finds no trace of it.
-- **Home**: who lives here, with or without an account, and who looks after what.
-- **Notifications**, if you want them: someone asks you, someone answers, and once a day if you have chores. No details on
-  a locked screen.
+<p align="center">
+  <a href="https://demo-family.open-todo.app"><strong>Try the demo</strong></a> ·
+  <a href="#install"><strong>Install</strong></a> ·
+  <a href="https://github.com/OpenTodoApp/OpenTodo"><strong>OpenTodo</strong></a> ·
+  <a href="https://open-todo.app"><strong>Website</strong></a>
+</p>
 
-Everything is kept in OpenTodo, so a chore taken here is in that person's Today there, and the tablet in the kitchen
-shows when it is done. Stop using this app and it all stays, readable.
+<p align="center">
+  <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue.svg"></a>
+  <a href="https://github.com/OpenTodoApp/OpenTodoFamily/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/OpenTodoApp/OpenTodoFamily/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://discord.gg/mmSsuCRduD"><img alt="Discord" src="https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white"></a>
+  <br>
+  <a href="https://github.com/sponsors/pixari"><img alt="Sponsor on GitHub" src="https://img.shields.io/badge/GitHub%20Sponsors-pixari-EA4AAA?logo=githubsponsors&logoColor=white"></a>
+  <a href="https://buymeacoffee.com/pixari"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-pixari-FFDD00?logo=buymeacoffee&logoColor=black"></a>
+</p>
 
-**Early work.** It runs, and has not yet lived in a real home. [Install it](docs/install.md) ·
-[Security](SECURITY.md) · what comes next is in [PLAN.md](PLAN.md) (in Italian) and `openspec/changes/`.
+<p align="center">
+  <img src="docs/images/together.gif" width="900" alt="Sam's phone beside the tablet in the kitchen. Sam takes the bins and chooses baked pasta for dinner, and both appear on the tablet. Then someone ticks Feed the cat on the tablet.">
+</p>
 
-Try it at [demo-family.open-todo.app](https://demo-family.open-todo.app), where nothing leaves your browser, or on your
-computer:
+<p align="center">Sam takes the bins and dinner. The kitchen knows.</p>
+
+> [!NOTE]
+> **Early work.** It runs and is tested against a real OpenTodo, but it has not lived in a real home yet, and there is no
+> release. [Tell us](https://github.com/OpenTodoApp/OpenTodoFamily/issues) what yours would need.
+
+## What it does
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/phones-dark.webp"><img src="docs/images/phones-light.webp" alt="Four phone screens: Today with meals and chores, the shopping list by aisle, the meals of the week, and the people of the home with what they look after"></picture>
+
+- **Today.** What is yours, and what anyone could take. One tap takes it, for today only.
+- **Lists.** Write "milk, 6 eggs and bread": it is sorted by aisle, without duplicates. Pack a suitcase together, or plan a
+  present that only you can see.
+- **Meals.** Plan the week with the mealtimes your home has. Say who cooks, keep your recipes, and put their ingredients on
+  the shopping list.
+- **Home.** Who lives here and who looks after what. You choose the names, and the roles if you want any.
+
+### Fair, without keeping score
+
+Put a chore in turns and the next person is always known. Going away? Say from when until when: others take your turns
+and you get them back when you return. Ask someone to look after something, and they can say "not now".
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/details-dark.webp"><img src="docs/images/details-light.webp" width="720" alt="Three phone screens: a recipe with a button that puts it on the shopping list, a weekly chore in turns between three people, and the dates someone is away"></picture>
+
+### One screen for everyone
+
+Any tablet can be the home's. People without a phone or an account, such as small children, are part of the home too and
+tick their own chores there.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/kitchen-dark.webp"><img src="docs/images/kitchen-light.webp" width="720" alt="Today on the kitchen tablet: the meals of the day, and a column of chores for each person"></picture>
+
+## Why it is different
+
+- **It is your OpenTodo.** A chore you take here is in your Today there, beside the rest of your life. Chores, lists, meals
+  and recipes are ordinary tasks and notes in one workspace. Stop using this app and they all stay, readable.
+- **Any home.** A couple, flatmates, three generations, a family you put together yourselves. Nothing assumes who you are to each other.
+- **Private.** Your server, no telemetry, nothing loaded from third parties. Notifications are optional and show no details
+  on a locked screen.
+- **Works in the shop.** Installed over `https`, the list opens without a network and catches up later.
+
+English and Italian, light and dark.
+
+## Install
+
+**Just looking?** The [demo](https://demo-family.open-todo.app) needs no account, and what you do there stays in your browser.
+
+**For your home** you need Docker on a computer that stays on, and about ten minutes. One `docker compose up` starts
+OpenTodo and OpenTodoFamily together; if you already have OpenTodo 1.18 or later, it uses yours.
+
+**[Install it, step by step →](docs/install.md)**
+
+## Support
+
+OpenTodo and OpenTodoFamily are free, with no paid tier, and made by one person. If they make your home a little lighter:
+
+<p>
+  <a href="https://github.com/sponsors/pixari"><img height="32" alt="Sponsor on GitHub" src="https://img.shields.io/badge/Sponsor%20on%20GitHub-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white"></a>
+  <a href="https://buymeacoffee.com/pixari"><img height="32" alt="Buy me a coffee" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black"></a>
+</p>
+
+A star helps others find it. So does telling a friend with a full fridge door.
+
+## Contribute
+
+A Go server with SQLite, and a React app inside it. To start the demo on your computer:
 
 ```sh
 cd web && npm ci && npm run dev:demo
 ```
 
-## Support
+[The app](web/README.md) · `scripts/check-go.sh` checks the server · what it should do is written first, in
+[openspec/](openspec/) · [the plan](PLAN.md) (in Italian) · [report a security problem](SECURITY.md) ·
+[talk to us on Discord](https://discord.gg/mmSsuCRduD)
 
-OpenTodo and OpenTodoFamily are free and made by one person. If they help you:
-[GitHub Sponsors](https://github.com/sponsors/pixari) · [Buy me a coffee](https://buymeacoffee.com/pixari)
+## License
 
-## Work on it
-
-[web/README.md](web/README.md) for the app, `scripts/check-go.sh` for the server.
+[AGPL-3.0](LICENSE)
