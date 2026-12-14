@@ -6,6 +6,7 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"slices"
+	"sync/atomic"
 	"testing"
 
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
@@ -157,10 +158,10 @@ func TestFromANameToAnAccount(t *testing.T) {
 		mia := f.ot.Join(t, "Mia")
 
 		proxy := httputil.NewSingleHostReverseProxy(f.ot.URL)
-		changes, allowed := 0, 0
+		var changes, allowed atomic.Int64
 		front := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if r.Method != http.MethodGet {
-				if changes++; changes > allowed {
+				if changes.Add(1) > allowed.Load() {
 					if loses {
 						proxy.ServeHTTP(httptest.NewRecorder(), r) // it happens, and the app never hears
 					}
@@ -176,7 +177,8 @@ func TestFromANameToAnAccount(t *testing.T) {
 		by := Actor{ID: f.ari.ID, Caller: opentodo.New(u).WithToken(token.Secret)}
 		stops := 0
 		for ; ; stops++ {
-			changes, allowed = 0, stops
+			changes.Store(0)
+			allowed.Store(int64(stops))
 			err := f.home.Admit(ctx, by, in.Session, Admission{People: []string{mia.ID}, As: f.bo})
 			if err == nil {
 				break
