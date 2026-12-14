@@ -1,6 +1,6 @@
 # OpenTodoFamily: piano finale
 
-14 dicembre 2026
+14 dicembre 2026, aggiornato il 15
 
 **La casa è di tutti. Anche il ricordarsene.**
 
@@ -105,6 +105,43 @@ Con ✓ quelle fatte. «Chi accompagna» è l'ultima perché parte dagli appunta
 **Da capire prima, con chi ne ha bisogno:** due case per gli stessi figli (giorni, scambi, consegne: è un prodotto dentro il prodotto, e tocca chi vede cosa); orario di scuola (per ora un calendario esterno basta); scheda per le emergenze (dati sulla salute: prima va deciso chi li legge e come si proteggono); compilare da una foto (serve un modello, che non può essere obbligatorio né esterno).
 
 **No, anche se altri le hanno:** prova fotografica, solleciti, serie di giorni e classifiche, che trasformano la casa in un controllo; punti che comprano premi o tempo davanti allo schermo; password e documenti, per cui esistono strumenti fatti apposta; chat e spese, come già deciso.
+
+### Le prossime versioni (15 dicembre, dopo le prime due case che la provano)
+
+Prima l'affidabilità, poi l'installazione ovunque, poi il resto. La prova in una casa vera (tappa 5) va avanti insieme, e può cambiare l'ordine di ciò che viene dopo la 0.3.
+
+**0.3: ci si può fidare**
+
+| | Cosa | È fatta quando |
+| --- | --- | --- |
+| 1 | **Le faccende spuntate non si perdono** (change `chores-without-network`) | Una spunta fatta senza rete, con l'app chiusa subito dopo, arriva al ritorno della rete, una volta sola e con l'ora giusta |
+| 2 | **Le liste non mostrano tutto il passato:** solo le cose spuntate di recente, il resto con «Mostra tutte». «Usa di nuovo» continua a riprenderle tutte | Una lista con centinaia di cose spuntate si apre corta |
+| 3 | **L'icona salvata apre la pagina da cui è stata salvata**, per esempio Pasti | Provato su un iPad vero |
+| 4 | **I calendari con un OpenTodo rilasciato** (1.21.1) | Le prove dal vivo girano nella CI: chiude `calendars-in-today` 3.1 e `who-takes-who-picks-up` 1.3 |
+| 5 | **L'aggiornamento di una casa in uso** | La CI apre con la versione nuova i dati di una casa collegata, fatti da quella precedente |
+| 6 | **Notifiche su un iPhone vero, tablet a riposo su un tablet vero** | Provati da una persona: chiude `connect-to-opentodo` 6.4 e `few-notifications` 3.1 |
+
+**0.4: si installa ovunque**
+
+Prima tre ostacoli, che altrimenti tornerebbero in ogni negozio di app:
+
+1. **Cartelle:** con una cartella del server al posto del volume l'app può fermarsi con `permission denied`. Deve funzionare, o dire esattamente cosa fare.
+2. **Codice di installazione:** oggi è solo nei log. Deve potersi scegliere tra le impostazioni della piattaforma.
+3. **Indirizzo:** oggi serve prima dell'avvio. Va capito se si può chiedere alla prima apertura senza indebolire il controllo dell'origine.
+
+Poi i modelli, partendo da quelli che OpenTodo ha già in `deploy/`, con un controllo in CI che li tenga alla versione giusta:
+
+| | Piattaforme |
+| --- | --- |
+| Prima | Unraid, Home Assistant, CasaOS e ZimaOS |
+| Poi | Umbrel, TrueNAS, Runtipi, Synology, Portainer |
+| Infine | Cosmos, Podman, Dokploy, Easypanel, CapRover, Helm, Railway, Render, Fly.io |
+
+Coolify c'è già. Un modello conta come fatto quando qualcuno ha installato l'app su quella piattaforma seguendo solo la guida. Entrare nei loro cataloghi dipende da chi li gestisce, e inviare l'app a un catalogo chiede ogni volta il sì dell'utente.
+
+**Dopo:** turni tra persone senza account, link per chi aiuta ogni tanto, poi la 1.0 dopo due settimane normali in una casa vera.
+
+**Il tablet in cucina:** Family sta accanto al Display Mode di OpenTodo e non lo sostituisce. Chi lo preferisce per le faccende dei bambini lo tiene, e usa Family per pasti e spesa. Se ne riparla quando sappiamo cosa fa meglio.
 
 ## 5. Più avanti e mai
 
