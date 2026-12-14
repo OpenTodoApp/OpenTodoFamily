@@ -1,0 +1,40 @@
+# Written by scripts/deploy.mjs.
+captainVersion: 4
+services:
+    $$cap_appname:
+        image: ghcr.io/opentodoapp/opentodofamily:$$cap_version
+        environment:
+            OTF_SETUP_CODE: $$cap_setup_code
+            OTF_PUBLIC_URL: $$cap_public_url
+            TZ: $$cap_tz
+        volumes:
+            - $$cap_appname-data:/data
+        caproverExtra:
+            containerHttpPort: '8080'
+caproverOneClickApp:
+    variables:
+        - id: $$cap_version
+          label: Version
+          defaultValue: '0.2.0'
+          description: "Releases are listed at https://github.com/OpenTodoApp/OpenTodoFamily/releases"
+          validRegex: /^[0-9]+\.[0-9]+\.[0-9]+$/
+        - id: $$cap_setup_code
+          label: Setup code
+          defaultValue: $$cap_gen_random_hex(24)
+          description: "A code of your own, of 12 characters or more, that the app asks for when you connect your home. Left empty, a new one is in the log at each start."
+          validRegex: /^(.{12,})?$/
+        - id: $$cap_public_url
+          label: Address
+          description: "The address people open, such as https://family.example.com. Left empty, it is the one where you connect the home. Set it to move to another one, for example to https."
+          validRegex: /^(https?:\/\/\S+)?$/
+        - id: $$cap_tz
+          label: Time zone
+          defaultValue: UTC
+          description: "The time zone of your home, such as Europe/Rome. It decides when a day is over."
+    instructions:
+        start: "OpenTodoFamily is for the people you live with: who does what today, a shopping list sorted by aisle that works in the store without a network, meals, and a screen for the kitchen. It needs an OpenTodo, version 1.18 or later, on this server or anywhere it can reach; everything is kept there."
+        end: "Enable HTTPS for $$cap_appname first, then open https://$$cap_appname.$$cap_root_domain. The setup code is $$cap_setup_code. Open it and enter the setup code. Then give the address of your OpenTodo, as this server reaches it, and sign in with the account that owns the workspace of your home."
+    displayName: OpenTodoFamily
+    isOfficial: false
+    description: "Chores, shopping and meals for the people you live with, on your own OpenTodo."
+    documentation: https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/platforms.md#caprover

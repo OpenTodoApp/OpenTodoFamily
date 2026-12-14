@@ -1,6 +1,7 @@
 # Install
 
-You need a computer that stays on, with Docker, and ten minutes. Using Coolify? It has [its own guide](coolify.md).
+You need a computer that stays on, with Docker, and ten minutes. Using Unraid, Home Assistant, CasaOS,
+Synology or the like? [Here is how](platforms.md). Coolify has [its own guide](coolify.md).
 
 ## 1. Start both servers
 

@@ -1,0 +1,26 @@
+# Written by scripts/deploy.mjs.
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: opentodofamily_web_1
+      APP_PORT: 8080
+      # Everyone at home has an account of their own here, and phones cannot pass the Umbrel login.
+      PROXY_AUTH_ADD: "false"
+
+  web:
+    image: ghcr.io/opentodoapp/opentodofamily:0.2.0
+    # Umbrel's folders belong to this user.
+    user: "1000:1000"
+    restart: on-failure
+    stop_grace_period: 1m
+    environment:
+      # Umbrel shows it as the app's password.
+      OTF_SETUP_CODE: ${APP_PASSWORD}
+      TZ: ${TZ:-UTC}
+    volumes:
+      - ${APP_DATA_DIR}/data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

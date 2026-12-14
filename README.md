@@ -43,8 +43,8 @@
   present that only you can see.
 - **Meals.** Plan the week with the mealtimes your home has, move or clear a day at once, and have a good week again. Say
   who cooks, keep your recipes, and put their ingredients on the shopping list.
-- **Calendars.** "15:30 · Dentist", with Bo's face, where everyone looks. Read only, and it needs the OpenTodo that comes
-  after 1.20.
+- **Calendars.** "15:30 · Dentist", with Bo's face, where everyone looks. Read only, and it needs OpenTodo 1.21.1
+  or later.
 - **Cleaning.** Choose your rooms, and the app proposes what to clean and how often, spreads the first days and remembers
   when the shower was last done. Who looks after a room has its chores, alone or in turns.
 - **Dates.** "Luce's birthday, turns 8 · In 12 days". A week before, your phone reminds you of the present, and the list
@@ -89,7 +89,7 @@ docker run -d --name family --restart unless-stopped -p 8081:8080 \
   -e OTF_PUBLIC_URL=http://192.168.1.10:8081 -v family:/data ghcr.io/opentodoapp/opentodofamily
 ```
 
-**[Install it with Docker →](docs/install.md)** · **[with Coolify →](docs/coolify.md)** · [all guides](docs/README.md)
+**[Install it with Docker →](docs/install.md)** · **[with Coolify →](docs/coolify.md)** · **[on Unraid, Home Assistant, Synology and more →](docs/platforms.md)** · [all guides](docs/README.md)
 
 ## Support
 

@@ -1,0 +1,36 @@
+# Written by scripts/deploy.mjs.
+# A Podman Quadlet (Podman 4.6 or later). https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/platforms.md#podman
+
+[Unit]
+Description=OpenTodoFamily
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+ContainerName=opentodofamily
+Image=ghcr.io/opentodoapp/opentodofamily:latest
+AutoUpdate=registry
+PublishPort=8419:8080
+Volume=opentodofamily.volume:/data
+# The image has no shell: as an array it is run directly.
+HealthCmd=["/opentodofamily", "healthcheck"]
+HealthInterval=30s
+HealthTimeout=5s
+HealthStartPeriod=10s
+HealthRetries=3
+ReadOnly=true
+NoNewPrivileges=true
+DropCapability=all
+# A code of your own, of 12 characters or more, that the app asks for when you connect your home. Left empty, a new one is in the log at each start.
+Environment=OTF_SETUP_CODE=
+# The address people open, such as https://family.example.com. Left empty, it is the one where you connect the home. Set it to move to another one, for example to https.
+Environment=OTF_PUBLIC_URL=
+# The time zone of your home, such as Europe/Rome. It decides when a day is over.
+Environment=TZ=UTC
+
+[Service]
+Restart=always
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target

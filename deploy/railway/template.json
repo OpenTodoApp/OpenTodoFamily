@@ -1,0 +1,49 @@
+{
+  "$comment": "Railway has no template file to import: this is what is entered in its template composer.",
+  "name": "OpenTodoFamily",
+  "description": "Chores, shopping and meals for the people you live with, on your own OpenTodo.",
+  "icon": "https://raw.githubusercontent.com/OpenTodoApp/OpenTodoFamily/main/web/public/icon-512.png",
+  "category": "Other",
+  "service": {
+    "name": "OpenTodoFamily",
+    "source": {
+      "image": "ghcr.io/opentodoapp/opentodofamily:latest"
+    },
+    "healthcheckPath": "/healthz",
+    "replicas": 1,
+    "networking": {
+      "http": true,
+      "targetPort": 8080
+    },
+    "volume": {
+      "mountPath": "/data"
+    },
+    "variables": [
+      {
+        "name": "OTF_SETUP_CODE",
+        "value": "${{secret(24)}}",
+        "description": "A code of your own, of 12 characters or more, that the app asks for when you connect your home. Left empty, a new one is in the log at each start."
+      },
+      {
+        "name": "OTF_PUBLIC_URL",
+        "value": "",
+        "description": "The address people open, such as https://family.example.com. Left empty, it is the one where you connect the home. Set it to move to another one, for example to https."
+      },
+      {
+        "name": "TZ",
+        "value": "UTC",
+        "description": "The time zone of your home, such as Europe/Rome. It decides when a day is over."
+      },
+      {
+        "name": "PORT",
+        "value": "8080",
+        "description": "Where the app listens. Do not change it."
+      },
+      {
+        "name": "RAILWAY_RUN_UID",
+        "value": "0",
+        "description": "Railway's volumes can only be written by root."
+      }
+    ]
+  }
+}

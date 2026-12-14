@@ -1,6 +1,7 @@
 name: Release
 # A tag such as v0.1.0 on main becomes an image and a GitHub release, once all of CI has passed on it.
-# Before tagging: the version in web/package.json (and its lock file) and its section in CHANGELOG.md.
+# Before tagging: the version in web/package.json (and its lock file), `node scripts/deploy.mjs`, and its section in
+# CHANGELOG.md.
 on:
   push:
     tags: ['v*']

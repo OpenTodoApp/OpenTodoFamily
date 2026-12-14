@@ -1,0 +1,31 @@
+# Written by scripts/deploy.mjs.
+# Synology DSM 7.2 or later, Container Manager: Project, path /volume1/docker/opentodofamily.
+# Before you build, create the folder data in that path. user is the uid:gid of the DSM account it belongs to: 1026:100 is
+# the first account that DSM makes. https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/platforms.md#synology
+services:
+  opentodofamily:
+    image: ghcr.io/opentodoapp/opentodofamily:latest
+    container_name: opentodofamily
+    pull_policy: always
+    user: "1026:100"
+    restart: unless-stopped
+    ports:
+      - "8419:8080"
+    environment:
+      # A code of your own, of 12 characters or more, that the app asks for when you connect your home. Left empty, a new one is in the log at each start.
+      OTF_SETUP_CODE: ""
+      # The address people open, such as https://family.example.com. Left empty, it is the one where you connect the home. Set it to move to another one, for example to https.
+      OTF_PUBLIC_URL: ""
+      # The time zone of your home, such as Europe/Rome. It decides when a day is over.
+      TZ: "UTC"
+    volumes:
+      - ./data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "/opentodofamily", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3

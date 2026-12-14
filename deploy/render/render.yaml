@@ -1,0 +1,27 @@
+# Written by scripts/deploy.mjs.
+# One web service with a disk, which needs a paid instance type. https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/platforms.md#render
+services:
+  - type: web
+    name: opentodofamily
+    runtime: image
+    image:
+      url: ghcr.io/opentodoapp/opentodofamily:latest
+    plan: 0.5c-512mb
+    healthCheckPath: /healthz
+    disk:
+      name: opentodofamily-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: PORT
+        value: "8080"
+      # Shown under Environment.
+      - key: OTF_SETUP_CODE
+        generateValue: true
+      - key: OTF_PUBLIC_URL
+        fromService:
+          name: opentodofamily
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: TZ
+        value: UTC

@@ -12,6 +12,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - What was ticked without a network is still sent after an update of the app.
 - **Easier to install:** the address no longer has to be set before the start, the setup code can be chosen with
   `OTF_SETUP_CODE`, and a folder that cannot be written is explained.
+- **Templates** for Unraid, Home Assistant, CasaOS and ZimaOS, Umbrel, TrueNAS, Runtipi, Synology, Portainer and nine more
+  platforms: [how to use them](https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/platforms.md).
+- **Calendars** work with OpenTodo 1.21.1. When reading them is off there, Settings says who can turn it on, and where.
 - The turn goes on also when a new chore is finished in OpenTodo the moment it was added.
 
 ## 0.2.0 - 2026-12-14

@@ -8,11 +8,11 @@
 
 ## 2. Templates
 
-- [ ] 2.1 `deploy/deploy.json`, `scripts/deploy.mjs` and the check in CI. Verify: a file changed by hand fails.
-- [ ] 2.2 Unraid, Home Assistant, CasaOS and ZimaOS.
-- [ ] 2.3 Umbrel, TrueNAS, Runtipi, Synology, Portainer.
-- [ ] 2.4 Cosmos, Podman, Dokploy, Easypanel, CapRover, Helm, Railway, Render, Fly.io.
-- [ ] 2.5 Each starts with what the template says, as far as that can be done without the platform.
+- [x] 2.1 `deploy/deploy.json`, `scripts/deploy.mjs` and the check in CI. Verify: a file changed by hand fails.
+- [x] 2.2 Unraid, Home Assistant, CasaOS and ZimaOS.
+- [x] 2.3 Umbrel, TrueNAS, Runtipi, Synology, Portainer.
+- [x] 2.4 Cosmos, Podman, Dokploy, Easypanel, CapRover, Helm, Railway, Render, Fly.io.
+- [x] 2.5 Each starts with what the template says, as far as that can be done without the platform.
 
 ## 3. People
 

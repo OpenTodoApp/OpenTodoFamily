@@ -1,0 +1,33 @@
+# Written by scripts/deploy.mjs.
+app_version: 0.2.0
+capabilities: []
+categories:
+- productivity
+changelog_url: https://github.com/OpenTodoApp/OpenTodoFamily/releases
+description: "Chores, shopping and meals for the people you live with, on your own OpenTodo."
+home: https://github.com/OpenTodoApp/OpenTodoFamily
+host_mounts: []
+icon: https://raw.githubusercontent.com/OpenTodoApp/OpenTodoFamily/main/web/public/icon-512.png
+keywords:
+- chores
+- shopping
+- family
+lib_version: 2.3.17
+lib_version_hash: b02a8040f1971a601638300b595bbd5b72f0664ba13fdf7759c212867caeed24
+maintainers:
+- email: dev@truenas.com
+  name: truenas
+  url: https://www.truenas.com/
+name: opentodofamily
+run_as_context:
+- description: Container [opentodofamily] can run as any non-root user and group.
+  gid: 568
+  group_name: Host group is [apps]
+  uid: 568
+  user_name: Host user is [apps]
+screenshots: []
+sources:
+- https://github.com/OpenTodoApp/OpenTodoFamily
+title: OpenTodoFamily
+train: community
+version: 1.0.0

@@ -1,0 +1,47 @@
+{
+  "version": "3",
+  "templates": [
+    {
+      "type": 1,
+      "title": "OpenTodoFamily",
+      "name": "opentodofamily",
+      "description": "Chores, shopping and meals for the people you live with, on your own OpenTodo.",
+      "categories": [
+        "Productivity"
+      ],
+      "platform": "linux",
+      "logo": "https://raw.githubusercontent.com/OpenTodoApp/OpenTodoFamily/main/web/public/icon-512.png",
+      "image": "ghcr.io/opentodoapp/opentodofamily:latest",
+      "restart_policy": "unless-stopped",
+      "ports": [
+        "8419:8080/tcp"
+      ],
+      "volumes": [
+        {
+          "container": "/data"
+        }
+      ],
+      "env": [
+        {
+          "name": "OTF_SETUP_CODE",
+          "label": "Setup code",
+          "description": "A code of your own, of 12 characters or more, that the app asks for when you connect your home. Left empty, a new one is in the log at each start.",
+          "default": ""
+        },
+        {
+          "name": "OTF_PUBLIC_URL",
+          "label": "Address",
+          "description": "The address people open, such as https://family.example.com. Left empty, it is the one where you connect the home. Set it to move to another one, for example to https.",
+          "default": ""
+        },
+        {
+          "name": "TZ",
+          "label": "Time zone",
+          "description": "The time zone of your home, such as Europe/Rome. It decides when a day is over.",
+          "default": "UTC"
+        }
+      ],
+      "note": "Open it and enter the setup code. Then give the address of your OpenTodo, as this server reaches it, and sign in with the account that owns the workspace of your home. <a href=\"https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/platforms.md#portainer\" target=\"_blank\">Guide</a>"
+    }
+  ]
+}

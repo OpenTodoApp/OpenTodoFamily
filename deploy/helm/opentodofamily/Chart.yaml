@@ -1,0 +1,14 @@
+# Written by scripts/deploy.mjs.
+apiVersion: v2
+name: opentodofamily
+description: "Chores, shopping and meals for the people you live with, on your own OpenTodo."
+type: application
+version: 0.2.0
+appVersion: "0.2.0"
+kubeVersion: ">=1.23.0-0"
+home: https://github.com/OpenTodoApp/OpenTodoFamily
+icon: https://raw.githubusercontent.com/OpenTodoApp/OpenTodoFamily/main/web/public/icon-512.png
+sources:
+  - https://github.com/OpenTodoApp/OpenTodoFamily
+annotations:
+  artifacthub.io/license: AGPL-3.0-only

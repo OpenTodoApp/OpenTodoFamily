@@ -1,0 +1,29 @@
+{
+  "name": "OpenTodoFamily",
+  "id": "opentodofamily",
+  "tagline": "The home you share, on your own OpenTodo",
+  "summary": "Chores, shopping and meals for the people you live with, on your own OpenTodo.",
+  "description": "OpenTodoFamily is for the people you live with: who does what today, a shopping list sorted by aisle that works in the store without a network, meals, and a screen for the kitchen. It needs an OpenTodo, version 1.18 or later, on this server or anywhere it can reach; everything is kept there.",
+  "first": "Open it and enter the setup code. Then give the address of your OpenTodo, as this server reaches it, and sign in with the account that owns the workspace of your home.",
+  "repository": "https://github.com/OpenTodoApp/OpenTodoFamily",
+  "image": "ghcr.io/opentodoapp/opentodofamily",
+  "icon": "https://raw.githubusercontent.com/OpenTodoApp/OpenTodoFamily/main/web/public/icon-512.png",
+  "port": 8080,
+  "hostPort": 8419,
+  "user": "65532:65532",
+  "digest": { "version": "", "sha256": "" },
+  "variables": {
+    "OTF_SETUP_CODE": {
+      "label": "Setup code",
+      "text": "A code of your own, of 12 characters or more, that the app asks for when you connect your home. Left empty, a new one is in the log at each start."
+    },
+    "OTF_PUBLIC_URL": {
+      "label": "Address",
+      "text": "The address people open, such as https://family.example.com. Left empty, it is the one where you connect the home. Set it to move to another one, for example to https."
+    },
+    "TZ": {
+      "label": "Time zone",
+      "text": "The time zone of your home, such as Europe/Rome. It decides when a day is over."
+    }
+  }
+}
