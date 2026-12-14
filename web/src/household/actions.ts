@@ -1,5 +1,6 @@
 import { answerArea, changeArea, hold, passArea, removeArea, takeBackArea } from './areas'
 import { changeCalendar, removeCalendar, type CalendarInput } from './calendars'
+import { addDate, changeDate, removeDate, type DateInput } from './dates'
 import { dayOf } from './days'
 import { setAway } from './turns'
 import { addChore, changeChore, giveBack, removeChore, take, tick, type ChoreInput } from './chores'
@@ -61,6 +62,9 @@ type Doing =
   | { type: 'removeRecipe'; recipe: string }
   | ({ type: 'changeCalendar'; calendar: string } & CalendarInput)
   | { type: 'removeCalendar'; calendar: string }
+  | ({ type: 'addDate' } & DateInput)
+  | ({ type: 'changeDate'; date: string } & DateInput)
+  | { type: 'removeDate'; date: string }
   | ({ type: 'addPerson' } & PersonInput)
   | ({ type: 'changePerson'; person: string } & PersonInput)
   | { type: 'removePerson'; person: string }
@@ -157,6 +161,12 @@ export function apply(h: Household, a: Action, { me, now }: By): Change {
       return changeCalendar(h, a.calendar, a)
     case 'removeCalendar':
       return removeCalendar(h, a.calendar)
+    case 'addDate':
+      return addDate(h, a.id, a)
+    case 'changeDate':
+      return changeDate(h, a.date, a)
+    case 'removeDate':
+      return removeDate(h, a.date)
     case 'addPerson':
       return addPerson(h, a.id, a)
     case 'changePerson':

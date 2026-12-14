@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { answerArea, changeArea, hold, passArea, removeArea, takeBackArea } from './areas'
 import { changeCalendar, eventsOn, removeCalendar } from './calendars'
 import { addChore, changeChore, dayFor, giveBack, monthly, removeChore, take, tick, usualHolder, whose } from './chores'
+import { addDate, changeDate, coming, nextTime, removeDate } from './dates'
 import { addDays, addMonth, daysBetween } from './days'
 import {
   changeRecipe,
@@ -67,6 +68,7 @@ const home = (over: Partial<Household> = {}): Household => ({
   recipes: [],
   calendars: [],
   events: [],
+  dates: [],
   aisleMemory: {},
   ownerId: 'ari',
   roles: [],
@@ -803,5 +805,46 @@ describe('rooms', () => {
     expect(c.household.chores[0]).toMatchObject({ doneAt: now, day: addDays(today, 7) })
     expect(changeChore(c.household, 'dishes', { title: 'D', day: today, holderId: null }).household.chores[0].doneAt).toBe(now) // prettier-ignore
     expect(c.undo(c.household).chores[0].doneAt).toBeUndefined()
+  })
+})
+
+describe('dates', () => {
+  const luce = { name: 'Luce', day: '2018-12-26', yearly: true, birthday: true, person: null }
+  it('come every year, or once', () => {
+    const next = (day: string, from: string, yearly = true) => nextTime({ day, yearly }, from)
+    expect(next('2018-12-26', today)).toBe('2026-12-26')
+    expect(next('2018-12-26', '2026-12-27')).toBe('2027-12-26')
+    expect(next('2020-02-29', today)).toBe('2027-02-28')
+    expect(next('2020-02-29', '2027-03-01')).toBe('2028-02-29')
+    expect(next('2028-05-01', today)).toBe('2028-05-01')
+    expect(next('2026-12-01', today, false)).toBe('2026-12-01')
+  })
+  it('say how many days are left, the nearest first, and how many years it will be', () => {
+    let h = addDate(home(), 'l', luce).household
+    h = addDate(h, 'sea', { ...luce, name: ' The  sea ', day: today, yearly: false, birthday: false }).household
+    h = addDate(h, 'old', { ...luce, name: 'Over', day: '2026-12-01', yearly: false, birthday: false }).household
+    expect(coming(h, today).map((c) => [c.date.name, c.left, c.years])).toEqual([
+      ['The sea', 0, 0],
+      ['Luce', 12, 8],
+    ])
+  })
+  it('are somebody’s, changed and removed with Undo', () => {
+    const h = addDate(home(), 'x', { ...luce, name: '', person: 'sam' }).household
+    expect(h.dates[0]).toMatchObject({ name: 'Sam', personId: 'sam', yearly: true })
+    const changed = changeDate(h, 'x', { ...luce, birthday: false, yearly: false, name: 'Play', person: null })
+    expect(changed.household.dates[0]).toMatchObject({ name: 'Play', personId: null, yearly: false })
+    expect(changed.undo(changed.household)).toEqual(h)
+    const gone = removeDate(h, 'x')
+    expect([gone.household.dates, gone.undo(gone.household)]).toEqual([[], h])
+    for (const wrong of [{ name: ' ' }, { day: '' }, { person: 'who' }])
+      expect(addDate(h, 'y', { ...luce, ...wrong }).household).toBe(h)
+  })
+  it('keep the name of who they belong to', () => {
+    let h = addPerson(home(), 'bo', { name: 'Bo', icon: 'turtle', hue: 'teal' }).household
+    h = addDate(h, 'x', { ...luce, person: 'bo' }).household
+    const c = changePerson(h, 'bo', { name: 'Bobbie', icon: 'turtle', hue: 'teal' })
+    expect(c.household.dates[0].name).toBe('Bobbie')
+    expect(c.undo(c.household)).toEqual(h)
+    expect(removePerson(h, 'bo').household.dates[0]).toMatchObject({ name: 'Bo', personId: null })
   })
 })

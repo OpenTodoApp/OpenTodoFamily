@@ -115,6 +115,10 @@ type action struct {
 	// Address is a calendar's. It is passed on and not kept.
 	Address  string `json:"address"`
 	Calendar string `json:"calendar"`
+	// Date is the id of one, and Yearly and Birthday say what it is.
+	Date     string `json:"date"`
+	Yearly   bool   `json:"yearly"`
+	Birthday bool   `json:"birthday"`
 }
 
 var actionID = regexp.MustCompile(`^[A-Za-z0-9-]{8,64}$`)
@@ -125,6 +129,7 @@ var everyday = map[string]bool{
 	"addShopping": true, "tickItem": true, "moveItem": true, "addToList": true, "removeItem": true,
 	"addSection": true, "renameSection": true, "removeSection": true, "orderSections": true,
 	"setAway": true, "setMeal": true, "removeMeal": true, "setMeals": true, "addRecipe": true, "changeRecipe": true, "removeRecipe": true,
+	"addDate": true, "changeDate": true, "removeDate": true,
 }
 
 func (s *Server) do(ctx context.Context, by household.Actor, a action) (household.Undo, error) {
@@ -139,6 +144,7 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 	look := household.PersonInput{Name: a.Name, Icon: a.Icon, Hue: a.Hue}
 	recipe := household.RecipeInput{Name: a.Name, Ingredients: a.Ingredients, Text: a.Text}
 	calendar := household.CalendarInput{Name: a.Name, PersonID: a.Person}
+	date := household.DateInput{Name: a.Name, Day: a.Day, Yearly: a.Yearly, Birthday: a.Birthday, PersonID: a.Person}
 	switch h := s.home; a.Type {
 	case "take":
 		return h.Take(ctx, by, a.Chore, person)
@@ -213,6 +219,12 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 		return h.ChangeCalendar(ctx, by, a.Calendar, calendar)
 	case "removeCalendar":
 		return h.RemoveCalendar(ctx, by, a.Calendar)
+	case "addDate":
+		return h.AddDate(ctx, by, a.ID, date)
+	case "changeDate":
+		return h.ChangeDate(ctx, by, a.Date, date)
+	case "removeDate":
+		return h.RemoveDate(ctx, by, a.Date)
 	case "addPerson":
 		return h.AddPerson(ctx, by, a.ID, look)
 	case "changePerson":

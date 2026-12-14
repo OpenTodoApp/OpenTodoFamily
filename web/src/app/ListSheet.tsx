@@ -14,16 +14,25 @@ type Who = 'me' | 'some' | 'all'
 const whoSees = (l: List): Who | undefined => (l.everyone ? 'all' : l.with?.length ? 'some' : l.with ? 'me' : undefined)
 
 /** Makes a list, or changes the one it is given. Whoever may not see it finds no trace of it. */
-export function ListSheet({ list, onClose }: { list?: List; onClose: () => void }) {
+export function ListSheet({
+  list,
+  first,
+  onClose,
+}: {
+  list?: List
+  /** What a new one starts with. */
+  first?: { name: string; with: string[] }
+  onClose: () => void
+}) {
   const t = useMessages()
   const say = useSay()
   const { act, household, lists, personId, share } = useSession()
   const others = accounts(household, personId)
   // The same change keeps its id when it is sent again, so that there is one list in the end.
   const [id] = useState(newId)
-  const [name, setName] = useState(list?.name ?? '')
-  const [who, setWho] = useState(list ? whoSees(list) : 'me')
-  const [chosen, setChosen] = useState(list?.with ?? [])
+  const [name, setName] = useState(list?.name ?? first?.name ?? '')
+  const [who, setWho] = useState(list ? whoSees(list) : first?.with.length ? 'some' : 'me')
+  const [chosen, setChosen] = useState(list?.with ?? first?.with ?? [])
   const password = usePassword()
 
   const given = name.trim()
@@ -85,7 +94,9 @@ export function ListSheet({ list, onClose }: { list?: List; onClose: () => void 
                 onChange={setWho}
                 options={[
                   { value: 'me', label: t.onlyMe },
-                  ...(others.length > 1 || before === 'some' ? [{ value: 'some' as const, label: t.some }] : []),
+                  ...(others.length > 1 || before === 'some' || first
+                    ? [{ value: 'some' as const, label: t.some }]
+                    : []),
                   { value: 'all', label: t.all },
                 ]}
               />

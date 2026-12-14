@@ -294,6 +294,31 @@ func TestNotifications(t *testing.T) {
 		b.expect()
 	})
 
+	t.Run("a birthday a week before, and not one's own", func(t *testing.T) {
+		decode(t, ask(s, "PUT", "/api/notifications", choice(sam, "UTC", -1), sams), &struct{ On bool }{})
+		decode(t, ask(s, "PUT", "/api/notifications", choice(ari, "UTC", 8), aris), &struct{ On bool }{})
+		at := func(hour, days int) {
+			d := time.Now().UTC()
+			ahead.Store(int64(time.Until(time.Date(d.Year(), d.Month(), d.Day()+days, hour, 1, 0, 0, time.UTC))))
+		}
+		at(8, 10)
+		born := clock().UTC().AddDate(-30, 0, 7).Format(time.DateOnly)
+		act(tablet, map[string]any{"type": "addDate", "birthday": true, "day": born, "person": ot.Ari.ID})
+		_, h := act(aris, map[string]any{"type": "setAway", "person": ot.Ari.ID, "away": nil})
+		for _, c := range h.Chores { // nothing else to tell
+			act(aris, map[string]any{"type": "removeChore", "chore": c.ID})
+		}
+		s.remind(ctx)
+		b.expect()
+		at(9, 10)
+		s.remind(ctx)
+		s.remind(ctx)
+		b.expect("sam: birthday")
+		at(9, 11)
+		s.remind(ctx)
+		b.expect()
+	})
+
 	t.Run("over when turned off, ended by the browser or signed out", func(t *testing.T) {
 		b.status.Store(http.StatusGone)
 		pass(ot.Ari.ID)

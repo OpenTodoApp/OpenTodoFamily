@@ -27,11 +27,19 @@ export function addPerson(h: Household, id: string, input: PersonInput): Change 
   }
 }
 
+/** Birthdays, with a person's new name. */
+const datesOf = (h: Household, id: string, name: string) =>
+  h.dates.map((d) => (d.personId === id && d.name !== name ? { ...d, name } : d))
+
 export function changePerson(h: Household, id: string, input: PersonInput): Change {
   const before = h.people.find((p) => p.id === id)
   const name = before?.account ? before.name : input.name.trim()
   if (!before || !name || nameProblem(h.people, name, id)) return nothing(h)
-  const put = (x: Household, person: Person) => ({ ...x, people: x.people.map((p) => (p.id === id ? person : p)) })
+  const put = (x: Household, person: Person) => ({
+    ...x,
+    people: x.people.map((p) => (p.id === id ? person : p)),
+    dates: datesOf(x, id, person.name),
+  })
   return { household: put(h, { ...before, name, icon: input.icon, hue: input.hue }), undo: (now) => put(now, before) }
 }
 
@@ -44,7 +52,8 @@ export function admit(h: Household, ids: string[], as: string): Change {
   const people = before
     ? h.people.map((p) => (p === before ? { ...p, name: coming[0].name, account: true } : p))
     : [...h.people, ...coming.map(({ ready: _, ...p }) => p)]
-  return { household: { ...h, people, outside: h.outside.filter((p) => !ids.includes(p.id)) }, undo: () => h }
+  const dates = datesOf(h, as, coming[0].name)
+  return { household: { ...h, people, dates, outside: h.outside.filter((p) => !ids.includes(p.id)) }, undo: () => h }
 }
 
 /** Takes someone out of the home; what was theirs is anyone's. Whoever has an account can be added again. */
@@ -66,6 +75,7 @@ export function removePerson(h: Household, id: string): Change {
       holderIds: a.holderIds.filter((p) => p !== id),
       passing: a.passing && [a.passing.from, a.passing.to].includes(id) ? undefined : a.passing,
     })),
+    dates: h.dates.map((d) => (d.personId === id ? { ...d, personId: null } : d)),
     completions: h.completions.map((c) => (c.personId === id ? { ...c, personId: null } : c)),
   }
   return { household, undo: () => h }

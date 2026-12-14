@@ -6,7 +6,7 @@
 //     account; an area is a section of that project;
 //   - who holds an area is a task of the section "Who holds what", with the area's name as its title;
 //   - a person without an account, and anyone's drawing and colour, is a task of the people project;
-//   - a role is a task of its section "Roles";
+//   - a role is a task of its section "Roles", and a date one of its section "Dates";
 //   - a thing to buy is a task of the shopping project, whose sections are the aisles;
 //   - a meal is a task of the meals project, with the dish as its title, and a recipe is a note there;
 //   - every other project of the workspace is a list, and OpenTodo decides who sees it;
@@ -42,6 +42,8 @@ type Lists struct {
 	Cook                     string // field of Meals
 	Turns                    string // field of Chores, made when someone without an account takes turns
 	Away                     string // field of People, made when someone is away
+	Dates                    string // the section of People with the dates, made with the first one
+	Since, BirthdayOf        string // fields of People, for dates
 	Aisled                   bool   // the first aisles were made; from then on they are the home's own
 	Mealed                   bool   // the same for the first mealtimes
 	Lang                     string // the language of the words written in OpenTodo
@@ -82,6 +84,8 @@ type Household struct {
 	Calendars []Calendar `json:"calendars"`
 	// Events are those of these days, by when they begin.
 	Events []Event `json:"events"`
+	// Dates are the birthdays and other days to look forward to.
+	Dates []Date `json:"dates"`
 	// Missing names the lists that were deleted or archived in OpenTodo: "chores", "people", "shopping", "meals"; and "roles".
 	Missing []string `json:"missing"`
 }
@@ -304,7 +308,7 @@ func text(t opentodo.Task, field string) string {
 func (s *source) household(l Lists, now time.Time) *Household {
 	h := &Household{
 		ID: s.workspace.ID, Name: s.workspace.Name, OwnerID: s.workspace.OwnerID, Roles: s.roles(l),
-		Chores: []Chore{}, Completions: []Completion{}, Areas: []Area{}, Aisles: []Section{}, Shopping: []Item{}, Meals: []Meal{}, Mealtimes: []Section{}, Recipes: []Recipe{}, Lists: []List{}, Bought: []Bought{}, Events: []Event{}, Missing: []string{},
+		Chores: []Chore{}, Completions: []Completion{}, Areas: []Area{}, Aisles: []Section{}, Shopping: []Item{}, Meals: []Meal{}, Mealtimes: []Section{}, Recipes: []Recipe{}, Lists: []List{}, Bought: []Bought{}, Events: []Event{}, Dates: []Date{}, Missing: []string{},
 	}
 	h.People, h.Outside = s.persons(l, h.Roles, now.Format(time.DateOnly))
 	for _, list := range []struct{ id, name string }{{l.Chores, "chores"}, {l.People, "people"}, {l.Shopping, "shopping"}, {l.Meals, "meals"}} {
@@ -321,6 +325,7 @@ func (s *source) household(l Lists, now time.Time) *Household {
 	s.addMeals(h, l, now)
 	s.addRecipes(h)
 	s.addCalendars(h)
+	s.addDates(h, l, now)
 	return h
 }
 
@@ -342,7 +347,7 @@ func (s *source) persons(l Lists, roles []Role, today string) (in []Person, outs
 	slices.SortStableFunc(entries, func(a, b opentodo.Task) int { return cmp.Compare(a.Position, b.Position) })
 	for _, t := range entries {
 		name := strings.TrimSpace(t.Title)
-		if t.DeletedAt != nil || t.CompletedAt != nil || t.ParentID != "" || name == "" || t.SectionID == l.Roles && l.Roles != "" {
+		if t.DeletedAt != nil || t.CompletedAt != nil || t.ParentID != "" || name == "" || t.SectionID == l.Roles && l.Roles != "" || isDate(t, l) {
 			continue
 		}
 		i := slices.IndexFunc(people, func(p Person) bool { return p.entry == "" && p.Account && p.ID == t.AssigneeID })

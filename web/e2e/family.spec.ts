@@ -243,6 +243,83 @@ test.describe('Areas', () => {
   })
 })
 
+test.describe('Dates', () => {
+  const inDays = (days: number, years = 0) => {
+    const d = new Date()
+    d.setDate(d.getDate() + days)
+    d.setFullYear(d.getFullYear() - years)
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  }
+
+  test('the nearest are in Today, three of them in the kitchen', async ({ page }) => {
+    await open(page, 'sample=generations')
+    const dates = page.getByRole('region', { name: 'Dates' }).getByRole('listitem')
+    await expect(dates).toHaveText(['Bo’s school playIn 4 days', 'Luce’s birthdayturns 8In 12 days'])
+    await page.setViewportSize(tablet)
+    await page.goto('about:blank')
+    await open(page, 'sample=generations&shared=1')
+    await expect(dates).toHaveCount(3)
+    await dates.filter({ hasText: 'Luce' }).getByRole('button').click()
+    await expect(page.getByRole('button', { name: 'Ideas for the present' })).toHaveCount(0)
+  })
+
+  test('a birthday is added, changed and undone', async ({ page }) => {
+    await open(page, 'sample=river', 'home')
+    await page.getByRole('button', { name: 'Add a date' }).click()
+    const sheet = page.getByRole('dialog')
+    await sheet.getByRole('group', { name: 'Whose?' }).getByRole('button', { name: 'Toni' }).click()
+    await sheet.getByLabel('Day of birth').fill(inDays(2))
+    await expect(sheet).toContainText('still to come')
+    await expect(sheet.getByRole('button', { name: 'Add' })).toBeDisabled()
+    await audit(page)
+    await sheet.getByLabel('Day of birth').fill(inDays(1, 40))
+    await sheet.getByRole('button', { name: 'Add' }).click()
+    await expect(page.getByRole('status')).toContainText('Toni’s birthday: tomorrow')
+    const dates = group(page, 'Dates')
+    await expect(dates.getByRole('listitem')).toContainText('turns 40')
+    await dates.getByRole('listitem').getByRole('button').click()
+    await sheet.getByRole('button', { name: 'Something else' }).click()
+    await sheet.getByLabel('What?').fill('The fair')
+    await sheet.getByLabel('When?').fill(inDays(0))
+    await audit(page)
+    await sheet.getByRole('button', { name: 'Save' }).click()
+    await expect(dates.getByRole('listitem')).toHaveText(/The fair.*Today$/)
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(dates.getByRole('listitem')).toContainText('Toni’s birthday')
+  })
+
+  test('the list for a present leaves one person out', async ({ page }) => {
+    await open(page, 'sample=generations', 'home')
+    const birthday = (name: string) =>
+      group(page, 'Dates').getByRole('button', { name: new RegExp(`^${name}’s birthday`) })
+    await birthday('Ari').click()
+    await expect(page.getByRole('button', { name: 'Ideas for the present' })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Close' }).click()
+    await birthday('Luce').click()
+    await page.getByRole('button', { name: 'Ideas for the present' }).click()
+    const sheet = page.getByRole('dialog')
+    await expect(sheet.getByLabel('Name')).toHaveValue('Present for Luce')
+    await expect(sheet.getByRole('group', { name: 'Some' }).getByRole('button', { pressed: true })).toHaveText([
+      'Noor',
+      'Toni',
+      'Kai',
+    ])
+    await sheet.getByRole('button', { name: 'Add', exact: true }).click()
+    await expect(page.getByText('Nothing here yet.')).toBeVisible()
+    await page.getByRole('link', { name: 'Home' }).click()
+    await birthday('Luce').click()
+    await page.getByRole('button', { name: 'Ideas for the present' }).click()
+    await expect(page).toHaveURL(/#\/lists\/./)
+    // There was one for Toni already.
+    await page.getByRole('link', { name: 'Home' }).click()
+    await birthday('Toni').click()
+    await page.getByRole('button', { name: 'Ideas for the present' }).click()
+    await expect(page.getByRole('navigation', { name: 'Lists' }).locator('[aria-current]')).toContainText(
+      'Present for Toni',
+    )
+  })
+})
+
 test.describe('Lists', () => {
   test('a surprise stays one', async ({ page }) => {
     await open(page, 'sample=flatmates', 'lists')
@@ -343,8 +420,9 @@ test.describe('People', () => {
     await audit(page)
     await sheet.getByRole('button', { name: 'Mia' }).click()
     await sheet.getByRole('button', { name: 'Connect an account' }).click()
-    await expect(page.getByRole('button', { name: /^Mia/ })).toContainText('Small hands')
+    await expect(page.getByRole('button', { name: /^Mia Small hands/ })).toBeVisible()
     await expect(page.getByRole('button', { name: /Luce/ })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /^Mia’s birthday/ })).toBeVisible()
     await expect(page.getByRole('button', { name: /^Pets/ }).getByRole('img', { name: 'Mia' })).toBeVisible()
   })
 })

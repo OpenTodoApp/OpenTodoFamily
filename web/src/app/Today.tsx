@@ -11,6 +11,7 @@ import { Tick } from '../ui/Tick'
 import { useOneTap } from '../ui/useOneTap'
 import { ChoreForm } from './ChoreForm'
 import { Events } from './Calendars'
+import { NearDates } from './Dates'
 import { DayMeals } from './MealSheet'
 import { AreaRequests } from './Area'
 import { FirstChores } from './FirstChores'
@@ -213,6 +214,7 @@ export function Today() {
       <div className="flex flex-col gap-6">
         <AreaRequests />
         <Gone list="chores" />
+        <NearDates />
         <Events />
         <Meals />
         {starting && allowed('chores') && <FirstChores />}

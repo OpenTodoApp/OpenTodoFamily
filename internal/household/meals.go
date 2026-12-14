@@ -290,14 +290,21 @@ func (m *Home) CloseMeals(ctx context.Context, open *opentodo.Client) error {
 	if err := m.Store.Lists(ctx, &lists); err != nil || lists.Meals == "" {
 		return err
 	}
+	defer m.locks.lock(mealLock)()
+	return m.closeDays(ctx, open, lists.Meals, func(opentodo.Task, string) map[string]any {
+		return map[string]any{"completed_at": m.Now().UnixMilli()}
+	})
+}
+
+// closeDays changes the tasks of a project whose day is over, as anyone who can read it. A nil change is none.
+func (m *Home) closeDays(ctx context.Context, open *opentodo.Client, projectID string, change func(t opentodo.Task, today string) map[string]any) error {
 	people, err := m.Store.Tokens(ctx, m.Now())
 	if err != nil {
 		return err
 	}
-	defer m.locks.lock(mealLock)()
 	for _, p := range people {
 		c := open.WithToken(p.Token)
-		tasks, err := c.Tasks(ctx, lists.Meals)
+		tasks, err := c.Tasks(ctx, projectID)
 		if opentodo.IsStatus(err, 401) || opentodo.IsStatus(err, 403) || opentodo.IsStatus(err, 404) {
 			continue // someone who is out, or whose sign-in ended
 		}
@@ -310,8 +317,10 @@ func (m *Home) CloseMeals(ctx context.Context, open *opentodo.Client) error {
 			if t.DeletedAt != nil || t.CompletedAt != nil || t.ParentID != "" || t.Due == nil || t.Due.Date >= today {
 				continue
 			}
-			_, err := c.PatchTask(ctx, t.ID, map[string]any{"completed_at": m.Now().UnixMilli()})
-			errs = append(errs, err)
+			if patch := change(t, today); patch != nil {
+				_, err := c.PatchTask(ctx, t.ID, patch)
+				errs = append(errs, err)
+			}
 		}
 		return errors.Join(errs...)
 	}

@@ -138,6 +138,12 @@ is changed there: clearing a week here leaves it.
 The server ticks off a meal once its day is over. It goes by its own clock: set `TZ` in `.env`, such as
 `TZ=Europe/Rome`, if meals leave OpenTodo too early or too late.
 
+## Dates
+
+Birthdays and other dates are in the section **Dates** of the list People in OpenTodo, made with the first one. Each is a
+task with a day, and the yearly ones repeat. Once a day is over the server moves a yearly date to the next year and ticks
+off the others.
+
 ## Turns and being away
 
 When everyone who takes turns has an account, OpenTodo hands the chore over by itself. As soon as one person has none, the

@@ -1,5 +1,5 @@
 import { addDays } from '../household/days'
-import { hues, type Chore, type Day, type Household, type Person, type Repeat } from '../household/types'
+import { hues, type Chore, type Day, type HomeDate, type Household, type Person, type Repeat } from '../household/types'
 import type { Lang } from '../i18n'
 
 const daily: Repeat = { days: 1, from: 'fixed' }
@@ -51,6 +51,27 @@ const items = (list: Item[]) =>
   list.map(([name, sectionId, quantity], i) => ({ id: `s${i}`, name, sectionId, quantity }))
 const chores = (list: Omit<Chore, 'id'>[]): Chore[] => list.map((c, i) => ({ ...c, id: `c${i}` }))
 
+/** A birthday so many days from today, of someone who turns so many years. */
+const birthday = (today: Day, { id, name }: Person, days: number, years: number): HomeDate => {
+  const next = addDays(today, days)
+  return {
+    id: `b-${id}`,
+    name,
+    day: `${Number(next.slice(0, 4)) - years}${next.slice(4)}`,
+    yearly: true,
+    birthday: true,
+    personId: id,
+  }
+}
+const once = (id: string, name: string, day: Day): HomeDate => ({
+  id,
+  name,
+  day,
+  yearly: false,
+  birthday: false,
+  personId: null,
+})
+
 type Build = (today: Day, lang: Lang) => Household
 
 /** `[days from today, mealtime, dish, cook]` */
@@ -98,6 +119,7 @@ const base = (lang: Lang) => ({
   recipes: [],
   calendars: [],
   events: [],
+  dates: [],
   missing: [],
 })
 
@@ -280,6 +302,13 @@ const generations: Build = (today, lang) => {
       },
       { title: s('Specchio', 'Mirror'), ...bath, day: addDays(today, 9), repeat: loosely, doneAt: ago(5) },
     ]),
+    dates: [
+      birthday(today, luce, 12, 8),
+      once('play', s('Recita di Bo', 'Bo’s school play'), addDays(today, 4)),
+      once('sea', s('Vacanza al mare', 'Trip to the sea'), addDays(today, 26)),
+      birthday(today, toni, 141, 41),
+      birthday(today, ari, 203, 39),
+    ],
     shopping: items([
       [s('mele', 'apples'), 'produce', '1 kg'],
       [s('carote', 'carrots'), 'produce'],

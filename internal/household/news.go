@@ -40,6 +40,13 @@ func (h *Household) Still(n News) bool {
 	return waits == (n.Kind == Asked)
 }
 
+// HasBirthday says whether it is the birthday of somebody else on a day.
+func (h *Household) HasBirthday(personID, day string) bool {
+	return slices.ContainsFunc(h.Dates, func(d Date) bool {
+		return d.Birthday && !is(d.PersonID, &personID) && nextTime(d.Day, true, day) == day
+	})
+}
+
 // HasChores says whether a person has something to do on a day, or from before it.
 func (h *Household) HasChores(personID, day string) bool {
 	return slices.ContainsFunc(h.Chores, func(c Chore) bool { return c.Day <= day && is(c.whose(), &personID) })

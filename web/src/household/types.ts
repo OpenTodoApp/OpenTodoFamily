@@ -178,6 +178,19 @@ export interface CalendarEvent {
   to: string
 }
 
+/** A day to look forward to. */
+export interface HomeDate {
+  id: string
+  /** What it is, or whose birthday. */
+  name: string
+  /** The first one when it is yearly, such as the day of birth. */
+  day: Day
+  yearly: boolean
+  birthday: boolean
+  /** Whose birthday it is, if they are in the home. */
+  personId: string | null
+}
+
 export interface Household {
   id: string
   name: string
@@ -203,6 +216,7 @@ export interface Household {
   calendars: Calendar[] | null
   /** Those of these days. */
   events: CalendarEvent[]
+  dates: HomeDate[]
   /** The aisle a person chose for an item, by its `itemKey`. */
   aisleMemory: Record<string, string>
   /** Lists that are gone from OpenTodo. */

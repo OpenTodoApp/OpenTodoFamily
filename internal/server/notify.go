@@ -21,6 +21,10 @@ const (
 
 	hello = "hello"
 	daily = "daily"
+	// birthday is told some days before, at the daily hour or else at this one.
+	birthday     = "birthday"
+	birthdayAt   = 9
+	birthdayDays = 7
 )
 
 // notice is all that a phone is told. It names nobody and nothing, because it is read on a locked screen.
@@ -36,12 +40,14 @@ var titles = map[string]map[string]string{
 		household.Asked:    "Someone at home is asking you something.",
 		household.Answered: "There is an answer for you.",
 		daily:              "There is something for you today.",
+		birthday:           "There is a birthday in a week.",
 	},
 	"it": {
 		hello:              "Le notifiche arriveranno qui.",
 		household.Asked:    "Qualcuno in casa ti chiede una cosa.",
 		household.Answered: "C’è una risposta per te.",
 		daily:              "Oggi c’è qualcosa per te.",
+		birthday:           "Tra una settimana c’è un compleanno.",
 	},
 }
 
@@ -227,7 +233,7 @@ func (s *Server) homeOf(ctx context.Context, personID string) (h *household.Hous
 	return h, err
 }
 
-// remind tells the devices whose hour it is, if their person has something to do.
+// remind tells the devices whose hour it is, if their person has something to do or a birthday is near.
 func (s *Server) remind(ctx context.Context) {
 	all, err := s.Store.Notices(ctx, s.Now())
 	if err != nil {
@@ -242,7 +248,11 @@ func (s *Server) remind(ctx context.Context) {
 		}
 		here := s.Now().In(where)
 		today := here.Format(time.DateOnly)
-		if here.Hour() != n.Hour || n.ToldOn == today {
+		hour := n.Hour
+		if hour == store.Never {
+			hour = birthdayAt
+		}
+		if here.Hour() != hour || n.ToldOn == today {
 			continue
 		}
 		wg.Go(func() {
@@ -254,8 +264,14 @@ func (s *Server) remind(ctx context.Context) {
 			if err != nil {
 				s.Log.Warn("will try again", "error", err)
 			}
-			if first && h.HasChores(n.PersonID, today) {
+			if !first {
+				return
+			}
+			if n.Hour != store.Never && h.HasChores(n.PersonID, today) {
 				s.tell(ctx, n, daily, 4*time.Hour)
+			}
+			if h.HasBirthday(n.PersonID, here.AddDate(0, 0, birthdayDays).Format(time.DateOnly)) {
+				s.tell(ctx, n, birthday, 24*time.Hour)
 			}
 		})
 	}

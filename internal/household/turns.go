@@ -273,6 +273,7 @@ func (m *Home) field(ctx context.Context, by Actor, v *view, id *string, project
 		return err
 	}
 	lists.Turns, lists.Away = cmp.Or(v.lists.Turns, lists.Turns), cmp.Or(v.lists.Away, lists.Away)
+	lists.Since, lists.BirthdayOf = cmp.Or(v.lists.Since, lists.Since), cmp.Or(v.lists.BirthdayOf, lists.BirthdayOf)
 	return m.Store.SetLists(ctx, lists)
 }
 

@@ -46,6 +46,8 @@
   after 1.20.
 - **Home.** Who lives here and who looks after what. Choose your rooms, and the app proposes what to clean and how often,
   spreads the first days and remembers when the shower was last done.
+- **Dates.** "Luce's birthday, turns 8 · In 12 days". A week before, your phone reminds you of the present, and the list
+  of ideas is hidden from Luce.
 
 ### Fair, without keeping score
 

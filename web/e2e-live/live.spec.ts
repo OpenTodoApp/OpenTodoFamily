@@ -704,6 +704,34 @@ test('a cleaning plan on two phones, done in turns', async ({ browser, home }) =
   await expect(aris.getByLabel('How often: Cooker hood')).toHaveValue('180')
 })
 
+test('a birthday on two phones and in the kitchen', async ({ browser, home }) => {
+  const sams = await enter(browser, home, home.sam)
+  const screen = await enter(browser, home, home.ari, tablet, true)
+  const aris = await enter(browser, home, home.ari)
+  const soon = new Date(Date.now() + 5 * 86_400_000)
+  const born = `${soon.getFullYear() - 30}-${String(soon.getMonth() + 1).padStart(2, '0')}-${String(soon.getDate()).padStart(2, '0')}`
+  await aris.getByRole('link', { name: 'Home' }).click()
+  await aris.getByRole('button', { name: 'Add a date' }).click()
+  await aris.getByRole('group', { name: 'Whose?' }).getByRole('button', { name: 'Sam' }).click()
+  await aris.getByLabel('Day of birth').fill(born)
+  await aris.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click()
+  for (const page of [sams, screen])
+    await expect(page.getByRole('region', { name: 'Dates' })).toContainText('Sam’s birthdayturns 30In 5 days')
+
+  await sams.getByRole('button', { name: /^Sam’s birthday/ }).click()
+  await expect(sams.getByRole('button', { name: 'Remove' })).toBeVisible()
+  await expect(sams.getByRole('button', { name: 'Ideas for the present' })).toHaveCount(0)
+  await aris.getByRole('button', { name: /^Sam’s birthday/ }).click()
+  await aris.getByRole('button', { name: 'Ideas for the present' }).click()
+  await aris.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(aris.getByRole('navigation', { name: 'Lists' })).toContainText('Present for Sam')
+  await aris.reload()
+  await aris.getByRole('link', { name: 'Home' }).click()
+  await expect(aris.getByRole('button', { name: /^Sam’s birthday/ })).toBeVisible()
+  await sams.getByRole('button', { name: 'Remove' }).click()
+  await expect(screen.getByRole('region', { name: 'Dates' })).toHaveCount(0)
+})
+
 test('a surprise: two phones and the kitchen', async ({ browser, home }) => {
   const sams = await enter(browser, home, home.sam)
   const aris = await enter(browser, home, home.ari)

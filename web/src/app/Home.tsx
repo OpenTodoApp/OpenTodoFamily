@@ -10,6 +10,7 @@ import { useSession } from './context'
 import { Gone } from './Gone'
 import { AddPerson } from './AddPerson'
 import { AreaSheet } from './Area'
+import { Dates } from './Dates'
 import { PersonSheet } from './PersonSheet'
 
 /** Rarely needed, so it comes when it is first opened. */
@@ -136,6 +137,7 @@ export function Home() {
             )
           )}
         </section>
+        <Dates />
         {!shared && (
           <a
             href="#/settings"

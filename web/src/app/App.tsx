@@ -24,6 +24,7 @@ const others = {
   meals: () => import('./Meals').then((m) => ({ default: m.Meals })),
   home: () => import('./Home').then((m) => ({ default: m.Home })),
   plan: () => import('./Plan'),
+  date: () => import('./DateSheet'),
 }
 const screens = { today: Today, lists: lazy(others.lists), meals: lazy(others.meals), home: lazy(others.home) }
 type Screen = keyof typeof screens

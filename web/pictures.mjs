@@ -76,7 +76,7 @@ for (const scheme of ['light', 'dark']) {
       for (const name of [/Ari/, /Kai/, /Bo/]) await turns.getByRole('button', { name }).click()
     }),
     await screen(scheme, phone, 'home', async (p) => {
-      await p.getByRole('button', { name: /^Ari/ }).click()
+      await p.getByRole('button', { name: 'Ari, you' }).click()
       await p.getByRole('button', { name: 'I’m away' }).click()
     }),
   ])
