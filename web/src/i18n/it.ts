@@ -203,7 +203,7 @@ export const it: Messages = {
   /** The way in, where OpenTodo's own words are the right ones. */
   door: {
     signIn: 'Entra',
-    signInWith: 'Con il tuo account OpenTodo',
+    signInWith: (where) => (where ? `Con il tuo account di ${where}` : 'Con il tuo account OpenTodo'),
     email: 'Email',
     password: 'Password',
     sharedScreen: 'Uno schermo per tutta la casa',

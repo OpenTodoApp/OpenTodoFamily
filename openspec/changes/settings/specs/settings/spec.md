@@ -22,6 +22,18 @@ Settings SHALL show the home's name, the address of OpenTodo, its version and wh
 - **WHEN** OpenTodo does not answer
 - **THEN** Settings opens and says so
 
+### Requirement: Signing in says where
+
+The sign-in page SHALL name the OpenTodo whose account it asks for, when that has an address outside the server's own network of containers. Otherwise it SHALL say only "OpenTodo".
+
+#### Scenario: A phone that was never here
+- **WHEN** someone opens the sign-in page of a home at todo.example.com
+- **THEN** it says "With your account at todo.example.com"
+
+#### Scenario: A name only the server knows
+- **WHEN** the server finds OpenTodo at "http://opentodo:8080" and no link was set
+- **THEN** that name is in neither the page nor the answer
+
 ### Requirement: The address can be given and changed in the app
 
 Setup SHALL ask for the address of OpenTodo when the server was started without one. A signed-in person SHALL be able to change it with a code from the server's log. The shared screen SHALL NOT offer it.

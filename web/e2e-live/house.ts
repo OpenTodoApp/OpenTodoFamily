@@ -59,7 +59,7 @@ export async function startHouse({
   const family = process.env.FAMILY_BINARY!
   const data = mkdtempSync(join(tmpdir(), 'house-'))
   const todoPort = await freePort()
-  const todo = `http://127.0.0.1:${todoPort}`
+  const todo = `http://${host}:${todoPort}`
   const familyPort = port ?? (await freePort())
   const url = `http://${host}:${familyPort}`
   let log = ''
@@ -78,7 +78,7 @@ export async function startHouse({
     })
   const startTodo = async () => {
     const child = run(openTodo, {
-      OPENTODO_ADDR: `127.0.0.1:${todoPort}`,
+      OPENTODO_ADDR: `${host}:${todoPort}`,
       OPENTODO_DATA_DIR: join(data, 'opentodo'),
       OPENTODO_BASE_URL: 'https://todo.example.com',
       OPENTODO_SETUP_TOKEN: 'house-setup-token',

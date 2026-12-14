@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -58,6 +59,12 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request, v *visitor) erro
 		return err
 	}
 	answer := map[string]any{"setUp": workspace != "" && lists.Complete()}
+	if v == nil && answer["setUp"] == true {
+		// Anyone who opens the page reads this, so it is never a name that only this server's network knows.
+		if u, err := url.Parse(s.link()); err == nil && u.Host != "" {
+			answer["openTodo"] = u.Host
+		}
+	}
 	if v != nil {
 		answer["me"] = map[string]any{"id": v.person.ID, "name": v.person.Name, "shared": v.signIn.Shared}
 	}

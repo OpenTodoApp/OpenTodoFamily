@@ -175,6 +175,9 @@ func TestTheConnection(t *testing.T) {
 	})
 
 	t.Run("set on the server", func(t *testing.T) {
+		if got := ask(s, "GET", "/api/status", "").Body.String(); strings.Contains(got, "openTodo") {
+			t.Error("a name of the server's own:", got)
+		}
 		s.AddressFixed, s.OpenTodoLink = true, &url.URL{Scheme: "https", Host: "todo.example.com"}
 		defer func() { s.AddressFixed, s.OpenTodoLink = false, nil }()
 		ask2("/api/connection/code", nil, phone)
@@ -185,6 +188,9 @@ func TestTheConnection(t *testing.T) {
 		decode(t, ask(s, "GET", "/api/connection", "", phone), &got)
 		if !got.Fixed || got.Link != "https://todo.example.com" {
 			t.Errorf("%+v", got)
+		}
+		if got := ask(s, "GET", "/api/status", "").Body.String(); !strings.Contains(got, `"openTodo":"todo.example.com"`) {
+			t.Error(got)
 		}
 	})
 
@@ -235,6 +241,9 @@ func TestTheLinkIsOneAPhoneCanOpen(t *testing.T) {
 		s.openTodo.Move(u)
 		if got := s.link(); got != want {
 			t.Errorf("%s: %q", address, got)
+		}
+		if got := ask(s, "GET", "/api/status", "").Body.String(); strings.Contains(got, "openTodo") {
+			t.Error("said before the home is set up:", got)
 		}
 	}
 }

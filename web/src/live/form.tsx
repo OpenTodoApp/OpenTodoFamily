@@ -11,7 +11,7 @@ export function Page({ title, text, children }: { title: string; text?: string; 
       <header className="flex flex-col gap-3">
         <Logo className="mb-2 size-12" />
         <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">{title}</h1>
-        {text && <p className="text-soft">{text}</p>}
+        {text && <p className="text-soft wrap-anywhere">{text}</p>}
       </header>
       {children}
     </main>

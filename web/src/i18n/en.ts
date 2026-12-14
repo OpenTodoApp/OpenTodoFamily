@@ -205,7 +205,7 @@ export const en = {
   /** The way in, where OpenTodo's own words are the right ones. */
   door: {
     signIn: 'Sign in',
-    signInWith: 'With your OpenTodo account',
+    signInWith: (where?: string) => (where ? `With your account at ${where}` : 'With your OpenTodo account'),
     email: 'Email',
     password: 'Password',
     sharedScreen: 'A screen for the whole home',

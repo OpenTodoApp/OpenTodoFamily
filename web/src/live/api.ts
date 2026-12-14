@@ -58,6 +58,8 @@ export interface Me {
 export interface Status {
   setUp: boolean
   me?: Me
+  /** For whoever has to sign in: the name of the OpenTodo, when it has one outside the server. */
+  openTodo?: string
 }
 export interface Connection {
   /** Where this server finds OpenTodo. */

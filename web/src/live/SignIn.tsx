@@ -11,7 +11,7 @@ export function SharedChoice({ on, set }: { on: boolean; set: (on: boolean) => v
   return <CheckField label={t.door.sharedScreen} hint={t.door.sharedHint} on={on} set={set} />
 }
 
-export function SignIn({ onDone }: { onDone: () => Promise<void> }) {
+export function SignIn({ openTodo, onDone }: { openTodo?: string; onDone: () => Promise<void> }) {
   const t = useMessages()
   const step = useStep()
   const [way, setWay] = useState<'password' | 'token'>('password')
@@ -38,7 +38,7 @@ export function SignIn({ onDone }: { onDone: () => Promise<void> }) {
     })
 
   return (
-    <Page title={t.door.signIn} text={t.door.signInWith}>
+    <Page title={t.door.signIn} text={t.door.signInWith(openTodo)}>
       <StepForm step={step} onSubmit={go} go={t.door.signIn}>
         {challenge ? (
           <CodeFields {...{ code, setCode, recovery, setRecovery }} />

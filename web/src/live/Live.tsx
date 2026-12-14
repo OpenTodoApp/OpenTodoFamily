@@ -42,6 +42,7 @@ function AwayConnection({ onChanged }: { onChanged: () => Promise<void> }) {
 export function Live() {
   const [lang, chooseLang] = useState(firstLang)
   const [view, setView] = useState<View>({ at: 'loading' })
+  const [openTodo, setOpenTodo] = useState<string>()
   const t = catalogues[lang]
 
   const enter = useCallback((me: Me, household: Household, waiting: Kept[]) => {
@@ -55,7 +56,10 @@ export function Live() {
           setView({ at: 'signIn' })
           // The home itself may have been disconnected.
           void call<Status>('GET', '/status').then(
-            (now) => !now.setUp && setView({ at: 'setup', again: false }),
+            (now) => {
+              setOpenTodo(now.openTodo)
+              if (!now.setUp) setView({ at: 'setup', again: false })
+            },
             () => {},
           )
         },
@@ -75,6 +79,7 @@ export function Live() {
       const status = await call<Status>('GET', '/status')
       if (!status.setUp) return setView({ at: 'setup', again: false })
       me = status.me
+      setOpenTodo(status.openTodo)
       if (!me) {
         if (copy) writeCopy({ me: copy.me, waiting: copy.waiting })
         return setView({ at: 'signIn' })
@@ -136,7 +141,7 @@ export function Live() {
           {view.me && !view.me.shared && <AwayConnection onChanged={open} />}
         </Page>
       )}
-      {view.at === 'signIn' && <SignIn onDone={open} />}
+      {view.at === 'signIn' && <SignIn openTodo={openTodo} onDone={open} />}
       {view.at === 'setup' && (
         <Setup again={view.again} lang={lang} onDone={open} onCancel={view.again ? () => void open() : undefined} />
       )}
