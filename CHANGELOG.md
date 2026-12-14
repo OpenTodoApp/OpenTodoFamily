@@ -14,6 +14,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Rooms say how they are,** and when each thing was last done. Several people who look after a room take turns, and its
   chores follow when someone else takes over.
 - Today says which room a chore belongs to.
+- **[Guides](docs/README.md)** for using the app, running the server, Coolify, and what to do when something does not work.
 - **Dates to look forward to:** birthdays, trips and school plays, with the days that are left. The nearest are in Today,
   all of them in Home.
 - **A birthday** says how old someone will be, leads to a list for the present that they do not see, and is told a week

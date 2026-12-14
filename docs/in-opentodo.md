@@ -1,0 +1,46 @@
+# What is in OpenTodo
+
+The home is one workspace of your OpenTodo, with ordinary lists, tasks and notes. Change something there and it changes here.
+Whatever works with OpenTodo works with your home's lists too, such as its apps, its
+[API](https://github.com/OpenTodoApp/OpenTodo/blob/main/docs/api.md) and its
+[Home Assistant integration](https://github.com/OpenTodoApp/OpenTodo/blob/main/docs/home-assistant.md). That last one has not
+been tried with a home yet: [tell us](https://github.com/OpenTodoApp/OpenTodoFamily/issues) how it goes.
+
+| Here | In OpenTodo |
+| --- | --- |
+| A chore | a task in **Chores**, with a day and perhaps a repeat |
+| A room or area | a section of **Chores** |
+| Something to buy, and its aisle | a task in **Shopping**, and its section |
+| Another list | a project, shared with whoever sees it |
+| A person, and a role | a task in **People** |
+| A date | a task in **People**, in the section **Dates** |
+| A meal | a task with a day in **Meals**, in the section of that mealtime |
+| A recipe | a note in **Meals** |
+
+The lists have these names in a home set up in English; in Italian they are Faccende, Spesa, Persone and Pasti. You can rename
+them. If you delete one, the app says so and offers to make it again.
+
+## Meals and recipes
+
+They are in the list **Meals** in OpenTodo: its sections are your meals, what you plan is a task with a day, a recipe is a
+note. Choose which meals you plan in Settings, or change the sections there: it is the same. Any note you write in that list
+is a recipe here. Put the ingredients in a list, under the heading "Ingredients" if there are other lists too.
+
+The weeks of the last year can be looked at, and planned again. A meal that repeats in OpenTodo, such as pizza every Friday,
+is changed there: clearing a week here leaves it.
+
+The server ticks off a meal once its day is over. It goes by its own clock: set [`TZ`](server.md#settings), such as
+`TZ=Europe/Rome`, if meals leave OpenTodo too early or too late.
+
+## Dates
+
+Birthdays and other dates are in the section **Dates** of the list People in OpenTodo, made with the first one. Each is a
+task with a day, and the yearly ones repeat. Once a day is over the server moves a yearly date to the next year and ticks
+off the others.
+
+## Turns and being away
+
+When everyone who takes turns has an account, OpenTodo hands the chore over by itself. As soon as one person has none, the
+order is in the field **Turns** of the chore, and this server hands over, also while nobody has the app open.
+
+Whoever is away has the days in the field **Away** in the list People. "Today" is the server's, see [`TZ`](server.md#settings).

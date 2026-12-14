@@ -1,0 +1,115 @@
+# Using it
+
+Everything here can be tried in the [demo](https://demo-family.open-todo.app), without an account. Almost every change can be
+undone with the button that appears after it.
+
+*The cleaning plan, the dates and the weeks of meals came after version 0.1.0.*
+
+## Today
+
+The next dates, the home's calendars, the meals of the day, and the chores.
+
+- **Yours** is what you look after. **I can't today** makes it anyone's, for that day only.
+- **Who can?** is what nobody has. **I'll take it** makes it yours, for that day only.
+- **+** adds a chore. Under **More** it can repeat and go round in turns, and say what "done" means.
+
+## The cleaning plan
+
+In **Home**, choose **Make the cleaning plan**. With rooms there already, it is **Add** beside them.
+
+1. **Which rooms?** Choose from those that are ready, or write another.
+2. **What, and how often?** Each room proposes what to clean. Leave out what you do not need, and name a cleaning day if
+   there is one.
+3. **Who?** Anyone, one person, or several in turns.
+
+The first days are spread over four weeks, so there is little to do on each. Today shows only what is due, with the room
+under its name. Open a room in Home to see all its things and when each was last done.
+
+The count starts again when something is done, not on a fixed date. With a cleaning day, whatever comes back every week or
+more falls on that day.
+
+## Rooms and areas
+
+An area is anything someone looks after: a room, the pets, the garden. Open it to choose who, or to **hand it to** someone:
+they are asked, and can say "Not now". Its chores follow whoever looks after it. A chore you gave to someone in particular
+stays theirs.
+
+## Turns, and being away
+
+A chore that repeats can go round between two or more people, with or without an account. Whoever does it has had their turn.
+
+Going away? Open your face in Home, **I'm away**, and give two days. Your turns go to the next person, what only you do
+becomes anyone's, and all of it comes back by itself when you do.
+
+## Lists
+
+**Shopping** comes first. Write "milk, 6 eggs and bread" and each thing goes to its aisle; move one once and the app
+remembers. The button above the list changes the aisles and their order.
+
+**+** makes another list: for a suitcase, a party, a present. Only you see it, or some people, or everyone. Sharing asks for
+your OpenTodo password. Whoever may not see a list finds no trace of it, and the shared tablet shows only those for everyone.
+
+Installed over https, lists open without a network, and what you tick is saved when it returns.
+
+## Meals
+
+One week at a time, up to four weeks ahead. Choose a dish for a meal and say who cooks; the app proposes what you have not
+eaten for longest. The **⋯** of a day moves, copies or clears it, and the one of the week does the same for all seven days. In a
+week that is over, **Plan this week again** fills what is free.
+
+**Recipes** are beside the week. **Put on the shopping list** adds the ingredients that are not there yet.
+
+Which meals you plan is in **Settings**.
+
+## Dates
+
+In **Home**, **Add a date**: a birthday, a trip, a school play. Today shows the next two within two weeks, the kitchen tablet
+three within a month, and Home all of them.
+
+Open a birthday and choose **Ideas for the present** to make a list for everyone with an account except that person. Phones with
+notifications on are told a week before, except theirs.
+
+## People
+
+**Home** shows who lives here. **Add** has two ways:
+
+- **With an account:** the members of the OpenTodo workspace who are not in the home yet. The first time, the owner of the
+  workspace gives their OpenTodo password, because the lists are shared with that person. **Invite with a link** is for
+  someone who is not in the workspace: when they have accepted, add them.
+- **Without an account:** a name and a drawing, for small children or whoever uses only the shared screen.
+
+Someone without an account who gets their first phone: open them, **Connect an account**. What they look after stays.
+
+**Remove** signs someone out of this app everywhere. To take them out of the workspace too, do it in OpenTodo: until then
+they still see the home's lists there.
+
+**Roles** are optional. One says whether its people may change people and roles, and whether they may change chores and areas.
+Ticking, taking and shopping are always allowed.
+
+## A screen for the whole home
+
+Open the app on a tablet, sign in, then **Settings → This device is for → The whole home**. It asks who did what, has large
+text, and shows only lists that are for everyone. It cannot change people, roles or rooms. To make it yours again, sign in
+again.
+
+## On your phone
+
+The app must be [opened over https](server.md#https).
+
+- **iPhone:** in Safari, Share, **Add to Home Screen**.
+- **Android:** in Chrome, the menu, **Install app** or **Add to Home screen**.
+
+**Notifications** are in Settings, for each phone, and off until you turn them on. On an iPhone, open the app from the Home
+Screen first. You are told when someone asks you something or answers you, once a day at an hour you choose if you have
+chores, and a week before a birthday. They never say whose or what, because they show on a locked screen.
+
+## Calendars
+
+They need an OpenTodo that can share calendars, which comes after 1.20.0. With an older one, Settings does not mention them.
+
+In **Settings → Calendars**, add a calendar by its address, often called secret or iCal address and ending in `.ics`, and say
+whose it is. OpenTodo reads it, usually once an hour, and everyone here sees its events in Today. Nothing is ever written to it.
+
+The address stays with the person who added it, in their OpenTodo account: nobody else sees it, and the calendar goes when
+they leave the workspace. One shared with the workspace in OpenTodo itself shows here too. OpenTodo does not open addresses
+in your own network unless its owner allows it, in **Settings → Integrations → Webhooks**.

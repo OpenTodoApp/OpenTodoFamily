@@ -10,6 +10,7 @@
 <p align="center">
   <a href="https://demo-family.open-todo.app"><strong>Try the demo</strong></a> ·
   <a href="#install"><strong>Install</strong></a> ·
+  <a href="docs/README.md"><strong>Guides</strong></a> ·
   <a href="https://github.com/OpenTodoApp/OpenTodo"><strong>OpenTodo</strong></a> ·
   <a href="https://open-todo.app"><strong>Website</strong></a>
 </p>
@@ -88,7 +89,7 @@ docker run -d --name family --restart unless-stopped -p 8081:8080 \
   -e OTF_PUBLIC_URL=http://192.168.1.10:8081 -v family:/data ghcr.io/opentodoapp/opentodofamily
 ```
 
-**[Install it, step by step →](docs/install.md)**
+**[Install it with Docker →](docs/install.md)** · **[with Coolify →](docs/coolify.md)** · [all guides](docs/README.md)
 
 ## Support
 

@@ -151,7 +151,7 @@ export function Settings({
             <span className="text-soft">{__APP_VERSION__}</span>
           </li>
           {[
-            [t.guide, `${repo}#readme`],
+            [t.guide, `${repo}/blob/main/docs/README.md`],
             [t.report, `${repo}/issues`],
             [t.source, repo],
             ['Discord', 'https://discord.gg/mmSsuCRduD'],
