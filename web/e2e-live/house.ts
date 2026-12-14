@@ -1,10 +1,10 @@
 // A whole home on this computer: a throwaway OpenTodo with three people, and OpenTodoFamily on top of it.
 // The tests use it, and `npm run house` keeps one running to look at.
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 export const password = 'correct-horse-battery-9'
 const root = join(import.meta.dirname, '../..')
@@ -40,6 +40,7 @@ export default function build() {
   execFileSync('npx', ['vite', 'build', '--logLevel', 'error'], { cwd: join(root, 'web'), stdio: 'inherit', env })
   execFileSync('go', ['build', '-o', out, './cmd/opentodofamily'], { cwd: root, stdio: 'inherit', env })
   process.env.FAMILY_BINARY = out
+  return () => rmSync(dirname(out), { recursive: true, force: true })
 }
 
 export async function startHouse({ port, host = '127.0.0.1' }: { port?: number; host?: string } = {}) {
@@ -142,6 +143,7 @@ export async function startHouse({ port, host = '127.0.0.1' }: { port?: number; 
     stop: async () => {
       await stop(familyServer)
       await stop(todoServer)
+      rmSync(data, { recursive: true, force: true })
     },
   }
 }
