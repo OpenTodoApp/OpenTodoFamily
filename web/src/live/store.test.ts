@@ -242,6 +242,22 @@ describe('shopping without a network', () => {
     expect(s.state().lists[0].items).toMatchObject([{ name: 'Book', tickedAt: expect.any(Number) }])
     expect(store.get().lists).toEqual(s.state().lists)
   })
+  it('knows a new shared list also when news of it came before the answer', async () => {
+    const list = { id: 'real', name: 'Bags', by: 'ari', with: ['sam'], everyone: true, sections: [], items: [] }
+    let answer = (_: Sent) => {}
+    const call = vi.fn((_: string, path: string) =>
+      path === '/household'
+        ? Promise.resolve({ ...start, lists: [list] })
+        : new Promise<Sent>((done) => (answer = done)),
+    )
+    const household = received(start, today, itemKey)
+    const store = remoteStore({ household, onSignedOut: () => {} }, call as unknown as Call)
+    const sharing = store.share({ id: 'mine', name: 'Bags', with: ['sam'], everyone: true })
+    await store.refresh()
+    answer({ ...start, lists: [list] })
+    await sharing
+    expect(store.idNow('mine')).toBe('real')
+  })
   it('puts a chore back at once, wherever it stands in the queue', async () => {
     const s = server()
     s.set({ down: true })

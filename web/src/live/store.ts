@@ -206,9 +206,11 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
         if (sent.challenge) return { challenge: sent.challenge }
         const before = new Set(base.lists.map((l) => l.id))
         base = take(sent)
+        // News of it may have come before this answer.
         answers++
         fresh = true
-        const made = !sharing.list && base.lists.find((l) => !before.has(l.id) && l.name === sharing.name)
+        const called = sharing.list ? [] : base.lists.filter((l) => l.name === sharing.name)
+        const made = called.find((l) => !before.has(l.id)) ?? called[0]
         if (made) named.set(sharing.id, made.id)
         show()
         return {}

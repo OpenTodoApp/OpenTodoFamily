@@ -188,13 +188,13 @@ const faceFrame = 'flex w-full min-w-0 flex-col items-center gap-1 rounded-xl py
 
 export function Home() {
   const t = useMessages()
-  const { household, person, personId, shared, allowed } = useSession()
+  const { household, person, personId, shared, allowed, store } = useSession()
   const roleOf = (p: Person) => household.roles.find((r) => r.id === p.roleId)?.name
   const [looking, setLooking] = useState<string | null>()
   const [open, setOpen] = useState<string>()
   const [adding, setAdding] = useState(false)
-  const area = household.areas.find((a) => a.id === open)
-  const looked = person(looking)
+  const area = household.areas.find((a) => a.id === (open && store.idNow(open)))
+  const looked = person(looking && store.idNow(looking))
   return (
     <div className={`flex flex-col gap-8 ${shared ? '' : 'lg:grid lg:grid-cols-2 lg:items-start lg:gap-10'}`}>
       <div className="flex flex-col gap-8">

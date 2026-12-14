@@ -34,6 +34,7 @@ export function Lists({ at }: { at?: string }) {
     nav.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
   }, [list?.id])
 
+  // By its address, which stays when the server names a new list: what is being typed there stays too.
   return (
     <>
       <nav
@@ -64,7 +65,7 @@ export function Lists({ at }: { at?: string }) {
           </button>
         )}
       </nav>
-      {list ? <OneList key={list.id} list={list} /> : <Shopping />}
+      {list ? <OneList key={at} list={list} /> : <Shopping />}
       {adding && <ListSheet onClose={() => setAdding(false)} />}
     </>
   )

@@ -616,6 +616,27 @@ test('a surprise: two phones and the kitchen', async ({ browser, home }) => {
   await expect(chips(sams)).toHaveCount(3)
 })
 
+test('what is typed on a new list stays when a slow server names it', async ({ browser, home }) => {
+  const page = await enter(browser, home, home.sam)
+  let release = () => {}
+  const held = new Promise<void>((done) => (release = done))
+  await page.route('**/api/actions', async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.getByRole('link', { name: 'Lists' }).click()
+  await page.getByRole('button', { name: 'New list' }).click()
+  await page.getByLabel('Name').fill('Camping')
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await page.getByLabel('Add to the list').fill('tent')
+  const address = page.url()
+  release()
+  await expect(async () => expect(page.url()).not.toBe(address)).toPass()
+  await expect(page.getByLabel('Add to the list')).toHaveValue('tent')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('checkbox', { name: 'tent' })).toBeVisible()
+})
+
 test('OpenTodo is connected, moved and disconnected from the app', async ({ browser }) => {
   const house = await startHouse({ tellAddress: false })
   // The same OpenTodo at a second address.

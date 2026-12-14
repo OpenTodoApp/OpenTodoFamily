@@ -199,7 +199,7 @@ function Meals() {
 
 export function Today() {
   const t = useMessages()
-  const { household, personId, person, today, shared, allowed } = useSession()
+  const { household, personId, person, today, shared, allowed, store } = useSession()
   const actions = useChoreActions()
   const oneTap = useOneTap()
   const [open, setOpen] = useState<string>()
@@ -208,8 +208,8 @@ export function Today() {
   const [stopAsking] = useState(() => () => setAsking(undefined))
   const day = dayFor(household, personId, today)
   const due = [...day.mine, ...day.anyones, ...day.others]
-  const opened = household.chores.find((c) => c.id === open && !c.finished)
-  const asked = household.chores.find((c) => c.id === asking && !c.finished)
+  const opened = household.chores.find((c) => c.id === (open && store.idNow(open)) && !c.finished)
+  const asked = household.chores.find((c) => c.id === (asking && store.idNow(asking)) && !c.finished)
 
   const row = (c: Chore, end?: React.ReactNode, tickable = true) => {
     const owner = whose(c)
