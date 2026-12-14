@@ -1,14 +1,26 @@
-import { createContext, useContext } from 'react'
-import { en, type Messages } from './en'
-import { it } from './it'
+import { createContext, use, useContext } from 'react'
+import type { Messages } from './en'
 
-export const catalogues = { it, en }
-export type Lang = keyof typeof catalogues
+/** Each language is loaded when someone reads it. */
+const loaders = {
+  it: () => import('./it').then((m) => m.it),
+  en: () => import('./en').then((m) => m.en),
+} satisfies Record<string, () => Promise<Messages>>
+export type Lang = keyof typeof loaders
+export const isLang = (name: string): name is Lang => Object.hasOwn(loaders, name)
+
+const loaded: Partial<Record<Lang, Promise<Messages>>> = {}
+/** Waits for the words of a language, inside a Suspense. */
+export const useLanguage = (lang: Lang) => use((loaded[lang] ??= loaders[lang]()))
 
 export const browserLang = (): Lang => (navigator.language.toLowerCase().startsWith('it') ? 'it' : 'en')
 
-export const MessagesContext = createContext<Messages>(en)
-export const useMessages = () => useContext(MessagesContext)
+export const MessagesContext = createContext<Messages | null>(null)
+export function useMessages() {
+  const t = useContext(MessagesContext)
+  if (!t) throw new Error('no language')
+  return t
+}
 
 /** What a person reads for an error code of the server. */
 export const problem = (t: Messages, code: string) =>

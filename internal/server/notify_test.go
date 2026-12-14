@@ -211,7 +211,7 @@ func TestNotifications(t *testing.T) {
 		b.expect("ari: hello", "sam: hello")
 	})
 
-	_, h := act(aris, map[string]any{"type": "addArea", "name": "Planted kitchen"})
+	_, h := act(aris, map[string]any{"type": "addRooms", "rooms": []map[string]any{{"name": "Planted kitchen"}}})
 	kitchen := h.Areas[0].ID
 	act(sams, map[string]any{"type": "hold", "area": kitchen, "person": ot.Sam.ID, "on": true})
 	_, h = act(aris, map[string]any{"type": "addPerson", "name": "Bo", "icon": "turtle", "hue": "teal"})

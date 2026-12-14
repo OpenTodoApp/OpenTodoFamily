@@ -1,4 +1,5 @@
 import { whose } from './chores'
+import { follow } from './rooms'
 import type { Area, Change, Household } from './types'
 
 const nothing = (household: Household): Change => ({ household, undo: (h) => h })
@@ -9,15 +10,6 @@ const swap = (h: Household, area: Area): Household => ({
 })
 
 const without = ({ passing: _, ...area }: Area): Area => area
-
-export function addArea(h: Household, id: string, name: string, includes?: string): Change {
-  if (!name.trim()) return nothing(h)
-  const area: Area = { id, name: name.trim(), includes: includes?.trim() || undefined, holderIds: [] }
-  return {
-    household: { ...h, areas: [...h.areas, area] },
-    undo: (now) => ({ ...now, areas: now.areas.filter((a) => a.id !== id) }),
-  }
-}
 
 export function changeArea(h: Household, areaId: string, name: string, includes?: string): Change {
   const area = h.areas.find((a) => a.id === areaId)
@@ -32,14 +24,16 @@ export function changeArea(h: Household, areaId: string, name: string, includes?
   }
 }
 
-/** Removes an area; its chores stay. */
-export function removeArea(h: Household, areaId: string): Change {
+/** Removes an area; its chores go too, or stay without one. */
+export function removeArea(h: Household, areaId: string, withChores: boolean): Change {
   if (!h.areas.some((a) => a.id === areaId)) return nothing(h)
-  const chores = h.chores.map((c) => (c.areaId === areaId ? { ...c, areaId: undefined } : c))
+  const chores = withChores
+    ? h.chores.filter((c) => c.areaId !== areaId)
+    : h.chores.map((c) => (c.areaId === areaId ? { ...c, areaId: undefined } : c))
   return { household: { ...h, chores, areas: h.areas.filter((a) => a.id !== areaId) }, undo: () => h }
 }
 
-/** Makes a person one of an area's holders, or no longer one. */
+/** Makes a person one of an area's holders, or no longer one. The chores that go with the area follow. */
 export function hold(h: Household, areaId: string, personId: string, holds: boolean): Change {
   const area = h.areas.find((a) => a.id === areaId)
   if (!area || area.holderIds.includes(personId) === holds) return nothing(h)
@@ -47,7 +41,8 @@ export function hold(h: Household, areaId: string, personId: string, holds: bool
     ...(!holds && area.passing?.from === personId ? without(area) : area),
     holderIds: holds ? [...area.holderIds, personId] : area.holderIds.filter((p) => p !== personId),
   }
-  return { household: swap(h, next), undo: (now) => swap(now, area) }
+  const after = follow(swap(h, next), areaId, area.holderIds, () => next.holderIds)
+  return { household: after.household, undo: (now) => swap(after.undo(now), area) }
 }
 
 /** Asks someone to take an area. Nothing moves until they accept. */
@@ -76,21 +71,28 @@ export function answerArea(h: Household, areaId: string, personId: string, accep
   const { from } = area.passing
   const held: Area = { ...without(area), holderIds: area.holderIds.map((p) => (p === from ? personId : p)) }
   const chores = h.chores.map((c) => {
-    if (c.areaId !== areaId || c.finished || c.turns) return c // turns go on as they are
+    if (c.areaId !== areaId || c.finished || c.turns) return c
     return {
       ...c,
       holderId: c.holderId === from ? personId : c.holderId,
       ...(c.standIn && whose(c) === from && { standIn: { personId } }),
     }
   })
+  // Turns that went with the area go on with the new person in the old one's place.
+  const turned = follow({ ...swap(h, held), chores }, areaId, area.holderIds.length > 1 ? area.holderIds : [''], (c) =>
+    (c.turns ?? []).filter((p) => p !== personId).map((p) => (p === from ? personId : p)),
+  )
   return {
-    household: { ...swap(h, held), chores },
-    undo: (now) => ({
-      ...swap(now, area),
-      chores: now.chores.map((c) => {
-        const i = chores.indexOf(c)
-        return i >= 0 ? h.chores[i] : c
-      }),
-    }),
+    household: turned.household,
+    undo: (after) => {
+      const now = turned.undo(after)
+      return {
+        ...swap(now, area),
+        chores: now.chores.map((c) => {
+          const i = chores.indexOf(c)
+          return i >= 0 ? h.chores[i] : c
+        }),
+      }
+    },
   }
 }

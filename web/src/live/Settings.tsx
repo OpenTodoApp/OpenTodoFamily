@@ -144,7 +144,7 @@ function LiveDeviceFor({ onShared, onSignOut }: { onShared: () => void; onSignOu
 }
 
 /** The settings of a real home. */
-export function LiveSettings({
+export default function LiveSettings({
   home,
   lang,
   setLang,

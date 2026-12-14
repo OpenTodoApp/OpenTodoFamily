@@ -144,7 +144,7 @@ func TestFromANameToAnAccount(t *testing.T) {
 		f := setUp(t)
 		now := day(0)
 		daily := &Repeat{Days: 1, From: "fixed"}
-		f.must(f.home.AddArea(ctx, f.ari, f.key(), "Pets", ""))
+		f.must(f.home.AddRooms(ctx, f.ari, f.key(), []Room{{Name: "Pets"}}))
 		pets := f.read().Areas[0].ID
 		f.must(f.home.Hold(ctx, f.ari, pets, f.bo, true))
 		f.must(f.home.Hold(ctx, f.ari, pets, f.ari.ID, true))

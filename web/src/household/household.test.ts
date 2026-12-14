@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addArea, answerArea, changeArea, hold, passArea, removeArea, takeBackArea } from './areas'
+import { answerArea, changeArea, hold, passArea, removeArea, takeBackArea } from './areas'
 import { changeCalendar, eventsOn, removeCalendar } from './calendars'
 import { addChore, changeChore, dayFor, giveBack, monthly, removeChore, take, tick, usualHolder, whose } from './chores'
 import { addDays, addMonth, daysBetween } from './days'
@@ -23,6 +23,7 @@ import {
 } from './meals'
 import { addList, addToList, removeItem, removeList, renameList, sees, shareList, tickListItem } from './lists'
 import { addPerson, admit, changePerson, removePerson } from './people'
+import { addRooms, every, firstDays, moreOrLess } from './rooms'
 import { addRole, changeRole, giveRole, may, removeRole } from './roles'
 import {
   addSection,
@@ -48,6 +49,7 @@ const chore = (over: Partial<Chore> = {}): Chore => ({
   repeat: { days: 1, from: 'fixed' },
   ...over,
 })
+const pets = { name: 'Pets', holderIds: [], chores: [] }
 const home = (over: Partial<Household> = {}): Household => ({
   id: 'h',
   name: 'Home',
@@ -230,7 +232,7 @@ describe('people', () => {
   })
   it('leave their chores to anyone', () => {
     let h = addPerson(home({ chores: [chore({ holderId: 'bo' })] }), 'bo', bo).household
-    h = hold(addArea(h, 'pets', 'Pets').household, 'pets', 'bo', true).household
+    h = hold(addRooms(h, 'p', [pets]).household, 'p-0', 'bo', true).household
     h = removePerson(h, 'bo').household
     expect([h.chores[0].holderId, h.areas[0].holderIds]).toEqual([null, []])
   })
@@ -266,11 +268,11 @@ describe('areas', () => {
     expect(passArea(h, 'kitchen', 'sam', 'ari').household).toBe(h)
   })
   it('can be held by several people or no one', () => {
-    let h = addArea(home(), 'pets', 'Pets').household
-    h = hold(h, 'pets', 'ari', true).household
-    h = hold(h, 'pets', 'sam', true).household
+    let h = addRooms(home(), 'p', [pets]).household
+    h = hold(h, 'p-0', 'ari', true).household
+    h = hold(h, 'p-0', 'sam', true).household
     expect(h.areas[0].holderIds).toEqual(['ari', 'sam'])
-    expect(hold(h, 'pets', 'ari', false).household.areas[0].holderIds).toEqual(['sam'])
+    expect(hold(h, 'p-0', 'ari', false).household.areas[0].holderIds).toEqual(['sam'])
   })
 })
 
@@ -280,7 +282,8 @@ describe('changing an area', () => {
     const c = changeArea(h, 'k', ' Cooking ', '')
     expect(c.household.areas[0]).toMatchObject({ name: 'Cooking', holderIds: ['ari'] })
     expect(c.undo(c.household).areas[0].name).toBe('Kitchen')
-    expect(removeArea(h, 'k').household.chores[0].areaId).toBeUndefined()
+    expect(removeArea(h, 'k', false).household.chores[0].areaId).toBeUndefined()
+    expect(removeArea(h, 'k', true).household.chores).toEqual([])
   })
 })
 
@@ -725,5 +728,80 @@ describe('calendars', () => {
     const gone = removeCalendar(h, 'bo')
     expect([gone.household.calendars!.length, gone.household.events]).toEqual([1, []])
     expect(gone.undo(gone.household).events).toHaveLength(1)
+  })
+})
+
+describe('rooms', () => {
+  const thing = (title: string, days = 7) => ({ title, day: today, repeat: every(days, false) })
+  const bath = { name: 'Bath', holderIds: ['ari', 'sam'], chores: [thing('Shower'), thing('Mirror', 14)] }
+  const who = (h: Household) => h.chores.map((c) => [c.title, c.holderId, c.turns?.join()])
+  it('come with their chores, and go with one Undo', () => {
+    const before = home({ areas: [{ id: 'a', name: 'attic', holderIds: ['sam'] }] })
+    const c = addRooms(before, 'p', [bath, { name: 'Attic', holderIds: ['ari'], chores: [thing('Boxes')] }])
+    expect(c.household.areas.map((a) => [a.name, a.holderIds.join()])).toEqual([
+      ['attic', 'ari'],
+      ['Bath', 'ari,sam'],
+    ])
+    expect(who(c.household).slice(1)).toEqual([
+      ['Shower', 'ari', 'ari,sam'],
+      ['Mirror', 'ari', 'ari,sam'],
+      ['Boxes', 'ari', undefined],
+    ])
+    expect(c.undo(c.household)).toEqual(before)
+  })
+  it('take their chores along when somebody else looks after them', () => {
+    let h = addRooms(home({ chores: [] }), 'p', [{ ...bath, holderIds: [] }]).household
+    h = addChore(h, 'x', { title: 'Given', day: today, holderId: 'sam', areaId: 'p-0' }).household
+    expect(who(h).map((w) => w[1])).toEqual([null, null, 'sam'])
+    h = hold(h, 'p-0', 'ari', true).household
+    expect(who(h).map((w) => w[1])).toEqual(['ari', 'ari', 'sam'])
+    const joined = hold(h, 'p-0', 'sam', true)
+    expect(who(joined.household)).toEqual([
+      ['Shower', 'ari', 'ari,sam'],
+      ['Mirror', 'ari', 'ari,sam'],
+      ['Given', 'sam', undefined],
+    ])
+    expect(joined.undo(joined.household)).toEqual(h)
+  })
+  it('keep the place in the turns when handed over', () => {
+    const three = addPerson(home({ chores: [] }), 'bo', { name: 'Bo', icon: 'turtle', hue: 'teal' }).household
+    const asked = passArea(addRooms(three, 'p', [bath]).household, 'p-0', 'ari', 'bo').household
+    const c = answerArea(asked, 'p-0', 'bo', true)
+    expect(who(c.household)[0]).toEqual(['Shower', 'bo', 'bo,sam'])
+    expect(c.undo(c.household)).toEqual(asked)
+  })
+  it('spread their first days', () => {
+    const often = [3, 7, 30, 60, 7, 7, 7, 14, 7, 14, 60, 14]
+    const days = firstDays(often, today)
+    const on = (d: number) => days.filter((x) => x === addDays(today, d)).length
+    expect(on(0)).toBeGreaterThan(0)
+    expect(on(0)).toBeLessThanOrEqual(2)
+    expect(Math.max(...days.map((d) => daysBetween(today, d)))).toBeLessThan(28)
+    // Saturday, from a Monday.
+    const saturdays = firstDays(often, today, 5)
+    often.forEach((n, i) => n >= 7 && expect(daysBetween(today, saturdays[i]) % 7).toBe(5))
+    expect(daysBetween(today, saturdays[0])).toBeLessThan(3)
+    expect(new Set(saturdays).size).toBeGreaterThan(3)
+  })
+  it('keep whole weeks with a cleaning day', () => {
+    expect([3, 7, 30, 60, 90, 365].map((n) => every(n, true).days)).toEqual([3, 7, 28, 63, 91, 364])
+    expect([every(3, true).from, every(7, true).from, every(7, false).from]).toEqual(['elastic', 'fixed', 'elastic'])
+  })
+  it('come back more or less often, from when they were done', () => {
+    const doneAt = now - 5 * 86_400_000
+    const c = chore({ repeat: every(14, false), doneAt, day: addDays(today, 9) })
+    expect(moreOrLess(c, 7, today)).toEqual({ repeat: every(7, false), day: addDays(today, 2) })
+    expect(moreOrLess(c, 3, today).day).toBe(today)
+    expect(moreOrLess({ ...c, doneAt: undefined }, 3, today).day).toBe(addDays(today, 3))
+    // Done on Wednesday the 9th instead of Tuesday: still on Tuesdays.
+    const tuesday = chore({ repeat: every(30, true), doneAt, day: addDays(today, 22) })
+    expect(moreOrLess(tuesday, 7, today)).toEqual({ repeat: every(7, true), day: addDays(today, 1) })
+  })
+  it('know when a thing was last done', () => {
+    const h = home({ chores: [chore({ repeat: every(7, false), day: addDays(today, 3) })] })
+    const c = tick(h, { choreId: 'dishes', day: addDays(today, 3), personId: 'ari', now })
+    expect(c.household.chores[0]).toMatchObject({ doneAt: now, day: addDays(today, 7) })
+    expect(changeChore(c.household, 'dishes', { title: 'D', day: today, holderId: null }).household.chores[0].doneAt).toBe(now) // prettier-ignore
+    expect(c.undo(c.household).chores[0].doneAt).toBeUndefined()
   })
 })

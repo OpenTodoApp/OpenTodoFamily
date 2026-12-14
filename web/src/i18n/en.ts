@@ -20,6 +20,7 @@ const span = (from: Day, to: Day) =>
   )
 
 export const en = {
+  lang: 'en' as 'it' | 'en',
   nav: 'Main',
   today: 'Today',
   shopping: 'Shopping',
@@ -93,13 +94,26 @@ export const en = {
   repeats: 'Again',
   inTurns: 'In turns',
   whoseTurn: 'Whose turn?',
-  then: (names: string[]) => `Then ${names.join(', ')}`,
+  nextTurns: (names: string[]) => `Then ${names.join(', ')}`,
   once: 'Just once',
   daily: 'Every day',
   weekly: 'Every week',
   loosely: 'About every two weeks',
   monthly: 'Every month',
-  everyDays: (n: number) => `Every ${n} days`,
+  everyDays: (n: number) =>
+    n === 1
+      ? 'Every day'
+      : n === 7
+        ? 'Every week'
+        : n === 30
+          ? 'Every month'
+          : n === 365
+            ? 'Every year'
+            : n % 7 === 0
+              ? `Every ${n / 7} weeks`
+              : n % 30 === 0
+                ? `Every ${n / 30} months`
+                : `Every ${n} days`,
   asInOpenTodo: 'As set in OpenTodo',
   added: (c: string) => `${c}: added`,
 
@@ -209,8 +223,24 @@ export const en = {
   notOnList: (c: string) => `${c} taken off`,
 
   people: 'Who lives here',
-  areas: 'Who looks after what',
-  newArea: 'New area',
+  areas: 'Rooms and areas',
+  newRooms: 'Add rooms',
+  planHow: 'Choose the rooms: each one proposes what to clean and how often.',
+  makePlan: 'Make the cleaning plan',
+  whichRooms: 'Which rooms?',
+  anotherRoom: 'Another room',
+  whatAndHowOften: 'What, and how often?',
+  thingsLater: 'Open the room later to add what to do there.',
+  cleaningDay: 'Is there a cleaning day?',
+  noDay: 'No',
+  createPlan: (n: number) => (n === 0 ? 'Add the rooms' : `Make the plan: ${n === 1 ? '1 thing' : `${n} things`}`),
+  planReady: (n: number) =>
+    `The plan is ready. ${n === 0 ? 'Nothing for today.' : n === 1 ? '1 thing for today.' : `${n} things for today.`}`,
+  toDo: (n: number) => (n === 0 ? 'All is well' : n === 1 ? '1 thing to do' : `${n} things to do`),
+  doneAgo: (n: number) => (n <= 0 ? 'Done today' : n === 1 ? 'Done yesterday' : `Done ${n} days ago`),
+  inDays: (n: number) => (n === 1 ? 'Tomorrow' : `In ${n} days`),
+  howOften: (c: string) => `How often: ${c}`,
+  anotherThing: 'Another thing to do here',
   areaName: 'Name',
   includes: 'What is in it',
   heldBy: 'Who looks after it',
@@ -241,7 +271,9 @@ export const en = {
   isNow: (p: string, r: string) => `${p}: ${r}`,
 
   changeArea: 'Change the area',
-  removeArea: 'Its chores stay, without an area.',
+  removeArea: (n: number) => (n === 1 ? 'It has 1 chore.' : `It has ${n} chores.`),
+  removeBoth: 'Remove the chores too',
+  removeOnly: 'Keep the chores, without an area',
   newPerson: 'Add someone',
   personName: 'Name',
   withAccount: 'With an account',

@@ -1,8 +1,9 @@
-import { ChevronRight, Coffee, ExternalLink, Heart } from 'lucide-react'
+import { ChevronRight, Coffee, Heart } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { mealtimes } from '../household/sections'
 import { useMessages, type Lang } from '../i18n'
 import { Chips } from '../ui/controls'
+import { Away } from '../ui/Away'
 import { Face } from '../ui/Face'
 import { Calendars } from './Calendars'
 import { useSession } from './context'
@@ -18,21 +19,6 @@ export function Group({ title, children }: { title: string; children: ReactNode 
       <h2 className="px-1 text-sm font-medium text-soft">{title}</h2>
       {children}
     </section>
-  )
-}
-
-/** A link out of the app. Nothing is loaded from there until someone opens it. */
-export function Away({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={className ?? 'flex min-h-12 items-center justify-between gap-3 px-4 py-2'}
-    >
-      {children}
-      {!className && <ExternalLink aria-hidden className="size-4 shrink-0 text-soft" strokeWidth={1.75} />}
-    </a>
   )
 }
 

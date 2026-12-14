@@ -186,6 +186,8 @@ const flatmates: Build = (today, lang) => {
 
 const generations: Build = (today, lang) => {
   const s = (it: string, en: string) => (lang === 'it' ? it : en)
+  const ago = (days: number) => Date.now() - days * 86_400_000
+  const bath = { areaId: 'bath', holderId: 'ari', turns: ['ari', 'toni'] }
   return {
     ...base(lang),
     id: 'generations',
@@ -208,6 +210,7 @@ const generations: Build = (today, lang) => {
         holderIds: ['ari', 'kai'],
         includes: s('Lavare, stendere, piegare', 'Wash, hang, fold'),
       },
+      { id: 'bath', name: s('Bagno', 'Bathroom'), holderIds: ['ari', 'toni'] },
       { id: 'pets', name: s('Animali', 'Pets'), holderIds: ['luce'] },
       { id: 'garden', name: s('Orto', 'Garden'), holderIds: [] },
     ],
@@ -251,6 +254,7 @@ const generations: Build = (today, lang) => {
         holderId: 'toni',
         day: addDays(today, 1),
         repeat: loosely,
+        doneAt: ago(13),
         areaId: 'kitchen',
       },
       {
@@ -260,6 +264,21 @@ const generations: Build = (today, lang) => {
         repeat: { days: 3, from: 'elastic' },
         areaId: 'garden',
       },
+      {
+        title: s('Doccia', 'Shower'),
+        ...bath,
+        day: addDays(today, 2),
+        repeat: { days: 7, from: 'elastic' },
+        doneAt: ago(5),
+      },
+      {
+        title: s('Lavandino e WC', 'Sink and toilet'),
+        ...bath,
+        day: addDays(today, 4),
+        repeat: { days: 7, from: 'elastic' },
+        doneAt: ago(3),
+      },
+      { title: s('Specchio', 'Mirror'), ...bath, day: addDays(today, 9), repeat: loosely, doneAt: ago(5) },
     ]),
     shopping: items([
       [s('mele', 'apples'), 'produce', '1 kg'],

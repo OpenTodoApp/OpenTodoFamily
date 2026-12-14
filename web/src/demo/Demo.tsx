@@ -1,13 +1,15 @@
-import { useMemo, useState } from 'react'
+import { lazy, startTransition, useEffect, useMemo, useState } from 'react'
 import { App } from '../app/App'
-import { DeviceFor, Settings } from '../app/Settings'
 import { dayOf } from '../household/days'
 import { browserStore } from '../household/store'
 import type { Household } from '../household/types'
-import { browserLang, catalogues, MessagesContext, type Lang } from '../i18n'
+import { browserLang, isLang, MessagesContext, useLanguage, type Lang } from '../i18n'
 import { Button, Chips, Sheet } from '../ui/controls'
 import { FacePicker } from '../ui/Face'
 import { firstPerson, offered, samples, type SampleId } from './samples'
+
+const loadSettings = () => import('./DemoSettings')
+const DemoSettings = lazy(loadSettings)
 
 interface Choice {
   sample: SampleId
@@ -47,7 +49,7 @@ function firstChoice(): Choice {
     sample,
     as,
     shared: asked.has('shared') ? asked.get('shared') === '1' : saved.shared === true,
-    lang: Object.hasOwn(catalogues, langAsked) ? (langAsked as Lang) : browserLang(),
+    lang: isLang(langAsked) ? langAsked : browserLang(),
   }
 }
 
@@ -68,33 +70,30 @@ export function Demo() {
   const [open, setOpen] = useState(false)
   const { sample, lang } = choice
   const store = useMemo(() => openStore({ sample, lang } as Choice, round > 0), [sample, lang, round])
-  const t = catalogues[lang]
+  const t = useLanguage(lang)
+  useEffect(() => void loadSettings().catch(() => {}), [])
 
   const choose = (change: Partial<Choice>) => {
     const next = { ...choice, ...change }
     if (change.sample) next.as = firstPerson[change.sample]
     write(choiceKey, next)
     if (location.search) history.replaceState(null, '', location.pathname + location.hash)
-    setRound(0)
-    setChoice(next)
+    startTransition(() => {
+      setRound(0)
+      setChoice(next)
+    })
   }
   const [today] = useState(() => dayOf(new Date()))
 
   return (
-    <>
+    <MessagesContext value={t}>
       <App
         key={`${sample} ${lang} ${round}`}
         store={store}
         personId={choice.as}
         shared={choice.shared}
-        lang={lang}
         settings={
-          <Settings
-            lang={lang}
-            setLang={(l) => choose({ lang: l })}
-            deviceFor={<DeviceFor onChange={(shared) => choose({ shared })} />}
-            openTodo={<p className="rounded-card bg-card p-4">{t.door.inDemo}</p>}
-          />
+          <DemoSettings lang={lang} setLang={(l) => choose({ lang: l })} onShared={(shared) => choose({ shared })} />
         }
         banner={
           <aside
@@ -109,58 +108,56 @@ export function Demo() {
         }
       />
       {open && (
-        <MessagesContext value={t}>
-          <Sheet title={t.demoTitle} onClose={() => setOpen(false)}>
-            <div>
-              <h3 className="mb-2 text-sm font-medium text-soft">{t.demoHome}</h3>
-              <Chips
-                label={t.demoHome}
-                value={sample}
-                options={offered.map((id) => ({ value: id, label: samples[id](today, lang).name }))}
-                onChange={(id) => choose({ sample: id })}
-              />
-            </div>
-            <div>
-              <h3 className="mb-1 text-sm font-medium text-soft">{t.demoAs}</h3>
-              <FacePicker
-                label={t.demoAs}
-                people={store.get().people}
-                chosen={choice.as}
-                onPick={(id) => id && choose({ as: id })}
-              />
-            </div>
-            <label className="flex min-h-11 items-center gap-3">
-              <input
-                type="checkbox"
-                checked={choice.shared}
-                onChange={(e) => choose({ shared: e.target.checked })}
-                className="size-6 accent-(--act)"
-              />
-              {t.demoShared}
-            </label>
-            <div>
-              <h3 className="mb-2 text-sm font-medium text-soft">{t.demoLang}</h3>
-              <Chips
-                label={t.demoLang}
-                value={lang}
-                options={[
-                  { value: 'it', label: 'Italiano' },
-                  { value: 'en', label: 'English' },
-                ]}
-                onChange={(l) => choose({ lang: l })}
-              />
-            </div>
-            <Button
-              onClick={() => {
-                setRound((r) => r + 1)
-                setOpen(false)
-              }}
-            >
-              {t.demoAgain}
-            </Button>
-          </Sheet>
-        </MessagesContext>
+        <Sheet title={t.demoTitle} onClose={() => setOpen(false)}>
+          <div>
+            <h3 className="mb-2 text-sm font-medium text-soft">{t.demoHome}</h3>
+            <Chips
+              label={t.demoHome}
+              value={sample}
+              options={offered.map((id) => ({ value: id, label: samples[id](today, lang).name }))}
+              onChange={(id) => choose({ sample: id })}
+            />
+          </div>
+          <div>
+            <h3 className="mb-1 text-sm font-medium text-soft">{t.demoAs}</h3>
+            <FacePicker
+              label={t.demoAs}
+              people={store.get().people}
+              chosen={choice.as}
+              onPick={(id) => id && choose({ as: id })}
+            />
+          </div>
+          <label className="flex min-h-11 items-center gap-3">
+            <input
+              type="checkbox"
+              checked={choice.shared}
+              onChange={(e) => choose({ shared: e.target.checked })}
+              className="size-6 accent-(--act)"
+            />
+            {t.demoShared}
+          </label>
+          <div>
+            <h3 className="mb-2 text-sm font-medium text-soft">{t.demoLang}</h3>
+            <Chips
+              label={t.demoLang}
+              value={lang}
+              options={[
+                { value: 'it', label: 'Italiano' },
+                { value: 'en', label: 'English' },
+              ]}
+              onChange={(l) => choose({ lang: l })}
+            />
+          </div>
+          <Button
+            onClick={() => {
+              setRound((r) => r + 1)
+              setOpen(false)
+            }}
+          >
+            {t.demoAgain}
+          </Button>
+        </Sheet>
       )}
-    </>
+    </MessagesContext>
   )
 }

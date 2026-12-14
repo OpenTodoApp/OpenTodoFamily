@@ -1,18 +1,31 @@
 import { CloudOff, CookingPot, House, ListChecks, Plus, Settings, Sun, type LucideIcon } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react'
 import { dayOf } from '../household/days'
 import type { HouseholdStore } from '../household/store'
-import { catalogues, MessagesContext, useMessages, type Lang } from '../i18n'
+import { useMessages } from '../i18n'
 import { Face } from '../ui/Face'
 import { ToastArea } from '../ui/Toast'
 import { ChoreForm } from './ChoreForm'
 import { SessionContext, useSession, type WithServer } from './context'
-import { Meals } from './Meals'
-import { Home } from './Home'
-import { Lists } from './Lists'
 import { Today } from './Today'
 
-const screens = { today: Today, lists: Lists, meals: Meals, home: Home }
+/** The app opens on Today; the other screens come right after it, so that a tap finds them there. */
+const others = {
+  lists: () => import('./Lists').then((m) => ({ default: m.Lists })),
+  meals: () => import('./Meals').then((m) => ({ default: m.Meals })),
+  home: () => import('./Home').then((m) => ({ default: m.Home })),
+  plan: () => import('./Plan'),
+}
+const screens = { today: Today, lists: lazy(others.lists), meals: lazy(others.meals), home: lazy(others.home) }
 type Screen = keyof typeof screens
 /** Settings are rare: they open from the face at the top, not from the bar. */
 type Place = Screen | 'settings'
@@ -97,7 +110,6 @@ export interface AppProps extends WithServer {
   store: HouseholdStore
   personId: string
   shared: boolean
-  lang: Lang
   /** One line above everything. */
   banner?: ReactNode
   /** The settings screen. */
@@ -109,7 +121,6 @@ export function App({
   store,
   personId,
   shared,
-  lang,
   banner,
   settings,
   repair,
@@ -119,7 +130,7 @@ export function App({
   addCalendar,
   weekOfMeals,
 }: AppProps) {
-  const t = catalogues[lang]
+  const t = useMessages()
   const { screen, at } = useScreen()
   const today = useToday()
   const session = useMemo(
@@ -129,65 +140,66 @@ export function App({
   const fresh = useSyncExternalStore(store.subscribe, store.fresh)
   const waits = useSyncExternalStore(store.subscribe, store.waits)
   useLayoutEffect(() => {
-    document.documentElement.lang = lang
+    document.documentElement.lang = t.lang
     document.documentElement.toggleAttribute('data-shared', shared)
-  }, [lang, shared])
+  }, [t.lang, shared])
+  useEffect(() => {
+    for (const load of Object.values(others)) void load().catch(() => {}) // asked for again when it is opened
+  }, [])
   const Current = screen === 'settings' ? undefined : screens[screen]
   return (
-    <MessagesContext value={t}>
-      <SessionContext value={session}>
-        <ToastArea onRefusal={store.onRefusal}>
-          <div className="wide:pl-28">
-            {banner}
-            {!fresh && (
-              <p role="status" className="flex items-center justify-center gap-2 px-4 pt-3 text-sm text-soft">
-                <CloudOff aria-hidden className="size-4" strokeWidth={1.75} />
-                {waits ? t.waits : t.stale}
-              </p>
-            )}
-            <main
-              className={`mx-auto px-5 pt-5 pb-[calc(8rem+env(safe-area-inset-bottom))] wide:pb-24 ${shared ? '' : 'max-w-2xl lg:max-w-5xl lg:px-8 lg:pt-8'}`}
-            >
-              <header className="mb-5 flex items-start justify-between gap-3">
-                <div className="wide:flex wide:items-baseline wide:gap-4">
-                  <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">{t[screen]}</h1>
-                  {screen === 'today' && <p className="text-soft first-letter:uppercase">{t.date(today)}</p>}
-                </div>
-                {screen !== 'settings' && <ToSettings />}
-              </header>
-              {Current ? <Current key={`${personId} ${shared}`} at={at} /> : settings}
-            </main>
+    <SessionContext value={session}>
+      <ToastArea onRefusal={store.onRefusal}>
+        <div className="wide:pl-28">
+          {banner}
+          {!fresh && (
+            <p role="status" className="flex items-center justify-center gap-2 px-4 pt-3 text-sm text-soft">
+              <CloudOff aria-hidden className="size-4" strokeWidth={1.75} />
+              {waits ? t.waits : t.stale}
+            </p>
+          )}
+          <main
+            className={`mx-auto px-5 pt-5 pb-[calc(8rem+env(safe-area-inset-bottom))] wide:pb-24 ${shared ? '' : 'max-w-2xl lg:max-w-5xl lg:px-8 lg:pt-8'}`}
+          >
+            <header className="mb-5 flex items-start justify-between gap-3">
+              <div className="wide:flex wide:items-baseline wide:gap-4">
+                <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">{t[screen]}</h1>
+                {screen === 'today' && <p className="text-soft first-letter:uppercase">{t.date(today)}</p>}
+              </div>
+              {screen !== 'settings' && <ToSettings />}
+            </header>
+            <Suspense>{Current ? <Current key={`${personId} ${shared}`} at={at} /> : settings}</Suspense>
+          </main>
+        </div>
+        <div className={`${barFrame} ${railFrame}`}>
+          <nav
+            aria-label={t.nav}
+            className="flex-1 rounded-full border border-line bg-card p-1 shadow-lg wide:flex-none wide:rounded-none wide:border-0 wide:bg-transparent wide:p-0 wide:shadow-none"
+          >
+            <ul className="flex wide:flex-col wide:gap-2">
+              {(Object.keys(screens) as Screen[]).map((s) => {
+                const Icon = icons[s]
+                return (
+                  <li key={s} className="flex-1">
+                    <a
+                      href={`#/${s}`}
+                      aria-current={s === screen ? 'page' : undefined}
+                      className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-xs text-soft wide:rounded-xl aria-[current]:bg-well aria-[current]:font-medium aria-[current]:text-ink"
+                    >
+                      <Icon aria-hidden className="size-5.5" strokeWidth={1.75} />
+                      {t[s]}
+                    </a>
+                  </li>
+                )
+              })}
+            </ul>
+          </nav>
+          {/* In the rail it keeps its room on every screen, so that the places above never move. */}
+          <div className="empty:hidden wide:empty:block wide:h-16 wide:self-center">
+            {screen === 'today' && <NewChore />}
           </div>
-          <div className={`${barFrame} ${railFrame}`}>
-            <nav
-              aria-label={t.nav}
-              className="flex-1 rounded-full border border-line bg-card p-1 shadow-lg wide:flex-none wide:rounded-none wide:border-0 wide:bg-transparent wide:p-0 wide:shadow-none"
-            >
-              <ul className="flex wide:flex-col wide:gap-2">
-                {(Object.keys(screens) as Screen[]).map((s) => {
-                  const Icon = icons[s]
-                  return (
-                    <li key={s} className="flex-1">
-                      <a
-                        href={`#/${s}`}
-                        aria-current={s === screen ? 'page' : undefined}
-                        className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-xs text-soft wide:rounded-xl aria-[current]:bg-well aria-[current]:font-medium aria-[current]:text-ink"
-                      >
-                        <Icon aria-hidden className="size-5.5" strokeWidth={1.75} />
-                        {t[s]}
-                      </a>
-                    </li>
-                  )
-                })}
-              </ul>
-            </nav>
-            {/* In the rail it keeps its room on every screen, so that the places above never move. */}
-            <div className="empty:hidden wide:empty:block wide:h-16 wide:self-center">
-              {screen === 'today' && <NewChore />}
-            </div>
-          </div>
-        </ToastArea>
-      </SessionContext>
-    </MessagesContext>
+        </div>
+      </ToastArea>
+    </SessionContext>
   )
 }

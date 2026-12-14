@@ -18,6 +18,7 @@ const span = (from: Day, to: Day) =>
     .replace(/\b0(?=\d)/g, '') // "07–13 dic"
 
 export const it: Messages = {
+  lang: 'it',
   nav: 'Principale',
   today: 'Oggi',
   shopping: 'Spesa',
@@ -89,14 +90,27 @@ export const it: Messages = {
   none: 'Nessuno',
   inTurns: 'A turno',
   whoseTurn: 'A chi tocca?',
-  then: (names) => `Poi ${names.join(', ')}`,
+  nextTurns: (names) => `Poi ${names.join(', ')}`,
   repeats: 'Si ripete',
   once: 'Una volta sola',
   daily: 'Ogni giorno',
   weekly: 'Ogni settimana',
   loosely: 'Circa ogni due settimane',
   monthly: 'Ogni mese',
-  everyDays: (n) => `Ogni ${n} giorni`,
+  everyDays: (n) =>
+    n === 1
+      ? 'Ogni giorno'
+      : n === 7
+        ? 'Ogni settimana'
+        : n === 30
+          ? 'Ogni mese'
+          : n === 365
+            ? 'Ogni anno'
+            : n % 7 === 0
+              ? `Ogni ${n / 7} settimane`
+              : n % 30 === 0
+                ? `Ogni ${n / 30} mesi`
+                : `Ogni ${n} giorni`,
   asInOpenTodo: 'Come in OpenTodo',
   added: (c) => `${c}: aggiunto`,
 
@@ -205,8 +219,24 @@ export const it: Messages = {
   notOnList: (c) => `${c}: tolto`,
 
   people: 'Chi vive qui',
-  areas: 'Chi si occupa di cosa',
-  newArea: 'Nuovo ambito',
+  areas: 'Stanze e ambiti',
+  newRooms: 'Aggiungi stanze',
+  planHow: 'Scegli le stanze: ognuna propone cosa pulire e ogni quanto.',
+  makePlan: 'Fai il piano delle pulizie',
+  whichRooms: 'Quali stanze?',
+  anotherRoom: 'Un’altra stanza',
+  whatAndHowOften: 'Cosa, e ogni quanto?',
+  thingsLater: 'Le cose da fare le aggiungi dopo, aprendo la stanza.',
+  cleaningDay: 'C’è un giorno delle pulizie?',
+  noDay: 'No',
+  createPlan: (n) => (n === 0 ? 'Aggiungi le stanze' : `Crea il piano: ${n === 1 ? '1 cosa' : `${n} cose`}`),
+  planReady: (n) =>
+    `Piano pronto. ${n === 0 ? 'Per oggi niente.' : n === 1 ? '1 cosa per oggi.' : `${n} cose per oggi.`}`,
+  toDo: (n) => (n === 0 ? 'A posto' : n === 1 ? '1 cosa da fare' : `${n} cose da fare`),
+  doneAgo: (n) => (n <= 0 ? 'Fatto oggi' : n === 1 ? 'Fatto ieri' : `Fatto ${n} giorni fa`),
+  inDays: (n) => (n === 1 ? 'Domani' : `Tra ${n} giorni`),
+  howOften: (c) => `Ogni quanto: ${c}`,
+  anotherThing: 'Un’altra cosa da fare qui',
   areaName: 'Nome',
   includes: 'Cosa comprende',
   heldBy: 'Chi se ne occupa',
@@ -237,7 +267,9 @@ export const it: Messages = {
   isNow: (p: string, r: string) => `${p}: ${r}`,
 
   changeArea: 'Modifica l’ambito',
-  removeArea: 'Le sue faccende restano, senza ambito.',
+  removeArea: (n) => (n === 1 ? 'Ha 1 faccenda.' : `Ha ${n} faccende.`),
+  removeBoth: 'Togli anche le faccende',
+  removeOnly: 'Tieni le faccende, senza ambito',
   newPerson: 'Aggiungi qualcuno',
   personName: 'Nome',
   withAccount: 'Con un account',

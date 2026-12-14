@@ -4,7 +4,7 @@ import { sectionsOf } from '../household/sections'
 import { itemKey } from '../household/shopping'
 import { listeners, type HouseholdStore } from '../household/store'
 import { newId, type AddCalendar, type Admit, type Invite, type Share, type WeekOfMeals } from '../app/context'
-import type { Household, Meal } from '../household/types'
+import type { Chore, Household, Meal } from '../household/types'
 import { received, Refused, type Call, type Sent } from './api'
 import type { Kept } from './copy'
 
@@ -85,6 +85,11 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
     const now = (id: string) => named.get(id) ?? id
     if (action.type === 'orderSections') copy.order = action.order.map(now)
     if (action.type === 'addShopping') copy.entries = action.entries.map((e) => ({ ...e, sectionId: now(e.sectionId) }))
+    if (action.type === 'addChore' || action.type === 'changeChore') {
+      const { holderId, areaId, turns } = action.input
+      copy.input = { ...action.input, holderId: holderId && now(holderId), areaId: areaId && now(areaId), turns: turns?.map(now) } // prettier-ignore
+    }
+    if (action.type === 'addRooms') copy.rooms = action.rooms.map((r) => ({ ...r, holderIds: r.holderIds.map(now) }))
     if (action.type === 'setMeals')
       copy.meals = action.meals.map((m) => ({ ...m, mealtime: now(m.mealtime), person: m.person && now(m.person) }))
     return copy as Action
@@ -106,7 +111,12 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
       match((h) => h.lists.find((l) => l.id === action.list)?.items ?? [], (i) => itemKey(i.name)) // prettier-ignore
     if (action.type === 'addSection') match((h) => sectionsOf(h, action.list) ?? [], (s) => s.name) // prettier-ignore
     if (action.type === 'addChore') match((h) => h.chores, (c) => c.title) // prettier-ignore
-    if (action.type === 'addArea') match((h) => h.areas, (a) => a.name) // prettier-ignore
+    if (action.type === 'addRooms') {
+      match((h) => h.areas, (a) => a.name) // prettier-ignore
+      // Two rooms have a floor each.
+      const roomOf = (h: Household, c: Chore) => h.areas.find((a) => a.id === c.areaId)?.name
+      match((h) => h.chores.map((c) => ({ id: c.id, name: `${roomOf(h, c)} ${c.title}` })), (c) => c.name) // prettier-ignore
+    }
     if (action.type === 'addRole') match((h) => h.roles, (r) => r.name) // prettier-ignore
     if (action.type === 'addRecipe') match((h) => h.recipes, (r) => r.name) // prettier-ignore
     if (action.type === 'addPerson') match((h) => h.people, (p) => p.name) // prettier-ignore

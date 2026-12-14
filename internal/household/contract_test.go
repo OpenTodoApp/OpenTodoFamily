@@ -324,7 +324,7 @@ func TestHousehold(t *testing.T) {
 
 	t.Run("areas and handing over", func(t *testing.T) {
 		f := in(t)
-		f.must(f.home.AddArea(ctx, f.ari, f.key(), "Kitchen", "Dishes, hob"))
+		f.must(f.home.AddRooms(ctx, f.ari, f.key(), []Room{{Name: "Kitchen"}}))
 		area := func() *Area {
 			for _, a := range f.read().Areas {
 				if a.Name == "Kitchen" {
@@ -335,7 +335,8 @@ func TestHousehold(t *testing.T) {
 			return nil
 		}
 		id := area().ID
-		if _, err := f.home.AddArea(ctx, f.ari, f.key(), "kitchen", ""); err != errNameTaken {
+		f.must(f.home.ChangeArea(ctx, f.ari, id, "Kitchen", "Dishes, hob"))
+		if _, err := f.home.AddRooms(ctx, f.ari, f.key(), []Room{{Name: "Hall"}, {Name: "hall"}}); err != errNameTaken {
 			f.Error(err)
 		}
 		f.must(f.home.Hold(ctx, f.ari, id, ari, true))
@@ -379,7 +380,7 @@ func TestHousehold(t *testing.T) {
 			f.Errorf("%+v", a)
 		}
 		f.must(f.home.ChangePerson(ctx, f.ari, f.bo, PersonInput{Name: "Bo", Icon: "turtle", Hue: "teal"}))
-		f.must(f.home.RemoveArea(ctx, f.ari, id))
+		f.must(f.home.RemoveArea(ctx, f.ari, id, false))
 		if f.find("Oven").AreaID != "" {
 			f.Error("the chore went with the area")
 		}
@@ -469,7 +470,7 @@ func TestHousehold(t *testing.T) {
 			return h.person(person).RoleID
 		}
 		chore, area := f.add(ChoreInput{Title: "Sweep"}), ""
-		f.must(f.home.AddArea(ctx, f.ari, f.key(), "Porch", ""))
+		f.must(f.home.AddRooms(ctx, f.ari, f.key(), []Room{{Name: "Porch"}}))
 		for _, a := range f.read().Areas {
 			if a.Name == "Porch" {
 				area = a.ID
@@ -503,9 +504,9 @@ func TestHousehold(t *testing.T) {
 		nobody(try(f.home.AddChore(ctx, f.sam, f.key(), ChoreInput{Title: "X", Day: now})))
 		nobody(try(f.home.ChangeChore(ctx, f.sam, chore, ChoreInput{Title: "X", Day: now})))
 		nobody(try(f.home.RemoveChore(ctx, f.sam, chore)))
-		nobody(try(f.home.AddArea(ctx, f.sam, f.key(), "X", "")))
+		nobody(try(f.home.AddRooms(ctx, f.sam, f.key(), []Room{{Name: "X"}})))
 		nobody(try(f.home.ChangeArea(ctx, f.sam, area, "X", "")))
-		nobody(try(f.home.RemoveArea(ctx, f.sam, area)))
+		nobody(try(f.home.RemoveArea(ctx, f.sam, area, false)))
 		nobody(try(f.home.Hold(ctx, f.sam, area, ari, true)))
 		nobody(try(f.home.AddPerson(ctx, f.sam, f.key(), PersonInput{Name: "X"})))
 		nobody(try(f.home.ChangePerson(ctx, f.sam, f.bo, PersonInput{Name: "X"})))

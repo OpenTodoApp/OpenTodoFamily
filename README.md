@@ -44,7 +44,8 @@
   who cooks, keep your recipes, and put their ingredients on the shopping list.
 - **Calendars.** "15:30 · Dentist", with Bo's face, where everyone looks. Read only, and it needs the OpenTodo that comes
   after 1.20.
-- **Home.** Who lives here and who looks after what. You choose the names, and the roles if you want any.
+- **Home.** Who lives here and who looks after what. Choose your rooms, and the app proposes what to clean and how often,
+  spreads the first days and remembers when the shower was last done.
 
 ### Fair, without keeping score
 

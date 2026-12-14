@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, startTransition, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { App } from '../app/App'
-import { browserLang, catalogues, MessagesContext, type Lang } from '../i18n'
+import { browserLang, isLang, MessagesContext, useLanguage, type Lang } from '../i18n'
 import { Button } from '../ui/controls'
 import { dayOf } from '../household/days'
 import { itemKey } from '../household/shopping'
@@ -10,10 +10,12 @@ import { dropCopy, readCopy, writeCopy, type Kept } from './copy'
 import { Page } from './form'
 import { change, clearShown, forget, readNotifications } from './notifications'
 import { OpenTodo, useConnection } from './Connection'
-import { LiveSettings } from './Settings'
-import { Setup } from './Setup'
 import { SignIn } from './SignIn'
 import { follow, remoteStore, type RemoteStore } from './store'
+
+const loadSettings = () => import('./Settings')
+const LiveSettings = lazy(loadSettings)
+const Setup = lazy(() => import('./Setup'))
 
 type View =
   | { at: 'loading' | 'signIn' }
@@ -25,7 +27,7 @@ const langKey = 'family-lang'
 const firstLang = (): Lang => {
   try {
     const saved = localStorage.getItem(langKey)
-    if (saved && Object.hasOwn(catalogues, saved)) return saved as Lang
+    if (saved && isLang(saved)) return saved
   } catch {
     /* not allowed to look */
   }
@@ -43,7 +45,7 @@ export function Live() {
   const [lang, chooseLang] = useState(firstLang)
   const [view, setView] = useState<View>({ at: 'loading' })
   const [openTodo, setOpenTodo] = useState<string>()
-  const t = catalogues[lang]
+  const t = useLanguage(lang)
 
   const enter = useCallback((me: Me, household: Household, waiting: Kept[]) => {
     const store = remoteStore(
@@ -101,6 +103,7 @@ export function Live() {
 
   const store = view.at === 'home' ? view.store : undefined
   useEffect(() => store && follow(store), [store])
+  useEffect(() => void (store && loadSettings().catch(() => {})), [store])
   useEffect(() => {
     const clear = () => void clearShown()
     clear()
@@ -118,7 +121,7 @@ export function Live() {
   }, [view.at, open])
 
   const setLang = (next: Lang) => {
-    chooseLang(next)
+    startTransition(() => chooseLang(next))
     try {
       localStorage.setItem(langKey, next)
     } catch {
@@ -143,14 +146,15 @@ export function Live() {
       )}
       {view.at === 'signIn' && <SignIn openTodo={openTodo} onDone={open} />}
       {view.at === 'setup' && (
-        <Setup again={view.again} lang={lang} onDone={open} onCancel={view.again ? () => void open() : undefined} />
+        <Suspense>
+          <Setup again={view.again} lang={lang} onDone={open} onCancel={view.again ? () => void open() : undefined} />
+        </Suspense>
       )}
       {view.at === 'home' && (
         <App
           store={view.store}
           personId={view.me.id}
           shared={view.me.shared}
-          lang={lang}
           settings={
             <LiveSettings
               home={view.store.get().name}

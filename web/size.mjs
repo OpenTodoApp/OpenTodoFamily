@@ -1,11 +1,18 @@
-// The first load stays small: compressed JavaScript of the demo build, the larger of the two.
+// The first load stays small: the compressed JavaScript of the demo that is needed to show Today in one language, found
+// by following the imports. The other screens, sheets and languages come after it, and have a limit of their own.
 import { readdirSync, readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
-const limit = Number(process.env.SIZE_LIMIT_KB ?? 120)
+const limits = { first: Number(process.env.SIZE_LIMIT_KB ?? 120), all: 160 }
 const dir = 'dist-demo/assets'
-const kb =
-  readdirSync(dir)
-    .filter((f) => f.endsWith('.js'))
-    .reduce((sum, f) => sum + gzipSync(readFileSync(`${dir}/${f}`)).length, 0) / 1024
-console.log(`JavaScript: ${kb.toFixed(1)} KB compressed, limit ${limit} KB`)
-if (kb > limit) process.exit(1)
+const all = readdirSync(dir).filter((f) => f.endsWith('.js'))
+const code = Object.fromEntries(all.map((f) => [f, readFileSync(`${dir}/${f}`, 'utf8')]))
+const first = new Set()
+const follow = (f) => {
+  if (first.has(f)) return
+  first.add(f)
+  for (const [, name] of code[f].matchAll(/(?:from|import)\s*["']\.\/([^"']+\.js)["']/g)) follow(name)
+}
+for (const start of ['index-', 'Demo-', 'it-']) follow(all.find((f) => f.startsWith(start)))
+const kb = (files) => [...files].reduce((sum, f) => sum + gzipSync(code[f]).length, 0) / 1024
+console.log(`JavaScript, compressed: ${kb(first).toFixed(1)} KB first, limit ${limits.first} KB; ${kb(all).toFixed(1)} KB in all, limit ${limits.all} KB`) // prettier-ignore
+if (kb(first) > limits.first || kb(all) > limits.all) process.exit(1)

@@ -70,37 +70,6 @@ func (m *Home) onArea(ctx context.Context, by Actor, areaID string, change func(
 	}, nil
 }
 
-// AddArea adds an area that nobody holds yet.
-func (m *Home) AddArea(ctx context.Context, by Actor, key, name, includes string) (Undo, error) {
-	defer m.locks.lock(areasLock)()
-	v, err := m.allowed(ctx, by, mayChores)
-	if err != nil {
-		return nil, err
-	}
-	if name, err = checkName(name); err != nil {
-		return nil, err
-	}
-	if slices.ContainsFunc(v.Areas, func(a Area) bool { return same(a.Name, name) }) {
-		return nil, errNameTaken
-	}
-	position := 1.0
-	for _, a := range v.Areas {
-		position = max(position, a.position+1)
-	}
-	section, err := by.Caller.CreateSection(opentodo.WithKey(ctx, key), opentodo.Section{ProjectID: v.lists.Chores, Name: name, Position: position})
-	if err != nil {
-		return nil, gone(err)
-	}
-	a := Area{ID: section.ID, Name: name, Includes: strings.TrimSpace(includes)}
-	if err := m.writeArea(ctx, by, v, &a); err != nil {
-		return nil, err
-	}
-	return func(ctx context.Context, by Actor) error {
-		_, err := m.RemoveArea(ctx, by, a.ID)
-		return err
-	}, nil
-}
-
 // ChangeArea renames an area and says what it includes.
 func (m *Home) ChangeArea(ctx context.Context, by Actor, areaID, name, includes string) (Undo, error) {
 	name, err := checkName(name)
@@ -133,8 +102,8 @@ func (m *Home) ChangeArea(ctx context.Context, by Actor, areaID, name, includes 
 	}, nil
 }
 
-// RemoveArea removes an area. Its chores stay, in no area.
-func (m *Home) RemoveArea(ctx context.Context, by Actor, areaID string) (Undo, error) {
+// RemoveArea removes an area. Its chores go too, or stay in no area.
+func (m *Home) RemoveArea(ctx context.Context, by Actor, areaID string, withChores bool) (Undo, error) {
 	v, err := m.allowed(ctx, by, mayChores)
 	if err != nil {
 		return nil, err
@@ -144,8 +113,13 @@ func (m *Home) RemoveArea(ctx context.Context, by Actor, areaID string) (Undo, e
 		return nil, errMissing
 	}
 	for _, c := range v.areaChores(areaID) {
-		if _, err := by.Caller.PatchTask(ctx, c.ID, map[string]any{"section_id": nil}); err != nil {
-			return nil, gone(err)
+		if withChores {
+			err = by.Caller.DeleteTask(ctx, c.ID)
+		} else {
+			_, err = by.Caller.PatchTask(ctx, c.ID, map[string]any{"section_id": nil})
+		}
+		if err != nil && !opentodo.IsStatus(err, 404) {
+			return nil, err
 		}
 	}
 	if a.entry != "" {
@@ -156,26 +130,34 @@ func (m *Home) RemoveArea(ctx context.Context, by Actor, areaID string) (Undo, e
 	return nothing, gone(by.Caller.DeleteSection(ctx, areaID))
 }
 
-// Hold makes a person one of an area's holders, or no longer one.
+// Hold makes a person one of an area's holders, or no longer one. The chores that go with the area follow.
 func (m *Home) Hold(ctx context.Context, by Actor, areaID, personID string, holds bool) (Undo, error) {
 	if by.Shared {
 		return nil, errNotYours
 	}
-	return m.onArea(ctx, by, areaID, func(v *view, a *Area) error {
+	var following []Chore
+	var now []string
+	undo, err := m.onArea(ctx, by, areaID, func(v *view, a *Area) error {
 		if v.person(personID) == nil {
 			return errMissing
 		}
 		if personID != by.ID && !v.may(by, mayChores) {
 			return errNotYours
 		}
+		was := slices.Clone(a.HolderIDs)
 		a.HolderIDs = slices.DeleteFunc(a.HolderIDs, func(id string) bool { return id == personID })
 		if holds {
 			a.HolderIDs = append(a.HolderIDs, personID)
 		} else if a.Passing != nil && a.Passing.From == personID {
 			a.Passing = nil
 		}
+		following, now = v.following(areaID, was), a.HolderIDs
 		return nil
 	})
+	if err != nil {
+		return nil, err
+	}
+	return m.follow(ctx, by, undo, following, func([]string) []string { return now })
 }
 
 // Pass asks someone to take an area. Nothing moves until they accept.
@@ -216,7 +198,7 @@ func (m *Home) Answer(ctx context.Context, by Actor, areaID, personID string, ac
 		// Someone without an account answers on the shared screen, or through whoever helps them.
 		return nil, errNotYours
 	}
-	var moved []Chore
+	var moved, inTurns []Chore
 	from := ""
 	undoArea, err := m.onArea(ctx, by, areaID, func(v *view, a *Area) error {
 		if a.Passing == nil || a.Passing.To != personID {
@@ -226,6 +208,11 @@ func (m *Home) Answer(ctx context.Context, by Actor, areaID, personID string, ac
 		a.Passing = nil
 		if !accepts {
 			return nil
+		}
+		for _, c := range v.following(areaID, a.HolderIDs) {
+			if c.Turns != nil {
+				inTurns = append(inTurns, c)
+			}
 		}
 		a.HolderIDs = slices.DeleteFunc(a.HolderIDs, func(id string) bool { return id == personID })
 		a.HolderIDs[slices.Index(a.HolderIDs, from)] = personID
@@ -243,9 +230,16 @@ func (m *Home) Answer(ctx context.Context, by Actor, areaID, personID string, ac
 	if err := m.handOver(ctx, by, moved, &from, &personID); err != nil {
 		return nil, err
 	}
-	return func(ctx context.Context, by Actor) error {
+	undo := func(ctx context.Context, by Actor) error {
 		return errors.Join(undoArea(ctx, by), m.handOver(ctx, by, moved, &personID, &from))
-	}, nil
+	}
+	return m.follow(ctx, by, undo, inTurns, func(turns []string) []string {
+		turns = slices.DeleteFunc(slices.Clone(turns), func(id string) bool { return id == personID })
+		if i := slices.Index(turns, from); i >= 0 {
+			turns[i] = personID
+		}
+		return turns
+	})
 }
 
 // handOver changes the holder of chores for good, where it is still from.

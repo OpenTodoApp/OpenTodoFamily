@@ -74,6 +74,8 @@ export interface Chore {
   repeat?: Repeat
   areaId?: string
   doneMeans?: string
+  /** When it was last done, in milliseconds. */
+  doneAt?: number
   /** Set when a chore that does not repeat is finished. */
   finished?: boolean
 }

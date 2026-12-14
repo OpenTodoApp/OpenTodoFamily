@@ -283,14 +283,28 @@ func (m *Home) AddChore(ctx context.Context, by Actor, key string, in ChoreInput
 
 // ChangeChore replaces what a chore says. Its open day goes to the new holder too.
 func (m *Home) ChangeChore(ctx context.Context, by Actor, choreID string, in ChoreInput) (Undo, error) {
+	return m.changeChore(ctx, by, choreID, func(v *view, _ *Chore) (ChoreInput, error) {
+		if !v.may(by, mayChores) {
+			return in, errNotYours
+		}
+		return in, nil
+	})
+}
+
+// changeChore lets say decide what a chore becomes, from what it is now.
+func (m *Home) changeChore(ctx context.Context, by Actor, choreID string, say func(*view, *Chore) (ChoreInput, error)) (Undo, error) {
 	defer m.locks.lock(choreID)()
-	v, err := m.allowed(ctx, by, mayChores)
+	v, err := m.view(ctx, by)
 	if err != nil {
 		return nil, err
 	}
 	c, before := v.chore(choreID), v.task(choreID)
 	if c == nil {
 		return nil, errMissing
+	}
+	in, err := say(v, c)
+	if err != nil {
+		return nil, err
 	}
 	p, err := m.properties(ctx, by, v, &in)
 	if err != nil {
@@ -314,11 +328,16 @@ func (m *Home) ChangeChore(ctx context.Context, by Actor, choreID string, in Cho
 	if err := m.settle(ctx, by, choreID); err != nil {
 		return nil, err
 	}
-	was := ChoreInput{Title: c.Title, Day: c.Day, HolderID: c.HolderID, AreaID: c.AreaID, Repeat: c.Repeat, DoneMeans: c.DoneMeans, Turns: c.Turns}
+	was := c.input()
 	return func(ctx context.Context, by Actor) error {
-		_, err := m.ChangeChore(ctx, by, choreID, was)
+		_, err := m.changeChore(ctx, by, choreID, func(*view, *Chore) (ChoreInput, error) { return was, nil })
 		return err
 	}, nil
+}
+
+// input is what a person would say to make the chore as it is.
+func (c *Chore) input() ChoreInput {
+	return ChoreInput{Title: c.Title, Day: c.Day, HolderID: c.HolderID, AreaID: c.AreaID, Repeat: c.Repeat, DoneMeans: c.DoneMeans, Turns: c.Turns}
 }
 
 // RemoveChore moves a chore to OpenTodo's trash.

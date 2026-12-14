@@ -1,16 +1,26 @@
-import { StrictMode } from 'react'
+import { StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { readLook, showLook } from './app/look'
 import './index.css'
 
 showLook(readLook())
 
+// A new version has replaced a part that this page had not loaded yet.
+addEventListener('vite:preloadError', () => {
+  const last = Number(sessionStorage.getItem('reloaded'))
+  if (!navigator.onLine || Date.now() - last < 60_000) return // it is not the version
+  sessionStorage.setItem('reloaded', String(Date.now()))
+  location.reload()
+})
+
 // The samples are in the demo build only.
 const demo = import.meta.env.MODE === 'demo'
 const Root = demo ? (await import('./demo/Demo')).Demo : (await import('./live/Live')).Live
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Root />
+    <Suspense>
+      <Root />
+    </Suspense>
   </StrictMode>,
 )
 

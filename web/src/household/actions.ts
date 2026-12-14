@@ -1,4 +1,4 @@
-import { addArea, answerArea, changeArea, hold, passArea, removeArea, takeBackArea } from './areas'
+import { answerArea, changeArea, hold, passArea, removeArea, takeBackArea } from './areas'
 import { changeCalendar, removeCalendar, type CalendarInput } from './calendars'
 import { dayOf } from './days'
 import { setAway } from './turns'
@@ -15,6 +15,7 @@ import {
 } from './meals'
 import { addList, addToList, removeItem, removeList, renameList, shareList, tickListItem } from './lists'
 import { addPerson, admit, changePerson, removePerson, type PersonInput } from './people'
+import { addRooms, type Room } from './rooms'
 import { addRole, changeRole, giveRole, removeRole, type RoleInput } from './roles'
 import { addSection, moveItem, orderSections, removeSection, renameSection } from './sections'
 import { addShopping, tickItem, type Entry, type Placed } from './shopping'
@@ -28,9 +29,10 @@ type Doing =
   | { type: 'addChore'; input: ChoreInput }
   | { type: 'changeChore'; chore: string; input: ChoreInput }
   | { type: 'removeChore'; chore: string }
-  | { type: 'addArea'; name: string; includes: string }
+  | { type: 'addRooms'; rooms: Room[] }
   | { type: 'changeArea'; area: string; name: string; includes: string }
-  | { type: 'removeArea' | 'takeBack'; area: string }
+  | { type: 'removeArea'; area: string; chores: boolean }
+  | { type: 'takeBack'; area: string }
   | { type: 'hold' | 'answer'; area: string; person: string; on: boolean }
   | { type: 'pass'; area: string; person: string }
   | { type: 'addShopping'; entries: Placed[] }
@@ -97,12 +99,12 @@ export function apply(h: Household, a: Action, { me, now }: By): Change {
       return changeChore(h, a.chore, a.input)
     case 'removeChore':
       return removeChore(h, a.chore)
-    case 'addArea':
-      return addArea(h, a.id, a.name, a.includes)
+    case 'addRooms':
+      return addRooms(h, a.id, a.rooms)
     case 'changeArea':
       return changeArea(h, a.area, a.name, a.includes)
     case 'removeArea':
-      return removeArea(h, a.area)
+      return removeArea(h, a.area, a.chores)
     case 'hold':
       return hold(h, a.area, a.person, a.on)
     case 'pass':

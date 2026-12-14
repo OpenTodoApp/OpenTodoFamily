@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useMessages } from '../i18n'
-import { Away } from '../app/Settings'
+import { Away } from '../ui/Away'
 import { Button, Sheet, TextField } from '../ui/controls'
 import { call, type Connection } from './api'
 import { StepForm, useStep } from './form'

@@ -65,7 +65,7 @@ export function tick(
   const by = personId !== null && before.turns?.includes(personId) ? personId : before.holderId
   const holderId = before.turns ? follows(before.turns, by) : before.holderId
   const after: Chore = before.repeat
-    ? { ...standing, holderId, day: nextDay(before, today) }
+    ? { ...standing, holderId, day: nextDay(before, today), doneAt: now }
     : { ...before, finished: true }
   const household = settle({ ...swap(h, after), completions: [...h.completions, completion] }, today)
   const left = find(household, choreId)
@@ -110,7 +110,12 @@ export function changeChore(h: Household, choreId: string, input: ChoreInput): C
   if (!before || before.finished || !title) return nothing(h)
   // Today's stand-in stays only when neither the holder nor the day is what changed.
   const standIn = before.holderId === input.holderId && before.day === input.day ? before.standIn : undefined
-  return change(h, before, withTurns({ ...input, id: choreId, title, ...(standIn && { standIn }) }))
+  const { doneAt } = before
+  return change(
+    h,
+    before,
+    withTurns({ ...input, id: choreId, title, ...(doneAt && { doneAt }), ...(standIn && { standIn }) }),
+  )
 }
 
 export function removeChore(h: Household, choreId: string): Change {
@@ -121,6 +126,10 @@ export function removeChore(h: Household, choreId: string): Change {
     undo: (now) => ({ ...now, chores: [...now.chores, before] }),
   }
 }
+
+/** The open chores of an area, the next one first. */
+export const choresOf = (h: Household, areaId: string) =>
+  h.chores.filter((c) => c.areaId === areaId && !c.finished).sort((a, b) => a.day.localeCompare(b.day))
 
 /** Today's chores as one person sees them. */
 export function dayFor(h: Household, personId: string, today: Day) {

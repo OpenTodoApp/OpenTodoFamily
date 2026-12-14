@@ -9,6 +9,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Move, copy or clear a whole day**, and copy or clear a week, each with one Undo.
 - **The weeks before**, back to a year ago. A good one can be planned again with one tap.
 - Recipes have a view of their own in Meals.
+- **A cleaning plan in three steps:** which rooms, what and how often, who. The first days are spread, and there can be a
+  cleaning day.
+- **Rooms say how they are,** and when each thing was last done. Several people who look after a room take turns, and its
+  chores follow when someone else takes over.
+- Today says which room a chore belongs to.
+- The app starts faster: the first load went from 117 to 111 KB, with one language instead of both.
 
 ## 0.1.0 - 2026-12-14
 

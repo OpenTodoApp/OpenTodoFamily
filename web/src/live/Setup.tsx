@@ -20,7 +20,7 @@ interface Planned {
 }
 
 /** Connects the home to a workspace, or makes lists again that were deleted. */
-export function Setup({
+export default function Setup({
   again,
   lang,
   onDone,

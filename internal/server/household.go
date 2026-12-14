@@ -106,6 +106,8 @@ type action struct {
 	Ingredients []string `json:"ingredients"`
 	Text        string   `json:"text"`
 	Mealtime    string   `json:"mealtime"`
+	// Rooms are added together, with their chores.
+	Rooms []household.Room `json:"rooms"`
 	// Meals are changed together.
 	Meals []household.MealChange `json:"meals"`
 	// Away is nil when the person is here.
@@ -150,12 +152,12 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 		return h.ChangeChore(ctx, by, a.Chore, a.Input)
 	case "removeChore":
 		return h.RemoveChore(ctx, by, a.Chore)
-	case "addArea":
-		return h.AddArea(ctx, by, a.ID, a.Name, a.Includes)
+	case "addRooms":
+		return h.AddRooms(ctx, by, a.ID, a.Rooms)
 	case "changeArea":
 		return h.ChangeArea(ctx, by, a.Area, a.Name, a.Includes)
 	case "removeArea":
-		return h.RemoveArea(ctx, by, a.Area)
+		return h.RemoveArea(ctx, by, a.Area, a.Chores)
 	case "hold":
 		return h.Hold(ctx, by, a.Area, person, a.On)
 	case "pass":

@@ -118,7 +118,9 @@ type Chore struct {
 	AreaID    string  `json:"areaId,omitempty"`
 	DoneMeans string  `json:"doneMeans,omitempty"`
 	// Turns are the people who do it one after the other. HolderID is then whose turn it is.
-	Turns    []string `json:"turns,omitempty"`
+	Turns []string `json:"turns,omitempty"`
+	// DoneAt is when it was last done, in milliseconds, or 0.
+	DoneAt   int64 `json:"doneAt,omitempty"`
 	position float64
 	arranged arrangement
 }
@@ -461,6 +463,12 @@ func (s *source) addAreas(h *Household, l Lists) {
 }
 
 func (s *source) addChores(h *Household, l Lists, now time.Time) {
+	doneAt := map[string]int64{}
+	for _, t := range s.chores {
+		if t.SeriesID != "" && t.CompletedAt != nil && t.DeletedAt == nil && !t.Skipped {
+			doneAt[t.SeriesID] = max(doneAt[t.SeriesID], int64(*t.CompletedAt))
+		}
+	}
 	for _, t := range s.chores {
 		if t.DeletedAt != nil || t.ParentID != "" || t.SectionID == l.Holders {
 			continue
@@ -479,7 +487,7 @@ func (s *source) addChores(h *Household, l Lists, now time.Time) {
 			h.Completions = append(h.Completions, c)
 			continue
 		}
-		c := Chore{ID: t.ID, Title: t.Title, Day: day, Repeat: repeat(t.Recurrence), DoneMeans: t.Description, position: t.Position}
+		c := Chore{ID: t.ID, Title: t.Title, Day: day, Repeat: repeat(t.Recurrence), DoneMeans: t.Description, DoneAt: doneAt[t.ID], position: t.Position}
 		if slices.ContainsFunc(h.Areas, func(a Area) bool { return a.ID == t.SectionID }) {
 			c.AreaID = t.SectionID
 		}

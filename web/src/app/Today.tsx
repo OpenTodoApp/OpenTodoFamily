@@ -1,33 +1,22 @@
 import { Check } from 'lucide-react'
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useState } from 'react'
 import { dayFor, whose } from '../household/chores'
 import { daysBetween } from '../household/days'
 import { inOrder } from '../household/turns'
 import type { Chore, Person } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button, Sheet } from '../ui/controls'
-import { Face, FacePicker } from '../ui/Face'
-import { useSay } from '../ui/Toast'
+import { Face } from '../ui/Face'
+import { Tick } from '../ui/Tick'
 import { useOneTap } from '../ui/useOneTap'
 import { ChoreForm } from './ChoreForm'
 import { Events } from './Calendars'
 import { DayMeals } from './MealSheet'
-import { AreaRequests } from './Home'
+import { AreaRequests } from './Area'
 import { FirstChores } from './FirstChores'
 import { Gone } from './Gone'
+import { useChoreActions, WhoDidIt } from './ticking'
 import { useSession } from './context'
-
-function useChoreActions() {
-  const { act, personId } = useSession()
-  const t = useMessages()
-  const say = useSay()
-  return {
-    take: (c: Chore) => say(t.taken(c.title), act({ type: 'take', chore: c.id, person: personId })),
-    giveBack: (c: Chore) => say(t.given(c.title), act({ type: 'giveBack', chore: c.id, person: personId })),
-    tick: (c: Chore, by: string | null) =>
-      say(t.ticked(c.title), act({ type: 'tick', chore: c.id, day: c.day, person: by })),
-  }
-}
 
 function ChoreRow({
   chore,
@@ -41,26 +30,15 @@ function ChoreRow({
   children?: React.ReactNode
 }) {
   const t = useMessages()
-  const { today, shared } = useSession()
+  const { household, today, shared } = useSession()
   const oneTap = useOneTapOfList()
   const days = daysBetween(chore.day, today)
   const when = days > 0 ? t.since(days, chore.day) : days < 0 ? t.on(-days, chore.day) : undefined
+  const below = [household.areas.find((a) => a.id === chore.areaId)?.name, when].filter(Boolean).join(' · ')
   return (
     <li className="flex min-h-14 items-center pr-3">
       {onTick ? (
-        <button
-          type="button"
-          aria-label={t.tick(chore.title)}
-          onClick={(e) => oneTap(e) && onTick()}
-          className="group grid size-14 shrink-0 place-items-center rounded-full"
-        >
-          <span
-            aria-hidden
-            className="grid size-6 place-items-center rounded-full border-[1.5px] border-edge text-transparent group-active:border-act group-active:bg-act group-active:text-on-act"
-          >
-            <Check className="size-4" strokeWidth={2.5} />
-          </span>
-        </button>
+        <Tick label={t.tick(chore.title)} onClick={(e) => oneTap(e) && onTick()} />
       ) : (
         <span className="w-4 shrink-0" />
       )}
@@ -71,8 +49,8 @@ function ChoreRow({
         className="min-h-14 min-w-0 flex-1 rounded-xl py-2 text-left"
       >
         {/* The columns of a shared screen are narrow: a little smaller, its large letters still read from afar. */}
-        <span className={`block break-words ${shared ? 'text-sm text-balance' : ''}`}>{chore.title}</span>
-        {when && <span className={`block text-soft ${shared ? 'text-xs' : 'text-sm'}`}>{when}</span>}
+        <span className={`block break-words ${shared ? 'text-sm text-balance hyphens-auto' : ''}`}>{chore.title}</span>
+        {below && <span className={`block text-soft ${shared ? 'text-xs' : 'text-sm'}`}>{below}</span>}
       </button>
       {children}
     </li>
@@ -112,7 +90,7 @@ function ChoreDetails({ chore, onClose }: { chore: Chore; onClose: () => void })
       </div>
       {chore.turns && (
         <p className="-mt-3 text-soft">
-          {t.then(
+          {t.nextTurns(
             inOrder(chore)
               .slice(1)
               .flatMap((id) => person(id)?.name ?? []),
@@ -151,38 +129,6 @@ function ChoreDetails({ chore, onClose }: { chore: Chore; onClose: () => void })
           {t.change}
         </Button>
       )}
-    </Sheet>
-  )
-}
-
-/** Asks whose tick it was; left alone for ten seconds, it closes and nothing has happened. */
-function WhoDidIt({ chore, onClose }: { chore: Chore; onClose: () => void }) {
-  const t = useMessages()
-  const { household } = useSession()
-  const actions = useChoreActions()
-  useEffect(() => {
-    const timer = setTimeout(onClose, 10_000)
-    return () => clearTimeout(timer)
-  }, [onClose])
-  return (
-    <Sheet title={t.whoDid} onClose={onClose}>
-      <p>{chore.title}</p>
-      <FacePicker
-        label={t.whoDid}
-        people={household.people}
-        onPick={(id) => {
-          actions.tick(chore, id)
-          onClose()
-        }}
-      />
-      <Button
-        onClick={() => {
-          actions.tick(chore, null)
-          onClose()
-        }}
-      >
-        {t.someone}
-      </Button>
     </Sheet>
   )
 }
