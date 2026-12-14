@@ -38,7 +38,7 @@
 
 ## 6. Joining the screens
 
-- [ ] 6.1 Sign-in and setup screens. Verify: Playwright goes from an empty server to Today at 390 px; screenshots in light and dark, looked at.
-- [ ] 6.2 A `HouseholdStore` that talks to the server, with changes shown at once and put back when refused. Verify: the prototype's Playwright tests pass against the real server.
-- [ ] 6.3 The thread: phone, OpenTodo, tablet. Verify: a Playwright test with three browsers follows the first scenario of `household-data`.
+- [x] 6.1 Sign-in and setup screens. Verify: Playwright goes from an empty server to Today at 390 px; screenshots in light and dark, looked at.
+- [x] 6.2 A `HouseholdStore` that talks to the server, with changes shown at once and put back when refused. Verify: unit tests of the store (lost reply, refusal, undo, an item without its id yet) and Playwright against the real server, OpenTodo stopped and started in between.
+- [x] 6.3 The thread: phone, OpenTodo, tablet. Verify: a Playwright test with three browsers follows the first scenario of `household-data`.
 - [ ] 6.4 A push notification on a real iPhone, with the app on the home screen and closed. Verify: it arrives, or `PLAN.md` says what changes.

@@ -5,14 +5,17 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:demo": "vite --mode demo",
     "build": "tsc -b && vite build",
     "build:demo": "tsc -b && vite build --mode demo --outDir dist-demo",
     "lint": "oxlint --deny-warnings",
-    "format": "prettier --write src e2e *.ts *.mjs",
-    "check": "prettier --check src e2e *.ts *.mjs && tsc -b && npm run lint && npm run build:demo && npm run size",
+    "format": "prettier --write src e2e e2e-live *.ts *.mjs",
+    "check": "prettier --check src e2e e2e-live *.ts *.mjs && tsc -b && npm run lint && vite build && npm run build:demo && npm run size",
     "size": "node size.mjs",
     "test": "vitest run",
     "e2e": "playwright test",
+    "e2e:live": "playwright test -c playwright.live.config.ts",
+    "house": "node e2e-live/house.ts",
     "shots": "node shots.mjs"
   },
   "dependencies": {

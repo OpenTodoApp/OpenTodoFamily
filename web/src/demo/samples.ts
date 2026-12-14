@@ -6,15 +6,15 @@ const daily: Repeat = { days: 1, from: 'fixed' }
 const weekly: Repeat = { days: 7, from: 'fixed' }
 const loosely: Repeat = { days: 14, from: 'elastic' }
 
-const ari: Person = { id: 'ari', name: 'Ari', icon: 'cat', hue: 'orange' }
-const sam: Person = { id: 'sam', name: 'Sam', icon: 'leaf', hue: 'green' }
-const noor: Person = { id: 'noor', name: 'Noor', icon: 'moon', hue: 'violet' }
-const toni: Person = { id: 'toni', name: 'Toni', icon: 'dog', hue: 'red' }
-const bo: Person = { id: 'bo', name: 'Bo', icon: 'turtle', hue: 'teal' }
-const luce: Person = { id: 'luce', name: 'Luce', icon: 'star', hue: 'yellow' }
-const kai: Person = { id: 'kai', name: 'Kai', icon: 'bike', hue: 'blue' }
+const ari: Person = { id: 'ari', name: 'Ari', icon: 'cat', hue: 'orange', account: true }
+const sam: Person = { id: 'sam', name: 'Sam', icon: 'leaf', hue: 'green', account: true }
+const noor: Person = { id: 'noor', name: 'Noor', icon: 'moon', hue: 'violet', account: true }
+const toni: Person = { id: 'toni', name: 'Toni', icon: 'dog', hue: 'red', account: true }
+const bo: Person = { id: 'bo', name: 'Bo', icon: 'turtle', hue: 'teal', account: false }
+const luce: Person = { id: 'luce', name: 'Luce', icon: 'star', hue: 'yellow', account: false }
+const kai: Person = { id: 'kai', name: 'Kai', icon: 'bike', hue: 'blue', account: true }
 
-const aisleIds = ['produce', 'bakery', 'dairy', 'meat', 'pantry', 'frozen', 'drinks', 'home', 'other']
+const aisleIds = ['produce', 'bakery', 'dairy', 'meat', 'pantry', 'frozen', 'drinks', 'household', 'personal', 'other']
 const aisleNames: Record<Lang, string[]> = {
   it: [
     'Frutta e verdura',
@@ -25,6 +25,7 @@ const aisleNames: Record<Lang, string[]> = {
     'Surgelati',
     'Bevande',
     'Per la casa',
+    'Igiene',
     'Altro',
   ],
   en: [
@@ -36,6 +37,7 @@ const aisleNames: Record<Lang, string[]> = {
     'Frozen',
     'Drinks',
     'For the home',
+    'Personal care',
     'Other',
   ],
 }
@@ -49,8 +51,9 @@ type Build = (today: Day, lang: Lang) => Household
 
 const base = (lang: Lang) => ({
   completions: [],
-  aisles: aisleIds.map((id, i) => ({ id, name: aisleNames[lang][i] })),
+  aisles: aisleIds.map((id, i) => ({ id, name: aisleNames[lang][i], key: id === 'other' ? '' : id })),
   aisleMemory: {},
+  missing: [],
 })
 
 const flatmates: Build = (today, lang) => {
@@ -106,7 +109,7 @@ const flatmates: Build = (today, lang) => {
       [s('latte', 'milk'), 'dairy', '2'],
       [s('caffè', 'coffee'), 'pantry'],
       [s('pomodori', 'tomatoes'), 'produce'],
-      [s('carta igienica', 'toilet paper'), 'home'],
+      [s('carta igienica', 'toilet paper'), 'household'],
       [s('pane', 'bread'), 'bakery'],
     ]),
   }
@@ -190,7 +193,7 @@ const generations: Build = (today, lang) => {
       [s('ceci', 'chickpeas'), 'pantry'],
       [s('pasta', 'pasta'), 'pantry', '2'],
       [s('crocchette per il gatto', 'cat food'), 'other'],
-      [s('detersivo', 'detergent'), 'home'],
+      [s('detersivo', 'detergent'), 'household'],
     ]),
   }
 }
@@ -248,7 +251,7 @@ const crowd: Build = (today, lang) => {
     'Ze',
   ]
   const icons = ['cat', 'leaf', 'moon', 'dog', 'turtle', 'star', 'bike', 'fish', 'sun', 'rocket', 'bird', 'unknown']
-  const people = names.map((name, i): Person => ({ id: `p${i}`, name, icon: icons[i], hue: hues[i] }))
+  const people = names.map((name, i): Person => ({ id: `p${i}`, name, icon: icons[i], hue: hues[i], account: true }))
   return {
     ...base(lang),
     id: 'crowd',

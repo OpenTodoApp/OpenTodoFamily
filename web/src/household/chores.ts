@@ -1,5 +1,5 @@
-import { addDays } from './days'
-import type { Change, Chore, Day, Household } from './types'
+import { addDays, addMonth, dayOf } from './days'
+import type { Change, Chore, Day, Household, Repeat } from './types'
 
 const nothing = (household: Household): Change => ({ household, undo: (h) => h })
 
@@ -35,12 +35,15 @@ export function giveBack(h: Household, choreId: string, personId: string): Chang
   return change(h, chore, { ...chore, standIn: { personId: null } })
 }
 
+export const monthly: Repeat = { days: 30, from: 'fixed', rule: 'every month' }
+
 function nextDay(chore: Chore, today: Day): Day {
-  const { days, from } = chore.repeat!
+  const { days, from, rule } = chore.repeat!
   if (from === 'elastic') return addDays(today, days)
-  let next = addDays(chore.day, days)
+  const step = (day: Day) => (rule === monthly.rule ? addMonth(day) : addDays(day, days))
+  let next = step(chore.day)
   // A chore that was left for a while starts again after today, not with a pile of old days.
-  while (next <= today) next = addDays(next, days)
+  while (next <= today) next = step(next)
   return next
 }
 
@@ -50,13 +53,15 @@ function nextDay(chore: Chore, today: Day): Day {
  */
 export function tick(
   h: Household,
-  { choreId, day, personId, today }: { choreId: string; day: Day; personId: string | null; today: Day },
+  { choreId, day, personId, now }: { choreId: string; day: Day; personId: string | null; now: number },
 ): Change {
   const before = find(h, choreId)
   if (!before || before.finished || before.day !== day) return nothing(h)
-  const completion = { choreId, title: before.title, day, personId, on: today }
+  const completion = { choreId, title: before.title, day, personId, at: now }
   const { standIn: _, ...standing } = before
-  const after: Chore = before.repeat ? { ...standing, day: nextDay(before, today) } : { ...before, finished: true }
+  const after: Chore = before.repeat
+    ? { ...standing, day: nextDay(before, dayOf(new Date(now))) }
+    : { ...before, finished: true }
   return {
     household: { ...swap(h, after), completions: [...h.completions, completion] },
     undo: (now) =>
@@ -66,26 +71,46 @@ export function tick(
   }
 }
 
-export interface NewChore {
+/** What a person says about a chore. */
+export interface ChoreInput {
   title: string
   day: Day
-  /** Left out, the area's only holder gets it, or it is anyone's. */
-  holderId?: string | null
+  holderId: string | null
   areaId?: string
   repeat?: Repeat
   doneMeans?: string
 }
-type Repeat = NonNullable<Chore['repeat']>
 
-export function addChore(h: Household, id: string, input: NewChore): Change {
+/** Who gets a new chore of an area when nobody says: its only holder, or else anyone. */
+export function usualHolder(h: Household, areaId: string): string | null {
+  const holders = h.areas.find((a) => a.id === areaId)?.holderIds ?? []
+  return holders.length === 1 ? holders[0] : null
+}
+
+export function addChore(h: Household, id: string, input: ChoreInput): Change {
   const title = input.title.trim()
   if (!title) return nothing(h)
-  const holders = h.areas.find((a) => a.id === input.areaId)?.holderIds ?? []
-  const holderId = input.holderId !== undefined ? input.holderId : holders.length === 1 ? holders[0] : null
-  const chore: Chore = { ...input, id, title, holderId }
   return {
-    household: { ...h, chores: [...h.chores, chore] },
+    household: { ...h, chores: [...h.chores, { ...input, id, title }] },
     undo: (now) => ({ ...now, chores: now.chores.filter((c) => c.id !== id) }),
+  }
+}
+
+export function changeChore(h: Household, choreId: string, input: ChoreInput): Change {
+  const before = find(h, choreId)
+  const title = input.title.trim()
+  if (!before || before.finished || !title) return nothing(h)
+  // Today's stand-in stays only when neither the holder nor the day is what changed.
+  const standIn = before.holderId === input.holderId && before.day === input.day ? before.standIn : undefined
+  return change(h, before, { ...input, id: choreId, title, ...(standIn && { standIn }) })
+}
+
+export function removeChore(h: Household, choreId: string): Change {
+  const before = find(h, choreId)
+  if (!before) return nothing(h)
+  return {
+    household: { ...h, chores: h.chores.filter((c) => c !== before) },
+    undo: (now) => ({ ...now, chores: [...now.chores, before] }),
   }
 }
 
@@ -99,6 +124,6 @@ export function dayFor(h: Household, personId: string, today: Day) {
     others: due.filter((c) => whose(c) !== null && whose(c) !== personId),
     /** The next week, whoever it belongs to. */
     later: open.filter((c) => c.day > today && c.day <= addDays(today, 7)),
-    done: h.completions.filter((c) => c.on === today),
+    done: h.completions.filter((c) => dayOf(new Date(c.at)) === today),
   }
 }

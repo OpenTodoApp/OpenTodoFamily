@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react'
 import { createContext, useContext, useEffect, useState } from 'react'
-import { dayFor, giveBack, take, tick, whose } from '../household/chores'
+import { dayFor, whose } from '../household/chores'
 import { daysBetween } from '../household/days'
 import type { Chore, Person } from '../household/types'
 import { useMessages } from '../i18n'
@@ -8,29 +8,21 @@ import { Button, Sheet } from '../ui/controls'
 import { Face, FacePicker } from '../ui/Face'
 import { useSay } from '../ui/Toast'
 import { useOneTap } from '../ui/useOneTap'
+import { ChoreForm } from './ChoreForm'
 import { AreaRequests } from './Home'
+import { FirstChores } from './FirstChores'
+import { Gone } from './Gone'
 import { useSession } from './context'
 
 function useChoreActions() {
-  const { store, personId, today } = useSession()
+  const { act, personId } = useSession()
   const t = useMessages()
   const say = useSay()
   return {
-    take: (c: Chore) =>
-      say(
-        t.taken(c.title),
-        store.act((h) => take(h, c.id, personId)),
-      ),
-    giveBack: (c: Chore) =>
-      say(
-        t.given(c.title),
-        store.act((h) => giveBack(h, c.id, personId)),
-      ),
+    take: (c: Chore) => say(t.taken(c.title), act({ type: 'take', chore: c.id, person: personId })),
+    giveBack: (c: Chore) => say(t.given(c.title), act({ type: 'giveBack', chore: c.id, person: personId })),
     tick: (c: Chore, by: string | null) =>
-      say(
-        t.ticked(c.title),
-        store.act((h) => tick(h, { choreId: c.id, day: c.day, personId: by, today })),
-      ),
+      say(t.ticked(c.title), act({ type: 'tick', chore: c.id, day: c.day, person: by })),
   }
 }
 
@@ -99,9 +91,11 @@ function ChoreDetails({ chore, onClose }: { chore: Chore; onClose: () => void })
   const t = useMessages()
   const { person, personId, household, today, shared } = useSession()
   const actions = useChoreActions()
+  const [editing, setEditing] = useState(false)
   const owner = person(whose(chore))
   const area = household.areas.find((a) => a.id === chore.areaId)
   const days = daysBetween(today, chore.day)
+  if (editing) return <ChoreForm chore={chore} onClose={onClose} />
   return (
     <Sheet title={chore.title} onClose={onClose}>
       <div className="flex items-center gap-3">
@@ -139,6 +133,9 @@ function ChoreDetails({ chore, onClose }: { chore: Chore; onClose: () => void })
           {t.take}
         </Button>
       )}
+      <Button kind="quiet" onClick={() => setEditing(true)} className="-my-2 -ml-4 self-start">
+        {t.change}
+      </Button>
     </Sheet>
   )
 }
@@ -182,6 +179,7 @@ export function Today() {
   const oneTap = useOneTap()
   const [open, setOpen] = useState<string>()
   const [asking, setAsking] = useState<string>()
+  const [starting] = useState(household.chores.length === 0 && !household.missing.includes('chores'))
   const [stopAsking] = useState(() => () => setAsking(undefined))
   const day = dayFor(household, personId, today)
   const due = [...day.mine, ...day.anyones, ...day.others]
@@ -224,7 +222,9 @@ export function Today() {
     <OneTapContext value={oneTap}>
       <div className="flex flex-col gap-6">
         <AreaRequests />
-        {due.length === 0 && <p className="rounded-card bg-card p-6 text-center text-soft">{t.empty}</p>}
+        <Gone list="chores" />
+        {starting && <FirstChores />}
+        {due.length === 0 && !starting && <p className="rounded-card bg-card p-6 text-center text-soft">{t.empty}</p>}
         {shared ? (
           <div className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-2">
             {day.anyones.length > 0 &&

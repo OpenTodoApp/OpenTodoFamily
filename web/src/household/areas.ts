@@ -19,14 +19,33 @@ export function addArea(h: Household, id: string, name: string, includes?: strin
   }
 }
 
-/** Holds an area, or lets go of it when the person already does. */
-export function toggleHolding(h: Household, areaId: string, personId: string): Change {
+export function changeArea(h: Household, areaId: string, name: string, includes?: string): Change {
   const area = h.areas.find((a) => a.id === areaId)
-  if (!area) return nothing(h)
-  const holds = area.holderIds.includes(personId)
+  if (!area || !name.trim()) return nothing(h)
+  const next = { ...area, name: name.trim(), includes: includes?.trim() || undefined }
+  return {
+    household: swap(h, next),
+    undo: (now) => ({
+      ...now,
+      areas: now.areas.map((a) => (a.id === areaId ? { ...a, name: area.name, includes: area.includes } : a)),
+    }),
+  }
+}
+
+/** Removes an area; its chores stay. */
+export function removeArea(h: Household, areaId: string): Change {
+  if (!h.areas.some((a) => a.id === areaId)) return nothing(h)
+  const chores = h.chores.map((c) => (c.areaId === areaId ? { ...c, areaId: undefined } : c))
+  return { household: { ...h, chores, areas: h.areas.filter((a) => a.id !== areaId) }, undo: () => h }
+}
+
+/** Makes a person one of an area's holders, or no longer one. */
+export function hold(h: Household, areaId: string, personId: string, holds: boolean): Change {
+  const area = h.areas.find((a) => a.id === areaId)
+  if (!area || area.holderIds.includes(personId) === holds) return nothing(h)
   const next: Area = {
-    ...(holds && area.passing?.from === personId ? without(area) : area),
-    holderIds: holds ? area.holderIds.filter((p) => p !== personId) : [...area.holderIds, personId],
+    ...(!holds && area.passing?.from === personId ? without(area) : area),
+    holderIds: holds ? [...area.holderIds, personId] : area.holderIds.filter((p) => p !== personId),
   }
   return { household: swap(h, next), undo: (now) => swap(now, area) }
 }

@@ -32,3 +32,9 @@ A–G completano la tappa 2 e vengono prima. H, I e J in quest'ordine, se resta 
 ## Diario
 
 **14 dicembre, ore 1.** Prototipo finito, tranne la demo online: 78 prove sulle regole, 44 nel browser, anche contro il container. Stile rifatto vicino a OpenTodo: suoi colori, icone Lucide ovunque, anche per le persone. Server: avvio, permessi, token cifrati, client di OpenTodo, ingresso con password, secondo fattore o token; ogni scenario provato contro un OpenTodo vero.
+
+**14 dicembre, ore 1:30.** Chiusi A–F. Le faccende, gli ambiti, le persone e la spesa si leggono e si cambiano in OpenTodo, ognuno con il proprio accesso. Le prove girano contro l'immagine pubblicata di OpenTodo 1.18.0, anche nella CI; ogni notte contro la più recente. Con 5.000 faccende finite una lettura costa 0,2 secondi. Le schermate vere vanno dal server vuoto a Oggi; otto prove nel browser, con due telefoni, un tablet e OpenTodo spento e riacceso.
+
+Le prove hanno trovato due difetti, corretti: il server non creava la sua cartella dei dati, e una modifica fatta in OpenTodo nei primi secondi poteva non arrivare al tablet.
+
+Aggiunte non previste: modificare e rimuovere faccende, ambiti e persone; «Ogni mese»; faccende comuni da toccare quando la casa è nuova.

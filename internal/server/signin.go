@@ -57,7 +57,7 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request, v *visitor) erro
 	if err := s.Store.Lists(r.Context(), &lists); err != nil {
 		return err
 	}
-	answer := map[string]any{"setUp": workspace != "" && lists.Complete(), "openTodo": s.OpenTodoURL.String()}
+	answer := map[string]any{"setUp": workspace != "" && lists.Complete()}
 	if v != nil {
 		answer["me"] = map[string]any{"id": v.person.ID, "name": v.person.Name, "shared": v.signIn.Shared}
 	}

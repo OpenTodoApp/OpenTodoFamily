@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { addArea, answerArea, passArea, takeBackArea, toggleHolding } from './areas'
-import { addChore, dayFor, giveBack, take, tick, whose } from './chores'
-import { addDays, daysBetween } from './days'
-import { addShopping, moveAisle, moveItem, parseLine, shoppingView, tapItem } from './shopping'
+import { addArea, answerArea, changeArea, hold, passArea, removeArea, takeBackArea } from './areas'
+import { addChore, changeChore, dayFor, giveBack, monthly, removeChore, take, tick, usualHolder, whose } from './chores'
+import { addDays, addMonth, daysBetween } from './days'
+import { addPerson, changePerson, removePerson } from './people'
+import { addShopping, moveItem, orderAisles, parseLine, placed, shoppingView, tickItem } from './shopping'
 import type { Chore, Household } from './types'
 
+const now = new Date(2026, 11, 14, 12).getTime()
 const today = '2026-12-14'
 const chore = (over: Partial<Chore> = {}): Chore => ({
   id: 'dishes',
@@ -18,21 +20,26 @@ const home = (over: Partial<Household> = {}): Household => ({
   id: 'h',
   name: 'Home',
   people: [
-    { id: 'ari', name: 'Ari', icon: 'cat', hue: 'orange' },
-    { id: 'sam', name: 'Sam', icon: 'leaf', hue: 'green' },
+    { id: 'ari', name: 'Ari', icon: 'cat', hue: 'orange', account: true },
+    { id: 'sam', name: 'Sam', icon: 'leaf', hue: 'green', account: true },
   ],
   chores: [chore()],
   completions: [],
   areas: [],
   shopping: [],
   aisleMemory: {},
-  aisles: ['produce', 'dairy', 'bakery', 'pantry', 'other'].map((id) => ({ id, name: id })),
+  aisles: ['produce', 'dairy', 'bakery', 'pantry', 'other'].map((id) => ({
+    id,
+    name: id,
+    key: id === 'other' ? '' : id,
+  })),
+  missing: [],
   ...over,
 })
 const tickDishes = (h: Household, personId: string | null = 'ari', day = today) =>
-  tick(h, { choreId: 'dishes', day, personId, today })
+  tick(h, { choreId: 'dishes', day, personId, now })
 let n = 0
-const id = () => `i${++n}`
+const shop = (h: Household, line: string) => addShopping(h, `i${++n}`, placed(h, line))
 const names = (h: Household) => h.shopping.map((i) => i.name)
 
 describe('days', () => {
@@ -110,18 +117,65 @@ describe('ticking', () => {
 
 describe('adding a chore', () => {
   it('needs only a title', () => {
-    const h = addChore(home({ chores: [] }), 'glass', { title: ' Take out the glass ', day: today }).household
+    const h = addChore(home({ chores: [] }), 'glass', {
+      title: ' Take out the glass ',
+      day: today,
+      holderId: null,
+    }).household
     expect(h.chores[0]).toMatchObject({ title: 'Take out the glass', holderId: null, day: today })
-    expect(addChore(h, 'x', { title: '  ', day: today }).household).toBe(h)
+    expect(addChore(h, 'x', { title: '  ', day: today, holderId: null }).household).toBe(h)
   })
-  it('starts as the only holder’s of its area, unless told otherwise', () => {
-    const area = (holderIds: string[]) => home({ chores: [], areas: [{ id: 'laundry', name: 'Laundry', holderIds }] })
-    const holder = (h: Household, holderId?: null) =>
-      addChore(h, 'c', { title: 'Iron', day: today, areaId: 'laundry', holderId }).household.chores[0].holderId
-    expect(holder(area(['sam']))).toBe('sam')
-    expect(holder(area(['sam']), null)).toBeNull()
-    expect(holder(area(['sam', 'ari']))).toBeNull()
-    expect(holder(area([]))).toBeNull()
+  it('is usually for the only holder of its area', () => {
+    const usual = (holderIds: string[]) =>
+      usualHolder(home({ areas: [{ id: 'laundry', name: 'Laundry', holderIds }] }), 'laundry')
+    expect([usual(['sam']), usual(['sam', 'ari']), usual([]), usualHolder(home(), '')]).toEqual([
+      'sam',
+      null,
+      null,
+      null,
+    ])
+  })
+  it('can be changed, and keeps today’s stand-in unless the day or the holder changes', () => {
+    const h = take(home(), 'dishes', 'ari').household
+    const input = { title: 'Dishes and pans', day: today, holderId: null, repeat: { days: 1, from: 'fixed' as const } }
+    const c = changeChore(h, 'dishes', input)
+    expect(c.household.chores[0]).toMatchObject({ title: 'Dishes and pans', standIn: { personId: 'ari' } })
+    expect(c.undo(c.household)).toEqual(h)
+    expect(changeChore(h, 'dishes', { ...input, holderId: 'sam' }).household.chores[0].standIn).toBeUndefined()
+  })
+  it('can be removed and brought back', () => {
+    const c = removeChore(home(), 'dishes')
+    expect(c.household.chores).toEqual([])
+    expect(c.undo(c.household)).toEqual(home())
+  })
+})
+
+describe('every month', () => {
+  it('keeps the date, or takes the last day of a shorter month', () => {
+    expect([addMonth('2027-01-31'), addMonth('2026-12-14')]).toEqual(['2027-02-28', '2027-01-14'])
+  })
+  it('moves a chore by a month', () => {
+    expect(tickDishes(home({ chores: [chore({ repeat: monthly })] })).household.chores[0].day).toBe('2027-01-14')
+  })
+})
+
+describe('people', () => {
+  const bo = { name: ' Bo ', icon: 'turtle', hue: 'teal' as const }
+  it('have names that tell them apart', () => {
+    const h = addPerson(home(), 'bo', bo).household
+    expect(h.people[2]).toEqual({ id: 'bo', name: 'Bo', icon: 'turtle', hue: 'teal', account: false })
+    for (const name of ['sam', 'A, B', '?', ' ']) expect(addPerson(h, 'x', { ...bo, name }).household).toBe(h)
+  })
+  it('with an account keep their name', () => {
+    const h = changePerson(home(), 'ari', { ...bo, name: 'Someone' }).household
+    expect(h.people[0]).toMatchObject({ name: 'Ari', icon: 'turtle' })
+    expect(removePerson(h, 'ari').household).toBe(h)
+  })
+  it('leave their chores to anyone', () => {
+    let h = addPerson(home({ chores: [chore({ holderId: 'bo' })] }), 'bo', bo).household
+    h = hold(addArea(h, 'pets', 'Pets').household, 'pets', 'bo', true).household
+    h = removePerson(h, 'bo').household
+    expect([h.chores[0].holderId, h.areas[0].holderIds]).toEqual([null, []])
   })
 })
 
@@ -156,10 +210,20 @@ describe('areas', () => {
   })
   it('can be held by several people or no one', () => {
     let h = addArea(home(), 'pets', 'Pets').household
-    h = toggleHolding(h, 'pets', 'ari').household
-    h = toggleHolding(h, 'pets', 'sam').household
+    h = hold(h, 'pets', 'ari', true).household
+    h = hold(h, 'pets', 'sam', true).household
     expect(h.areas[0].holderIds).toEqual(['ari', 'sam'])
-    expect(toggleHolding(h, 'pets', 'ari').household.areas[0].holderIds).toEqual(['sam'])
+    expect(hold(h, 'pets', 'ari', false).household.areas[0].holderIds).toEqual(['sam'])
+  })
+})
+
+describe('changing an area', () => {
+  it('keeps its holders and its chores', () => {
+    const h = home({ areas: [{ id: 'k', name: 'Kitchen', holderIds: ['ari'] }], chores: [chore({ areaId: 'k' })] })
+    const c = changeArea(h, 'k', ' Cooking ', '')
+    expect(c.household.areas[0]).toMatchObject({ name: 'Cooking', holderIds: ['ari'] })
+    expect(c.undo(c.household).areas[0].name).toBe('Kitchen')
+    expect(removeArea(h, 'k').household.chores[0].areaId).toBeUndefined()
   })
 })
 
@@ -180,46 +244,45 @@ describe('shopping', () => {
   ])('reads %j', (line, entries) => expect(parseLine(line)).toEqual(entries))
 
   it('never writes the same thing twice', () => {
-    const h = addShopping(home(), 'latte', id).household
-    const again = addShopping(h, ' LATTE ', id)
+    const h = shop(home(), 'latte').household
+    const again = shop(h, ' LATTE ')
     expect(again.household).toBe(h)
-    expect(again.itemIds).toEqual([h.shopping[0].id])
-    expect(names(addShopping(home(), 'caffè, caffe', id).household)).toEqual(['caffè'])
+    expect(names(shop(home(), 'caffè, caffe').household)).toEqual(['caffè'])
   })
   it('brings back what was bought, in its aisle, without the old quantity', () => {
-    let h = addShopping(home(), '3 tahina', id).household
+    let h = shop(home(), '3 tahina').household
     h = moveItem(h, h.shopping[0].id, 'pantry').household
-    h = tapItem(h, h.shopping[0].id, 5000).household
-    const c = addShopping(h, 'tahina', id)
+    h = tickItem(h, h.shopping[0].id, true, 5000).household
+    const c = shop(h, 'tahina')
     expect(c.household.shopping).toEqual([
       { id: h.shopping[0].id, name: 'tahina', quantity: undefined, aisleId: 'pantry' },
     ])
     expect(c.undo(c.household)).toEqual(h)
   })
   it('remembers an aisle for an item that is added anew', () => {
-    let h = addShopping(home(), 'tahina', id).household
+    let h = shop(home(), 'tahina').household
     expect(h.shopping[0].aisleId).toBe('other')
     h = { ...moveItem(h, h.shopping[0].id, 'pantry').household, shopping: [] }
-    expect(addShopping(h, 'Tahina', id).household.shopping[0].aisleId).toBe('pantry')
+    expect(shop(h, 'Tahina').household.shopping[0].aisleId).toBe('pantry')
   })
   it('takes back a whole line, but not what was ticked since', () => {
-    const c = addShopping(home(), 'latte, pane', id)
-    const h = tapItem(c.household, c.household.shopping[0].id, 1).household
+    const c = shop(home(), 'latte, pane')
+    const h = tickItem(c.household, c.household.shopping[0].id, true, 1).household
     expect(names(c.undo(h))).toEqual(['latte'])
   })
-  it('counts a double tap once, and a later tap puts the item back', () => {
-    const h = addShopping(home(), 'latte', id).household
+  it('is in the trolley or not, however often that is said', () => {
+    const h = shop(home(), 'latte').household
     const row = h.shopping[0].id
-    const once = tapItem(h, row, 10_000).household
-    expect(tapItem(once, row, 10_300).household).toBe(once)
-    expect(tapItem(once, row, 12_000).household).toEqual(h)
+    const once = tickItem(h, row, true, 10_000).household
+    expect(tickItem(once, row, true, 10_300).household).toBe(once)
+    expect(tickItem(once, row, false, 12_000).household).toEqual(h)
   })
   it('follows the order of the store', () => {
-    let h = addShopping(home(), 'pane, mele, latte', id).household
+    let h = shop(home(), 'pane, mele, latte').household
     const order = () => shoppingView(h).aisles.map((g) => g.aisle.id)
     expect(order()).toEqual(['produce', 'dairy', 'bakery'])
-    h = moveAisle(h, 'bakery', -1).household
+    h = orderAisles(h, ['produce', 'bakery', 'dairy', 'pantry', 'other']).household
     expect(order()).toEqual(['produce', 'bakery', 'dairy'])
-    expect(moveAisle(h, 'produce', -1).household).toBe(h)
+    expect(orderAisles(h, ['bakery']).household).toBe(h)
   })
 })

@@ -7,6 +7,8 @@ export interface Person {
   /** The name of a drawing; one the app does not know shows the first letter. */
   icon: string
   hue: Hue
+  /** Has an OpenTodo account: the name and whether they are here at all are decided there. */
+  account: boolean
 }
 
 export const hues = [
@@ -29,6 +31,8 @@ export type Hue = (typeof hues)[number]
 export interface Repeat {
   days: number
   from: 'fixed' | 'elastic'
+  /** OpenTodo's own words, when days cannot say it: "every month". */
+  rule?: string
 }
 
 export interface Chore {
@@ -52,8 +56,8 @@ export interface Completion {
   title: string
   day: Day
   personId: string | null
-  /** The day it was ticked. */
-  on: Day
+  /** When it was ticked, in milliseconds. */
+  at: number
 }
 
 export interface Area {
@@ -68,6 +72,8 @@ export interface Area {
 export interface Aisle {
   id: string
   name: string
+  /** What kind of things it has, such as "produce"; empty for things that fit nowhere else. */
+  key: string
 }
 
 export interface ShoppingItem {
@@ -90,6 +96,8 @@ export interface Household {
   shopping: ShoppingItem[]
   /** The aisle a person chose for an item, by its `itemKey`. */
   aisleMemory: Record<string, string>
+  /** Lists that are gone from OpenTodo. */
+  missing: ('chores' | 'people' | 'shopping')[]
 }
 
 /** What an action gives back: the new household, and how to take only that action back. */

@@ -1,0 +1,69 @@
+import type { Day, Household } from '../household/types'
+
+/** A call the server refused, or that never reached it. `code` is the server's own; see `errors` in the messages. */
+export class Refused extends Error {
+  readonly code: string
+  readonly status: number
+  constructor(code: string, status = 0) {
+    super(code)
+    this.code = code
+    this.status = status
+  }
+  /** Nobody answered: the same call may work in a moment. */
+  get unreachable() {
+    return this.code === 'offline' || this.code === 'unreachable'
+  }
+}
+
+export type Call = <T>(method: string, path: string, body?: unknown) => Promise<T>
+
+export const call: Call = async (method, path, body) => {
+  let answer: Response
+  try {
+    answer = await fetch(`/api${path}`, {
+      method,
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(30_000),
+    })
+  } catch {
+    throw new Refused('offline')
+  }
+  const read = await answer.json().catch(() => null)
+  if (answer.ok && read) return read
+  // A proxy in between answers in its own words when the server is away.
+  const code = read?.error?.code ?? ([502, 503, 504].includes(answer.status) ? 'offline' : 'internal')
+  throw new Refused(code, answer.status)
+}
+
+/** What the server sends: an undated chore has no day, and the aisles of bought things are a list. */
+export interface Sent extends Omit<Household, 'aisleMemory'> {
+  bought: { name: string; aisleId: string }[]
+}
+
+export function received(sent: Sent, today: Day, key: (name: string) => string): Household {
+  const { bought, ...h } = sent
+  return {
+    ...h,
+    chores: h.chores.map((c) => (c.day ? c : { ...c, day: today })),
+    aisleMemory: Object.fromEntries([...bought, ...h.shopping].map((i) => [key(i.name), i.aisleId])),
+  }
+}
+
+export interface Me {
+  id: string
+  name: string
+  shared: boolean
+}
+export interface Status {
+  setUp: boolean
+  me?: Me
+}
+export interface Device {
+  id: number
+  device: string
+  shared: boolean
+  usedAt: number
+  /** The one that asks. */
+  this: boolean
+}

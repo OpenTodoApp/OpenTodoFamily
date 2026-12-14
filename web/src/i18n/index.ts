@@ -9,3 +9,7 @@ export const browserLang = (): Lang => (navigator.language.toLowerCase().startsW
 
 export const MessagesContext = createContext<Messages>(en)
 export const useMessages = () => useContext(MessagesContext)
+
+/** What a person reads for an error code of the server. */
+export const problem = (t: Messages, code: string) =>
+  Object.hasOwn(t.errors, code) ? t.errors[code as keyof typeof t.errors] : t.errors.internal

@@ -1,23 +1,26 @@
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, Ellipsis, Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { addShopping, moveAisle, moveItem, shoppingView, tapItem } from '../household/shopping'
+import { itemKey, placed, shoppingView } from '../household/shopping'
 import type { ShoppingItem } from '../household/types'
 import { useMessages } from '../i18n'
 import { Chips, Sheet } from '../ui/controls'
 import { useSay } from '../ui/Toast'
 import { useOneTap } from '../ui/useOneTap'
-import { newId, useSession } from './context'
+import { useSession } from './context'
+import { Gone } from './Gone'
 
 export function Shopping() {
   const t = useMessages()
   const say = useSay()
-  const { store, household, shared } = useSession()
+  const { act, household, shared } = useSession()
   const oneTap = useOneTap()
   const [line, setLine] = useState('')
   const [moving, setMoving] = useState<string>()
   const [ordering, setOrdering] = useState(false)
+  /** The names just added: an item gets another id when the server answers. */
   const [pointed, setPointed] = useState<string[]>([])
   const list = useRef<HTMLDivElement>(null)
+  const gone = household.missing.includes('shopping')
   const view = shoppingView(household)
   const item = household.shopping.find((i) => i.id === moving)
 
@@ -30,25 +33,22 @@ export function Shopping() {
 
   const add = (e: React.FormEvent) => {
     e.preventDefault()
-    let ids: string[] = []
-    const undo = store.act((h) => {
-      const added = addShopping(h, line, newId)
-      ids = added.itemIds
-      return added
-    })
-    if (!ids.length) return
-    const names = store
-      .get()
-      .shopping.filter((i) => ids.includes(i.id))
-      .map((i) => i.name)
-    say(t.onList(names), undo)
-    setPointed(ids)
+    const entries = placed(household, line)
+    if (!entries.length) return
+    say(t.onList(entries.map((i) => i.name)), act({ type: 'addShopping', entries }))
+    setPointed(entries.map((i) => itemKey(i.name)))
     setLine('')
   }
   const tap = (i: ShoppingItem) => {
-    const was = store.get()
-    const undo = store.act((h) => tapItem(h, i.id, Date.now()))
-    if (store.get() !== was) say(i.tickedAt === undefined ? t.got(i.name) : t.back(i.name), undo)
+    // A second tap within a second is the same tap.
+    if (i.tickedAt !== undefined && Date.now() - i.tickedAt < 1000) return
+    const on = i.tickedAt === undefined
+    say(on ? t.got(i.name) : t.back(i.name), act({ type: 'tickItem', item: i.id, on }))
+  }
+  const move = (from: number, to: number) => {
+    const order = household.aisles.map((a) => a.id)
+    order.splice(to, 0, ...order.splice(from, 1))
+    act({ type: 'orderAisles', order })
   }
 
   const row = (i: ShoppingItem) => {
@@ -56,8 +56,8 @@ export function Shopping() {
     return (
       <li
         key={i.id}
-        data-item={i.id}
-        className={`flex min-h-13 items-center ${pointed.includes(i.id) ? 'bg-well' : ''}`}
+        data-item={itemKey(i.name)}
+        className={`flex min-h-13 items-center ${pointed.includes(itemKey(i.name)) ? 'bg-well' : ''}`}
       >
         <button
           type="button"
@@ -105,7 +105,10 @@ export function Shopping() {
             </button>
           </div>
         )}
-        {view.left === 0 && <p className="rounded-card bg-card p-6 text-center text-soft">{t.shoppingEmpty}</p>}
+        <Gone list="shopping" />
+        {view.left === 0 && !gone && (
+          <p className="rounded-card bg-card p-6 text-center text-soft">{t.shoppingEmpty}</p>
+        )}
         <div className={shared ? 'gap-6 sm:columns-2' : 'flex flex-col gap-6'}>
           {view.aisles.map(({ aisle, items }) => (
             <section key={aisle.id} className={`flex flex-col gap-2 ${shared ? 'mb-6 break-inside-avoid' : ''}`}>
@@ -123,6 +126,7 @@ export function Shopping() {
       </div>
       <form
         onSubmit={add}
+        hidden={gone}
         className="fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] px-4 py-2 in-data-shared:bottom-0 in-data-shared:left-28"
       >
         <div className="mx-auto flex max-w-2xl items-center rounded-full border border-line bg-card pr-1 shadow-lg focus-within:border-edge">
@@ -153,7 +157,7 @@ export function Shopping() {
             value={item.aisleId}
             options={household.aisles.map((a) => ({ value: a.id, label: a.name }))}
             onChange={(aisle) => {
-              store.act((h) => moveItem(h, item.id, aisle))
+              act({ type: 'moveItem', item: item.id, aisle })
               setMoving(undefined)
             }}
           />
@@ -169,7 +173,7 @@ export function Shopping() {
                   type="button"
                   aria-label={t.up(a.name)}
                   disabled={i === 0}
-                  onClick={() => store.act((h) => moveAisle(h, a.id, -1))}
+                  onClick={() => move(i, i - 1)}
                   className="grid size-12 place-items-center text-soft disabled:opacity-30"
                 >
                   <ArrowUp aria-hidden className="size-5" strokeWidth={1.75} />
@@ -178,7 +182,7 @@ export function Shopping() {
                   type="button"
                   aria-label={t.down(a.name)}
                   disabled={i === household.aisles.length - 1}
-                  onClick={() => store.act((h) => moveAisle(h, a.id, 1))}
+                  onClick={() => move(i, i + 1)}
                   className="grid size-12 place-items-center text-soft disabled:opacity-30"
                 >
                   <ArrowDown aria-hidden className="size-5" strokeWidth={1.75} />

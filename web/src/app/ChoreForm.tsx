@@ -1,62 +1,78 @@
 import { useState } from 'react'
-import { addChore } from '../household/chores'
+import { monthly, usualHolder } from '../household/chores'
 import { addDays } from '../household/days'
-import type { Repeat } from '../household/types'
+import type { Chore, Repeat } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button, Chips, Sheet, TextField } from '../ui/controls'
 import { FacePicker } from '../ui/Face'
 import { useSay } from '../ui/Toast'
-import { newId, useSession } from './context'
+import { useSession } from './context'
 
 const repeats = {
   once: undefined,
   daily: { days: 1, from: 'fixed' },
   weekly: { days: 7, from: 'fixed' },
   loosely: { days: 14, from: 'elastic' },
+  monthly,
 } satisfies Record<string, Repeat | undefined>
+type Often = keyof typeof repeats
 
-export function AddChore({ onClose }: { onClose: () => void }) {
+const often = (r?: Repeat): Often | 'other' =>
+  r?.rule
+    ? r.rule === monthly.rule
+      ? 'monthly'
+      : 'other'
+    : ((Object.keys(repeats) as Often[]).find((k) => {
+        const p: Repeat | undefined = repeats[k]
+        return p?.days === r?.days && p?.from === r?.from
+      }) ?? 'other')
+
+/** Adds a chore, or changes the one it is given. */
+export function ChoreForm({ chore, onClose }: { chore?: Chore; onClose: () => void }) {
   const t = useMessages()
   const say = useSay()
-  const { store, household, today } = useSession()
-  const [title, setTitle] = useState('')
-  const [who, setWho] = useState<string | null>()
-  const [day, setDay] = useState(today)
-  const [areaId, setAreaId] = useState('')
-  const [repeat, setRepeat] = useState<keyof typeof repeats>('once')
-  const holders = household.areas.find((a) => a.id === areaId)?.holderIds ?? []
+  const { act, household, today } = useSession()
+  const [title, setTitle] = useState(chore?.title ?? '')
+  const [who, setWho] = useState<string | null | undefined>(chore?.holderId)
+  const [day, setDay] = useState(chore?.day ?? today)
+  const [areaId, setAreaId] = useState(chore?.areaId ?? '')
+  const [repeat, setRepeat] = useState(() => often(chore?.repeat))
+  const [doneMeans, setDoneMeans] = useState(chore?.doneMeans ?? '')
   const tomorrow = addDays(today, 1)
+  const holderId = who !== undefined ? who : usualHolder(household, areaId)
+  const kept = chore?.repeat
+  const every = kept && (kept.rule ? t.asInOpenTodo : t.everyDays(kept.days))
 
   const save = (e: React.FormEvent) => {
     e.preventDefault()
     if (!title.trim()) return
-    const undo = store.act((h) =>
-      addChore(h, newId(), { title, day, holderId: who, areaId: areaId || undefined, repeat: repeats[repeat] }),
-    )
-    say(t.added(title.trim()), undo)
+    const input = {
+      title: title.trim(),
+      day,
+      holderId,
+      areaId: areaId || undefined,
+      repeat: repeat === 'other' ? kept : repeats[repeat],
+      doneMeans: doneMeans.trim() || undefined,
+    }
+    const undo = act(chore ? { type: 'changeChore', chore: chore.id, input } : { type: 'addChore', input })
+    if (undo) say(chore ? t.changed(input.title) : t.added(input.title), undo)
     onClose()
   }
 
   return (
-    <Sheet title={t.newChore} onClose={onClose}>
+    <Sheet title={chore ? t.changeChore : t.newChore} onClose={onClose}>
       <form onSubmit={save} className="flex flex-col gap-5">
         <TextField
           label={t.what}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          autoFocus
+          autoFocus={!chore}
           enterKeyHint="done"
           autoComplete="off"
         />
         <div>
           <p className="mb-1 text-sm font-medium text-soft">{t.who}</p>
-          <FacePicker
-            label={t.who}
-            people={household.people}
-            anyone={t.anyone}
-            chosen={who !== undefined ? who : holders.length === 1 ? holders[0] : null}
-            onPick={setWho}
-          />
+          <FacePicker label={t.who} people={household.people} anyone={t.anyone} chosen={holderId} onPick={setWho} />
         </div>
         <div>
           <p className="mb-2 text-sm font-medium text-soft">{t.when}</p>
@@ -73,14 +89,13 @@ export function AddChore({ onClose }: { onClose: () => void }) {
             <input
               type="date"
               aria-label={t.when}
-              min={today}
               value={day}
               onChange={(e) => e.target.value && setDay(e.target.value)}
               className="min-h-11 rounded-xl border border-line bg-card px-4"
             />
           </div>
         </div>
-        <details className="group">
+        <details open={!!chore}>
           <summary className="flex min-h-11 items-center text-sm font-medium text-soft">{t.more}</summary>
           <div className="flex flex-col gap-4 pt-2">
             <div>
@@ -89,10 +104,10 @@ export function AddChore({ onClose }: { onClose: () => void }) {
                 label={t.repeats}
                 value={repeat}
                 onChange={setRepeat}
-                options={(Object.keys(repeats) as (keyof typeof repeats)[]).map((value) => ({
-                  value,
-                  label: t[value],
-                }))}
+                options={[
+                  ...(Object.keys(repeats) as Often[]).map((value) => ({ value, label: t[value] })),
+                  ...(every && often(kept) === 'other' ? [{ value: 'other' as const, label: every }] : []),
+                ]}
               />
             </div>
             {household.areas.length > 0 && (
@@ -109,11 +124,29 @@ export function AddChore({ onClose }: { onClose: () => void }) {
                 />
               </div>
             )}
+            <TextField
+              label={t.doneMeans}
+              hint={t.optional}
+              value={doneMeans}
+              onChange={(e) => setDoneMeans(e.target.value)}
+              autoComplete="off"
+            />
           </div>
         </details>
         <Button kind="main" type="submit" disabled={!title.trim()}>
-          {t.add}
+          {chore ? t.save : t.add}
         </Button>
+        {chore && (
+          <Button
+            kind="quiet"
+            onClick={() => {
+              say(t.removed(chore.title), act({ type: 'removeChore', chore: chore.id }))
+              onClose()
+            }}
+          >
+            {t.remove}
+          </Button>
+        )}
       </form>
     </Sheet>
   )

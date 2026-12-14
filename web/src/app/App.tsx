@@ -1,10 +1,10 @@
-import { House, Plus, ShoppingBasket, Sun, type LucideIcon } from 'lucide-react'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { CloudOff, House, Plus, ShoppingBasket, Sun, type LucideIcon } from 'lucide-react'
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { dayOf } from '../household/days'
 import type { HouseholdStore } from '../household/store'
 import { catalogues, MessagesContext, type Lang } from '../i18n'
 import { ToastArea } from '../ui/Toast'
-import { AddChore } from './AddChore'
+import { ChoreForm } from './ChoreForm'
 import { SessionContext } from './context'
 import { Home } from './Home'
 import { Shopping } from './Shopping'
@@ -58,13 +58,19 @@ export interface AppProps {
   lang: Lang
   /** One line above everything. */
   banner?: ReactNode
+  openSettings?: () => void
+  repair?: () => void
 }
 
-export function App({ store, personId, shared, lang, banner }: AppProps) {
+export function App({ store, personId, shared, lang, banner, openSettings, repair }: AppProps) {
   const t = catalogues[lang]
   const screen = useScreen()
   const today = useToday()
-  const session = useMemo(() => ({ store, personId, shared, today }), [store, personId, shared, today])
+  const session = useMemo(
+    () => ({ store, personId, shared, today, openSettings, repair }),
+    [store, personId, shared, today, openSettings, repair],
+  )
+  const fresh = useSyncExternalStore(store.subscribe, store.fresh)
   useEffect(() => {
     document.documentElement.lang = lang
     document.documentElement.toggleAttribute('data-shared', shared)
@@ -74,8 +80,16 @@ export function App({ store, personId, shared, lang, banner }: AppProps) {
   return (
     <MessagesContext value={t}>
       <SessionContext value={session}>
-        <ToastArea>
-          <div className={shared ? 'pl-28' : ''}>{banner}</div>
+        <ToastArea onRefusal={store.onRefusal}>
+          <div className={shared ? 'pl-28' : ''}>
+            {banner}
+            {!fresh && (
+              <p role="status" className="flex items-center justify-center gap-2 px-4 pt-3 text-sm text-soft">
+                <CloudOff aria-hidden className="size-4" strokeWidth={1.75} />
+                {t.stale}
+              </p>
+            )}
+          </div>
           <main
             className={`mx-auto px-5 pt-5 ${shared ? 'pb-24 pl-33' : 'max-w-2xl pb-[calc(8rem+env(safe-area-inset-bottom))]'}`}
           >
@@ -119,7 +133,7 @@ export function App({ store, personId, shared, lang, banner }: AppProps) {
               </button>
             )}
           </div>
-          {adding && <AddChore onClose={() => setAdding(false)} />}
+          {adding && <ChoreForm onClose={() => setAdding(false)} />}
         </ToastArea>
       </SessionContext>
     </MessagesContext>

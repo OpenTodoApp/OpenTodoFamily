@@ -1,0 +1,81 @@
+import { addArea, answerArea, changeArea, hold, passArea, removeArea, takeBackArea } from './areas'
+import { addChore, changeChore, giveBack, removeChore, take, tick, type ChoreInput } from './chores'
+import { addPerson, changePerson, removePerson, type PersonInput } from './people'
+import { addShopping, moveItem, orderAisles, tickItem, type Placed } from './shopping'
+import type { Change, Day, Household } from './types'
+
+/** Everything a person can do. The server reads the same shape, in internal/server/household.go. */
+type Doing =
+  | { type: 'take' | 'giveBack'; chore: string; person: string }
+  /** `person` is null when nobody says who did it. */
+  | { type: 'tick'; chore: string; day: Day; person: string | null }
+  | { type: 'addChore'; input: ChoreInput }
+  | { type: 'changeChore'; chore: string; input: ChoreInput }
+  | { type: 'removeChore'; chore: string }
+  | { type: 'addArea'; name: string; includes: string }
+  | { type: 'changeArea'; area: string; name: string; includes: string }
+  | { type: 'removeArea' | 'takeBack'; area: string }
+  | { type: 'hold' | 'answer'; area: string; person: string; on: boolean }
+  | { type: 'pass'; area: string; person: string }
+  | { type: 'addShopping'; entries: Placed[] }
+  | { type: 'tickItem'; item: string; on: boolean }
+  | { type: 'moveItem'; item: string; aisle: string }
+  | { type: 'orderAisles'; order: string[] }
+  | ({ type: 'addPerson' } & PersonInput)
+  | ({ type: 'changePerson'; person: string } & PersonInput)
+  | { type: 'removePerson'; person: string }
+
+/** `id` is the app's own, so that an action can be sent again without happening twice. */
+export type Action = Doing & { id: string }
+export type { Doing }
+
+export interface By {
+  /** Who uses this device. */
+  me: string
+  now: number
+}
+
+export function apply(h: Household, a: Action, { me, now }: By): Change {
+  switch (a.type) {
+    case 'take':
+      return take(h, a.chore, a.person)
+    case 'giveBack':
+      return giveBack(h, a.chore, a.person)
+    case 'tick':
+      return tick(h, { choreId: a.chore, day: a.day, personId: a.person, now })
+    case 'addChore':
+      return addChore(h, a.id, a.input)
+    case 'changeChore':
+      return changeChore(h, a.chore, a.input)
+    case 'removeChore':
+      return removeChore(h, a.chore)
+    case 'addArea':
+      return addArea(h, a.id, a.name, a.includes)
+    case 'changeArea':
+      return changeArea(h, a.area, a.name, a.includes)
+    case 'removeArea':
+      return removeArea(h, a.area)
+    case 'hold':
+      return hold(h, a.area, a.person, a.on)
+    case 'pass':
+      return passArea(h, a.area, me, a.person)
+    case 'takeBack':
+      return takeBackArea(h, a.area, me)
+    case 'answer':
+      return answerArea(h, a.area, a.person, a.on)
+    case 'addShopping':
+      return addShopping(h, a.id, a.entries)
+    case 'tickItem':
+      return tickItem(h, a.item, a.on, now)
+    case 'moveItem':
+      return moveItem(h, a.item, a.aisle)
+    case 'orderAisles':
+      return orderAisles(h, a.order)
+    case 'addPerson':
+      return addPerson(h, a.id, a)
+    case 'changePerson':
+      return changePerson(h, a.person, a)
+    case 'removePerson':
+      return removePerson(h, a.person)
+  }
+}

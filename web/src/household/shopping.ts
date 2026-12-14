@@ -30,40 +30,40 @@ export function parseLine(line: string): Entry[] {
     })
 }
 
-export interface Added extends Change {
-  /** The rows the line points to, new ones and ones that were already there. */
-  itemIds: string[]
+/** An entry with the aisle it goes to. */
+export interface Placed extends Entry {
+  aisleId: string
 }
 
-export function addShopping(h: Household, line: string, newId: () => string): Added {
+export const placed = (h: Household, line: string): Placed[] =>
+  parseLine(line).map((e) => ({ ...e, aisleId: aisleOf(h, itemKey(e.name)) }))
+
+/** Puts entries on the list. New ones get the ids `id-0`, `id-1` and so on. */
+export function addShopping(h: Household, id: string, entries: Placed[]): Change {
   let items = h.shopping
-  const itemIds: string[] = []
   const before = new Map<string, ShoppingItem | null>()
   const after = new Map<string, ShoppingItem>()
 
-  for (const { name, quantity } of parseLine(line)) {
+  entries.forEach(({ name, quantity, aisleId }, n) => {
     const key = itemKey(name)
     const known = items.find((i) => itemKey(i.name) === key)
     if (!known) {
-      const item: ShoppingItem = { id: newId(), name, quantity, aisleId: aisleOf(h, key) }
+      const item: ShoppingItem = { id: `${id}-${n}`, name, quantity, aisleId }
       items = [...items, item]
       before.set(item.id, null)
       after.set(item.id, item)
-      itemIds.push(item.id)
-      continue
+      return
     }
-    itemIds.push(known.id)
-    if (known.tickedAt === undefined && (!quantity || quantity === known.quantity)) continue
+    if (known.tickedAt === undefined && (!quantity || quantity === known.quantity)) return
     // Bought before: last week's quantity says nothing about today's.
     const { tickedAt, ...rest } = known
     const item: ShoppingItem = { ...rest, quantity: quantity ?? (tickedAt ? undefined : known.quantity) }
     items = items.map((i) => (i.id === item.id ? item : i))
     if (!before.has(item.id)) before.set(item.id, known)
     after.set(item.id, item)
-  }
+  })
 
   return {
-    itemIds,
     household: items === h.shopping ? h : { ...h, shopping: items },
     undo: (now) => ({
       ...now,
@@ -76,16 +76,12 @@ export function addShopping(h: Household, line: string, newId: () => string): Ad
   }
 }
 
-const DOUBLE_TAP = 1000
-
-/** Ticks an item, or puts it back; a second tap within a second is the same tap. */
-export function tapItem(h: Household, itemId: string, now: number): Change {
+/** Says whether an item is in the trolley; saying it twice changes nothing. */
+export function tickItem(h: Household, itemId: string, ticked: boolean, now: number): Change {
   const item = h.shopping.find((i) => i.id === itemId)
-  if (!item || (item.tickedAt !== undefined && now - item.tickedAt < DOUBLE_TAP)) {
-    return { household: h, undo: (x) => x }
-  }
-  const { tickedAt, ...open } = item
-  const next: ShoppingItem = tickedAt === undefined ? { ...item, tickedAt: now } : open
+  if (!item || (item.tickedAt !== undefined) === ticked) return { household: h, undo: (x) => x }
+  const { tickedAt: _, ...open } = item
+  const next: ShoppingItem = ticked ? { ...item, tickedAt: now } : open
   const put = (x: Household, from: ShoppingItem, to: ShoppingItem) => ({
     ...x,
     shopping: x.shopping.map((i) => (i === from ? to : i)),
@@ -114,12 +110,12 @@ export function moveItem(h: Household, itemId: string, aisleId: string): Change 
   }
 }
 
-export function moveAisle(h: Household, aisleId: string, by: -1 | 1): Change {
-  const from = h.aisles.findIndex((a) => a.id === aisleId)
-  const to = from + by
-  if (from < 0 || to < 0 || to >= h.aisles.length) return { household: h, undo: (x) => x }
-  const aisles = [...h.aisles]
-  ;[aisles[from], aisles[to]] = [aisles[to], aisles[from]]
+/** Puts the aisles in this order; `order` has all their ids. */
+export function orderAisles(h: Household, order: string[]): Change {
+  const aisles = order.flatMap((id) => h.aisles.find((a) => a.id === id) ?? [])
+  if (aisles.length !== h.aisles.length || aisles.every((a, i) => a === h.aisles[i])) {
+    return { household: h, undo: (x) => x }
+  }
   return { household: { ...h, aisles }, undo: (x) => ({ ...x, aisles: h.aisles }) }
 }
 

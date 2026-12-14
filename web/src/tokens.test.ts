@@ -38,23 +38,22 @@ describe.each([
 })
 
 describe('words', () => {
-  const sample = { c: 'X', n: 3 }
-  const text = (m: object) =>
+  const text = (m: object): string =>
     Object.values(m)
-      .map((v) => (typeof v === 'function' ? v.toString() : v))
-      .join(' ') + sample.c
+      .map((v) => (v && typeof v === 'object' ? text(v) : String(v)))
+      .join(' ')
+  // The way in speaks of OpenTodo, with OpenTodo's words.
+  const inside = ({ door: _, errors: __, ...rest }: typeof en) => rest
   it.each([
-    [
-      'en',
-      en,
-      /\b(mum|mom|dad|mother|father|parents?|kids?|child(ren)?|wife|husband|son|daughter|project|workspace|field|token|task)\b/i,
-    ],
-    [
-      'it',
-      italian,
-      /\b(mamma|papà|madre|padre|genitor[ei]|figli[oa]?|bambin[oiae]|moglie|marito|progetto|workspace|campo|token)\b/i,
-    ],
-  ])('%s names no family role and no OpenTodo word', (_, messages, banned) => {
+    ['en', en, /\b(mum|mom|dad|mother|father|parents?|kids?|child(ren)?|wife|husband|son|daughter)\b/i],
+    ['it', italian, /\b(mamma|papà|madre|padre|genitor[ei]|figli[oa]?|bambin[oiae]|moglie|marito)\b/i],
+  ])('%s names no family role', (_, messages, banned) => {
     expect(text(messages)).not.toMatch(banned)
+  })
+  it.each([
+    ['en', en, /\b(project|workspace|field|token|task)\b/i],
+    ['it', italian, /\b(progetto|workspace|campo|token)\b/i],
+  ])('%s has no OpenTodo word once inside', (_, messages, banned) => {
+    expect(text(inside(messages))).not.toMatch(banned)
   })
 })

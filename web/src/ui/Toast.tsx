@@ -1,16 +1,18 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useMessages } from '../i18n'
+import type { HouseholdStore } from '../household/store'
+import { problem, useMessages } from '../i18n'
 
 type Say = (text: string, undo?: () => void) => void
 const SayContext = createContext<Say>(() => {})
 export const useSay = () => useContext(SayContext)
 
 /** One line above the navigation that says what happened and can take it back. */
-export function ToastArea({ children }: { children: ReactNode }) {
+export function ToastArea({ onRefusal, children }: { onRefusal: HouseholdStore['onRefusal']; children: ReactNode }) {
   const t = useMessages()
   const [line, setLine] = useState<{ text: string; undo?: () => void; n: number }>()
   const n = useRef(0)
   const say = useCallback<Say>((text, undo) => setLine({ text, undo, n: ++n.current }), [])
+  useEffect(() => onRefusal((code) => say(problem(t, code))), [onRefusal, say, t])
   useEffect(() => {
     if (!line) return
     const timer = setTimeout(() => setLine(undefined), 7000)

@@ -1,0 +1,158 @@
+// A whole home on this computer: a throwaway OpenTodo with three people, and OpenTodoFamily on top of it.
+// The tests use it, and `npm run house` keeps one running to look at.
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
+import { mkdtempSync } from 'node:fs'
+import { createServer } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+export const password = 'correct-horse-battery-9'
+const root = join(import.meta.dirname, '../..')
+
+const freePort = () =>
+  new Promise<number>((done) => {
+    const s = createServer().listen(0, '127.0.0.1', () => {
+      const { port } = s.address() as { port: number }
+      s.close(() => done(port))
+    })
+  })
+
+async function up(url: string) {
+  for (let i = 0; i < 200; i++) {
+    if ((await fetch(url).catch(() => null))?.ok) return
+    await new Promise((r) => setTimeout(r, 50))
+  }
+  throw new Error(`${url} did not start`)
+}
+
+export interface OpenTodoPerson {
+  name: string
+  email: string
+  id: string
+  /** Calls OpenTodo as this person, as its own app would. */
+  call: <T = Record<string, unknown>>(method: string, path: string, body?: unknown) => Promise<T>
+}
+
+/** Builds the app into the server once, for all tests; Playwright runs this before them. */
+export default function build() {
+  const out = join(mkdtempSync(join(tmpdir(), 'family-')), 'opentodofamily')
+  const env = { ...process.env, NODE_ENV: 'production' }
+  execFileSync('npx', ['vite', 'build', '--logLevel', 'error'], { cwd: join(root, 'web'), stdio: 'inherit', env })
+  execFileSync('go', ['build', '-o', out, './cmd/opentodofamily'], { cwd: root, stdio: 'inherit', env })
+  process.env.FAMILY_BINARY = out
+}
+
+export async function startHouse({ port, host = '127.0.0.1' }: { port?: number; host?: string } = {}) {
+  const openTodo = process.env.OTF_TEST_OPENTODO
+  if (!openTodo) throw new Error('set OTF_TEST_OPENTODO to an OpenTodo binary; scripts/get-opentodo.sh fetches one')
+  if (!process.env.FAMILY_BINARY) build()
+  const family = process.env.FAMILY_BINARY!
+  const data = mkdtempSync(join(tmpdir(), 'house-'))
+  const todoPort = await freePort()
+  const todo = `http://127.0.0.1:${todoPort}`
+  const familyPort = port ?? (await freePort())
+  const url = `http://${host}:${familyPort}`
+  let log = ''
+  const run = (file: string, env: Record<string, string>) => {
+    const child = spawn(file, { env: { ...process.env, ...env } })
+    const keep = (text: Buffer) => void (log += text)
+    child.stdout.on('data', keep)
+    child.stderr.on('data', keep)
+    return child
+  }
+  const stop = (child: ChildProcess) =>
+    new Promise<void>((done) => {
+      if (child.exitCode !== null) return done()
+      child.once('exit', () => done())
+      child.kill('SIGTERM')
+    })
+  const startTodo = async () => {
+    const child = run(openTodo, {
+      OPENTODO_ADDR: `127.0.0.1:${todoPort}`,
+      OPENTODO_DATA_DIR: join(data, 'opentodo'),
+      OPENTODO_BASE_URL: 'https://todo.example.com',
+      OPENTODO_SETUP_TOKEN: 'house-setup-token',
+    })
+    await up(`${todo}/api/v1/health`)
+    return child
+  }
+  let todoServer = await startTodo()
+  const familyServer = run(family, {
+    OTF_OPENTODO_URL: todo,
+    OTF_PUBLIC_URL: url,
+    OTF_DATA_DIR: join(data, 'family'),
+    OTF_ADDR: `${host === '127.0.0.1' ? host : '0.0.0.0'}:${familyPort}`,
+  })
+  await up(`http://127.0.0.1:${familyPort}/healthz`).catch((e) => Promise.reject(new Error(`${e.message}\n${log}`)))
+
+  const join2 = async (name: string, body: Record<string, string>): Promise<OpenTodoPerson> => {
+    const email = `${name.toLowerCase()}@example.com`
+    let cookie = ''
+    const call: OpenTodoPerson['call'] = async (method, path, sent) => {
+      const answer = await fetch(`${todo}/api/v1${path}`, {
+        method,
+        headers: { 'Content-Type': 'application/json', cookie },
+        body: method === 'GET' ? undefined : JSON.stringify(sent ?? {}),
+      })
+      const text = await answer.text()
+      if (!answer.ok) throw new Error(`${method} ${path}: ${answer.status} ${text}`)
+      const set = answer.headers.getSetCookie().map((c) => c.split(';')[0])
+      if (set.length) cookie = set.join('; ')
+      return text ? JSON.parse(text) : {}
+    }
+    await call('POST', '/auth/register', { name, email, password, ...body })
+    const { user } = await call<{ user: { id: string } }>('POST', '/auth/login', { email, password })
+    return { name, email, id: user.id, call }
+  }
+  const ari = await join2('Ari', { setupToken: 'house-setup-token' })
+  const workspace = await ari.call<{ id: string }>('POST', '/workspaces', { name: 'Via Roma 12' })
+  const invite = async () => {
+    const { link } = await ari.call<{ link: string }>('POST', `/workspaces/${workspace.id}/invites`, { role: 'member' })
+    return { workspaceInvite: link.slice(link.lastIndexOf('/') + 1) }
+  }
+  const sam = await join2('Sam', await invite())
+
+  return {
+    url,
+    workspaceId: workspace.id,
+    ari,
+    sam,
+    invite: async (name: string) => join2(name, await invite()),
+    /** The code that the server printed for whoever sets it up. */
+    setupCode: () => /code=([A-Z0-9-]{14})/.exec(log)?.[1] ?? '',
+    log: () => log,
+    stopOpenTodo: () => stop(todoServer),
+    startOpenTodo: async () => void (todoServer = await startTodo()),
+    /** Connects the home without the screens, for tests about what comes after. */
+    setUp: async () => {
+      const post = async (path: string, body: unknown) => {
+        const answer = await fetch(`${url}/api${path}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Origin: url },
+          body: JSON.stringify(body),
+        })
+        const got = await answer.json()
+        if (!answer.ok) throw new Error(`${path}: ${JSON.stringify(got)}`)
+        return got
+      }
+      const code = /code=([A-Z0-9-]{14})/.exec(log)![1]
+      const { setup } = await post('/setup/start', { setupCode: code, email: ari.email, password })
+      await post('/setup/finish', { setup, workspace: workspace.id, lang: 'en', device: 'Setup' })
+    },
+    stop: async () => {
+      await stop(familyServer)
+      await stop(todoServer)
+    },
+  }
+}
+export type House = Awaited<ReturnType<typeof startHouse>>
+
+if (import.meta.main) {
+  const house = await startHouse({ port: Number(process.env.PORT ?? 5181), host: process.env.HOST })
+  console.log(
+    `${house.url}\n  code      ${house.setupCode()}\n  people    ari@example.com, sam@example.com\n  password  ${password}`,
+  )
+  if (process.argv.includes('--ready')) await house.setUp()
+  process.on('SIGINT', () => void house.stop().then(() => process.exit()))
+  process.on('SIGTERM', () => void house.stop().then(() => process.exit()))
+}

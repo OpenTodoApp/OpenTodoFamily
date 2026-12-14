@@ -77,13 +77,27 @@ func (l *live) looking() map[string]*visitor {
 	return people
 }
 
-// compare remembers what a person sees, and says whether it is not what they saw before.
-func (l *live) compare(personID string, sum [32]byte) (changed bool) {
+// saw remembers what a person who is looking was shown last, and wakes their devices when that changed.
+func (l *live) saw(personID string, what any) error {
+	text, err := json.Marshal(what)
+	if err != nil {
+		return err
+	}
+	sum := sha256.Sum256(text)
 	l.mu.Lock()
-	defer l.mu.Unlock()
+	looking := false
+	for _, v := range l.devices {
+		looking = looking || v.person.ID == personID
+	}
 	before, known := l.seen[personID]
-	l.seen[personID] = sum
-	return known && before != sum
+	if looking {
+		l.seen[personID] = sum
+	}
+	l.mu.Unlock()
+	if looking && known && before != sum {
+		l.tell(personID)
+	}
+	return nil
 }
 
 // Run does what happens without anyone asking, until ctx ends.
@@ -120,15 +134,11 @@ func (s *Server) poll(ctx context.Context) {
 				if err != nil {
 					return err
 				}
-				text, err := json.Marshal(h)
-				if err != nil {
-					return err
-				}
-				if s.live.compare(id, sha256.Sum256(text)) {
-					s.live.tell(id)
-				}
-				return nil
+				return s.live.saw(id, h)
 			})
+			if errors.Is(err, errUnreachable) {
+				_ = s.live.saw(id, "unreachable") // the devices ask, and learn that what they show may be old
+			}
 			if errors.Is(err, errSignedOut) {
 				s.live.tell(id)
 			}

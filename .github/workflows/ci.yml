@@ -56,6 +56,29 @@ jobs:
       - name: A real OpenTodo for the contract tests
         run: ./scripts/get-opentodo.sh "$RUNNER_TEMP/opentodo"
       - run: OTF_TEST_OPENTODO="$RUNNER_TEMP/opentodo" ./scripts/check-go.sh
+  whole:
+    name: Whole (browser, server, OpenTodo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: ./scripts/get-opentodo.sh "$RUNNER_TEMP/opentodo"
+      - run: npm ci
+        working-directory: web
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      - run: OTF_TEST_OPENTODO="$RUNNER_TEMP/opentodo" npm run e2e:live
+        working-directory: web
   specs:
     name: Specs
     runs-on: ubuntu-latest

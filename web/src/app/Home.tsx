@@ -1,22 +1,25 @@
+import { Plus, Settings } from 'lucide-react'
 import { useState } from 'react'
-import { addArea, answerArea, passArea, takeBackArea, toggleHolding } from '../household/areas'
+import { nameProblem } from '../household/people'
 import type { Area } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button, Sheet, TextField } from '../ui/controls'
 import { Face, FaceButton, FacePicker } from '../ui/Face'
 import { useSay } from '../ui/Toast'
-import { newId, useSession } from './context'
+import { useSession } from './context'
+import { Gone } from './Gone'
+import { PersonSheet } from './PersonSheet'
 
 /** "Would you look after the kitchen?", for the person asked, or for everyone on a shared screen. */
 export function AreaRequests() {
   const t = useMessages()
   const say = useSay()
-  const { store, household, person, personId, shared } = useSession()
+  const { act, household, person, personId, shared } = useSession()
   const [accepting, setAccepting] = useState<string>()
   const waiting = household.areas.filter((a) => a.passing && (shared || a.passing.to === personId))
   const answer = (area: Area, accepts: boolean) => {
     const { from, to } = area.passing!
-    const undo = store.act((h) => answerArea(h, area.id, to, accepts))
+    const undo = act({ type: 'answer', area: area.id, person: to, on: accepts })
     say(accepts ? t.isYours(area.name, person(to)!.name) : t.staysWith(area.name, person(from)!.name), undo)
   }
   const asked = waiting.find((a) => a.id === accepting)
@@ -64,9 +67,11 @@ export function AreaRequests() {
 
 function AreaSheet({ area, onClose }: { area: Area; onClose: () => void }) {
   const t = useMessages()
-  const { store, household, person, personId, shared } = useSession()
+  const { act, household, person, personId, shared } = useSession()
+  const [editing, setEditing] = useState(false)
   const others = household.people.filter((p) => !area.holderIds.includes(p.id))
   const to = person(area.passing?.to)
+  if (editing) return <AreaForm area={area} onClose={onClose} />
   return (
     <Sheet title={area.name} onClose={onClose}>
       {area.includes && <p className="rounded-card bg-card p-4">{area.includes}</p>}
@@ -78,7 +83,7 @@ function AreaSheet({ area, onClose }: { area: Area; onClose: () => void }) {
               key={p.id}
               aria-pressed={area.holderIds.includes(p.id)}
               disabled={shared}
-              onClick={() => store.act((h) => toggleHolding(h, area.id, p.id))}
+              onClick={() => act({ type: 'hold', area: area.id, person: p.id, on: !area.holderIds.includes(p.id) })}
               face={<Face person={p} size="m" hidden />}
               name={p.name}
             />
@@ -89,7 +94,7 @@ function AreaSheet({ area, onClose }: { area: Area; onClose: () => void }) {
         <div className="flex flex-col gap-2">
           <p>{t.passing(to.name)}</p>
           {!shared && area.passing!.from === personId && (
-            <Button onClick={() => store.act((h) => takeBackArea(h, area.id, personId))}>{t.takeBack}</Button>
+            <Button onClick={() => act({ type: 'takeBack', area: area.id })}>{t.takeBack}</Button>
           )}
         </div>
       ) : (
@@ -101,32 +106,39 @@ function AreaSheet({ area, onClose }: { area: Area; onClose: () => void }) {
             <FacePicker
               label={t.pass}
               people={others}
-              onPick={(id) => id && store.act((h) => passArea(h, area.id, personId, id))}
+              onPick={(id) => id && act({ type: 'pass', area: area.id, person: id })}
             />
           </div>
         )
+      )}
+      {!shared && (
+        <Button kind="quiet" onClick={() => setEditing(true)} className="-my-2 -ml-4 self-start">
+          {t.change}
+        </Button>
       )}
     </Sheet>
   )
 }
 
-function AddArea({ onClose }: { onClose: () => void }) {
+/** Adds an area, or changes the one it is given. */
+function AreaForm({ area, onClose }: { area?: Area; onClose: () => void }) {
   const t = useMessages()
   const say = useSay()
-  const { store } = useSession()
-  const [name, setName] = useState('')
-  const [includes, setIncludes] = useState('')
+  const { act, household } = useSession()
+  const [name, setName] = useState(area?.name ?? '')
+  const [includes, setIncludes] = useState(area?.includes ?? '')
+  const [removing, setRemoving] = useState(false)
+  const problem = nameProblem(household.areas, name, area?.id)
   return (
-    <Sheet title={t.newArea} onClose={onClose}>
+    <Sheet title={area ? t.changeArea : t.newArea} onClose={onClose}>
       <form
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault()
-          if (!name.trim()) return
-          say(
-            t.added(name.trim()),
-            store.act((h) => addArea(h, newId(), name, includes)),
-          )
+          if (!name.trim() || problem) return
+          const given = { name: name.trim(), includes: includes.trim() }
+          const undo = act(area ? { type: 'changeArea', area: area.id, ...given } : { type: 'addArea', ...given })
+          if (undo) say(area ? t.changed(given.name) : t.added(given.name), undo)
           onClose()
         }}
       >
@@ -134,27 +146,49 @@ function AddArea({ onClose }: { onClose: () => void }) {
           label={t.areaName}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          autoFocus
+          autoFocus={!area}
           autoComplete="off"
+          error={problem && t.errors[problem]}
         />
         <TextField
           label={t.includes}
-          hint={t.includesHint}
+          hint={t.optional}
           value={includes}
           onChange={(e) => setIncludes(e.target.value)}
           autoComplete="off"
         />
-        <Button kind="main" type="submit" disabled={!name.trim()}>
-          {t.add}
+        <Button kind="main" type="submit" disabled={!name.trim() || !!problem}>
+          {area ? t.save : t.add}
         </Button>
+        {area &&
+          (removing ? (
+            <div className="flex flex-col gap-2">
+              <p>{t.removeArea}</p>
+              <Button
+                onClick={() => {
+                  act({ type: 'removeArea', area: area.id })
+                  onClose()
+                }}
+              >
+                {t.remove}
+              </Button>
+            </div>
+          ) : (
+            <Button kind="quiet" onClick={() => setRemoving(true)}>
+              {t.remove}
+            </Button>
+          ))}
       </form>
     </Sheet>
   )
 }
 
+const faceFrame = 'flex w-full min-w-0 flex-col items-center gap-1 rounded-xl py-1 text-sm'
+
 export function Home() {
   const t = useMessages()
-  const { household, person, personId, shared } = useSession()
+  const { household, person, personId, shared, openSettings } = useSession()
+  const [looking, setLooking] = useState<string | null>()
   const [open, setOpen] = useState<string>()
   const [adding, setAdding] = useState(false)
   const area = household.areas.find((a) => a.id === open)
@@ -164,17 +198,35 @@ export function Home() {
         <h2 className="mb-3 px-1 text-sm font-medium text-soft">{t.people}</h2>
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-x-2 gap-y-4">
           {household.people.map((p) => (
-            <li key={p.id} className="flex min-w-0 flex-col items-center gap-1">
-              <Face person={p} size="l" hidden />
-              <span
-                className={`w-full text-center text-sm break-words ${!shared && p.id === personId ? 'font-semibold' : ''}`}
-              >
-                {!shared && p.id === personId ? t.youAre(p.name) : p.name}
-              </span>
+            <li key={p.id}>
+              {!shared && (p.id === personId || !p.account) ? (
+                <button type="button" aria-haspopup="dialog" onClick={() => setLooking(p.id)} className={faceFrame}>
+                  <Face person={p} size="l" hidden />
+                  <span className={`w-full text-center break-words ${p.id === personId ? 'font-semibold' : ''}`}>
+                    {p.id === personId ? t.youAre(p.name) : p.name}
+                  </span>
+                </button>
+              ) : (
+                <div className={faceFrame}>
+                  <Face person={p} size="l" hidden />
+                  <span className="w-full text-center break-words">{p.name}</span>
+                </div>
+              )}
             </li>
           ))}
+          {!shared && !household.missing.includes('people') && (
+            <li>
+              <button type="button" aria-haspopup="dialog" onClick={() => setLooking(null)} className={faceFrame}>
+                <span className="grid size-14 place-items-center rounded-full border border-dashed border-edge text-soft">
+                  <Plus aria-hidden className="size-6" strokeWidth={1.75} />
+                </span>
+                <span className="w-full text-center text-soft">{t.add}</span>
+              </button>
+            </li>
+          )}
         </ul>
       </section>
+      <Gone list="people" />
       <section className="flex flex-col gap-2">
         {household.areas.length > 0 && <h2 className="px-1 text-sm font-medium text-soft">{t.areas}</h2>}
         <ul className="divide-y divide-line overflow-hidden rounded-card bg-card">
@@ -202,14 +254,23 @@ export function Home() {
             </li>
           ))}
         </ul>
-        {!shared && (
+        {!shared && !household.missing.includes('chores') && (
           <Button onClick={() => setAdding(true)} className="self-start">
             {t.newArea}
           </Button>
         )}
       </section>
+      {openSettings && (
+        <Button kind="quiet" onClick={openSettings} className="-mt-4 -ml-4 flex items-center gap-2 self-start">
+          <Settings aria-hidden className="size-5" strokeWidth={1.75} />
+          {t.settings}
+        </Button>
+      )}
+      {looking !== undefined && (
+        <PersonSheet person={person(looking) ?? undefined} onClose={() => setLooking(undefined)} />
+      )}
       {area && <AreaSheet area={area} onClose={() => setOpen(undefined)} />}
-      {adding && <AddArea onClose={() => setAdding(false)} />}
+      {adding && <AreaForm onClose={() => setAdding(false)} />}
     </div>
   )
 }

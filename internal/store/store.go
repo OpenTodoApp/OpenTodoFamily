@@ -60,6 +60,9 @@ const (
 // Open opens or creates the database in dir. keyPath is the key's file, or empty for one beside the database, which is
 // created with a new database only. created says that a key was made just now.
 func Open(ctx context.Context, dir, keyPath string) (s *Store, created bool, err error) {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil, false, err
+	}
 	path := filepath.Join(dir, databaseFile)
 	_, statErr := os.Stat(path)
 	fresh := errors.Is(statErr, os.ErrNotExist)

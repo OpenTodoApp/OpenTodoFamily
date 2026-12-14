@@ -48,7 +48,7 @@ func (s *Server) readHousehold(w http.ResponseWriter, r *http.Request, v *visito
 			return err
 		}
 		s.answer(w, http.StatusOK, h)
-		return nil
+		return s.live.saw(by.ID, h)
 	})
 }
 
@@ -177,7 +177,7 @@ func (s *Server) changed(ctx context.Context, w http.ResponseWriter, by househol
 		return err
 	}
 	s.answer(w, http.StatusOK, h)
-	return nil
+	return s.live.saw(by.ID, h)
 }
 
 // undos keeps how to take back the changes of the last minutes. A restart forgets them; the changes stay.

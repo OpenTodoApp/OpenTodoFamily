@@ -8,6 +8,13 @@ const toUTC = (day: Day) => {
 export const addDays = (day: Day, count: number): Day =>
   new Date(toUTC(day) + count * 86_400_000).toISOString().slice(0, 10)
 
+/** The same date a month later, or the last day of a shorter month. */
+export function addMonth(day: Day): Day {
+  const [y, m, d] = day.split('-').map(Number)
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate()
+  return new Date(Date.UTC(y, m, Math.min(d, last))).toISOString().slice(0, 10)
+}
+
 /** Whole days from `a` to `b`, negative when `b` is earlier. */
 export const daysBetween = (a: Day, b: Day) => Math.round((toUTC(b) - toUTC(a)) / 86_400_000)
 

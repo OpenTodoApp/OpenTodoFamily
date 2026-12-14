@@ -1,7 +1,5 @@
 import type { Household } from './types'
 
-export const OTHER = 'other'
-
 /** Common things to buy, in Italian and English, as `itemKey` writes them. */
 const known: Record<string, string> = Object.fromEntries(
   Object.entries({
@@ -17,26 +15,31 @@ const known: Record<string, string> = Object.fromEntries(
       cereal biscuits jam honey coffee tea chocolate`,
     frozen: `gelato piselli surgelati ghiaccio peas ice`,
     drinks: `acqua vino birra succo water wine beer juice`,
-    home: `detersivo sapone shampoo dentifricio spugne candeggina lampadine pile detergent soap toothpaste sponges bleach batteries`,
+    household: `detersivo spugne candeggina lampadine pile tovaglioli detergent sponges bleach batteries napkins`,
+    personal: `sapone shampoo dentifricio spazzolino deodorante cerotti assorbenti pannolini soap toothpaste toothbrush
+      deodorant plasters pads tampons nappies`,
   }).flatMap(([aisle, words]) => words.split(/\s+/).map((w) => [w.replace('_', ' '), aisle])),
 )
 
 /** Phrases whose words would lead to the wrong aisle. */
 const phrases: Record<string, string> = {
   'sale e pepe': 'pantry',
-  'carta igienica': 'home',
-  'carta da cucina': 'home',
-  'sacchi spazzatura': 'home',
-  'toilet paper': 'home',
-  'kitchen roll': 'home',
-  'bin bags': 'home',
+  'carta igienica': 'household',
+  'carta da cucina': 'household',
+  'sacchi spazzatura': 'household',
+  'toilet paper': 'household',
+  'kitchen roll': 'household',
+  'bin bags': 'household',
   'ice cream': 'frozen',
   'latte di cocco': 'pantry',
   'coconut milk': 'pantry',
   'olive oil': 'pantry',
 }
 
+/** Where an item is in the store: where a person put it last time, or else a guess. */
 export function aisleOf(h: Household, key: string): string {
-  const guess = h.aisleMemory[key] ?? phrases[key] ?? known[key] ?? known[key.split(' ')[0]]
-  return guess && h.aisles.some((a) => a.id === guess) ? guess : OTHER
+  const remembered = h.aisles.find((a) => a.id === h.aisleMemory[key])
+  const guess = phrases[key] ?? known[key] ?? known[key.split(' ')[0]] ?? ''
+  const aisle = remembered ?? h.aisles.find((a) => a.key === guess) ?? h.aisles.find((a) => a.key === '')
+  return aisle?.id ?? h.aisles.at(-1)?.id ?? ''
 }
