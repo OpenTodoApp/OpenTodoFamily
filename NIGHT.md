@@ -164,3 +164,7 @@ La CI del commit sull'aspetto della casa era rossa per una prova: se la cena arr
 **Il piano della sezione 4 è finito.** Aspettano l'utente: la 0.2.0, e la PR #2959.
 
 **Dopo la pubblicazione:** CI rossa per una prova che ricaricava la pagina appena spuntata una faccenda. Riprodotta rallentando la rete: la spunta non era ancora partita. La prova ora aspetta il server. Nell'app, una richiesta già partita arriva anche se si chiude subito; **resta un limite:** se prima ne aspettano altre, con una rete lenta quelle dopo si perdono, perché solo le liste si tengono sul telefono. Corretto anche un errore nuovo: una faccenda appena nata da un appuntamento e spuntata subito avrebbe perso la spunta.
+
+## Versione 0.2.0
+
+Rilasciata il 14 dicembre, con il sì dell'utente: immagine per amd64 e arm64, Compose e note. Provato l'avvio della nuova immagine sulla cartella fatta dalla 0.1.0 pubblicata, ma di una casa non ancora collegata. La PR #2959 di OpenTodo era in conflitto con `main` per un file generato: aggiornata. Unirla e rilasciare OpenTodo aspetta una conferma esplicita.
