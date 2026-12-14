@@ -4,12 +4,12 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"maps"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
-	"github.com/OpenTodoApp/OpenTodoFamily/internal/store"
 )
 
 func is(a, b *string) bool { return a == b || a != nil && b != nil && *a == *b }
@@ -58,16 +58,14 @@ func (m *Home) reassign(ctx context.Context, by Actor, choreID string, from, to 
 	if err != nil {
 		return nil, err
 	}
-	if err := m.standIn(ctx, by, v, c, is(c.HolderID, to)); err != nil {
+	if err := m.remember(ctx, by, c); err != nil {
 		return nil, err
 	}
 	if _, err := by.Caller.PatchTask(ctx, choreID, v.held(assigneeID, who)); err != nil {
 		return nil, gone(err)
 	}
-	if is(c.HolderID, to) {
-		if err := m.Store.EndStandIn(ctx, choreID); err != nil {
-			return nil, err
-		}
+	if err := m.settle(ctx, by, choreID); err != nil {
+		return nil, err
 	}
 	return func(ctx context.Context, by Actor) error {
 		_, err := m.reassign(ctx, by, choreID, to, from)
@@ -77,14 +75,15 @@ func (m *Home) reassign(ctx context.Context, by Actor, choreID string, from, to 
 
 func nothing(context.Context, Actor) error { return nil }
 
-// standIn writes down who a repeating chore goes back to, before its holder is changed for one day. backToHolder says
-// that the change itself is the way back.
-func (m *Home) standIn(ctx context.Context, by Actor, v *view, c *Chore, backToHolder bool) error {
-	if c.Repeat == nil || c.StandIn != nil || backToHolder {
+// remember writes down whose chore it is, before its open day goes to someone else or ends. From then on it is a person
+// who decided, and not the app.
+func (m *Home) remember(ctx context.Context, by Actor, c *Chore) error {
+	if c.Repeat == nil && !c.arranged.keep {
 		return nil
 	}
-	t := v.task(c.ID)
-	return m.Store.SetStandIn(ctx, store.StandIn{ChoreID: c.ID, Day: c.Day, AssigneeID: t.AssigneeID, Who: text(*t, v.lists.Who), PersonID: by.ID})
+	in := c.arranged.written
+	in.PersonID, in.Away = by.ID, false
+	return m.Store.SetStandIn(ctx, in)
 }
 
 // Tick finishes the day of a chore that the person saw. A nil personID means that nobody says who did it. Sent again, or
@@ -109,10 +108,8 @@ func (m *Home) Tick(ctx context.Context, by Actor, choreID, day string, personID
 	} else if p.ID != by.ID {
 		who = p.Name
 	}
-	if who != text(before, v.lists.Who) {
-		if err := m.standIn(ctx, by, v, c, false); err != nil {
-			return nil, err
-		}
+	if err := m.remember(ctx, by, c); err != nil {
+		return nil, err
 	}
 	change := map[string]any{"completed_at": m.Now().UnixMilli(), "fields": map[string]any{v.lists.Who: orNull(who)}}
 	after, err := by.Caller.PatchTask(ctx, choreID, change)
@@ -129,10 +126,8 @@ func (m *Home) Tick(ctx context.Context, by Actor, choreID, day string, personID
 	if err != nil {
 		return nil, gone(err)
 	}
-	if c.Repeat != nil {
-		if err := m.restore(context.WithoutCancel(ctx), by.Caller, v.lists, choreID); err != nil {
-			return nil, err
-		}
+	if err := m.settle(context.WithoutCancel(ctx), by, choreID); err != nil {
+		return nil, err
 	}
 	return m.untick(c, &before, dayOf(after)), nil
 }
@@ -166,12 +161,14 @@ func (m *Home) untick(was *Chore, before *opentodo.Task, movedTo string) Undo {
 				}
 			}
 			back = map[string]any{"due": before.Due}
-			if was.StandIn != nil {
-				// Whoever had only this day has it again.
-				if err := m.standIn(ctx, by, v, &Chore{ID: was.ID, Day: was.Day, Repeat: was.Repeat}, false); err != nil {
-					return err
-				}
+		}
+		// Whoever had only this day has it again.
+		if was.arranged.keep {
+			if err := m.Store.SetStandIn(ctx, was.arranged.written); err != nil {
+				return err
 			}
+		} else if err := m.Store.EndStandIn(ctx, was.ID); err != nil {
+			return err
 		}
 		for k, value := range v.held(before.AssigneeID, text(*before, v.lists.Who)) {
 			back[k] = value
@@ -198,33 +195,6 @@ func (m *Home) restore(ctx context.Context, c *opentodo.Caller, l Lists, choreID
 	return m.Store.EndStandIn(ctx, choreID)
 }
 
-// RestoreHolders ends the stand-ins whose day is over, as when a chore was finished in OpenTodo. It does not need anyone
-// to have the app open.
-func (m *Home) RestoreHolders(ctx context.Context, open *opentodo.Client) error {
-	all, err := m.Store.StandIns(ctx)
-	if err != nil || len(all) == 0 {
-		return err
-	}
-	people, err := m.Store.Tokens(ctx, m.Now())
-	if err != nil {
-		return err
-	}
-	var lists Lists
-	if err := m.Store.Lists(ctx, &lists); err != nil {
-		return err
-	}
-	var errs []error
-	for _, in := range all {
-		// Whoever made the change, or else anyone who is signed in.
-		i := max(0, slices.IndexFunc(people, func(p store.Person) bool { return p.ID == in.PersonID }))
-		if len(people) == 0 {
-			return nil
-		}
-		errs = append(errs, m.restoreIfOver(ctx, open.WithToken(people[i].Token), lists, in))
-	}
-	return errors.Join(errs...)
-}
-
 // RestoreAll puts every usual holder back now, before the home is disconnected and nobody remembers them.
 func (m *Home) RestoreAll(ctx context.Context, by Actor) error {
 	all, err := m.Store.StandIns(ctx)
@@ -248,20 +218,6 @@ func (m *Home) RestoreAll(ctx context.Context, by Actor) error {
 	return errors.Join(errs...)
 }
 
-func (m *Home) restoreIfOver(ctx context.Context, c *opentodo.Caller, l Lists, in store.StandIn) error {
-	defer m.locks.lock(in.ChoreID)()
-	t, err := c.Task(ctx, in.ChoreID)
-	switch {
-	case opentodo.IsStatus(err, 404):
-		return m.Store.EndStandIn(ctx, in.ChoreID)
-	case err != nil:
-		return err
-	case t.DeletedAt == nil && t.CompletedAt == nil && dayOf(t) == in.Day:
-		return nil // still that day
-	}
-	return m.restore(ctx, c, l, in.ChoreID)
-}
-
 // ChoreInput is what a person says about a chore. Without a holder it is anyone's.
 type ChoreInput struct {
 	Title     string  `json:"title"`
@@ -270,9 +226,11 @@ type ChoreInput struct {
 	AreaID    string  `json:"areaId"`
 	Repeat    *Repeat `json:"repeat"`
 	DoneMeans string  `json:"doneMeans"`
+	// Turns are the people who do it one after the other, in this order; HolderID then says whose turn it is.
+	Turns []string `json:"turns"`
 }
 
-func (v *view) properties(in ChoreInput) (map[string]any, error) {
+func (m *Home) properties(ctx context.Context, by Actor, v *view, in *ChoreInput) (map[string]any, error) {
 	title := strings.TrimSpace(in.Title)
 	if title == "" {
 		return nil, errEmpty
@@ -280,11 +238,17 @@ func (v *view) properties(in ChoreInput) (map[string]any, error) {
 	if in.AreaID != "" && v.area(in.AreaID) == nil {
 		return nil, errMissing
 	}
+	turns := map[string]any{"fields": map[string]any{}}
+	if err := m.takeTurns(ctx, by, v, in, turns); err != nil {
+		return nil, err
+	}
 	assigneeID, who, err := v.holding(in.HolderID)
 	if err != nil {
 		return nil, err
 	}
 	p := v.held(assigneeID, who)
+	maps.Copy(p["fields"].(map[string]any), turns["fields"].(map[string]any))
+	p["rotation"] = turns["rotation"]
 	p["title"], p["description"], p["section_id"], p["due"] = title, strings.TrimSpace(in.DoneMeans), orNull(in.AreaID), nil
 	p["recurrence"] = orNull(in.Repeat.rule())
 	if in.Day != "" {
@@ -302,7 +266,7 @@ func (m *Home) AddChore(ctx context.Context, by Actor, key string, in ChoreInput
 	if err != nil {
 		return nil, err
 	}
-	p, err := v.properties(in)
+	p, err := m.properties(ctx, by, v, &in)
 	if err != nil {
 		return nil, err
 	}
@@ -310,6 +274,9 @@ func (m *Home) AddChore(ctx context.Context, by Actor, key string, in ChoreInput
 	made, err := by.Caller.CreateTask(opentodo.WithKey(ctx, key), p)
 	if err != nil {
 		return nil, gone(err)
+	}
+	if err := m.settle(ctx, by, made.ID); err != nil {
+		return nil, err
 	}
 	return func(ctx context.Context, by Actor) error { return gone(by.Caller.DeleteTask(ctx, made.ID)) }, nil
 }
@@ -325,7 +292,7 @@ func (m *Home) ChangeChore(ctx context.Context, by Actor, choreID string, in Cho
 	if c == nil {
 		return nil, errMissing
 	}
-	p, err := v.properties(in)
+	p, err := m.properties(ctx, by, v, &in)
 	if err != nil {
 		return nil, err
 	}
@@ -337,14 +304,17 @@ func (m *Home) ChangeChore(ctx context.Context, by Actor, choreID string, in Cho
 	}
 	if c.StandIn != nil && is(c.HolderID, in.HolderID) && c.Day == in.Day {
 		delete(p, "assignee_id") // the holder is not what changed, so today's stand-in stays
-		delete(p, "fields")
+		delete(p["fields"].(map[string]any), v.lists.Who)
 	} else if err := m.Store.EndStandIn(ctx, choreID); err != nil {
 		return nil, err
 	}
 	if _, err := by.Caller.PatchTask(ctx, choreID, p); err != nil {
 		return nil, gone(err)
 	}
-	was := ChoreInput{Title: c.Title, Day: c.Day, HolderID: c.HolderID, AreaID: c.AreaID, Repeat: c.Repeat, DoneMeans: c.DoneMeans}
+	if err := m.settle(ctx, by, choreID); err != nil {
+		return nil, err
+	}
+	was := ChoreInput{Title: c.Title, Day: c.Day, HolderID: c.HolderID, AreaID: c.AreaID, Repeat: c.Repeat, DoneMeans: c.DoneMeans, Turns: c.Turns}
 	return func(ctx context.Context, by Actor) error {
 		_, err := m.ChangeChore(ctx, by, choreID, was)
 		return err

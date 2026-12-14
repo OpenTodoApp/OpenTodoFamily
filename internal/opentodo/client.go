@@ -380,15 +380,17 @@ type Due struct {
 
 // Task is an entry of a project.
 type Task struct {
-	ID          string         `json:"id"`
-	ProjectID   string         `json:"project_id"`
-	SectionID   string         `json:"section_id"`
-	ParentID    string         `json:"parent_id"`
-	Title       string         `json:"title"`
-	Description string         `json:"description"`
-	AssigneeID  string         `json:"assignee_id"`
-	Due         *Due           `json:"due"`
-	Recurrence  string         `json:"recurrence"`
+	ID          string `json:"id"`
+	ProjectID   string `json:"project_id"`
+	SectionID   string `json:"section_id"`
+	ParentID    string `json:"parent_id"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	AssigneeID  string `json:"assignee_id"`
+	Due         *Due   `json:"due"`
+	Recurrence  string `json:"recurrence"`
+	// Rotation are the accounts that take turns on a repeating task, in order.
+	Rotation    []string       `json:"rotation"`
 	CompletedAt *Millis        `json:"completed_at"`
 	CompletedBy string         `json:"completed_by"`
 	Skipped     bool           `json:"skipped"`

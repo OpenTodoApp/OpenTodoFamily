@@ -63,6 +63,7 @@ var migrations = []string{
 	   hour INTEGER NOT NULL, -- of the daily one, or -1
 	   told_on TEXT NOT NULL -- the day of the last daily one
 	 ) STRICT;`,
+	`ALTER TABLE stand_ins ADD COLUMN away INTEGER NOT NULL DEFAULT 0; -- the app chose the stand-in, as its holder is away`,
 }
 
 const (

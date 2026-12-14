@@ -93,6 +93,8 @@ type action struct {
 	Recipe      string   `json:"recipe"`
 	Ingredients []string `json:"ingredients"`
 	Text        string   `json:"text"`
+	// Away is nil when the person is here.
+	Away *household.Away `json:"away"`
 }
 
 var actionID = regexp.MustCompile(`^[A-Za-z0-9-]{8,64}$`)
@@ -102,7 +104,7 @@ var everyday = map[string]bool{
 	"take": true, "giveBack": true, "tick": true, "addChore": true, "changeChore": true, "removeChore": true, "answer": true,
 	"addShopping": true, "tickItem": true, "moveItem": true, "addToList": true, "removeItem": true,
 	"addSection": true, "renameSection": true, "removeSection": true, "orderSections": true,
-	"setDinner": true, "removeDinner": true, "addRecipe": true, "changeRecipe": true, "removeRecipe": true,
+	"setAway": true, "setDinner": true, "removeDinner": true, "addRecipe": true, "changeRecipe": true, "removeRecipe": true,
 }
 
 func (s *Server) do(ctx context.Context, by household.Actor, a action) (household.Undo, error) {
@@ -170,6 +172,8 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 		return h.RemoveSection(ctx, by, a.List, a.Section)
 	case "orderSections":
 		return h.OrderSections(ctx, by, a.List, a.Order)
+	case "setAway":
+		return h.SetAway(ctx, by, person, a.Away)
 	case "setDinner":
 		return h.SetDinner(ctx, by, a.ID, a.Day, a.Dish, a.Person)
 	case "removeDinner":

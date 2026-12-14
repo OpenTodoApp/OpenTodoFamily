@@ -230,7 +230,7 @@ func (m *Home) Answer(ctx context.Context, by Actor, areaID, personID string, ac
 		a.HolderIDs = slices.DeleteFunc(a.HolderIDs, func(id string) bool { return id == personID })
 		a.HolderIDs[slices.Index(a.HolderIDs, from)] = personID
 		for _, c := range v.areaChores(areaID) {
-			if is(c.HolderID, &from) {
+			if is(c.HolderID, &from) && c.Turns == nil {
 				moved = append(moved, c)
 			}
 		}

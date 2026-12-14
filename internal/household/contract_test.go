@@ -223,12 +223,12 @@ func TestHousehold(t *testing.T) {
 		id := f.add(ChoreInput{Title: "Bins", Repeat: daily})
 		f.must(f.home.Take(ctx, f.sam, id, sam))
 		other := openAgain(f)
-		f.ok(other.RestoreHolders(ctx, f.ot.Client))
+		f.ok(other.Settle(ctx, f.ot.Client))
 		f.want("Bins", now+" anyone, today Sam")
 		_, err := f.sam.Caller.PatchTask(ctx, id, map[string]any{"completed_at": time.Now().UnixMilli()})
 		f.ok(err)
 		f.want("Bins", day(1)+" anyone") // shown right before it is put right
-		f.ok(other.RestoreHolders(ctx, f.ot.Client))
+		f.ok(other.Settle(ctx, f.ot.Client))
 		if task, _ := f.ari.Caller.Task(ctx, id); task.AssigneeID != "" {
 			f.Error("the next day is still Sam's in OpenTodo")
 		}

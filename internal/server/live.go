@@ -141,7 +141,7 @@ func (s *Server) Run(ctx context.Context) {
 			s.poll(ctx)
 		case <-restore.C:
 			s.endSetups(ctx)
-			err = s.home.RestoreHolders(ctx, s.openTodo)
+			err = s.home.Settle(ctx, s.openTodo)
 		case <-expire.C:
 			_, err = s.Store.EndExpired(ctx, s.Now())
 			err = errors.Join(err, s.home.CloseDinners(ctx, s.openTodo))

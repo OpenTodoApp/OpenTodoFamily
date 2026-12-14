@@ -16,6 +16,7 @@ type words struct {
 	role, may, mayPeople, mayChores          string
 	choresNote, peopleNote                   string
 	dinner, dinnerNote, ingredients, method  string
+	turns, away                              string
 	aisles                                   map[string]string
 }
 
@@ -26,7 +27,7 @@ var languages = map[string]words{
 		who: "Who", asked: "Handing over", drawing: "Drawing", colour: "Colour", quantity: "Quantity",
 		choresNote: "The home's chores. OpenTodoFamily shows them too.",
 		peopleNote: "People of the home, and how OpenTodoFamily shows them.",
-		dinner:     "Dinner", ingredients: "Ingredients", method: "Method",
+		dinner:     "Dinner", ingredients: "Ingredients", method: "Method", turns: "Turns", away: "Away",
 		dinnerNote: "What is for dinner, one a day, and the home's recipes as notes. OpenTodoFamily shows them too.",
 		aisles: map[string]string{"produce": "Fruit and veg", "bakery": "Bakery", "dairy": "Dairy and eggs", "meat": "Meat and fish",
 			"pantry": "Cupboard", "frozen": "Frozen", "drinks": "Drinks", "household": "For the home", "personal": "Personal care"},
@@ -37,7 +38,7 @@ var languages = map[string]words{
 		who: "Chi", asked: "Passaggio", drawing: "Disegno", colour: "Colore", quantity: "Quantità",
 		choresNote: "Le faccende di casa. Si vedono anche in OpenTodoFamily.",
 		peopleNote: "Le persone di casa, e come le mostra OpenTodoFamily.",
-		dinner:     "Cena", ingredients: "Ingredienti", method: "Preparazione",
+		dinner:     "Cena", ingredients: "Ingredienti", method: "Preparazione", turns: "Turni", away: "Via",
 		dinnerNote: "Cosa c'è per cena, una al giorno, e le ricette di casa come note. Si vedono anche in OpenTodoFamily.",
 		aisles: map[string]string{"produce": "Frutta e verdura", "bakery": "Pane", "dairy": "Latticini e uova", "meat": "Carne e pesce",
 			"pantry": "Dispensa", "frozen": "Surgelati", "drinks": "Bevande", "household": "Per la casa", "personal": "Igiene"},

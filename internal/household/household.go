@@ -39,6 +39,8 @@ type Lists struct {
 	Quantity                 string // field of Shopping
 	Dinner                   string // a project too; it came later
 	Cook                     string // field of Dinner
+	Turns                    string // field of Chores, made when someone without an account takes turns
+	Away                     string // field of People, made when someone is away
 	Aisled                   bool   // the first aisles were made; from then on they are the home's own
 	Lang                     string // the language of the words written in OpenTodo
 }
@@ -92,6 +94,7 @@ type Person struct {
 	Account bool   `json:"account"`
 	// RoleID is empty without a role, and noRole when the role is gone.
 	RoleID string `json:"roleId,omitempty"`
+	Away   *Away  `json:"away,omitempty"`
 	entry  string // their task in the people project, if any
 }
 
@@ -106,12 +109,17 @@ type Chore struct {
 	Repeat    *Repeat `json:"repeat,omitempty"`
 	AreaID    string  `json:"areaId,omitempty"`
 	DoneMeans string  `json:"doneMeans,omitempty"`
-	position  float64
+	// Turns are the people who do it one after the other. HolderID is then whose turn it is.
+	Turns    []string `json:"turns,omitempty"`
+	position float64
+	arranged arrangement
 }
 
 // OneDay is who has a chore for its open day only; nobody when it was given back.
 type OneDay struct {
 	PersonID *string `json:"personId"`
+	// Away says that it is because the usual one is.
+	Away bool `json:"away,omitempty"`
 }
 
 // Repeat is how a chore comes back. Rule is OpenTodo's own words when Days cannot say it.
@@ -284,7 +292,7 @@ func (s *source) household(l Lists, now time.Time) *Household {
 		ID: s.workspace.ID, Name: s.workspace.Name, OwnerID: s.workspace.OwnerID, Roles: s.roles(l),
 		Chores: []Chore{}, Completions: []Completion{}, Areas: []Area{}, Aisles: []Section{}, Shopping: []Item{}, Dinners: []Dinner{}, Recipes: []Recipe{}, Lists: []List{}, Bought: []Bought{}, Missing: []string{},
 	}
-	h.People, h.Outside = s.persons(l, h.Roles)
+	h.People, h.Outside = s.persons(l, h.Roles, now.Format(time.DateOnly))
 	for _, list := range []struct{ id, name string }{{l.Chores, "chores"}, {l.People, "people"}, {l.Shopping, "shopping"}, {l.Dinner, "dinner"}} {
 		if _, there := s.projects[list.id]; !there {
 			h.Missing = append(h.Missing, list.name)
@@ -309,7 +317,7 @@ func humans(w opentodo.Workspace) []opentodo.Member {
 }
 
 // persons are those with an account, then those in the people project only. outside are the members who are not in.
-func (s *source) persons(l Lists, roles []Role) (in []Person, outside []Outsider) {
+func (s *source) persons(l Lists, roles []Role, today string) (in []Person, outside []Outsider) {
 	people := []Person{}
 	for _, m := range humans(s.workspace) {
 		people = append(people, Person{ID: m.UserID, Name: strings.TrimSpace(m.Name), Account: true})
@@ -332,6 +340,7 @@ func (s *source) persons(l Lists, roles []Role) (in []Person, outside []Outsider
 		}
 		people[i].entry = t.ID
 		people[i].RoleID = roleNamed(roles, text(t, l.Role))
+		people[i].Away = awayIn(text(t, l.Away), today)
 		if icon := strings.ToLower(text(t, l.Drawing)); icon != "" {
 			people[i].Icon = icon
 		}
@@ -457,15 +466,14 @@ func (s *source) addChores(h *Household, l Lists, now time.Time) {
 			h.Completions = append(h.Completions, c)
 			continue
 		}
-		c := Chore{ID: t.ID, Title: t.Title, HolderID: h.holder(t.AssigneeID, who), Day: day, Repeat: repeat(t.Recurrence), DoneMeans: t.Description, position: t.Position}
+		c := Chore{ID: t.ID, Title: t.Title, Day: day, Repeat: repeat(t.Recurrence), DoneMeans: t.Description, position: t.Position}
 		if slices.ContainsFunc(h.Areas, func(a Area) bool { return a.ID == t.SectionID }) {
 			c.AreaID = t.SectionID
 		}
-		if in, ok := s.standIns[t.ID]; ok {
-			if in.Day == day {
-				c.StandIn = &OneDay{c.HolderID}
-			}
-			c.HolderID = h.holder(in.AssigneeID, in.Who)
+		a := s.arrange(h, t, l, now.Format(time.DateOnly))
+		c.arranged, c.HolderID, c.Turns = a, a.usual, a.turns
+		if !is(a.now, a.usual) {
+			c.StandIn = &OneDay{a.now, a.written.Away}
 		}
 		h.Chores = append(h.Chores, c)
 	}

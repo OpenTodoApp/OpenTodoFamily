@@ -172,11 +172,11 @@ func (v *view) area(id string) *Area {
 }
 
 // holding writes a holder the way OpenTodo keeps it: an assignee with an account, or else a name.
-func (v *view) holding(personID *string) (assigneeID, who string, err error) {
+func (h *Household) holding(personID *string) (assigneeID, who string, err error) {
 	if personID == nil {
 		return "", "", nil
 	}
-	p := v.person(*personID)
+	p := h.person(*personID)
 	switch {
 	case p == nil:
 		return "", "", errMissing

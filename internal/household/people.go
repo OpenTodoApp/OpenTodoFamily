@@ -116,7 +116,7 @@ func (m *Home) rename(ctx context.Context, by Actor, v *view, from, to string) e
 			continue // what is finished keeps the name of then
 		}
 		change := map[string]any{}
-		for field, separator := range map[string]string{v.lists.Who: ", ", v.lists.Asked: Arrow} {
+		for field, separator := range map[string]string{v.lists.Who: ", ", v.lists.Turns: ", ", v.lists.Asked: Arrow} {
 			names := strings.Split(text(t, field), strings.TrimSpace(separator))
 			for i, name := range names {
 				if names[i] = strings.TrimSpace(name); same(name, from) {

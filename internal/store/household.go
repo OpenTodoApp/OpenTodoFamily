@@ -83,17 +83,19 @@ func (s *Store) SetLists(ctx context.Context, lists any) error {
 	return err
 }
 
-// StandIn says that a repeating chore has someone else for one day, and who it goes back to.
+// StandIn says whose day of a chore it is, when that is not who has it, or when someone else follows.
 type StandIn struct {
 	ChoreID, Day string
 	// AssigneeID and Who are the chore's usual holder, as OpenTodo writes it.
 	AssigneeID, Who string
 	PersonID        string
+	// Away says that the app gave the day away, because its holder is not there.
+	Away bool
 }
 
 // StandIns lists them all, by chore.
 func (s *Store) StandIns(ctx context.Context) (all map[string]StandIn, err error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT chore_id, day, assignee_id, who, person_id FROM stand_ins")
+	rows, err := s.db.QueryContext(ctx, "SELECT chore_id, day, assignee_id, who, person_id, away FROM stand_ins")
 	if err != nil {
 		return nil, err
 	}
@@ -101,7 +103,7 @@ func (s *Store) StandIns(ctx context.Context) (all map[string]StandIn, err error
 	all = map[string]StandIn{}
 	for rows.Next() {
 		var i StandIn
-		if err := rows.Scan(&i.ChoreID, &i.Day, &i.AssigneeID, &i.Who, &i.PersonID); err != nil {
+		if err := rows.Scan(&i.ChoreID, &i.Day, &i.AssigneeID, &i.Who, &i.PersonID, &i.Away); err != nil {
 			return nil, err
 		}
 		all[i.ChoreID] = i
@@ -111,8 +113,8 @@ func (s *Store) StandIns(ctx context.Context) (all map[string]StandIn, err error
 
 // SetStandIn writes one down, replacing the chore's earlier one.
 func (s *Store) SetStandIn(ctx context.Context, i StandIn) error {
-	_, err := s.db.ExecContext(ctx, "INSERT OR REPLACE INTO stand_ins (chore_id, day, assignee_id, who, person_id) VALUES (?, ?, ?, ?, ?)",
-		i.ChoreID, i.Day, i.AssigneeID, i.Who, i.PersonID)
+	_, err := s.db.ExecContext(ctx, "INSERT OR REPLACE INTO stand_ins (chore_id, day, assignee_id, who, person_id, away) VALUES (?, ?, ?, ?, ?, ?)",
+		i.ChoreID, i.Day, i.AssigneeID, i.Who, i.PersonID, i.Away)
 	return err
 }
 
