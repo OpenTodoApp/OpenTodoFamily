@@ -41,8 +41,8 @@ answers. Two things can be changed there, each with a new code from the server's
 ## Backup
 
 Chores, lists, meals, recipes, dates, people and areas are in OpenTodo: back that up. This server keeps only who is signed
-in, which lists it uses, and whose each calendar is. If its data is lost, set it up again with the same workspace and choose
-"Use it" for each list.
+in, which lists it uses, whose each calendar is, and people's photos. If its data is lost, set it up again with the same
+workspace and choose "Use it" for each list; photos have to be chosen again.
 
 To keep that too, stop the container and copy the volume `/data`. A copy of the database is useless without `secret.key`, so
 keep the two apart.

@@ -176,6 +176,7 @@ func TestFromANameToAnAccount(t *testing.T) {
 		in, err := f.ot.Client.SignIn(ctx, f.ot.Ari.Email, opentodotest.Password)
 		f.ok(err)
 		by := Actor{ID: f.ari.ID, Caller: opentodo.New(u).WithToken(token.Secret)}
+		f.ok(f.home.Store.SetPhoto(ctx, f.bo, []byte("a photo")))
 		stops := 0
 		for ; ; stops++ {
 			changes.Store(0)
@@ -201,6 +202,9 @@ func TestFromANameToAnAccount(t *testing.T) {
 		p := h.person(mia.ID)
 		if len(h.People) != 3 || h.person(f.bo) != nil || p == nil || p.Icon != "turtle" || p.Hue != "teal" || h.role(p.RoleID) == nil {
 			f.Fatalf("%+v", h.People)
+		}
+		if photos, err := f.home.Store.Photos(ctx); err != nil || len(photos) != 1 || p.Photo == "" {
+			f.Errorf("the photo did not go with Bo: %v %v", photos, err)
 		}
 		if !slices.Contains(h.Areas[0].HolderIDs, mia.ID) || len(h.Areas[0].HolderIDs) != 2 {
 			f.Errorf("%+v", h.Areas)

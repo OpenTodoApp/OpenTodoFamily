@@ -1,21 +1,27 @@
 import { Users } from 'lucide-react'
+import { useState } from 'react'
 import type { Person } from '../household/types'
 import { faceIcons, isFaceIcon } from './icons'
 
-const sizes = { s: 'size-8', m: 'size-11', l: 'size-14' }
+const sizes = { s: 'size-8', m: 'size-11', l: 'size-14', xl: 'size-20' }
 
-/** A person: their drawing in their colour, read out as their name. */
+/** A person: their photo, or their drawing in their colour, read out as their name. */
 export function Face({ person, size = 's', hidden }: { person: Person; size?: keyof typeof sizes; hidden?: boolean }) {
   const Drawing = isFaceIcon(person.icon) ? faceIcons[person.icon] : null
+  /** A photo that could not be loaded. */
+  const [lost, setLost] = useState<string>()
+  const photo = person.photo !== lost && person.photo
   return (
     <span
       role="img"
       aria-label={person.name}
       aria-hidden={hidden}
-      className={`grid shrink-0 place-items-center rounded-full leading-none font-semibold select-none ${sizes[size]}`}
+      className={`grid shrink-0 overflow-hidden place-items-center rounded-full leading-none font-semibold select-none ${sizes[size]}`}
       style={{ background: `var(--${person.hue})`, color: `var(--on-${person.hue})` }}
     >
-      {Drawing ? (
+      {photo ? (
+        <img src={photo} alt="" onError={() => setLost(photo)} className="size-full object-cover" />
+      ) : Drawing ? (
         <Drawing aria-hidden className="size-[55%]" strokeWidth={1.75} />
       ) : (
         <span aria-hidden>{[...person.name][0]}</span>

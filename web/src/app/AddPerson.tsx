@@ -5,7 +5,7 @@ import { Button, Chips, Sheet, TextField } from '../ui/controls'
 import { Face, FaceButton } from '../ui/Face'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
-import { Looks } from './PersonSheet'
+import { Looks } from './Looks'
 import { usePassword } from './usePassword'
 
 /** Adds someone to the home: one of those with an account, or a name for whoever has none. */

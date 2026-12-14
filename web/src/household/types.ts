@@ -12,6 +12,8 @@ export interface Person {
   /** The name of a drawing; one the app does not know shows the first letter. */
   icon: string
   hue: Hue
+  /** Shown instead of the drawing: an address, or the picture itself before it has one. */
+  photo?: string
   /** Has an OpenTodo account: the name is decided there. */
   account: boolean
   /** Missing without a role; a role that is gone stays as an id that stands for nothing. */

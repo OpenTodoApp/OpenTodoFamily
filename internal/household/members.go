@@ -208,6 +208,13 @@ func (m *Home) become(ctx context.Context, by Actor, v *view, from *Person, to P
 	if err := m.Store.PassCalendars(ctx, from.ID, to.ID); err != nil {
 		return err
 	}
+	if photo, err := m.Store.Photo(ctx, from.ID); err != nil {
+		return err
+	} else if photo != nil {
+		if err := errors.Join(m.Store.SetPhoto(ctx, to.ID, photo), m.Store.SetPhoto(ctx, from.ID, nil)); err != nil {
+			return err
+		}
+	}
 	if to.entry != "" { // from when the account was in the home before
 		if err := by.Caller.DeleteTask(ctx, to.entry); err != nil && !opentodo.IsStatus(err, 404) {
 			return err

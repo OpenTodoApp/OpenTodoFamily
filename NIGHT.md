@@ -142,3 +142,7 @@ Diverso dal prototipo: «Prossimi giorni» resta in Oggi per le faccende senza s
 Il primo caricamento è sceso da 115,5 a 114,5 KB: i fogli delle faccende e dei pasti arrivano dopo. Il limite del totale è salito da 160 a 180 KB, perché le schermate nuove sono codice in più; quello che conta per chi apre l'app, 120 KB al primo caricamento, non è cambiato.
 
 **La CI di «Oggi più chiara» era rossa:** una prova passava solo di mattina. Ora l'ora è fissa, e ho rifatto tutte le prove della demo in quattro fusi orari (6:00, 1:00, 8:00 e 16:00): passano.
+
+**Facce vere** (change `real-faces`). Una foto al posto del disegno, e 48 disegni invece di 24. La foto si sposta e si ingrandisce in un cerchio con dita, mouse o frecce; dal telefono esce solo il quadrato ritagliato (256 pixel), senza luogo né data dello scatto. Sta nel database di questo server, cifrata, non in OpenTodo: chi perde quel database la sceglie di nuovo. Chi non ha fatto l'accesso riceve un 401. Chi esce dalla casa perde anche la foto, e Annulla la riporta.
+
+Il foglio di una persona era diventato troppo pieno: ora la faccia in cima apre una vista sua. Non provato: una foto scattata da un iPhone vero (formato HEIC), che Safari dovrebbe consegnare come JPEG.

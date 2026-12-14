@@ -49,7 +49,7 @@ func (s *Store) SetOpenTodoAddress(ctx context.Context, address *url.URL) error 
 // Disconnect forgets the workspace, all that belongs to it, and everyone's sign-in.
 func (s *Store) Disconnect(ctx context.Context) error {
 	return s.inTx(ctx, func(tx *sql.Tx) error {
-		for _, table := range []string{"people", "stand_ins", "shared_lists", "calendars"} { // sign-ins and notices go with the people
+		for _, table := range []string{"people", "stand_ins", "shared_lists", "calendars", "photos"} { // sign-ins and notices go with the people
 			if _, err := tx.ExecContext(ctx, "DELETE FROM "+table); err != nil {
 				return err
 			}

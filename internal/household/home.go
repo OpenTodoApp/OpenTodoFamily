@@ -118,6 +118,10 @@ func (m *Home) view(ctx context.Context, by Actor) (*view, error) {
 	if err != nil {
 		return nil, err
 	}
+	photos, err := m.Store.Photos(ctx)
+	if err != nil {
+		return nil, err
+	}
 	src, err := fetch(ctx, by.Caller, workspace, lists, m.Now())
 	if err != nil {
 		return nil, err
@@ -132,6 +136,11 @@ func (m *Home) view(ctx context.Context, by Actor) (*view, error) {
 	}
 	h := src.household(lists, m.Now())
 	h.Lists = src.lists(h, lists, by)
+	for i, p := range h.People {
+		if hash := photos[p.ID]; hash != "" {
+			h.People[i].Photo = "/api/photos/" + p.ID + "?v=" + hash
+		}
+	}
 	if h.CanInvite = !by.Shared && slices.Contains([]string{"owner", "admin"}, src.workspace.Role); by.Shared {
 		h.Outside = []Outsider{}
 	}

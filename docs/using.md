@@ -81,9 +81,12 @@ notifications on are told a week before, except theirs.
 - **With an account:** the members of the OpenTodo workspace who are not in the home yet. The first time, the owner of the
   workspace gives their OpenTodo password, because the lists are shared with that person. **Invite with a link** is for
   someone who is not in the workspace: when they have accepted, add them.
-- **Without an account:** a name and a drawing, for small children or whoever uses only the shared screen.
+- **Without an account:** a name, and a photo or a drawing, for small children or whoever uses only the shared screen.
 
 Someone without an account who gets their first phone: open them, **Connect an account**. What they look after stays.
+
+**A photo or a drawing:** open your face in Home or in Settings, then **Photo or drawing**. Move and enlarge a photo until the
+face is in the circle; only that square leaves your phone. Whoever may change people does it for those without an account.
 
 **Remove** signs someone out of this app everywhere. To take them out of the workspace too, do it in OpenTodo: until then
 they still see the home's lists there.

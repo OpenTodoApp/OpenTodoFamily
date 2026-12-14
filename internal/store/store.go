@@ -1,5 +1,5 @@
 // Package store keeps what OpenTodo cannot: who is signed in on which device, their encrypted OpenTodo tokens, which
-// lists belong to the household, and which devices want notifications. Chores and shopping are never stored here.
+// lists belong to the household, and which devices want notifications; and people's photos. Chores and shopping are never stored here.
 package store
 
 import (
@@ -67,6 +67,11 @@ var migrations = []string{
 	`CREATE TABLE calendars ( -- whose a calendar of OpenTodo is; those that are everyone's are not here
 	   calendar_id TEXT PRIMARY KEY,
 	   person_id TEXT NOT NULL
+	 ) STRICT;`,
+	`CREATE TABLE photos (
+	   person_id TEXT PRIMARY KEY, -- of someone with or without an account
+	   photo BLOB NOT NULL, -- sealed
+	   hash TEXT NOT NULL -- tells one photo from the next
 	 ) STRICT;`,
 }
 

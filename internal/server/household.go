@@ -16,6 +16,7 @@ import (
 func (s *Server) householdRoutes() {
 	s.handle("GET /api/household", signedIn, s.readHousehold)
 	s.handle("GET /api/meals/{from}", signedIn, s.weekOfMeals)
+	s.handle("GET /api/photos/{person}", signedIn, s.photo)
 	s.handle("POST /api/actions", signedIn, s.act)
 	s.handle("POST /api/undo", signedIn, s.undo)
 	s.handle("GET /api/events", signedIn, s.events)
@@ -78,6 +79,23 @@ func (s *Server) weekOfMeals(w http.ResponseWriter, r *http.Request, v *visitor)
 	})
 }
 
+// photo gives what a person is shown with. Its address changes with it, so a device asks for each once.
+func (s *Server) photo(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	return s.asPerson(r.Context(), v, func(by household.Actor) error {
+		photo, err := s.home.Photo(r.Context(), by, r.PathValue("person"))
+		if err != nil {
+			return err
+		}
+		if photo == nil {
+			return errNotFound
+		}
+		w.Header().Set("Content-Type", "image/jpeg")
+		w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
+		_, err = w.Write(photo)
+		return err
+	})
+}
+
 // action is one change. ID is chosen by the app, so that a change can be sent again when no answer came.
 type action struct {
 	ID       string               `json:"id"`
@@ -94,6 +112,7 @@ type action struct {
 	Includes string               `json:"includes"`
 	Icon     string               `json:"icon"`
 	Hue      string               `json:"hue"`
+	Photo    *string              `json:"photo"`
 	Input    household.ChoreInput `json:"input"`
 	Entries  []household.Entry    `json:"entries"`
 	Order    []string             `json:"order"`
@@ -141,7 +160,7 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 		person = *a.Person
 	}
 	role := household.Role{Name: a.Name, People: a.People, Chores: a.Chores}
-	look := household.PersonInput{Name: a.Name, Icon: a.Icon, Hue: a.Hue}
+	look := household.PersonInput{Name: a.Name, Icon: a.Icon, Hue: a.Hue, Photo: a.Photo}
 	recipe := household.RecipeInput{Name: a.Name, Ingredients: a.Ingredients, Text: a.Text}
 	calendar := household.CalendarInput{Name: a.Name, PersonID: a.Person}
 	date := household.DateInput{Name: a.Name, Day: a.Day, Yearly: a.Yearly, Birthday: a.Birthday, PersonID: a.Person}

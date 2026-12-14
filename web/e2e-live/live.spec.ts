@@ -875,6 +875,36 @@ test('OpenTodo is connected, moved and disconnected from the app', async ({ brow
   }
 })
 
+test('a photo reaches every device, and nobody outside', async ({ browser, home }) => {
+  const page = await enter(browser, home, home.ari)
+  const sams = await enter(browser, home, home.sam)
+  await page.getByRole('link', { name: 'Ari: settings' }).click()
+  await page.getByRole('button', { name: /^Ari/ }).click()
+  await page.getByRole('button', { name: 'Photo or drawing' }).click()
+  const sheet = page.getByRole('dialog')
+  await sheet.locator('input[type=file]').setInputFiles('e2e/files/someone.png')
+  await sheet.getByRole('button', { name: 'Use this' }).click()
+  await sheet.getByRole('button', { name: 'Save' }).click()
+  const mine = page.getByRole('link', { name: 'Today' })
+  await mine.click()
+  const photo = page.getByRole('link', { name: 'Ari: settings' }).locator('img')
+  await expect(photo).toHaveAttribute('src', /^\/api\/photos\//)
+  const address = (await photo.getAttribute('src'))!
+
+  await sams.getByRole('link', { name: 'Home' }).click()
+  const there = sams.getByRole('button', { name: /^Ari/ }).locator('img')
+  await expect(there).toHaveAttribute('src', address, { timeout: 15_000 })
+  await expect.poll(() => there.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(256)
+  const stranger = await browser.newContext()
+  expect((await stranger.request.get(new URL(address, page.url()).href)).status()).toBe(401)
+  await stranger.close()
+
+  // A photo that cannot be loaded leaves the drawing.
+  await sams.route('**/api/photos/**', (r) => r.abort())
+  await sams.reload()
+  await expect(sams.getByRole('button', { name: /^Ari/ }).locator('svg').first()).toBeVisible()
+})
+
 test('settings on the shared screen, and when the address is set on the server', async ({ browser, home }) => {
   const page = await enter(browser, home, home.ari)
   await page.getByRole('link', { name: 'Ari: settings' }).click()

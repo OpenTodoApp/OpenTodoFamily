@@ -106,8 +106,10 @@ type Person struct {
 	Account bool   `json:"account"`
 	// RoleID is empty without a role, and noRole when the role is gone.
 	RoleID string `json:"roleId,omitempty"`
-	Away   *Away  `json:"away,omitempty"`
-	entry  string // their task in the people project, if any
+	// Photo is where the app finds it, and empty when there is none.
+	Photo string `json:"photo,omitempty"`
+	Away  *Away  `json:"away,omitempty"`
+	entry string // their task in the people project, if any
 }
 
 // Chore is something to do on its open day.

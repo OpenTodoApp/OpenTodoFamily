@@ -202,3 +202,32 @@ func TestNewTokenReplacesTheOldOne(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestPhotosAreSealed(t *testing.T) {
+	dir := t.TempDir()
+	s := open(t, dir)
+	photo := bytes.Repeat([]byte("a face "), 100)
+	if err := s.SetPhoto(ctx, "ari", photo); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.Photo(ctx, "ari"); err != nil || !bytes.Equal(got, photo) {
+		t.Fatal(len(got), err)
+	}
+	if got, err := s.Photo(ctx, "sam"); err != nil || got != nil {
+		t.Fatal(got, err)
+	}
+	_ = s.Close()
+	files, _ := filepath.Glob(filepath.Join(dir, databaseFile+"*"))
+	for _, f := range files {
+		if content, err := os.ReadFile(f); err != nil || bytes.Contains(content, []byte("a face")) {
+			t.Errorf("%s holds the photo as it is: %v", f, err)
+		}
+	}
+	s = open(t, dir)
+	if err := s.SetPhoto(ctx, "ari", nil); err != nil {
+		t.Fatal(err)
+	}
+	if all, err := s.Photos(ctx); err != nil || len(all) != 0 {
+		t.Fatal(all, err)
+	}
+}

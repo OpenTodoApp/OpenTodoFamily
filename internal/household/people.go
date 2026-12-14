@@ -16,6 +16,8 @@ type PersonInput struct {
 	Name string `json:"name"`
 	Icon string `json:"icon"`
 	Hue  string `json:"hue"`
+	// Photo is a data address, empty for none, and nil when it stays as it is.
+	Photo *string `json:"photo"`
 }
 
 const peopleLock = "people"
@@ -26,6 +28,11 @@ func (v *view) personProperties(in PersonInput) (map[string]any, error) {
 	}
 	if in.Hue != "" && !slices.Contains(hues, in.Hue) {
 		return nil, errMissing
+	}
+	if in.Photo != nil && *in.Photo != "" { // before anything is written
+		if _, err := photoIn(*in.Photo); err != nil {
+			return nil, err
+		}
 	}
 	return map[string]any{"title": in.Name, "fields": map[string]any{v.lists.Drawing: orNull(in.Icon), v.lists.Colour: orNull(in.Hue)}}, nil
 }
@@ -52,7 +59,12 @@ func (m *Home) AddPerson(ctx context.Context, by Actor, key string, in PersonInp
 	if err != nil {
 		return nil, gone(err)
 	}
-	return func(ctx context.Context, by Actor) error { return gone(by.Caller.DeleteTask(ctx, made.ID)) }, nil
+	if _, err := m.setPhoto(ctx, made.ID, in.Photo); err != nil {
+		return nil, err
+	}
+	return func(ctx context.Context, by Actor) error {
+		return errors.Join(gone(by.Caller.DeleteTask(ctx, made.ID)), m.Store.SetPhoto(ctx, made.ID, nil))
+	}, nil
 }
 
 // ChangePerson changes how a person is shown, and their name when they have no account.
@@ -69,7 +81,7 @@ func (m *Home) ChangePerson(ctx context.Context, by Actor, id string, in PersonI
 	if by.Shared || p.ID != by.ID && (p.Account || !v.may(by, mayPeople)) {
 		return nil, errNotYours
 	}
-	was := PersonInput{p.Name, p.Icon, p.Hue}
+	was := PersonInput{Name: p.Name, Icon: p.Icon, Hue: p.Hue}
 	if p.Account {
 		in.Name = p.Name
 	} else if in.Name, err = checkName(in.Name); err != nil {
@@ -93,9 +105,15 @@ func (m *Home) ChangePerson(ctx context.Context, by Actor, id string, in PersonI
 	if err := m.rename(ctx, by, v, p.Name, in.Name); err != nil {
 		return nil, err
 	}
+	putBack, err := m.setPhoto(ctx, id, in.Photo)
+	if err != nil {
+		return nil, err
+	}
 	return func(ctx context.Context, by Actor) error {
-		_, err := m.ChangePerson(ctx, by, id, was)
-		return err
+		if _, err := m.ChangePerson(ctx, by, id, was); err != nil {
+			return err
+		}
+		return putBack(ctx)
 	}, nil
 }
 
@@ -167,17 +185,31 @@ func (m *Home) RemovePerson(ctx context.Context, by Actor, id string) (Undo, err
 		if err := m.changeMembers(ctx, v.src.workspace, func(now *store.Members) { now.In = without(now.In, id) }); err != nil {
 			return nil, err
 		}
+		none := ""
+		putBack, err := m.setPhoto(ctx, id, &none)
+		if err != nil {
+			return nil, err
+		}
 		return func(ctx context.Context, by Actor) error {
-			return m.Admit(ctx, by, nil, Admission{People: []string{id}})
+			if err := m.Admit(ctx, by, nil, Admission{People: []string{id}}); err != nil {
+				return err
+			}
+			return putBack(ctx)
 		}, m.Store.EndPerson(ctx, id)
 	}
 	if err := by.Caller.DeleteTask(ctx, p.entry); err != nil {
 		return nil, gone(err)
 	}
 	// The name stays on their chores and stands for nobody, so Undo has only the entry to bring back.
-	entry := p.entry
+	entry, none := p.entry, ""
+	putBack, err := m.setPhoto(ctx, id, &none)
+	if err != nil {
+		return nil, err
+	}
 	return func(ctx context.Context, by Actor) error {
-		_, err := by.Caller.PatchTask(ctx, entry, map[string]any{"deleted_at": nil})
-		return gone(err)
+		if _, err := by.Caller.PatchTask(ctx, entry, map[string]any{"deleted_at": nil}); err != nil {
+			return gone(err)
+		}
+		return putBack(ctx)
 	}, nil
 }

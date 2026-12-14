@@ -4,6 +4,8 @@ export interface PersonInput {
   name: string
   icon: string
   hue: Hue
+  /** Missing when it stays as it is, empty for none. */
+  photo?: string
 }
 
 const nothing = (household: Household): Change => ({ household, undo: (h) => h })
@@ -22,7 +24,10 @@ export function addPerson(h: Household, id: string, input: PersonInput): Change 
   const name = input.name.trim()
   if (!name || nameProblem(h.people, name)) return nothing(h)
   return {
-    household: { ...h, people: [...h.people, { id, name, icon: input.icon, hue: input.hue, account: false }] },
+    household: {
+      ...h,
+      people: [...h.people, { id, name, icon: input.icon, hue: input.hue, photo: input.photo, account: false }],
+    },
     undo: (now) => ({ ...now, people: now.people.filter((p) => p.id !== id) }),
   }
 }
@@ -40,7 +45,10 @@ export function changePerson(h: Household, id: string, input: PersonInput): Chan
     people: x.people.map((p) => (p.id === id ? person : p)),
     dates: datesOf(x, id, person.name),
   })
-  return { household: put(h, { ...before, name, icon: input.icon, hue: input.hue }), undo: (now) => put(now, before) }
+  return {
+    household: put(h, { ...before, name, icon: input.icon, hue: input.hue, photo: input.photo ?? before.photo }),
+    undo: (now) => put(now, before),
+  }
 }
 
 /** Brings people with an account in. `as` is someone here without one, who gets the account and keeps the rest. */
