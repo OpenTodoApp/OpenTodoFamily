@@ -1,5 +1,6 @@
 import { addArea, answerArea, changeArea, hold, passArea, removeArea, takeBackArea } from './areas'
 import { addChore, changeChore, giveBack, removeChore, take, tick, type ChoreInput } from './chores'
+import { addRecipe, changeRecipe, removeDinner, removeRecipe, setDinner, type RecipeInput } from './dinner'
 import { addList, addToList, removeItem, removeList, renameList, shareList, tickListItem } from './lists'
 import { addPerson, admit, changePerson, removePerson, type PersonInput } from './people'
 import { addRole, changeRole, giveRole, removeRole, type RoleInput } from './roles'
@@ -37,6 +38,12 @@ type Doing =
   | { type: 'renameSection'; list: string; section: string; name: string }
   | { type: 'removeSection'; list: string; section: string }
   | { type: 'orderSections'; list: string; order: string[] }
+  /** `person` cooks, or nobody has said yet. */
+  | { type: 'setDinner'; day: Day; dish: string; person: string | null }
+  | { type: 'removeDinner'; day: Day }
+  | ({ type: 'addRecipe' } & RecipeInput)
+  | ({ type: 'changeRecipe'; recipe: string } & RecipeInput)
+  | { type: 'removeRecipe'; recipe: string }
   | ({ type: 'addPerson' } & PersonInput)
   | ({ type: 'changePerson'; person: string } & PersonInput)
   | { type: 'removePerson'; person: string }
@@ -115,6 +122,16 @@ export function apply(h: Household, a: Action, { me, now }: By): Change {
       return removeSection(h, a.list, a.section)
     case 'orderSections':
       return orderSections(h, a.list, a.order)
+    case 'setDinner':
+      return setDinner(h, { day: a.day, dish: a.dish, cookId: a.person })
+    case 'removeDinner':
+      return removeDinner(h, a.day)
+    case 'addRecipe':
+      return addRecipe(h, a.id, a)
+    case 'changeRecipe':
+      return changeRecipe(h, a.recipe, a)
+    case 'removeRecipe':
+      return removeRecipe(h, a.recipe)
     case 'addPerson':
       return addPerson(h, a.id, a)
     case 'changePerson':

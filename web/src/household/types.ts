@@ -129,6 +129,22 @@ export interface List extends Seers {
   items: ListItem[]
 }
 
+/** The dish of one day. A day has one. */
+export interface Dinner {
+  day: Day
+  dish: string
+  /** Null while nobody said who cooks. */
+  cookId: string | null
+}
+
+/** How the home makes a dish. It belongs to the dinners that have its name. */
+export interface Recipe {
+  id: string
+  name: string
+  ingredients: string[]
+  text: string
+}
+
 export interface Household {
   id: string
   name: string
@@ -145,10 +161,13 @@ export interface Household {
   aisles: Section[]
   shopping: ShoppingItem[]
   lists: List[]
+  /** Those of the last days and all that are planned, and of older ones the last of each dish. */
+  dinners: Dinner[]
+  recipes: Recipe[]
   /** The aisle a person chose for an item, by its `itemKey`. */
   aisleMemory: Record<string, string>
   /** Lists that are gone from OpenTodo. */
-  missing: ('chores' | 'people' | 'shopping' | 'roles')[]
+  missing: ('chores' | 'people' | 'shopping' | 'dinner' | 'roles')[]
 }
 
 /** What an action gives back: the new household, and how to take only that action back. */

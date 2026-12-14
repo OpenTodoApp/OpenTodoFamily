@@ -144,6 +144,7 @@ func (s *Server) Run(ctx context.Context) {
 			err = s.home.RestoreHolders(ctx, s.openTodo)
 		case <-expire.C:
 			_, err = s.Store.EndExpired(ctx, s.Now())
+			err = errors.Join(err, s.home.CloseDinners(ctx, s.openTodo))
 		}
 		if err != nil && ctx.Err() == nil {
 			s.Log.Warn("will try again", "error", err)

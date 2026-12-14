@@ -31,6 +31,8 @@ const start: Sent = {
   ],
   shopping: [],
   lists: [],
+  dinners: [],
+  recipes: [],
   bought: [{ name: 'Tahini', sectionId: 'a1' }],
   missing: [],
 }

@@ -93,7 +93,10 @@ func (m *Home) reach(ctx context.Context, c *opentodo.Caller, w opentodo.Workspa
 	if err := m.Store.Lists(ctx, &lists); err != nil {
 		return err
 	}
-	for _, project := range []string{lists.Chores, lists.People, lists.Shopping} {
+	for _, project := range []string{lists.Chores, lists.People, lists.Shopping, lists.Dinner} {
+		if project == "" {
+			continue
+		}
 		have, err := c.ProjectMembers(ctx, project)
 		if err != nil {
 			return err
@@ -108,6 +111,17 @@ func (m *Home) reach(ctx context.Context, c *opentodo.Caller, w opentodo.Workspa
 		}
 	}
 	return m.changeMembers(ctx, w, func(now *store.Members) { now.Reached = with(now.Reached, ids...) })
+}
+
+// forgetReached is for when there is a new list, which nobody has yet.
+func (m *Home) forgetReached(ctx context.Context) error {
+	m.members.Lock()
+	defer m.members.Unlock()
+	saved, err := m.Store.Members(ctx)
+	if err != nil || saved == nil {
+		return err
+	}
+	return m.Store.SetMembers(ctx, store.Members{In: saved.In})
 }
 
 // Admission is who comes into the home. With As, one person takes the place of that someone without an account.
@@ -179,6 +193,15 @@ func (m *Home) become(ctx context.Context, by Actor, v *view, from *Person, to P
 			continue // a stand-in's chore goes back to the name, which is the account's now
 		}
 		if _, err := by.Caller.PatchTask(ctx, c.ID, v.held(to.ID, "")); err != nil && !opentodo.IsStatus(err, 404) {
+			return err
+		}
+	}
+	for _, t := range v.src.dinners {
+		if t.DeletedAt != nil || !same(text(t, v.lists.Cook), from.Name) {
+			continue
+		}
+		change := map[string]any{"assignee_id": to.ID, "fields": map[string]any{v.lists.Cook: nil}}
+		if _, err := by.Caller.PatchTask(ctx, t.ID, change); err != nil && !opentodo.IsStatus(err, 404) {
 			return err
 		}
 	}

@@ -15,6 +15,7 @@ type words struct {
 	who, asked, drawing, colour, quantity    string
 	role, may, mayPeople, mayChores          string
 	choresNote, peopleNote                   string
+	dinner, dinnerNote, ingredients, method  string
 	aisles                                   map[string]string
 }
 
@@ -25,6 +26,8 @@ var languages = map[string]words{
 		who: "Who", asked: "Handing over", drawing: "Drawing", colour: "Colour", quantity: "Quantity",
 		choresNote: "The home's chores. OpenTodoFamily shows them too.",
 		peopleNote: "People of the home, and how OpenTodoFamily shows them.",
+		dinner:     "Dinner", ingredients: "Ingredients", method: "Method",
+		dinnerNote: "What is for dinner, one a day, and the home's recipes as notes. OpenTodoFamily shows them too.",
 		aisles: map[string]string{"produce": "Fruit and veg", "bakery": "Bakery", "dairy": "Dairy and eggs", "meat": "Meat and fish",
 			"pantry": "Cupboard", "frozen": "Frozen", "drinks": "Drinks", "household": "For the home", "personal": "Personal care"},
 	},
@@ -34,6 +37,8 @@ var languages = map[string]words{
 		who: "Chi", asked: "Passaggio", drawing: "Disegno", colour: "Colore", quantity: "Quantità",
 		choresNote: "Le faccende di casa. Si vedono anche in OpenTodoFamily.",
 		peopleNote: "Le persone di casa, e come le mostra OpenTodoFamily.",
+		dinner:     "Cena", ingredients: "Ingredienti", method: "Preparazione",
+		dinnerNote: "Cosa c'è per cena, una al giorno, e le ricette di casa come note. Si vedono anche in OpenTodoFamily.",
 		aisles: map[string]string{"produce": "Frutta e verdura", "bakery": "Pane", "dairy": "Latticini e uova", "meat": "Carne e pesce",
 			"pantry": "Dispensa", "frozen": "Surgelati", "drinks": "Bevande", "household": "Per la casa", "personal": "Igiene"},
 	},
@@ -67,6 +72,7 @@ func (l *Lists) plan(w words) []plannedList {
 		{"chores", w.chores, w.choresNote, false, &l.Chores},
 		{"people", w.people, w.peopleNote, false, &l.People},
 		{"shopping", w.shopping, "", true, &l.Shopping},
+		{"dinner", w.dinner, w.dinnerNote, false, &l.Dinner},
 	}
 }
 
@@ -154,6 +160,9 @@ func (m *Home) Prepare(ctx context.Context, c *opentodo.Caller, workspaceID, lan
 		if err := save(); err != nil {
 			return err
 		}
+		if err := m.forgetReached(ctx); err != nil {
+			return err
+		}
 	}
 
 	section := func(project, name, aisle string, position float64) (string, error) {
@@ -198,7 +207,7 @@ func (m *Home) Prepare(ctx context.Context, c *opentodo.Caller, workspaceID, lan
 		{&lists.Who, lists.Chores, w.who}, {&lists.Asked, lists.Chores, w.asked},
 		{&lists.Drawing, lists.People, w.drawing}, {&lists.Colour, lists.People, w.colour},
 		{&lists.Role, lists.People, w.role}, {&lists.May, lists.People, w.may},
-		{&lists.Quantity, lists.Shopping, w.quantity},
+		{&lists.Quantity, lists.Shopping, w.quantity}, {&lists.Cook, lists.Dinner, w.who},
 	} {
 		i := slices.IndexFunc(fields, func(o opentodo.Field) bool {
 			return o.ProjectID == f.project && o.Type == "text" && (o.ID == *f.id || same(o.Name, f.name))
@@ -247,7 +256,8 @@ func (m *Home) Renew(ctx context.Context, c *opentodo.Caller, workspaceID string
 	if err != nil {
 		return err
 	}
-	if lists.Complete() && !hasSection(sections, lists.Roles) {
+	// A list for dinners that was deleted stays so, until someone asks for it.
+	if lists.Complete() && (!hasSection(sections, lists.Roles) || lists.Cook == "") {
 		return m.Prepare(ctx, c, workspaceID, lists.Lang, nil)
 	}
 	return m.ShareWithMembers(ctx, c, workspaceID)

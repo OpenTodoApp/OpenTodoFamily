@@ -53,6 +53,17 @@ const chores = (list: Omit<Chore, 'id'>[]): Chore[] => list.map((c, i) => ({ ...
 
 type Build = (today: Day, lang: Lang) => Household
 
+/** `[days from today, dish, cook]` */
+const dinners = (today: Day, list: [number, string, string?][]) =>
+  list.map(([days, dish, cookId]) => ({ day: addDays(today, days), dish, cookId: cookId ?? null }))
+const recipes = (list: [string, string, string?][]) =>
+  list.map(([name, ingredients, text], i) => ({
+    id: `r${i}`,
+    name,
+    ingredients: ingredients.split(', '),
+    text: text ?? '',
+  }))
+
 const base = (lang: Lang) => ({
   completions: [],
   aisles: sectionIds.map((id, i) => ({ id, name: aisleNames[lang][i], key: id })),
@@ -61,6 +72,8 @@ const base = (lang: Lang) => ({
   canInvite: false,
   roles: [],
   lists: [],
+  dinners: [],
+  recipes: [],
   missing: [],
 })
 
@@ -120,6 +133,16 @@ const flatmates: Build = (today, lang) => {
       [s('pomodori', 'tomatoes'), 'produce'],
       [s('carta igienica', 'toilet paper'), 'household'],
       [s('pane', 'bread'), 'bakery'],
+    ]),
+    dinners: dinners(today, [
+      [-3, s('Curry di lenticchie', 'Lentil curry'), 'sam'],
+      [-5, s('Insalata di riso', 'Rice salad'), 'ari'],
+    ]),
+    recipes: recipes([
+      [
+        s('Curry di lenticchie', 'Lentil curry'),
+        s('250 g lenticchie, 1 cipolla, pomodori, latte di cocco', '250 g lentils, 1 onion, tomatoes, coconut milk'),
+      ],
     ]),
     lists: [
       {
@@ -217,6 +240,63 @@ const generations: Build = (today, lang) => {
       [s('pasta', 'pasta'), 'pantry', '2'],
       [s('crocchette per il gatto', 'cat food'), ''],
       [s('detersivo', 'detergent'), 'household'],
+    ]),
+    dinners: dinners(today, [
+      [0, s('Pasta al forno', 'Baked pasta'), 'toni'],
+      [1, s('Zuppa di ceci', 'Chickpea soup'), 'ari'],
+      [3, s('Cena fuori', 'Eating out')],
+      [-1, s('Riso con le zucchine', 'Rice with courgettes'), 'kai'],
+      [-2, s('Avanzi', 'Leftovers')],
+      [-4, s('Frittata', 'Frittata'), 'noor'],
+      [-9, s('Pizza', 'Pizza'), 'ari'],
+      [-16, s('Curry di verdure', 'Vegetable curry'), 'kai'],
+      [-25, s('Polpette', 'Meatballs'), 'toni'],
+    ]),
+    recipes: recipes([
+      [
+        s('Pasta al forno', 'Baked pasta'),
+        s(
+          '400 g pasta, 700 g passata, 2 mozzarelle, 100 g parmigiano, basilico',
+          '400 g pasta, 700 g passata, 2 mozzarella, 100 g parmesan, basil',
+        ),
+        s(
+          'Cuoci la pasta metà del tempo. Mescola con la passata e metà della mozzarella.\n\nMetti il resto sopra e inforna a 200° per 25 minuti. Aspetta dieci minuti prima di tagliarla.',
+          'Cook the pasta for half the time. Mix it with the passata and half the mozzarella.\n\nPut the rest on top and bake at 200° for 25 minutes. Wait ten minutes before cutting it.',
+        ),
+      ],
+      [
+        s('Zuppa di ceci', 'Chickpea soup'),
+        s('2 scatole di ceci, 1 cipolla, 2 carote, rosmarino', '2 tins of chickpeas, 1 onion, 2 carrots, rosemary'),
+        s('Frulla metà dei ceci, così diventa cremosa.', 'Blend half the chickpeas, it gets creamy.'),
+      ],
+      [s('Frittata', 'Frittata'), s('6 uova, 2 patate, 1 cipolla', '6 eggs, 2 potatoes, 1 onion')],
+      [
+        s('Curry di verdure', 'Vegetable curry'),
+        s(
+          'riso, latte di cocco, 1 cavolfiore, 2 carote, zenzero',
+          'rice, coconut milk, 1 cauliflower, 2 carrots, ginger',
+        ),
+        s('Per Bo senza peperoncino.', 'No chilli for Bo.'),
+      ],
+      [
+        s('Polpette', 'Meatballs'),
+        s('500 g macinato, 1 uovo, pangrattato, 700 g passata', '500 g mince, 1 egg, breadcrumbs, 700 g passata'),
+      ],
+      [
+        s('Riso con le zucchine', 'Rice with courgettes'),
+        s('riso, 3 zucchine, 1 limone', 'rice, 3 courgettes, 1 lemon'),
+      ],
+      [
+        s('Torta di mele di Toni', 'Toni’s apple cake'),
+        s(
+          '4 mele, 250 g farina, 3 uova, 150 g zucchero, 1 bicchiere di latte',
+          '4 apples, 250 g flour, 3 eggs, 150 g sugar, 1 glass of milk',
+        ),
+        s(
+          'Mescola tutto, le mele alla fine. 180° per 45 minuti.',
+          'Mix everything, the apples last. 180° for 45 minutes.',
+        ),
+      ],
     ]),
     lists: [
       {

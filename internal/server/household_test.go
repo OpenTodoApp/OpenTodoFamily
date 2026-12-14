@@ -70,7 +70,7 @@ func TestFromSetupToTheThread(t *testing.T) {
 		in := map[string]any{"setup": some.Setup, "workspace": ot.WorkspaceID, "lang": "en"}
 		var plan struct{ Lists []household.Planned }
 		decode(t, ask(s, "POST", "/api/setup/plan", js(in)), &plan)
-		if len(plan.Lists) != 3 || plan.Lists[2].Existing != own.ID || plan.Lists[0].Existing != "" {
+		if len(plan.Lists) != 4 || plan.Lists[2].Existing != own.ID || plan.Lists[0].Existing != "" {
 			t.Fatalf("%+v", plan)
 		}
 		in["use"], in["device"] = map[string]string{"shopping": own.ID}, "Phone"

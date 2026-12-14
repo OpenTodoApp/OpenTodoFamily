@@ -74,6 +74,8 @@ func (c *Client) WithToken(token string) *Caller { return &Caller{client: c, tok
 
 type keyed struct{}
 
+type matching struct{}
+
 // WithKey makes the next creation safe to send again: OpenTodo answers the same key with what it made the first time.
 func WithKey(ctx context.Context, key string) context.Context {
 	return context.WithValue(ctx, keyed{}, key)
@@ -102,6 +104,9 @@ func (c *Caller) do(ctx context.Context, method, path string, query url.Values, 
 	r.Header.Set("Content-Type", "application/json")
 	if key, ok := ctx.Value(keyed{}).(string); ok && method == http.MethodPost {
 		r.Header.Set("Idempotency-Key", key)
+	}
+	if version, ok := ctx.Value(matching{}).(string); ok {
+		r.Header.Set("If-Match", `"`+version+`"`)
 	}
 	if c.token != "" {
 		r.Header.Set("Authorization", "Bearer "+c.token)

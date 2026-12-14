@@ -45,6 +45,7 @@ var (
 	errNameTaken = &Refusal{"name_taken", "There is already one with this name."}
 	errName      = &Refusal{"name", "A name cannot have a comma or an arrow."}
 	errInUse     = &Refusal{"in_use", "Someone still has this role."}
+	errRepeats   = &Refusal{"repeats", "It repeats in OpenTodo, and can be changed there."}
 	errPassword  = &Refusal{"password_needed", "This needs your OpenTodo password."}
 	errNotShared = &Refusal{"not_shared", "The list could not be shared."}
 	errNotAdded  = &Refusal{"not_added", "They could not be added."}

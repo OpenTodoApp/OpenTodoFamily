@@ -89,6 +89,10 @@ type action struct {
 	People   bool                 `json:"people"`
 	Chores   bool                 `json:"chores"`
 	household.Seers
+	Dish        string   `json:"dish"`
+	Recipe      string   `json:"recipe"`
+	Ingredients []string `json:"ingredients"`
+	Text        string   `json:"text"`
 }
 
 var actionID = regexp.MustCompile(`^[A-Za-z0-9-]{8,64}$`)
@@ -98,6 +102,7 @@ var everyday = map[string]bool{
 	"take": true, "giveBack": true, "tick": true, "addChore": true, "changeChore": true, "removeChore": true, "answer": true,
 	"addShopping": true, "tickItem": true, "moveItem": true, "addToList": true, "removeItem": true,
 	"addSection": true, "renameSection": true, "removeSection": true, "orderSections": true,
+	"setDinner": true, "removeDinner": true, "addRecipe": true, "changeRecipe": true, "removeRecipe": true,
 }
 
 func (s *Server) do(ctx context.Context, by household.Actor, a action) (household.Undo, error) {
@@ -110,6 +115,7 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 	}
 	role := household.Role{Name: a.Name, People: a.People, Chores: a.Chores}
 	look := household.PersonInput{Name: a.Name, Icon: a.Icon, Hue: a.Hue}
+	recipe := household.RecipeInput{Name: a.Name, Ingredients: a.Ingredients, Text: a.Text}
 	switch h := s.home; a.Type {
 	case "take":
 		return h.Take(ctx, by, a.Chore, person)
@@ -164,6 +170,16 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 		return h.RemoveSection(ctx, by, a.List, a.Section)
 	case "orderSections":
 		return h.OrderSections(ctx, by, a.List, a.Order)
+	case "setDinner":
+		return h.SetDinner(ctx, by, a.ID, a.Day, a.Dish, a.Person)
+	case "removeDinner":
+		return h.RemoveDinner(ctx, by, a.Day)
+	case "addRecipe":
+		return h.AddRecipe(ctx, by, a.ID, recipe)
+	case "changeRecipe":
+		return h.ChangeRecipe(ctx, by, a.Recipe, recipe)
+	case "removeRecipe":
+		return h.RemoveRecipe(ctx, by, a.Recipe)
 	case "addPerson":
 		return h.AddPerson(ctx, by, a.ID, look)
 	case "changePerson":

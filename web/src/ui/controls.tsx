@@ -76,6 +76,19 @@ export function TextField({
   )
 }
 
+export function TextArea({ label, hint, ...props }: ComponentProps<'textarea'> & { label: string; hint?: string }) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-sm font-medium text-soft">{label}</span>
+      <textarea
+        {...props}
+        placeholder={hint}
+        className="field-sizing-content max-h-[50dvh] min-h-24 w-full rounded-xl border border-edge bg-card px-4 py-2.5 placeholder:text-soft"
+      />
+    </label>
+  )
+}
+
 export function CheckField({
   label,
   hint,

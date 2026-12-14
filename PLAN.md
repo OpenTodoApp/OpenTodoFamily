@@ -69,7 +69,7 @@ I turni usano quelli di OpenTodo tra persone con account. Tra persone senza acco
 
 ## 4. Versione 1.1
 
-### Cena, per prima
+### Cena, per prima (fatta, con le ricette)
 - Una riga in Oggi: "Stasera: pasta al forno · cucina Sam".
 - Propone i piatti di casa, partendo da quelli che mancano da un po'.
 - Ingredienti nella spesa, dopo aver tolto quelli che ci sono già.

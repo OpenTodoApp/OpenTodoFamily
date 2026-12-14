@@ -669,16 +669,16 @@ func TestSetupCanStopAnywhere(t *testing.T) {
 		}
 	}
 	slices.Sort(names)
-	if !slices.Equal(names, []string{"Faccende", "Persone", "Spesa"}) {
+	if !slices.Equal(names, []string{"Cena", "Faccende", "Persone", "Spesa"}) {
 		t.Errorf("%v", names)
 	}
 	sections, _ := ot.Ari.Session.Sections(ctx)
 	fields, _ := ot.Ari.Session.Fields(ctx)
-	if len(sections) != 11 || len(fields) != 7 {
+	if len(sections) != 11 || len(fields) != 8 {
 		t.Errorf("%d sections, %d fields", len(sections), len(fields))
 	}
 	seen, _ := ot.Sam.Session.Projects(ctx)
-	if n := len(slices.DeleteFunc(seen, func(p opentodo.Project) bool { return p.WorkspaceID != ot.WorkspaceID })); n != 3 {
+	if n := len(slices.DeleteFunc(seen, func(p opentodo.Project) bool { return p.WorkspaceID != ot.WorkspaceID })); n != 4 {
 		t.Errorf("Sam sees %d lists", n)
 	}
 	// A list that was deleted is made again; the others stay.

@@ -75,7 +75,7 @@ func TestMembers(t *testing.T) {
 	for range 2 { // asked twice
 		f.ok(admit(f.ari, f.ot.Ari.Session, "", mia.ID))
 	}
-	if h := f.as(mias); len(h.People) != 4 || len(h.Outside) != 0 || f.reaches(mia) != 3 {
+	if h := f.as(mias); len(h.People) != 4 || len(h.Outside) != 0 || f.reaches(mia) != 4 {
 		f.Fatalf("%+v", h.People)
 	}
 
@@ -90,7 +90,7 @@ func TestMembers(t *testing.T) {
 	}
 	undo := f.must(f.home.RemovePerson(ctx, f.sam, mia.ID))
 	f.want("Rake", now+" anyone")
-	if h := f.read(); h.person(mia.ID) != nil || len(h.Outside) != 1 || !h.Outside[0].Ready || f.reaches(mia) != 3 {
+	if h := f.read(); h.person(mia.ID) != nil || len(h.Outside) != 1 || !h.Outside[0].Ready || f.reaches(mia) != 4 {
 		f.Errorf("%+v", h)
 	}
 	var lists Lists
@@ -122,7 +122,7 @@ func TestMembers(t *testing.T) {
 		f.Error(err)
 	}
 	f.ok(admit(f.ari, f.ot.Ari.Session, h.named("Mia").ID, mia.ID))
-	if h = f.read(); len(h.People) != 4 || h.person(mia.ID) == nil || h.person(mia.ID).Icon != "moon" || f.reaches(mia) != 3 {
+	if h = f.read(); len(h.People) != 4 || h.person(mia.ID) == nil || h.person(mia.ID).Icon != "moon" || f.reaches(mia) != 4 {
 		f.Errorf("%+v", h)
 	}
 
@@ -155,6 +155,7 @@ func TestFromANameToAnAccount(t *testing.T) {
 		kitchen.Shared = true
 		f.must(f.home.GiveBack(ctx, kitchen, lent, f.bo))
 		f.must(f.home.Take(ctx, f.sam, lent, f.sam.ID))
+		f.must(f.home.SetDinner(ctx, f.ari, f.key(), now, "Soup", &f.bo))
 		mia := f.ot.Join(t, "Mia")
 
 		proxy := httputil.NewSingleHostReverseProxy(f.ot.URL)
@@ -206,7 +207,8 @@ func TestFromANameToAnAccount(t *testing.T) {
 		}
 		f.want("Dishes", now+" Mia")
 		f.want("Table", now+" Mia, today Sam")
-		if f.as(f.actor(mia)) == nil || f.reaches(mia) != 3 {
+		f.wantDinners(now + " Soup Mia")
+		if f.as(f.actor(mia)) == nil || f.reaches(mia) != 4 {
 			f.Error("Mia has no lists")
 		}
 	}

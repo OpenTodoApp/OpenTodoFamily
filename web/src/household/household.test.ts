@@ -2,6 +2,18 @@ import { describe, expect, it } from 'vitest'
 import { addArea, answerArea, changeArea, hold, passArea, removeArea, takeBackArea } from './areas'
 import { addChore, changeChore, dayFor, giveBack, monthly, removeChore, take, tick, usualHolder, whose } from './chores'
 import { addDays, addMonth, daysBetween } from './days'
+import {
+  changeRecipe,
+  addRecipe,
+  dinnerOn,
+  findRecipes,
+  removeDinner,
+  removeRecipe,
+  setDinner,
+  suggestions,
+  toBuy,
+  week,
+} from './dinner'
 import { addList, addToList, removeItem, removeList, renameList, sees, shareList, tickListItem } from './lists'
 import { addPerson, admit, changePerson, removePerson } from './people'
 import { addRole, changeRole, giveRole, may, removeRole } from './roles'
@@ -31,6 +43,8 @@ const home = (over: Partial<Household> = {}): Household => ({
   areas: [],
   shopping: [],
   lists: [],
+  dinners: [],
+  recipes: [],
   aisleMemory: {},
   ownerId: 'ari',
   roles: [],
@@ -446,5 +460,74 @@ describe('lists', () => {
     const off = removeItem(h, 'a-0')
     expect(off.household.shopping).toHaveLength(1)
     expect(off.undo(off.household)).toEqual(h)
+  })
+})
+
+describe('dinner', () => {
+  const eaten = (day: string, dish: string) => ({ day, dish, cookId: null })
+  const recipe = (name: string, ...ingredients: string[]) => ({ id: name, name, ingredients, text: '' })
+
+  it('has one dish a day, and Undo brings back the one before', () => {
+    const one = setDinner(home(), { day: today, dish: ' Baked  pasta ', cookId: null })
+    expect(one.household.dinners).toEqual([eaten(today, 'Baked pasta')])
+    const two = setDinner(one.household, { day: today, dish: 'Soup', cookId: 'sam' })
+    expect(week(two.household, today).map((d) => d.dinner?.dish)).toEqual(['Soup', ...Array(6).fill(undefined)])
+    expect(two.undo(two.household).dinners).toEqual(one.household.dinners)
+    const later = setDinner(two.household, { day: today, dish: 'Rice', cookId: null }).household
+    expect(two.undo(later)).toBe(later)
+    const none = removeDinner(two.household, today)
+    expect(dinnerOn(none.household, today)).toBeUndefined()
+    expect(dinnerOn(none.undo(none.household), today)?.dish).toBe('Soup')
+    expect(setDinner(two.household, { day: today, dish: 'Soup', cookId: 'sam' }).household).toBe(two.household)
+  })
+
+  it('suggests what was longest ago, and nothing that is planned or was not cooked', () => {
+    const h = home({
+      dinners: [
+        eaten(addDays(today, 2), 'Rice'),
+        eaten(addDays(today, -1), 'Soup'),
+        eaten(addDays(today, -2), 'Avanzi'),
+        eaten(addDays(today, -21), 'lasagne'),
+        eaten(addDays(today, -30), 'Rice'),
+      ],
+      recipes: [recipe('Lasagne', 'mince'), recipe('Frittata', '4 eggs', '2 courgettes')],
+    })
+    expect(suggestions(h, today)).toEqual(['Frittata', 'Lasagne', 'Soup'])
+    expect(suggestions(h, today, 'rice')).toEqual(['Rice'])
+    expect(suggestions(h, today, 'courgette')).toEqual(['Frittata'])
+    expect(findRecipes(h, 'MINCE').map((r) => r.name)).toEqual(['Lasagne'])
+  })
+
+  it('turns ingredients into things to buy', () => {
+    const h = shop(home(), 'tomatoes').household
+    const buy = (...lines: string[]) =>
+      toBuy(h, lines).map((e) => `${e.quantity ?? ''}|${e.name}|${e.sectionId}|${e.there ? 'there' : ''}`)
+    expect(
+      buy('400 g pasta', '2 tomatoes (ripe)', '1,5 l di latte', '½ cipolla, a fette', '2 cucchiai d’olio'),
+    ).toEqual([
+      '400 g|pasta|pantry|',
+      '2|tomatoes|produce|there',
+      '1,5 l|latte|dairy|',
+      '½|cipolla|produce|',
+      '2 cucchiai|olio|pantry|',
+    ])
+    expect(buy('sale q.b.', 'Sale', 'salt to taste', '(optional)', '1/2 tsp of pepper')).toEqual([
+      '|sale|pantry|',
+      '|salt|pantry|',
+      '1/2 tsp|pepper|pantry|',
+    ])
+  })
+
+  it('a recipe’s new name follows to the dinners, and there and back', () => {
+    const h = home({ dinners: [eaten(today, 'pasta')], recipes: [recipe('Pasta', 'pasta'), recipe('Soup')] })
+    const to = changeRecipe(h, 'Pasta', { name: 'Baked pasta', ingredients: ['pasta', ' '], text: ' Bake. ' })
+    expect(to.household.recipes[0]).toEqual({ id: 'Pasta', name: 'Baked pasta', ingredients: ['pasta'], text: 'Bake.' })
+    expect(to.household.dinners[0].dish).toBe('Baked pasta')
+    expect(to.undo(to.household)).toMatchObject({ dinners: [{ dish: 'Pasta' }], recipes: h.recipes })
+    expect(changeRecipe(h, 'Pasta', recipe('soup')).household).toBe(h)
+    expect(addRecipe(h, 'x', recipe('PASTA')).household).toBe(h)
+    const gone = removeRecipe(h, 'Pasta')
+    expect(gone.household.dinners).toBe(h.dinners)
+    expect(gone.undo(gone.household).recipes).toHaveLength(2)
   })
 })

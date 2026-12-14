@@ -77,7 +77,7 @@ test('from an empty server to Today, on a phone', async ({ browser, house }) => 
   await audit(page)
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Next' }).click()
-  await expect(page.getByRole('listitem')).toHaveText(['Chores', 'People', 'Shopping'])
+  await expect(page.getByRole('listitem')).toHaveText(['Chores', 'People', 'Shopping', 'Dinner'])
   await expect(page.getByRole('checkbox', { name: 'Sam' })).toBeChecked()
   await page.getByRole('checkbox', { name: 'Guest' }).uncheck()
   await audit(page)
@@ -90,7 +90,7 @@ test('from an empty server to Today, on a phone', async ({ browser, house }) => 
   await audit(page)
 
   const { projects } = await house.sam.call<{ projects: { name: string; workspace_id: string }[] }>('GET', '/projects')
-  expect(projects.filter((p) => p.workspace_id === house.workspaceId).map((p) => p.name).sort()).toEqual(['Chores', 'People', 'Shopping']) // prettier-ignore
+  expect(projects.filter((p) => p.workspace_id === house.workspaceId).map((p) => p.name).sort()).toEqual(['Chores', 'Dinner', 'People', 'Shopping']) // prettier-ignore
   const guests = await guest.call<{ projects: { workspace_id: string }[] }>('GET', '/projects')
   expect(guests.projects.filter((p) => p.workspace_id === house.workspaceId)).toEqual([])
   await page.getByRole('link', { name: 'Home' }).click()
@@ -239,6 +239,54 @@ test('shopping: written on one phone, ticked on another, and undone', async ({ b
   await audit(aris)
 })
 
+test('dinner: chosen in the kitchen, cooked from a recipe written in OpenTodo', async ({ browser, home }) => {
+  const kitchen = await enter(browser, home, home.ari, tablet, true)
+  const sams = await enter(browser, home, home.sam)
+  const tonight = (page: Page) => page.getByRole('region', { name: 'Dinner' }).getByRole('button')
+  const { projects } = await home.ari.call<{ projects: { id: string; name: string }[] }>('GET', '/projects')
+  const project_id = projects.find((p) => p.name === 'Dinner')!.id
+  await home.ari.call('POST', '/notes', {
+    title: 'Baked pasta',
+    project_id,
+    description: 'As Grandma does.\n\n- 400 g pasta\n- cheese\n\nBake it.',
+  })
+  await sams.getByRole('link', { name: 'Dinner' }).click()
+  await sams.getByRole('link', { name: 'Baked pasta' }).click({ timeout: 15_000 })
+  await expect(sams.getByRole('article')).toContainText('As Grandma does.')
+  await audit(sams)
+
+  await tonight(kitchen).click()
+  const sheet = kitchen.getByRole('dialog')
+  await sheet.getByRole('button', { name: 'Baked pasta' }).click()
+  await sheet.getByRole('button', { name: 'Sam' }).click()
+  await sheet.getByRole('button', { name: 'Put on the shopping list' }).click()
+  await sheet.getByRole('button', { name: 'Put on the shopping list' }).click()
+  await sams.getByRole('link', { name: 'Today' }).click()
+  await expect(tonight(sams)).toContainText('Baked pasta')
+  await expect(tonight(sams).getByRole('img', { name: 'Sam' })).toBeVisible()
+  await sams.getByRole('link', { name: 'Lists' }).click()
+  await expect(sams.getByRole('checkbox', { name: /pasta/ })).toContainText('400 g')
+
+  // A recipe that was just written is still there after a reload, at the address the server gave it.
+  await sams.getByRole('link', { name: 'Dinner' }).click()
+  await sams.getByRole('button', { name: 'New recipe' }).click()
+  await sams.getByLabel('Dish').fill('Soup')
+  await sams.getByLabel('Ingredients').fill('2 leeks')
+  await sams.getByRole('button', { name: 'Add', exact: true }).click()
+  await sams.getByRole('link', { name: 'Soup' }).click()
+  await expect(async () => {
+    const { notes } = await home.sam.call<{ notes: { id: string; title: string; description: string }[] }>(
+      'GET',
+      '/notes',
+    )
+    const soup = notes.find((n) => n.title === 'Soup')!
+    expect(soup.description).toBe('## Ingredients\n\n- 2 leeks')
+    expect(sams.url()).toContain(soup.id)
+  }).toPass()
+  await sams.reload()
+  await expect(sams.getByRole('article')).toContainText('2 leeks')
+})
+
 test('sections: added and filled on one phone, removed and undone on another', async ({ browser, home }) => {
   const [aris, sams] = [await enter(browser, home, home.ari), await enter(browser, home, home.sam)]
   for (const page of [aris, sams]) await page.getByRole('link', { name: 'Lists' }).click()
@@ -301,7 +349,7 @@ test('a shopping list deleted in OpenTodo is made again, and nothing else stops'
   await addChore(page, 'Dishes')
   await expect(group(page, 'Who can?')).toContainText('Dishes')
   await page.getByRole('link', { name: 'Lists' }).click()
-  await page.getByRole('button', { name: 'Make it again' }).click()
+  await page.getByRole('button', { name: 'Make it' }).click()
   await page.getByLabel('Email').fill(home.ari.email)
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Next' }).click()

@@ -1,0 +1,200 @@
+import { ShoppingBasket } from 'lucide-react'
+import { useState } from 'react'
+import { cooked, dinnerOn, recipeOf, suggestions, toBuy } from '../household/dinner'
+import { daysBetween } from '../household/days'
+import type { Day, Recipe } from '../household/types'
+import { useMessages } from '../i18n'
+import { Button, CheckField, Sheet, TextField } from '../ui/controls'
+import { FacePicker } from '../ui/Face'
+import { useSay } from '../ui/Toast'
+import { useSession } from './context'
+import { RecipeForm } from './RecipeForm'
+
+export function useDayName() {
+  const t = useMessages()
+  const { today } = useSession()
+  return (day: Day) => (day === today ? t.today : t.on(daysBetween(today, day), day))
+}
+
+/** What a day's dinner is, and all that follows from it. */
+export function DinnerSheet({ day, onClose }: { day: Day; onClose: () => void }) {
+  const t = useMessages()
+  const say = useSay()
+  const dayName = useDayName()
+  const { act, household } = useSession()
+  const [step, setStep] = useState<'choose' | 'buy' | 'write'>()
+  const dinner = dinnerOn(household, day)
+  const recipe = dinner && recipeOf(household, dinner.dish)
+
+  if (!dinner || step === 'choose')
+    return (
+      <Choose
+        title={<span className="block first-letter:uppercase">{dayName(day)}</span>}
+        onClose={onClose}
+        onPick={(dish) => {
+          act({ type: 'setDinner', day, dish, person: dinner?.cookId ?? null })
+          setStep(undefined)
+        }}
+      />
+    )
+  if (step === 'buy' && recipe) return <Buy recipe={recipe} onClose={onClose} />
+  if (step === 'write') return <RecipeForm name={dinner.dish} onClose={() => setStep(undefined)} />
+  return (
+    <Sheet title={dinner.dish} onClose={onClose}>
+      <p className="-mt-4 text-soft first-letter:uppercase">{dayName(day)}</p>
+      {cooked(dinner.dish) && (
+        <div>
+          <h3 className="mb-1 text-sm font-medium text-soft">{t.whoCooks}</h3>
+          <FacePicker
+            label={t.whoCooks}
+            people={household.people}
+            chosen={dinner.cookId}
+            onPick={(id) =>
+              act({ type: 'setDinner', day, dish: dinner.dish, person: id === dinner.cookId ? null : id })
+            }
+          />
+        </div>
+      )}
+      {recipe && (
+        <>
+          {recipe.ingredients.length > 0 && (
+            <Button kind="main" onClick={() => setStep('buy')} className="flex items-center justify-center gap-2">
+              <ShoppingBasket aria-hidden className="size-5" strokeWidth={1.75} />
+              {t.toShopping}
+            </Button>
+          )}
+          <a
+            href={`#/dinner/${recipe.id}`}
+            onClick={onClose}
+            className="flex min-h-11 items-center justify-center rounded-xl bg-well px-4 py-2 font-medium"
+          >
+            {t.recipe}
+          </a>
+        </>
+      )}
+      {!recipe && cooked(dinner.dish) && !household.missing.includes('dinner') && (
+        <Button onClick={() => setStep('write')}>{t.writeRecipe}</Button>
+      )}
+      <div className="-my-2 -ml-4 flex flex-wrap">
+        <Button kind="quiet" onClick={() => setStep('choose')}>
+          {t.somethingElse}
+        </Button>
+        <Button
+          kind="quiet"
+          onClick={() => {
+            say(t.removed(dinner.dish), act({ type: 'removeDinner', day }))
+            onClose()
+          }}
+        >
+          {t.remove}
+        </Button>
+      </div>
+    </Sheet>
+  )
+}
+
+/** The home's dishes, or whatever is typed. */
+function Choose({
+  title,
+  onPick,
+  onClose,
+}: {
+  title: React.ReactNode
+  onPick: (dish: string) => void
+  onClose: () => void
+}) {
+  const t = useMessages()
+  const { household, today } = useSession()
+  const [line, setLine] = useState('')
+  const dishes = suggestions(household, today, line).slice(0, 8)
+  return (
+    <Sheet title={title} onClose={onClose}>
+      <form
+        className="flex items-end gap-2 *:first:flex-1"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (line.trim()) onPick(line)
+        }}
+      >
+        <TextField
+          label={t.whatsForDinner}
+          value={line}
+          onChange={(e) => setLine(e.target.value)}
+          enterKeyHint="done"
+          autoComplete="off"
+          maxLength={200}
+        />
+        {line.trim() && (
+          <Button kind="main" type="submit" className="min-h-12">
+            {t.add}
+          </Button>
+        )}
+      </form>
+      {dishes.length > 0 && (
+        <ul className="divide-y divide-line overflow-hidden rounded-card bg-card">
+          {dishes.map((dish) => (
+            <li key={dish}>
+              <button
+                type="button"
+                onClick={() => onPick(dish)}
+                className="min-h-13 w-full px-4 py-2 text-left break-words"
+              >
+                {dish}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!line.trim() && (
+        <div className="flex flex-wrap gap-2">
+          {[t.leftovers, t.eatingOut].map((dish) => (
+            <Button key={dish} onClick={() => onPick(dish)}>
+              {dish}
+            </Button>
+          ))}
+        </div>
+      )}
+    </Sheet>
+  )
+}
+
+/** The ingredients that are not on the list yet; what is at home is left out with a tap. */
+export function Buy({ recipe, onClose }: { recipe: Recipe; onClose: () => void }) {
+  const t = useMessages()
+  const say = useSay()
+  const { act, household } = useSession()
+  const [all] = useState(() => toBuy(household, recipe.ingredients))
+  const [out, setOut] = useState<string[]>([])
+  const missing = all.filter((e) => !e.there)
+  const entries = missing.filter((e) => !out.includes(e.name)).map(({ there: _, ...e }) => e)
+  return (
+    <Sheet title={t.whatToBuy} onClose={onClose}>
+      {missing.length > 0 && (
+        <div className="divide-y divide-line rounded-card bg-card px-4 *:py-2">
+          {missing.map((e) => (
+            <CheckField
+              key={e.name}
+              label={e.name}
+              hint={e.quantity}
+              on={!out.includes(e.name)}
+              set={(on) => setOut(on ? out.filter((n) => n !== e.name) : [...out, e.name])}
+            />
+          ))}
+        </div>
+      )}
+      {missing.length < all.length && <p>{t.onList(all.filter((e) => e.there).map((e) => e.name))}</p>}
+      {missing.length > 0 && (
+        <Button
+          kind="main"
+          disabled={!entries.length}
+          onClick={() => {
+            say(t.onList(entries.map((e) => e.name)), act({ type: 'addShopping', entries }))
+            onClose()
+          }}
+        >
+          {t.toShopping}
+        </Button>
+      )}
+    </Sheet>
+  )
+}

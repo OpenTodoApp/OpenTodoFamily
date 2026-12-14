@@ -18,6 +18,7 @@ services:
     ports: ['8081:8080']
     environment:
       OTF_PUBLIC_URL: ${FAMILY_ADDRESS:?set it in .env}
+      TZ: ${TZ:-UTC}
     volumes: ['family:/data']
     read_only: true
     cap_drop: [ALL]

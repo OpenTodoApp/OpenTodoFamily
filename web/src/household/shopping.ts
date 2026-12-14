@@ -26,11 +26,20 @@ export function splitLine(line: string): string[] {
 }
 
 /** The things of a line with how many of each. */
-export const parseLine = (line: string): Entry[] =>
-  splitLine(line).map((part) => {
-    const m = /^(\d+(?:[.,]\d+)?(?:\s?(?:kg|g|l|ml|cl))?)\s+(?:(?:di|of)\s+)?(.+)$/i.exec(part)
-    return m ? { quantity: m[1], name: m[2] } : { name: part }
-  })
+export const parseLine = (line: string): Entry[] => splitLine(line).map(parseThing)
+
+const units = `kg|g|l|ml|cl|dl|lb|oz|cups?|tbsp|tsp|tablespoons?|teaspoons?|cloves?|slices?|tins?|cans?|
+  cucchiain[oi]|cucchiai(?:o)?|tazz[ae]|spicchi(?:o)?|fett[ae]|scatol[ae]`.replace(/\s/g, '')
+const thing = new RegExp(
+  `^((?:\\d+(?:[.,/]\\d+)?\\s?[¼½¾]?|[¼½¾])(?:\\s?(?:${units}))?)\\s+(?:(?:di|of)\\s+|d['’]\\s?)?(.+)$`,
+  'i',
+)
+
+/** One thing, and how much of it when it says so first. */
+export const parseThing = (text: string): Entry => {
+  const m = thing.exec(text)
+  return m ? { quantity: m[1].trim(), name: m[2] } : { name: text }
+}
 
 /** An entry with the aisle it goes to, or an empty one. */
 export interface Placed extends Entry {

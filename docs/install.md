@@ -92,7 +92,7 @@ counts):
 
 ## Backup
 
-Chores, shopping, people and areas are in OpenTodo: back that up. This server keeps only who is signed in and which
+Chores, shopping, dinners, recipes, people and areas are in OpenTodo: back that up. This server keeps only who is signed in and which
 lists it uses. If its data is lost, set it up again with the same workspace and choose "Use it" for each list.
 
 A copy of the database is useless without `secret.key`, so keep the two apart.
@@ -102,6 +102,17 @@ A copy of the database is useless without `secret.key`, so keep the two apart.
 ```sh
 git pull && docker compose up -d --build
 ```
+
+When a new version needs a new list in OpenTodo, it is made the next time the owner of the workspace signs in, or at once
+with "Make it" where the app misses it.
+
+## Dinner and recipes
+
+They are in the list **Dinner** in OpenTodo: a dinner is a task with a day, a recipe is a note. Any note you write in that
+list is a recipe here. Put the ingredients in a list, under the heading "Ingredients" if there are other lists too.
+
+The server ticks off a dinner once its day is over. It goes by its own clock: set `TZ` in `.env`, such as
+`TZ=Europe/Rome`, if dinners leave OpenTodo too early or too late.
 
 ## Stop using it
 
