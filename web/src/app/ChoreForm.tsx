@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { monthly, usualHolder } from '../household/chores'
 import { addDays } from '../household/days'
@@ -110,49 +111,55 @@ export function ChoreForm({ chore, onClose }: { chore?: Chore; onClose: () => vo
             />
           </div>
         </div>
-        <details open={!!chore}>
-          <summary className="flex min-h-11 items-center text-sm font-medium text-soft">{t.more}</summary>
-          <div className="flex flex-col gap-4 pt-2">
-            <div>
-              <p className="mb-2 text-sm font-medium text-soft">{t.repeats}</p>
-              <Chips
-                label={t.repeats}
-                value={repeat}
-                onChange={setRepeat}
-                options={[
-                  ...(Object.keys(repeats) as Often[]).map((value) => ({ value, label: t[value] })),
-                  ...(every && often(kept) === 'other' ? [{ value: 'other' as const, label: every }] : []),
-                ]}
-              />
-            </div>
-            {repeat !== 'once' && household.people.length > 1 && (
-              <div>
-                <p className="mb-1 text-sm font-medium text-soft">{t.inTurns}</p>
-                <div role="group" aria-label={t.inTurns} className="flex flex-wrap gap-1">
-                  {household.people.map((p) => {
-                    const at = order.indexOf(p.id)
-                    return (
-                      <FaceButton
-                        key={p.id}
-                        aria-pressed={at >= 0}
-                        onClick={() => turn(p.id)}
-                        name={p.name}
-                        face={
-                          <span className="relative">
-                            <Face person={p} size="m" hidden />
-                            {at >= 0 && (
-                              <span className="absolute -right-1 -bottom-0.5 grid size-5 place-items-center rounded-full bg-act text-xs font-semibold text-on-act">
-                                {at + 1}
-                              </span>
-                            )}
+        <label>
+          <span className="mb-2 block text-sm font-medium text-soft">{t.repeats}</span>
+          <select
+            value={repeat}
+            onChange={(e) => setRepeat(e.target.value as Often)}
+            className="min-h-12 w-full rounded-xl border border-edge bg-card px-3"
+          >
+            {(Object.keys(repeats) as Often[]).map((value) => (
+              <option key={value} value={value}>
+                {t[value]}
+              </option>
+            ))}
+            {every && often(kept) === 'other' && <option value="other">{every}</option>}
+          </select>
+        </label>
+        {repeat !== 'once' && household.people.length > 1 && (
+          <div>
+            <p className="mb-1 text-sm font-medium text-soft">{t.inTurns}</p>
+            <div role="group" aria-label={t.inTurns} className="flex flex-wrap gap-1">
+              {household.people.map((p) => {
+                const at = order.indexOf(p.id)
+                return (
+                  <FaceButton
+                    key={p.id}
+                    aria-pressed={at >= 0}
+                    onClick={() => turn(p.id)}
+                    name={p.name}
+                    face={
+                      <span className="relative">
+                        <Face person={p} size="m" hidden />
+                        {at >= 0 && (
+                          <span className="absolute -right-1 -bottom-0.5 grid size-5 place-items-center rounded-full bg-act text-xs font-semibold text-on-act">
+                            {at + 1}
                           </span>
-                        }
-                      />
-                    )
-                  })}
-                </div>
-              </div>
-            )}
+                        )}
+                      </span>
+                    }
+                  />
+                )
+              })}
+            </div>
+          </div>
+        )}
+        <details open={!!chore} className="group">
+          <summary className="flex min-h-11 items-center gap-1 text-sm font-medium text-soft">
+            {t.more}
+            <ChevronDown aria-hidden className="size-4 group-open:rotate-180" strokeWidth={1.75} />
+          </summary>
+          <div className="flex flex-col gap-4 pt-2">
             {household.areas.length > 0 && (
               <div>
                 <p className="mb-2 text-sm font-medium text-soft">{t.area}</p>

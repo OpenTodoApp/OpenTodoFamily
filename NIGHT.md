@@ -124,3 +124,11 @@ Deciso: non una lista nuova in OpenTodo, come avevo proposto, ma una sezione «D
 **14 dicembre: Pulizie nella barra** (change `cleaning-in-the-bar`, chiesta dall'utente, che aveva cercato il piano in Oggi senza trovarlo). Un posto nuovo prima di Pasti: cosa c'è da pulire oggi, i prossimi giorni e le stanze, che si spostano lì da Casa. Le stesse cose restano in Oggi e si spuntano da entrambe le parti. Deciso: ci sta tutto ciò che appartiene a una stanza o a un ambito, quindi anche il gatto se c'è l'ambito Animali. Casa resta con le persone, le date e le impostazioni.
 
 **Coolify:** l'utente ha collegato il repository e Coolify ha preso `compose.yaml`, che è per un computer di casa e si ferma senza `.env`. Ora c'è `coolify.yaml`, che costruisce l'app dal codice di `main`, e la guida lo dice.
+
+**14 dicembre: Oggi più chiara** (change `a-clearer-today`, dopo una revisione dell'interfaccia e un prototipo scelto dall'utente: B sul telefono, A sul tablet). Sul telefono la prima faccenda era a 929 pixel su 844; ora «Tocca a te» comincia a 456. La giornata è una riga: prossimo appuntamento, cena, eventi di tutto il giorno. Da 1024 pixel le faccende stanno a sinistra e la giornata a destra. Una stanza dice una volta sola chi se ne occupa. «Si ripete» è in vista. Il verde pieno è solo per le azioni.
+
+Diverso dal prototipo: «Prossimi giorni» resta in Oggi per le faccende senza stanza, perché con il solo domani una cosa di giovedì non si vedrebbe da nessuna parte; «Chiedi a Kai» compare quando passo la mia, mentre chi gestisce le faccende assegna come già fa il piano. I test hanno trovato due difetti prima di chi la usa: l'Annulla coperto dal foglio della stanza, e la giornata che si piegava mentre si sceglieva la prima cena.
+
+**Un test incostante su GitHub** («OpenTodo goes away and comes back»): spegneva OpenTodo prima che la faccenda fosse salvata. L'app faceva bene a perderla; ora il test aspetta la risposta.
+
+**Concorrente:** l'utente ha portato un'analisi. Cosa prendere, cosa rimandare e cosa no è in `PLAN.md`, sezione 4.

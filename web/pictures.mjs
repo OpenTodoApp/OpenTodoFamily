@@ -44,6 +44,7 @@ async function screen(scheme, size, place, then, shared = false) {
     reducedMotion: 'reduce',
   })
   const page = await context.newPage()
+  await page.clock.setFixedTime(new Date().setHours(9, 30, 0, 0))
   await page.goto(`${demo}/?sample=generations&lang=en&shared=${shared ? 1 : 0}#/${place}`)
   await page.getByRole('heading', { level: 1 }).waitFor()
   await page.getByText('A demo of your own').evaluate((line) => line.parentElement.style.setProperty('display', 'none'))
@@ -70,8 +71,7 @@ for (const scheme of ['light', 'dark']) {
     await screen(scheme, phone, 'today', async (p) => {
       await p.getByRole('button', { name: 'New chore' }).click()
       await p.getByLabel('What?').fill('Take the bins out')
-      await p.getByText('More', { exact: true }).click()
-      await p.getByRole('button', { name: 'Every week' }).click()
+      await p.getByLabel('Again').selectOption('Every week')
       const turns = p.getByRole('group', { name: 'In turns' })
       for (const name of [/Ari/, /Kai/, /Bo/]) await turns.getByRole('button', { name }).click()
     }),

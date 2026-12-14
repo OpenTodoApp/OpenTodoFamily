@@ -44,21 +44,23 @@ function Row({
   )
 }
 
-/** The nearest dates, for Today. */
-export function NearDates() {
+/** The nearest dates, for Today: those of today and tomorrow, or the ones after. */
+export function NearDates({ soon }: { soon: boolean }) {
   const t = useMessages()
   const { household, shared, today } = useSession()
   const [open, setOpen] = useState<string>()
   const near = coming(household, today)
     .filter((c) => c.left <= (shared ? 31 : 14))
     .slice(0, shared ? 3 : 2)
+    .filter((c) => c.left <= 1 === soon)
   const opened = household.dates.find((d) => d.id === open)
   if (!near.length && !opened) return null
   return (
-    <section aria-label={t.ahead} className="overflow-hidden rounded-card bg-card">
-      <ul className="divide-y divide-line wide:flex wide:flex-wrap wide:gap-px wide:divide-y-0 wide:bg-line">
+    <section aria-label={t.ahead} className="flex flex-col gap-2">
+      {!soon && <h2 className="px-1 text-sm font-medium text-soft">{t.ahead}</h2>}
+      <ul className="divide-y divide-line overflow-hidden rounded-card bg-card">
         {near.map((c) => (
-          <li key={c.date.id} className="wide:flex wide:min-w-0 wide:flex-1 wide:basis-64 wide:bg-card">
+          <li key={c.date.id}>
             <Row coming={c} onOpen={() => setOpen(c.date.id)} />
           </li>
         ))}

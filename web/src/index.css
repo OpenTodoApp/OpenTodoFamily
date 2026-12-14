@@ -43,6 +43,7 @@
   --page: #eef0f2;
   --card: #ffffff;
   --well: #e7e9ec;
+  --tint: #d8eee4;
   --line: #dee0e3;
   --edge: #7c8799;
   --ink: #17191c;
@@ -81,6 +82,7 @@
     --page: #0d0e10;
     --card: #141518;
     --well: #25272c;
+    --tint: #12352a;
     --line: #232529;
     --edge: #7a818d;
     --ink: #ecedef;
@@ -121,6 +123,7 @@
   --color-page: var(--page);
   --color-card: var(--card);
   --color-well: var(--well);
+  --color-tint: var(--tint);
   --color-line: var(--line);
   --color-edge: var(--edge);
   --color-ink: var(--ink);

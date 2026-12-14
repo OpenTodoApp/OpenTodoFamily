@@ -5,6 +5,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Today starts with the chores.** The day is one line on a phone and opens with a tap; on a tablet or a computer it is
+  beside them. The next days of rooms are in Cleaning only.
+- **One way to change who looks after a room.** Handing yours to someone asks them first.
+- A new chore shows how often it comes back, without opening More.
 - **Meals by the week**, Monday to Sunday: short on a phone, a table on a larger screen, and up to four weeks ahead.
 - **Move, copy or clear a whole day**, and copy or clear a week, each with one Undo.
 - **The weeks before**, back to a year ago. A good one can be planned again with one tap.

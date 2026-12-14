@@ -7,11 +7,13 @@ undone with the button that appears after it.
 
 ## Today
 
-The next dates, the home's calendars, the meals of the day, and the chores.
+On a phone the first line is the day: what comes next, and dinner. Tap it for all appointments and meals. On a tablet or a
+computer the day is beside the chores. The next dates are at the end, or at the top when they are today or tomorrow.
 
 - **Yours** is what you look after. **I can't today** makes it anyone's, for that day only.
 - **Who can?** is what nobody has. **I'll take it** makes it yours, for that day only.
-- **+** adds a chore. Under **More** it can repeat and go round in turns, and say what "done" means.
+- **Next days** has what belongs to no room. The rest is in Cleaning.
+- **+** adds a chore, once or again and again, also in turns. Under **More** it gets a room, and says what "done" means.
 
 ## The cleaning plan
 
@@ -31,9 +33,9 @@ more falls on that day.
 
 ## Rooms and areas
 
-An area is anything someone looks after: a room, the pets, the garden. Open it to choose who, or to **hand it to** someone:
-they are asked, and can say "Not now". Its chores follow whoever looks after it. A chore you gave to someone in particular
-stays theirs.
+An area is anything someone looks after: a room, the pets, the garden. Open it, then **Change** beside who looks after it. Put
+someone else in your own place and they are asked first, and can say "Not now". Its chores follow whoever looks after it. A
+chore you gave to someone in particular stays theirs.
 
 ## Turns, and being away
 

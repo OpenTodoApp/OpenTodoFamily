@@ -280,7 +280,7 @@ function DayRow({
                 onClick={() => onOpen({ sheet: 'meal', day, mealtime: m.id })}
                 className={empty}
               >
-                <Plus aria-hidden className="size-4" strokeWidth={1.75} />
+                <Plus aria-hidden className="size-4 text-edge" strokeWidth={1.75} />
               </button>
             )
           const inside = (

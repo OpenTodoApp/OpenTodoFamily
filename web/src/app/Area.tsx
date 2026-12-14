@@ -224,9 +224,12 @@ export function AreaSheet({ area, onClose }: { area: Area; onClose: () => void }
   const [editing, setEditing] = useState(false)
   const [chore, setChore] = useState<{ id: string; asking: boolean }>()
   const [back] = useState(() => () => setChore(undefined))
-  const others = household.people.filter((p) => !area.holderIds.includes(p.id))
+  const [holding, setHolding] = useState(false)
   const to = person(area.passing?.to)
+  const turning = choresOf(household, area.id).some((c) => c.turns && goesWith(c, area.holderIds))
+  const below = to ? t.passing(to.name) : turning && t.inTurns
   const opened = household.chores.find((c) => c.id === (chore && store.idNow(chore.id)) && !c.finished)
+  if (holding) return <WhoHolds area={area} onClose={() => setHolding(false)} onSaved={onClose} />
   if (editing) return <AreaForm area={area} onClose={onClose} />
   if (opened)
     return chore!.asking ? <WhoDidIt chore={opened} onClose={back} /> : <ChoreForm chore={opened} onClose={back} />
@@ -238,39 +241,86 @@ export function AreaSheet({ area, onClose }: { area: Area; onClose: () => void }
         onEdit={(c) => setChore({ id: c.id, asking: false })}
         onAsk={(c) => setChore({ id: c.id, asking: true })}
       />
-      <Holders
-        label={t.heldBy}
-        hint={choresOf(household, area.id).some((c) => c.turns && goesWith(c, area.holderIds)) ? t.inTurns : undefined}
-        ids={area.holderIds}
-        disabled={(id) => shared || (id !== personId && !allowed('chores'))}
-        onTap={(id) => act({ type: 'hold', area: area.id, person: id, on: !area.holderIds.includes(id) })}
-      />
-      {to ? (
-        <div className="flex flex-col gap-2">
-          <p>{t.passing(to.name)}</p>
-          {!shared && area.passing!.from === personId && (
-            <Button onClick={() => act({ type: 'takeBack', area: area.id })}>{t.takeBack}</Button>
+      <section className="flex flex-col gap-2">
+        <h3 className="text-sm font-medium text-soft">{t.heldBy}</h3>
+        <div className="flex min-h-14 items-center gap-3 rounded-card bg-card py-2 pl-4">
+          {area.holderIds.length > 0 && (
+            <span className="flex shrink-0 -space-x-1.5">
+              {area.holderIds.slice(0, 4).map((id) => (
+                <Face key={id} person={person(id)!} hidden />
+              ))}
+            </span>
           )}
+          <span className="min-w-0 flex-1 pr-4">
+            <span className="block break-words">
+              {area.holderIds.map((id) => person(id)!.name).join(', ') || t.noOne}
+            </span>
+            {below && <span className="block text-sm text-soft">{below}</span>}
+          </span>
+          {!shared &&
+            (to ? (
+              area.passing!.from === personId && (
+                <Button kind="quiet" onClick={() => act({ type: 'takeBack', area: area.id })}>
+                  {t.takeBack}
+                </Button>
+              )
+            ) : (
+              <Button kind="quiet" aria-label={t.changeWho} onClick={() => setHolding(true)}>
+                {t.change}
+              </Button>
+            ))}
         </div>
-      ) : (
-        !shared &&
-        area.holderIds.includes(personId) &&
-        others.length > 0 && (
-          <div>
-            <h3 className="mb-1 text-sm font-medium text-soft">{t.pass}</h3>
-            <FacePicker
-              label={t.pass}
-              people={others}
-              onPick={(id) => id && act({ type: 'pass', area: area.id, person: id })}
-            />
-          </div>
-        )
-      )}
+      </section>
       {!shared && allowed('chores') && (
         <Button kind="quiet" onClick={() => setEditing(true)} className="-my-2 -ml-4 self-start">
-          {t.change}
+          {t.changeArea}
         </Button>
       )}
+    </Sheet>
+  )
+}
+
+/** Chooses who looks after an area. Handing mine to someone with an account asks them; the rest is saved. */
+function WhoHolds({ area, onClose, onSaved }: { area: Area; onClose: () => void; onSaved: () => void }) {
+  const t = useMessages()
+  const say = useSay()
+  const { act, person, personId, allowed } = useSession()
+  const [ids, setIds] = useState(area.holderIds)
+  const added = ids.filter((id) => !area.holderIds.includes(id))
+  const removed = area.holderIds.filter((id) => !ids.includes(id))
+  const mineTo = added.length === 1 && removed.length === 1 && removed[0] === personId ? person(added[0]) : undefined
+  const asked = mineTo && (mineTo.account || !allowed('chores')) ? mineTo : undefined
+  const save = () => {
+    if (asked) {
+      act({ type: 'pass', area: area.id, person: asked.id })
+      return onClose()
+    }
+    const hold = (id: string, on: boolean) => act({ type: 'hold', area: area.id, person: id, on })
+    const undos = [...added.map((id) => hold(id, true)), ...removed.map((id) => hold(id, false))]
+    if (undos.length) say(t.changed(area.name), () => undos.reverse().forEach((undo) => undo?.()))
+    onSaved() // Undo cannot be reached below an open sheet
+  }
+  return (
+    <Sheet title={area.name} onClose={onClose}>
+      <Holders
+        label={t.heldBy}
+        hint={ids.length > 1 ? t.inTurns : undefined}
+        ids={ids}
+        // Without a say over chores, only oneself, or one person in one's own place.
+        disabled={(id) =>
+          id !== personId && !allowed('chores') && !(removed.includes(personId) && (!added.length || added[0] === id))
+        }
+        onTap={(id) =>
+          setIds((now) => {
+            if (now.includes(id)) return now.filter((p) => p !== id)
+            // Back in one's own place, nobody is asked to take it.
+            return id === personId && !allowed('chores') ? [...new Set([...area.holderIds, id])] : [...now, id]
+          })
+        }
+      />
+      <Button kind="main" onClick={save}>
+        {asked ? t.ask(asked.name) : t.save}
+      </Button>
     </Sheet>
   )
 }

@@ -34,7 +34,7 @@ export function FaceButton({
     <button
       type="button"
       {...props}
-      className="flex w-19 flex-col items-center gap-1 rounded-xl px-1 py-2 text-sm text-soft aria-pressed:bg-well aria-pressed:font-medium aria-pressed:text-ink"
+      className="flex w-19 flex-col items-center gap-1 rounded-xl px-1 py-2 text-sm text-soft aria-pressed:bg-tint aria-pressed:font-medium aria-pressed:text-ink"
     >
       {face}
       <span className="w-full truncate text-center">{name}</span>

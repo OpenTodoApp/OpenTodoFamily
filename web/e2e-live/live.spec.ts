@@ -144,7 +144,7 @@ test('someone without an account, and changing a chore', async ({ browser, home 
     .last()
     .click()
   await page.getByRole('button', { name: 'Change' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Every day' }).click()
+  await page.getByRole('dialog').getByLabel('Again').selectOption('Every day')
   await page.getByLabel('Done means').fill('Glasses too')
   await audit(page)
   await page.getByRole('button', { name: 'Save' }).click()
@@ -257,8 +257,7 @@ test('turns: done in OpenTodo, and someone without an account is away, said in t
   await aris.getByRole('link', { name: 'Today' }).click()
   await aris.getByRole('button', { name: 'New chore' }).click()
   await sheet.getByLabel('What?').fill('Bins')
-  await sheet.getByText('More', { exact: true }).click()
-  await sheet.getByRole('button', { name: 'Every day' }).click()
+  await sheet.getByLabel('Again').selectOption('Every day')
   for (const name of [/Ari/, /Bo/, /Sam/])
     await sheet.getByRole('group', { name: 'In turns' }).getByRole('button', { name }).click()
   await sheet.getByRole('button', { name: 'Add', exact: true }).click()
@@ -350,6 +349,7 @@ test('meals: chosen in the kitchen, cooked from a recipe written in OpenTodo', a
   await sheet.getByRole('button', { name: 'Put on the shopping list' }).click()
   await sheet.getByRole('button', { name: 'Put on the shopping list' }).click()
   await sams.getByRole('link', { name: 'Today' }).click()
+  await sams.getByRole('region', { name: 'The day' }).getByRole('button', { expanded: false }).first().click()
   await expect(tonight(sams)).toContainText('Baked pasta')
   await expect(tonight(sams).getByRole('img', { name: 'Sam' })).toBeVisible()
   await sams.getByRole('link', { name: 'Lists' }).click()
@@ -437,7 +437,7 @@ test('calendars: added on a phone, seen in the kitchen', async ({ browser, home 
   await expect(events(kitchen).getByRole('img', { name: 'Bo' })).toBeVisible()
   await audit(kitchen)
   await aris.getByRole('link', { name: 'Today' }).click()
-  await expect(events(aris)).toContainText('Dentist')
+  await expect(aris.getByRole('region', { name: 'The day' })).toContainText('Dentist')
 
   // Sam may say whose it is, and nothing else; nobody is told the address.
   const sams = await enter(browser, home, home.sam)
@@ -486,9 +486,11 @@ test('sections: added and filled on one phone, removed and undone on another', a
 
 test('OpenTodo goes away and comes back', async ({ browser, home }) => {
   const page = await enter(browser, home, home.sam)
+  // It is shown before the server has it, and what the server never had is lost with OpenTodo.
+  const saved = page.waitForResponse((r) => r.url().endsWith('/api/actions') && r.ok())
   await addChore(page, 'Dishes')
+  await saved
   await expect(page.getByRole('button', { name: 'Done: Dishes' })).toBeVisible()
-  await page.waitForLoadState('networkidle').catch(() => {})
   await home.stopOpenTodo()
   await page.getByRole('button', { name: 'Done: Dishes' }).click()
   await expect(page.getByText('Not saved: OpenTodo does not answer.')).toBeVisible()

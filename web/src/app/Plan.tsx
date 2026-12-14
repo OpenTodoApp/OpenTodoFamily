@@ -107,7 +107,7 @@ export default function Plan({ onClose }: { onClose: () => void }) {
               type="button"
               aria-pressed={rooms.some((r) => r.name === room)}
               onClick={() => toggle(room)}
-              className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-4 py-2 aria-pressed:border-act aria-pressed:bg-act aria-pressed:text-on-act aria-pressed:*:text-on-act"
+              className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-4 py-2 aria-pressed:border-link aria-pressed:bg-tint"
             >
               <RoomIcon name={room} />
               {room}

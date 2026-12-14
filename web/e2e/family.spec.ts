@@ -5,6 +5,74 @@ const open = (page: Page, query: string, screen = 'today') => page.goto(`/?lang=
 const group = (page: Page, name: string) =>
   page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true }) })
 const tablet = { width: 1180, height: 820 }
+/** On a phone the day is one line until it is opened. */
+const openDay = (page: Page) =>
+  page.getByRole('region', { name: 'The day' }).getByRole('button', { expanded: false }).first().click()
+
+test.describe('The day beside the chores', () => {
+  const morning = async (page: Page, hour = 9) => {
+    const at = new Date()
+    at.setHours(hour, 0, 0, 0)
+    await page.clock.setFixedTime(at)
+  }
+  const day = (page: Page) => page.getByRole('region', { name: 'The day' })
+
+  test('on a phone it is one line, and the first chore is in view', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await morning(page)
+    await open(page, 'sample=generations')
+    await expect(page.getByRole('button', { name: /^Done: Pick up/ })).toBeInViewport({ ratio: 1 })
+    const line = day(page).getByRole('button', { expanded: false })
+    await expect(line).toHaveAccessibleName(/11:00 · Noor Appointment.*Dinner · Toni Baked pasta.*Glass bins/)
+    await expect(page.getByText('Sandwiches')).toBeHidden()
+    await line.click()
+    await expect(page.getByText('Sandwiches')).toBeVisible()
+    await audit(page)
+    await day(page).getByRole('button', { expanded: true }).click()
+    await expect(page.getByText('Sandwiches')).toBeHidden()
+  })
+
+  test('what is over is no longer in the line', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await morning(page, 22)
+    await open(page, 'sample=generations')
+    const line = day(page).getByRole('button', { expanded: false })
+    await expect(line).toContainText('Baked pasta')
+    await expect(line).not.toContainText('Dentist')
+    await line.click()
+    await expect(day(page)).toContainText('Dentist')
+  })
+
+  test('with nothing planned there is nothing to open', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await open(page, 'sample=river')
+    await expect(day(page).getByRole('button')).toHaveCount(3)
+    await day(page).getByRole('button', { name: 'Dinner: choose' }).click()
+    const sheet = page.getByRole('dialog')
+    await sheet.getByRole('textbox').fill('Soup')
+    await page.keyboard.press('Enter')
+    await expect(sheet).toContainText('Soup')
+    await page.keyboard.press('Escape')
+    await expect(day(page).getByRole('button', { expanded: true })).toBeVisible()
+    await expect(day(page)).toContainText('Soup')
+  })
+
+  test('in the kitchen both are in view', async ({ page }) => {
+    await page.setViewportSize(tablet)
+    await open(page, 'sample=generations&shared=1')
+    await expect(page.getByRole('button', { name: 'Done: Empty the dishwasher' })).toBeInViewport({ ratio: 1 })
+    await expect(day(page).getByText('Dentist')).toBeInViewport({ ratio: 1 })
+  })
+
+  test('the next days of rooms are only in Cleaning', async ({ page }) => {
+    await open(page, 'sample=generations')
+    await expect(group(page, 'Next days').getByRole('listitem')).toHaveCount(1)
+    await expect(group(page, 'Next days')).toContainText('Vacuum the hall')
+    await page.getByRole('link', { name: 'Cleaning' }).click()
+    await expect(group(page, 'Next days')).toContainText('Shower')
+    await expect(group(page, 'Next days')).not.toContainText('Vacuum the hall')
+  })
+})
 
 test.describe('Today on a phone', () => {
   test('starts with what is mine, then what is anyone’s', async ({ page }) => {
@@ -162,7 +230,13 @@ test.describe('Areas', () => {
   test('one person asks, the other accepts', async ({ page }) => {
     await open(page, 'sample=flatmates&as=sam', 'cleaning')
     await page.getByRole('button', { name: /^Bathroom/ }).click()
-    await page.getByRole('group', { name: 'Hand it to' }).getByRole('button', { name: 'Ari' }).click()
+    await page.getByRole('button', { name: 'Change who looks after it' }).click()
+    const who = page.getByRole('group', { name: 'Who looks after it' })
+    await who.getByRole('button', { name: 'Ari' }).click()
+    await expect(page.getByRole('button', { name: 'Save' })).toBeVisible()
+    await who.getByRole('button', { name: 'Sam' }).click()
+    await audit(page)
+    await page.getByRole('button', { name: 'Ask Ari' }).click()
     await expect(page.getByRole('dialog')).toContainText('Waiting for Ari')
     await page.getByRole('button', { name: 'Close' }).click()
     await page.getByRole('button', { name: 'Change' }).click()
@@ -228,11 +302,34 @@ test.describe('Areas', () => {
     await sheet.getByRole('button', { name: 'Close' }).click()
     await expect(rooms.getByRole('button', { name: /^Bathroom/ })).toContainText('2 things to do')
     await rooms.getByRole('button', { name: /^Bathroom/ }).click()
-    await sheet.getByRole('button', { name: 'Change', exact: true }).click()
+    await sheet.getByRole('button', { name: 'Change the area' }).click()
     await sheet.getByRole('button', { name: 'Remove' }).click()
     await expect(sheet).toContainText('It has 4 chores.')
     await sheet.getByRole('button', { name: 'Remove the chores too' }).click()
     await expect(rooms.getByRole('button', { name: /^Bathroom/ })).toHaveCount(0)
+  })
+
+  test('who looks after a room changes when it is saved, with one Undo', async ({ page }) => {
+    await open(page, 'sample=generations', 'cleaning')
+    const room = group(page, 'Rooms and areas').getByRole('button', { name: /^Bathroom/ })
+    const sheet = page.getByRole('dialog')
+    const who = sheet.getByRole('group', { name: 'Who looks after it' })
+    await room.click()
+    await sheet.getByRole('button', { name: 'Change who looks after it' }).click()
+    await who.getByRole('button', { name: 'Kai' }).click()
+    await sheet.getByRole('button', { name: 'Close' }).click()
+    await expect(sheet).not.toContainText('Kai')
+    await sheet.getByRole('button', { name: 'Change who looks after it' }).click()
+    await who.getByRole('button', { name: 'Kai' }).click()
+    await who.getByRole('button', { name: 'Toni' }).click()
+    await sheet.getByRole('button', { name: 'Save' }).click()
+    await expect(room.getByRole('img')).toHaveCount(2)
+    await expect(room.getByRole('img', { name: 'Kai' })).toBeVisible()
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(room.getByRole('img', { name: 'Kai' })).toHaveCount(0)
+    await room.click()
+    await expect(sheet).toContainText('Toni')
+    await expect(sheet).toContainText('In turns')
   })
 
   test('what is to clean is in Today and in Cleaning', async ({ page }) => {
@@ -469,9 +566,8 @@ test.describe('Turns and being away', () => {
     const sheet = page.getByRole('dialog')
     await page.getByRole('button', { name: 'New chore' }).click()
     await sheet.getByLabel('What?').fill('Bins')
-    await sheet.getByText('More', { exact: true }).click()
     await expect(sheet.getByRole('group', { name: 'In turns' })).toHaveCount(0)
-    await sheet.getByRole('button', { name: 'Every week' }).click()
+    await sheet.getByLabel('Again').selectOption('Every week')
     const turns = sheet.getByRole('group', { name: 'In turns' })
     await turns.getByRole('button', { name: /Ari/ }).click()
     await turns.getByRole('button', { name: /Sam/ }).click()
@@ -527,6 +623,7 @@ test.describe('Meals', () => {
 
   test('is chosen with one tap from what was not eaten for a while', async ({ page }) => {
     await open(page, 'sample=flatmates')
+    await openDay(page)
     await tonight(page).click()
     const sheet = page.getByRole('dialog')
     await expect(sheet.getByRole('listitem')).toHaveText(['Rice salad', 'Lentil curry'])
@@ -546,6 +643,7 @@ test.describe('Meals', () => {
 
   test('what is missing goes on the shopping list', async ({ page }) => {
     await open(page, 'sample=generations')
+    await openDay(page)
     await tonight(page).click()
     const sheet = page.getByRole('dialog')
     await sheet.getByRole('button', { name: 'Put on the shopping list' }).click()
@@ -676,6 +774,7 @@ test.describe('Meals', () => {
 
   test('each meal has its own dish, and breakfast does not begin with lasagne', async ({ page }) => {
     await open(page, 'sample=generations')
+    await openDay(page)
     await expect(now(page).getByRole('listitem')).toHaveText([/^Lunch/, /^Snack/, /^Dinner/])
     await now(page).getByRole('button', { name: 'Breakfast: choose' }).click()
     const sheet = page.getByRole('dialog')
@@ -701,6 +800,7 @@ test.describe('Meals', () => {
     await page.keyboard.press('Escape')
     await expect(page.getByRole('button', { name: 'Brunch, Snack, Dinner, Midnight' })).toBeVisible()
     await page.getByRole('link', { name: 'Today' }).click()
+    await openDay(page)
     await expect(now(page).getByRole('button')).toHaveText(['Brunch', 'Snack', 'Dinner', 'Midnight'])
   })
 
@@ -711,6 +811,7 @@ test.describe('Meals', () => {
     await sheet.getByRole('button', { name: 'Remove Lunch' }).click()
     await page.keyboard.press('Escape')
     await page.getByRole('link', { name: 'Today' }).click()
+    await openDay(page)
     await expect(now(page).getByRole('listitem')).toHaveText([/^Snack/, /^Dinner/, 'OtherSandwiches'])
   })
 })
@@ -720,6 +821,7 @@ test.describe('Calendars', () => {
 
   test('say what there is today, whole days first, with whose it is', async ({ page }) => {
     await open(page, 'sample=generations')
+    await openDay(page)
     await expect(events(page)).toHaveText([/All day.*Glass bins/, /11:00.*Appointment/, /15:30.*Dentist.*Green Street/])
     await expect(events(page).last().getByRole('img', { name: 'Bo' })).toBeVisible()
     await expect(events(page).first().getByRole('img')).toHaveCount(0)

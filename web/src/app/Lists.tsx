@@ -14,7 +14,7 @@ import { Shopping } from './Shopping'
 import { useScreenOn } from './useScreenOn'
 
 const chip =
-  'flex min-h-11 max-w-56 shrink-0 items-center gap-2 rounded-xl border border-line bg-card px-4 aria-[current]:border-act aria-[current]:bg-act aria-[current]:text-on-act'
+  'flex min-h-11 max-w-56 shrink-0 items-center gap-2 rounded-xl border border-line bg-card px-4 aria-[current]:border-link aria-[current]:bg-tint'
 
 /** Shopping first, then the lists that this person sees. `at` is the one in the address. */
 export function Lists({ at }: { at?: string }) {

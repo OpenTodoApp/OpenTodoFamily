@@ -1,6 +1,6 @@
 import { ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { eventsOn } from '../household/calendars'
+import type { OnDay } from '../household/calendars'
 import type { Calendar } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button, Sheet, TextField } from '../ui/controls'
@@ -9,28 +9,24 @@ import { useSay } from '../ui/Toast'
 import { useSession } from './context'
 import { usePassword } from './usePassword'
 
-/** What the home's calendars have for today. */
-export function Events() {
+/** A time or a meal, and what it is: side by side, or above it in the narrow column of a shared screen. */
+export const timed = 'flex min-w-0 flex-1 items-center gap-x-3 lg:in-data-shared:block'
+export const time = 'w-20 shrink-0 text-sm break-words text-soft lg:in-data-shared:block lg:in-data-shared:w-auto'
+
+/** What the home's calendars have for a day. */
+export function Events({ events }: { events: OnDay[] }) {
   const t = useMessages()
-  const { household, person, shared, today } = useSession()
-  const events = eventsOn(household, today)
+  const { person } = useSession()
   if (!events.length) return null
   return (
-    <section aria-label={t.calendars} className="overflow-hidden rounded-card bg-card">
-      <ul
-        className={`divide-y divide-line wide:flex wide:flex-wrap wide:gap-px wide:divide-y-0 wide:bg-line ${shared ? 'text-lg' : ''}`}
-      >
+    <section aria-label={t.calendars}>
+      <ul className="divide-y divide-line">
         {events.map(({ event, from, until, personId }) => {
           const whose = person(personId)
           return (
-            <li
-              key={event.id}
-              className="flex min-h-14 items-center gap-3 px-4 py-2 wide:min-w-0 wide:flex-1 wide:basis-56 wide:bg-card"
-            >
-              <span className="flex min-w-0 flex-1 items-center gap-x-3 wide:block">
-                <span className="w-20 shrink-0 text-sm text-soft wide:block wide:w-auto">
-                  {from ?? (until ? t.untilTime(until) : t.allDay)}
-                </span>
+            <li key={event.id} className="flex min-h-14 items-center gap-3 px-4 py-2">
+              <span className={timed}>
+                <span className={time}>{from ?? (until ? t.untilTime(until) : t.allDay)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block break-words">{event.title}</span>
                   {event.place && <span className="block truncate text-sm text-soft">{event.place}</span>}

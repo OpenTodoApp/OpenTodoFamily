@@ -28,7 +28,7 @@ describe.each([
   ['dark', dark],
 ])('%s colours', (_, theme) => {
   const pairs = [
-    ...['page', 'card', 'well'].flatMap((bg) => ['ink', 'soft', 'link'].map((fg) => [fg, bg])),
+    ...['page', 'card', 'well', 'tint'].flatMap((bg) => ['ink', 'soft', 'link'].map((fg) => [fg, bg])),
     ['on-act', 'act'],
     ...hues.map((h) => [`on-${h}`, h]),
   ]
