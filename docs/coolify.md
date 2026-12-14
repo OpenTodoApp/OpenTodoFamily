@@ -32,10 +32,12 @@ domain. Change the time zone if yours is another.
 
 ## 2. Give it a domain
 
-Open the service `family`. In **Domains** write the address people will open, such as `https://family.example.com`, and
-remove the one Coolify made up. Save, and choose **Deploy**.
+Under **Compose resources** open **Family**, then **Manage Domains**. Replace the address Coolify made up with yours, such as
+`https://family.example.com`. Does the old one end in `:8080`? Keep that at the end of yours: it is the port inside the
+container, and people open the address without it. Save, and deploy or restart the service.
 
-Keep one domain. The app accepts changes only from that one.
+In **Environment Variables**, `SERVICE_URL_FAMILY` must now be the address people open, without a port. Keep one domain: the
+app accepts changes only from that one.
 
 ## 3. Connect the home
 
@@ -49,7 +51,8 @@ Everyone else opens the same address and signs in with their own account.
 
 ## Update
 
-Choose **Deploy**, or **Restart (pull latest)**: both fetch the newest release. A plain **Restart** keeps the one you have.
+Choose the restart that pulls the latest image, in the menu beside the restart button. **Restart current version** keeps the
+one you have.
 [What changed](../CHANGELOG.md) is written for each version.
 
 To stay on one version, write it in the Compose file in place of `latest`, such as `opentodofamily:0.1.0`.
@@ -63,8 +66,8 @@ meals are in OpenTodo: that is the backup that matters.
 ## If something is wrong
 
 - **No Available Server.** The domain must be on the service `family`, and `SERVICE_URL_FAMILY_8080` in the Compose file.
-- **"Open the app at its own address."** You opened another address than the one in **Domains**. After changing the
-  domain, deploy again.
+- **"Open the app at its own address."** You opened another address than `SERVICE_URL_FAMILY` in **Environment
+  Variables**. After changing the domain, restart the service.
 - **It asks for the code again after each deploy.** The volume is missing: check that `/data` is under **Persistent Storages**.
 - **"There is no OpenTodo at this address, as far as the server can see."** This server has to reach it too. Open the same
   address from the **Terminal** of your Coolify server, with `curl -I`.
