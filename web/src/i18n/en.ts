@@ -24,6 +24,7 @@ export const en = {
   changed: (c: string) => `${c}: changed`,
   removed: (c: string) => `${c}: removed`,
   stale: 'No connection. This may be out of date.',
+  waits: 'No connection. Shopping will be saved.',
 
   mine: 'Yours',
   anyones: 'Who can?',

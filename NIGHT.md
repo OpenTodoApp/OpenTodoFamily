@@ -40,3 +40,7 @@ Le prove hanno trovato due difetti, corretti: il server non creava la sua cartel
 Aggiunte non previste: modificare e rimuovere faccende, ambiti e persone; «Ogni mese»; faccende comuni da toccare quando la casa è nuova.
 
 **14 dicembre, ore 1:50.** Chiuso G. Immagine di 24 MB, senza root e in sola lettura. `compose.yaml` avvia i due server; seguita la guida `docs/install.md` da zero fino a una faccenda presa (qui con la porta 8090, perché la 8080 era occupata). `SECURITY.md` dice cosa è protetto e cosa no. Scrivendola è emerso che lo schermo condiviso poteva cambiare ambiti e persone: ora il server lo rifiuta, con una prova.
+
+**14 dicembre, ore 2:45.** Chiuso H, la spesa senza rete: l'app si apre senza segnale, si aggiunge e si spunta, e tutto si salva una volta sola al ritorno. Provato con un giro intero (dieci cose prese, app chiusa, una voce aggiunta da casa nel frattempo), con l'accesso scaduto e con un'altra persona sullo stesso telefono. L'app si può installare. Resta la prova in un negozio vero.
+
+**Difetto serio trovato e corretto:** chi entrava da un secondo dispositivo veniva scollegato da tutti entro 10 secondi. C'era dal blocco F; i test precedenti finivano troppo presto per vederlo. Ora c'è una prova apposta.

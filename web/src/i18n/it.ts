@@ -23,6 +23,7 @@ export const it: Messages = {
   changed: (c) => `${c}: modificato`,
   removed: (c) => `${c}: rimosso`,
   stale: 'Nessun collegamento. Potrebbe non essere aggiornato.',
+  waits: 'Nessun collegamento. La spesa si salverà.',
 
   mine: 'Tocca a te',
   anyones: 'Chi può?',

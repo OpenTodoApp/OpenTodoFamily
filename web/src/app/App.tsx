@@ -71,6 +71,7 @@ export function App({ store, personId, shared, lang, banner, openSettings, repai
     [store, personId, shared, today, openSettings, repair],
   )
   const fresh = useSyncExternalStore(store.subscribe, store.fresh)
+  const waits = useSyncExternalStore(store.subscribe, store.waits)
   useEffect(() => {
     document.documentElement.lang = lang
     document.documentElement.toggleAttribute('data-shared', shared)
@@ -86,7 +87,7 @@ export function App({ store, personId, shared, lang, banner, openSettings, repai
             {!fresh && (
               <p role="status" className="flex items-center justify-center gap-2 px-4 pt-3 text-sm text-soft">
                 <CloudOff aria-hidden className="size-4" strokeWidth={1.75} />
-                {t.stale}
+                {waits ? t.waits : t.stale}
               </p>
             )}
           </div>

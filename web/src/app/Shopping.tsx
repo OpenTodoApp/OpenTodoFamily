@@ -8,12 +8,14 @@ import { useSay } from '../ui/Toast'
 import { useOneTap } from '../ui/useOneTap'
 import { useSession } from './context'
 import { Gone } from './Gone'
+import { useScreenOn } from './useScreenOn'
 
 export function Shopping() {
   const t = useMessages()
   const say = useSay()
   const { act, household, shared } = useSession()
   const oneTap = useOneTap()
+  useScreenOn()
   const [line, setLine] = useState('')
   const [moving, setMoving] = useState<string>()
   const [ordering, setOrdering] = useState(false)

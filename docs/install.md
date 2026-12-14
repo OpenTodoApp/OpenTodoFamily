@@ -46,7 +46,7 @@ lists the next time its owner signs in.
 
 ## From outside your home, and as an app
 
-Phones install the app, and some features work, only over `https`. Put both servers behind a reverse proxy that has a
+Only over `https` can phones install the app, open it without a network, and keep the screen on in the store. Put both servers behind a reverse proxy that has a
 certificate, and use those `https` addresses in `.env`. With Caddy:
 
 ```

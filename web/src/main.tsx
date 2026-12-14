@@ -10,3 +10,7 @@ createRoot(document.getElementById('root')!).render(
     <Root />
   </StrictMode>,
 )
+
+if (import.meta.env.MODE === 'production' && 'serviceWorker' in navigator) {
+  void navigator.serviceWorker.register('/sw.js').catch(() => {}) // then it needs the network to open, as any page
+}

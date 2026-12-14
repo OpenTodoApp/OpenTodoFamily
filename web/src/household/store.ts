@@ -9,6 +9,8 @@ export interface HouseholdStore {
   act: (action: Action, by: By) => (() => void) | undefined
   /** False while what is shown may be old. */
   fresh: () => boolean
+  /** True while shopping changes wait for the network. */
+  waits: () => boolean
   /** Hears the code of every change that was shown and then refused. */
   onRefusal: (listener: (code: string) => void) => () => void
 }
@@ -40,6 +42,7 @@ export function browserStore(first: Household, save: (h: Household) => void): Ho
     get: () => household,
     subscribe: changed.add,
     fresh: () => true,
+    waits: () => false,
     onRefusal: () => () => {},
     act: (action, by) => {
       const change = apply(household, action, by)

@@ -1,43 +1,65 @@
-import { apply, type Action, type By } from '../household/actions'
+import { apply, type Action } from '../household/actions'
 import { dayOf } from '../household/days'
 import { itemKey } from '../household/shopping'
 import { listeners, type HouseholdStore } from '../household/store'
 import type { Household } from '../household/types'
 import { received, Refused, type Call, type Sent } from './api'
+import type { Kept } from './copy'
 
 /** A change that the server has not answered yet, shown as if it had happened. */
-type Waiting = { action: Action; by: By; sent?: boolean } | { undo: string; sent?: boolean }
+type Waiting = (Kept & { sent?: boolean }) | { undo: string; sent?: boolean }
 
 export interface RemoteStore extends HouseholdStore {
-  /** Reads the household again. */
+  /** Sends what waits, and reads the household again. */
   refresh: () => Promise<void>
+}
+
+export interface Start {
+  household: Household
+  /** Shopping changes from an earlier visit. */
+  waiting?: Kept[]
+  /** Hears everything worth keeping on this device. */
+  keep?: (household: Household, waiting: Kept[]) => void
+  onSignedOut: () => void
 }
 
 /** How long to wait before asking again for a change that got no answer. */
 const again = [500, 2000]
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
+/** These say what should be true, so it does no harm to send them late or twice. The rest depends on who was first. */
+const canWait = (w: Waiting): w is Kept =>
+  !('undo' in w) && ['addShopping', 'tickItem', 'moveItem'].includes(w.action.type)
+
 /**
  * Keeps what the server said last, and shows the changes still on their way on top of it. They are sent one at a time
  * and in order, so each answer already has the ones before it.
  */
-export function remoteStore(first: Sent, call: Call, onSignedOut: () => void): RemoteStore {
+export function remoteStore({ household, waiting: earlier = [], keep, onSignedOut }: Start, call: Call): RemoteStore {
   const take = (sent: Sent) => received(sent, dayOf(new Date()), itemKey)
-  let base = take(first)
+  let base = household
   let shown = base
-  let waiting: Waiting[] = []
+  let waiting: Waiting[] = earlier
   let sending = false
   let fresh = true
   /** Grows with every answer to a change; a reading that began before is older than that answer. */
   let answers = 0
   let stale = false
+  let over = false
   /** The server's ids of things that were shown before it had named them. */
   const named = new Map<string, string>()
   const changed = listeners()
   const refused = listeners<[string]>()
 
+  /** Changes without those that were undone while they still waited. */
+  const standing = () => {
+    const undone = new Set(waiting.map((w) => 'undo' in w && w.undo))
+    return waiting.filter((w): w is Kept => !('undo' in w) && !undone.has(w.action.id))
+  }
   const show = () => {
-    shown = waiting.reduce((h, w) => ('undo' in w ? h : apply(h, rename(w.action), w.by).household), base)
+    const now = standing()
+    shown = now.reduce((h, w) => apply(h, rename(w.action), w.by).household, base)
+    if (!over) keep?.(base, now.filter(canWait).map(({ action, by }) => ({ action: rename(action), by }))) // prettier-ignore
     changed.tell()
   }
   const setFresh = (next: boolean) => {
@@ -72,6 +94,7 @@ export function remoteStore(first: Sent, call: Call, onSignedOut: () => void): R
 
   const signedOut = (e: unknown) => {
     if (!(e instanceof Refused) || e.status !== 401) return false
+    over = true
     waiting = []
     onSignedOut()
     return true
@@ -83,14 +106,16 @@ export function remoteStore(first: Sent, call: Call, onSignedOut: () => void): R
         if ('undo' in w) return await call('POST', '/undo', { id: w.undo })
         return await call('POST', '/actions', rename(w.action))
       } catch (e) {
-        if (!(e instanceof Refused) || !e.unreachable || 'undo' in w || attempt >= again.length) throw e
+        // Once it is known that nobody answers, one try is enough.
+        const last = !fresh || attempt >= again.length
+        if (!(e instanceof Refused) || !e.unreachable || 'undo' in w || last) throw e
         await pause(again[attempt])
       }
     }
   }
 
   const send = async () => {
-    if (sending) return
+    if (sending || over) return
     sending = true
     while (waiting.length) {
       const w = waiting[0]
@@ -100,22 +125,36 @@ export function remoteStore(first: Sent, call: Call, onSignedOut: () => void): R
         if (!('undo' in w)) learn(rename(w.action), base, after)
         base = after
         fresh = true
+        waiting = waiting.filter((x) => x !== w)
       } catch (e) {
         if (signedOut(e)) break
-        const code = e instanceof Refused ? e.code : 'internal'
-        if (e instanceof Refused && e.unreachable) fresh = false
-        else stale = true // the refusal says that what is shown here is old
-        refused.tell(code)
+        if (e instanceof Refused && e.unreachable) {
+          // Shopping waits for the network. What cannot wait goes back now, wherever it stands.
+          fresh = false
+          const ids = new Set(waiting.map((x) => !('undo' in x) && x.action.id))
+          const lost = waiting.some((x) => ('undo' in x ? !ids.has(x.undo) : !canWait(x)))
+          waiting = standing().filter(canWait)
+          show()
+          if (lost) refused.tell(e.code)
+          break
+        }
+        waiting = waiting.filter((x) => x !== w)
+        stale = true // the refusal says that what is shown here is old
+        refused.tell(e instanceof Refused ? e.code : 'internal')
       }
       answers++
-      waiting = waiting.filter((x) => x !== w)
       show()
     }
     sending = false
-    if (stale) void refresh()
+    if (stale && !over) void refresh()
   }
 
   const refresh = async () => {
+    if (over) return
+    if (waiting.length && !sending) {
+      await send()
+      if (waiting.length) return // still no network
+    }
     if (sending) {
       stale = true
       return
@@ -137,27 +176,36 @@ export function remoteStore(first: Sent, call: Call, onSignedOut: () => void): R
     }
   }
 
-  return {
+  const store: RemoteStore = {
     get: () => shown,
     subscribe: changed.add,
     fresh: () => fresh,
     onRefusal: refused.add,
     refresh,
+    waits: () => waiting.some(canWait),
     act: (action, by) => {
       const next = apply(shown, rename(action), by).household
       if (next === shown) return undefined
-      waiting = [...waiting, { action, by }]
+      const w: Waiting = { action, by }
+      waiting = [...waiting, w]
       show()
       void send()
       return () => {
-        const w = waiting.find((x) => !('undo' in x) && x.action.id === action.id)
-        if (w && !w.sent) waiting = waiting.filter((x) => x !== w)
+        if (action.type === 'tickItem') {
+          store.act({ ...action, id: `${action.id}-undo`, on: !action.on }, { ...by, now: Date.now() })
+          return
+        }
+        // Still here and not being sent right now: it has not happened, or nobody has heard of it yet.
+        const here = waiting.includes(w)
+        if (here && (!w.sent || !sending)) waiting = waiting.filter((x) => x !== w)
         else waiting = [...waiting, { undo: action.id }]
         show()
         void send()
       }
     },
   }
+  show()
+  return store
 }
 
 /** Follows the server's news, and asks by itself when there is no line to it. */

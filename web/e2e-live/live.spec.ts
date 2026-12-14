@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test as base, type Browser, type Page } from '@playwright/test'
+import { expect, test as base, type Browser, type BrowserContext, type Page } from '@playwright/test'
 import { password, startHouse, type House, type OpenTodoPerson } from './house.ts'
 
 const test = base.extend<{ house: House; home: House }>({
@@ -39,8 +39,9 @@ async function enter(
   person: OpenTodoPerson,
   device: typeof phone = phone,
   shared = false,
+  context?: BrowserContext,
 ) {
-  const page = await (await browser.newContext(device)).newPage()
+  const page = await (context ?? (await browser.newContext(device))).newPage()
   await page.goto(house.url)
   await page.getByLabel('Email').fill(person.email)
   await page.getByLabel('Password').fill(password)
@@ -216,4 +217,110 @@ test('someone who joins later finds the lists once the owner has signed in', asy
   await addChore(page, 'Dishes')
   await expect(group(page, 'Who can?')).toContainText('Dishes')
   await expect(page.getByText('Not saved')).toHaveCount(0)
+})
+
+test('a whole trip to the store without a network', async ({ browser, home }) => {
+  const context = await browser.newContext(phone)
+  let page = await enter(browser, home, home.sam, phone, false, context)
+  await page.getByRole('link', { name: 'Shopping' }).click()
+  const things = ['milk', 'eggs', 'bread', 'apples', 'rice', 'coffee', 'peas', 'soap', 'water', 'tofu']
+  const field = page.getByLabel('What do we need?')
+  await field.fill(things.join(', '))
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('10 things')).toBeVisible()
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await expect(async () => expect(await page.evaluate(() => caches.keys())).toHaveLength(1)).toPass()
+  await page.waitForTimeout(500)
+
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.getByText(/^No connection/)).toBeVisible()
+  for (const name of things) {
+    await page.waitForTimeout(500) // two taps in one place within half a second count as one
+    await page.getByRole('checkbox', { name }).click()
+  }
+  await expect(group(page, 'Taken').getByRole('checkbox')).toHaveCount(10)
+  await field.fill('tahini')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('No connection. Shopping will be saved.')).toBeVisible()
+  await audit(page)
+  await page.close()
+
+  const atHome = await enter(browser, home, home.ari)
+  await atHome.getByRole('link', { name: 'Shopping' }).click()
+  await atHome.getByLabel('What do we need?').fill('lemons')
+  await atHome.keyboard.press('Enter')
+  await expect(atHome.getByText('11 things')).toBeVisible()
+
+  page = await context.newPage()
+  await page.goto(`${home.url}/#/shopping`)
+  await expect(group(page, 'Taken').getByRole('checkbox')).toHaveCount(10)
+  await context.setOffline(false)
+  for (const p of [page, atHome]) {
+    await expect(group(p, 'Taken').getByRole('checkbox')).toHaveCount(10, { timeout: 15_000 })
+    await expect(p.getByText('2 things')).toBeVisible()
+    await expect(p.getByText('No connection')).toHaveCount(0)
+  }
+  const { tasks } = await home.sam.call<{ tasks: { title: string; completed_at?: number }[] }>('GET', '/tasks')
+  const done = (wanted: boolean) => tasks.filter((t) => !!t.completed_at === wanted).map((t) => t.title)
+  expect(done(true).sort()).toEqual(things.toSorted())
+  expect(
+    done(false)
+      .filter((t) => ['tahini', 'lemons'].includes(t))
+      .sort(),
+  ).toEqual(['lemons', 'tahini'])
+})
+
+test('a device keeps nothing after signing out, and shows nothing of a home it was never in', async ({
+  browser,
+  home,
+}) => {
+  const context = await browser.newContext(phone)
+  const page = await enter(browser, home, home.sam, phone, false, context)
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.getByRole('link', { name: 'Home' }).click()
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('family-home'))).toBeNull()
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: /^No answer/ })).toBeVisible()
+  await expect(page.getByText('Via Roma')).toHaveCount(0)
+})
+
+test('signed out while shopping waits: it is saved for the same person, and for nobody else', async ({
+  browser,
+  home,
+}) => {
+  const other = await enter(browser, home, home.sam, tablet)
+  await other.getByRole('link', { name: 'Home' }).click()
+  for (const [who, thing, saved] of [
+    [home.ari, 'secret cake', false],
+    [home.sam, 'tahini', true],
+  ] as const) {
+    const context = await browser.newContext(phone)
+    const page = await enter(browser, home, home.sam, phone, false, context)
+    await page.getByRole('link', { name: 'Shopping' }).click()
+    await context.setOffline(true)
+    await page.getByLabel('What do we need?').fill(thing)
+    await page.keyboard.press('Enter')
+    await expect(page.getByText('No connection. Shopping will be saved.')).toBeVisible()
+    await other.getByRole('button', { name: 'Settings' }).click()
+    await other.getByRole('button', { name: /^Sign out: / }).click()
+    await expect(other.getByRole('button', { name: /^Sign out: / })).toHaveCount(0)
+    await other.keyboard.press('Escape')
+
+    await context.setOffline(false)
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText(thing)).toHaveCount(0)
+    await page.reload()
+    await page.getByLabel('Email').fill(who.email)
+    await page.getByLabel('Password').fill(password)
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await page.getByRole('link', { name: 'Shopping' }).click()
+    await expect(page.getByRole('checkbox', { name: thing })).toHaveCount(saved ? 1 : 0)
+    const { tasks } = await home.sam.call<{ tasks: { title: string }[] }>('GET', '/tasks')
+    expect(tasks.filter((t) => t.title === thing)).toHaveLength(saved ? 1 : 0)
+  }
 })

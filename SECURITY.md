@@ -24,6 +24,9 @@ The server contacts only the OpenTodo address in its settings and follows no red
 
 ## Good to know
 
+- Each browser keeps a copy of the home, so that the app opens without a network. Signing out there removes it. Signing a
+  lost phone out from another device ends its access, but the copy goes only when that phone is online again with the
+  app open.
 - Signing out on a person's last device forgets their token here. The token itself **stays valid in OpenTodo** until it
   is revoked there, or until the person signs in again: an access token is not allowed to revoke itself.
 - The password is used once to sign in to OpenTodo, and that session is closed at the end. Setup keeps it open for at

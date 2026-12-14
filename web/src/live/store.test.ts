@@ -5,6 +5,7 @@ import { dayOf } from '../household/days'
 import { itemKey } from '../household/shopping'
 import type { Household } from '../household/types'
 import { received, Refused, type Call, type Sent } from './api'
+import { dropCopy, readCopy, writeCopy, type Kept } from './copy'
 import { deviceName } from './device'
 import { remoteStore } from './store'
 
@@ -67,10 +68,11 @@ describe('the household from the server', () => {
   const open = () => {
     const s = server()
     const out = vi.fn<() => void>()
+    const keep = vi.fn<(h: Household, waiting: Kept[]) => void>()
     const refused = vi.fn<(code: string) => void>()
-    const store = remoteStore(start, s.call, out)
+    const store = remoteStore({ household: received(start, today, itemKey), onSignedOut: out, keep }, s.call)
     store.onRefusal(refused)
-    return { s, store, out, refused }
+    return { s, store, out, refused, keep }
   }
   const take: Action = { id: 'take-1', type: 'take', chore: 'dishes', person: 'ari' }
   const holder = (h: Household) => whose(h.chores[0])
@@ -168,11 +170,118 @@ describe('the household from the server', () => {
   })
   it('signs out when the server says so', async () => {
     const { store, out } = open()
-    const gone = remoteStore(start, (() => Promise.reject(new Refused('signed_out', 401))) as Call, out)
+    const gone = remoteStore({ household: received(start, today, itemKey), onSignedOut: out }, (() =>
+      Promise.reject(new Refused('signed_out', 401))) as Call)
     gone.act(take, by)
     await settle()
     expect(out).toHaveBeenCalledOnce()
     expect(store.fresh()).toBe(true)
+  })
+})
+
+describe('shopping without a network', () => {
+  const add = (id: string, name: string): Action => ({ id, type: 'addShopping', entries: [{ name, aisleId: 'a1' }] })
+  const open = (s: ReturnType<typeof server>, waiting: Kept[] = []) => {
+    let kept: Kept[] = []
+    const refused = vi.fn<(code: string) => void>()
+    const store = remoteStore(
+      { household: received(start, today, itemKey), waiting, onSignedOut: () => {}, keep: (_, w) => (kept = w) },
+      s.call,
+    )
+    store.onRefusal(refused)
+    return { store, refused, kept: () => structuredClone(kept) }
+  }
+  const names = (h: Household) => h.shopping.map((i) => (i.tickedAt ? `(${i.name})` : i.name))
+
+  it('waits, survives closing the app, and is sent once and in order', async () => {
+    const s = server()
+    s.set({ down: true })
+    const first = open(s)
+    first.store.act(add('add-1', 'milk'), by)
+    await settle()
+    first.store.act({ id: 'tick-1', type: 'tickItem', item: first.store.get().shopping[0].id, on: true }, by)
+    first.store.act(add('add-2', 'bread'), by)
+    await settle()
+    expect(names(first.store.get())).toEqual(['(milk)', 'bread'])
+    expect([first.store.waits(), first.refused.mock.calls.length]).toEqual([true, 0])
+
+    const second = open(s, first.kept())
+    expect(names(second.store.get())).toEqual(['(milk)', 'bread'])
+    s.set({ down: false })
+    await second.store.refresh()
+    await settle()
+    expect(names(s.state())).toEqual(['(milk)', 'bread'])
+    expect(second.store.get().shopping).toEqual(s.state().shopping)
+    expect([second.store.waits(), second.store.fresh(), second.kept()]).toEqual([false, true, []])
+  })
+  it('puts a chore back at once, wherever it stands in the queue', async () => {
+    const s = server()
+    s.set({ down: true })
+    const { store, refused } = open(s)
+    store.act(add('add-1', 'milk'), by)
+    store.act({ id: 'take-1', type: 'take', chore: 'dishes', person: 'ari' }, by)
+    await settle()
+    expect(whose(store.get().chores[0])).toBeNull()
+    expect(refused).toHaveBeenCalledExactlyOnceWith('offline')
+    expect(names(store.get())).toEqual(['milk'])
+  })
+  it('can be undone', async () => {
+    const s = server()
+    s.set({ down: true })
+    const { store } = open(s)
+    const undoAdd = store.act(add('add-1', 'milk'), by)!
+    await settle()
+    const undoTick = store.act({ id: 'tick-1', type: 'tickItem', item: store.get().shopping[0].id, on: true }, by)!
+    await settle()
+    undoTick()
+    expect(names(store.get())).toEqual(['milk'])
+    undoAdd()
+    expect(names(store.get())).toEqual([])
+    s.set({ down: false })
+    await store.refresh()
+    await settle()
+    expect(names(s.state())).toEqual([])
+  })
+  it('joins what someone at home added meanwhile', async () => {
+    const s = server()
+    s.set({ down: true })
+    const { store } = open(s)
+    store.act(add('add-1', 'milk'), by)
+    await settle()
+    s.set({ down: false })
+    await s.call('POST', '/actions', add('home-1', 'Milk'))
+    await s.call('POST', '/actions', add('home-2', 'bread'))
+    await store.refresh()
+    await settle()
+    expect(names(store.get())).toEqual(['Milk', 'bread'])
+  })
+})
+
+describe('the copy on the device', () => {
+  const me = { id: 'ari', name: 'Ari', shared: false }
+  afterEach(() => {
+    vi.restoreAllMocks()
+    localStorage.clear()
+  })
+  it('comes back as it was, until it is dropped', () => {
+    writeCopy({ me, household: received(start, today, itemKey), waiting: [] })
+    expect(readCopy()).toMatchObject({ me, household: { name: 'Home' }, waiting: [] })
+    dropCopy()
+    expect(readCopy()).toBeUndefined()
+  })
+  it('is nothing when storage is broken, old, full or forbidden', () => {
+    for (const bad of ['{', '7', '{"version":0}', '{"version":1,"me":{}}']) {
+      localStorage.setItem('family-home', bad)
+      expect(readCopy()).toBeUndefined()
+    }
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('full')
+    })
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('forbidden')
+    })
+    expect(() => writeCopy({ me, waiting: [] })).not.toThrow()
+    expect(readCopy()).toBeUndefined()
   })
 })
 
