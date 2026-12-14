@@ -3,8 +3,6 @@
 Everything here can be tried in the [demo](https://demo-family.open-todo.app), without an account. Almost every change can be
 undone with the button that appears after it.
 
-*The cleaning plan, the dates and the weeks of meals came after version 0.1.0.*
-
 ## Today
 
 On a phone the first line is the day: what comes next, and dinner. Tap it for all appointments and meals. On a tablet or a

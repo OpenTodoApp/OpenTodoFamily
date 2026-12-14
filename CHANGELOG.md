@@ -3,7 +3,7 @@
 What changed for the people who use or run OpenTodoFamily. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0, a new 0.x may need a step, and it is written here.
 
-## Unreleased
+## 0.2.0 - 2026-12-14
 
 - **Today starts with the chores.** The day is one line on a phone and opens with a tap; on a tablet or a computer it is
   beside them. The next days of rooms are in Cleaning only.
@@ -33,7 +33,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
   all of them in Home.
 - **A birthday** says how old someone will be, leads to a list for the present that they do not see, and is told a week
   before to phones with notifications on, except theirs.
-- The app starts faster: the first load went from 117 to 111 KB, with one language instead of both.
+
+Nothing to do when you update. Calendars, and with them who takes and who picks up, need an OpenTodo after 1.20.0.
 
 ## 0.1.0 - 2026-12-14
 

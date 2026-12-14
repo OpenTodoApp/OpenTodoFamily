@@ -63,7 +63,7 @@ Choose the restart that pulls the latest image, in the menu beside the restart b
 one you have.
 [What changed](../CHANGELOG.md) is written for each version.
 
-To stay on one version, write it in the Compose file in place of `latest`, such as `opentodofamily:0.1.0`.
+To stay on one version, write it in the Compose file in place of `latest`, such as `opentodofamily:0.2.0`.
 
 ## Back up
 
