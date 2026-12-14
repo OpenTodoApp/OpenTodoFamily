@@ -74,7 +74,16 @@ type action struct {
 
 var actionID = regexp.MustCompile(`^[A-Za-z0-9-]{8,64}$`)
 
+// daily is what a shared screen may do: the things of every day, and nothing about who lives here or looks after what.
+var daily = map[string]bool{
+	"take": true, "giveBack": true, "tick": true, "addChore": true, "changeChore": true, "removeChore": true, "answer": true,
+	"addShopping": true, "tickItem": true, "moveItem": true, "orderAisles": true,
+}
+
 func (s *Server) do(ctx context.Context, by household.Actor, a action) (household.Undo, error) {
+	if by.Shared && !daily[a.Type] {
+		return nil, errNotHere
+	}
 	person := ""
 	if a.Person != nil {
 		person = *a.Person

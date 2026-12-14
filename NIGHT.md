@@ -38,3 +38,5 @@ A–G completano la tappa 2 e vengono prima. H, I e J in quest'ordine, se resta 
 Le prove hanno trovato due difetti, corretti: il server non creava la sua cartella dei dati, e una modifica fatta in OpenTodo nei primi secondi poteva non arrivare al tablet.
 
 Aggiunte non previste: modificare e rimuovere faccende, ambiti e persone; «Ogni mese»; faccende comuni da toccare quando la casa è nuova.
+
+**14 dicembre, ore 1:50.** Chiuso G. Immagine di 24 MB, senza root e in sola lettura. `compose.yaml` avvia i due server; seguita la guida `docs/install.md` da zero fino a una faccenda presa (qui con la porta 8090, perché la 8080 era occupata). `SECURITY.md` dice cosa è protetto e cosa no. Scrivendola è emerso che lo schermo condiviso poteva cambiare ambiti e persone: ora il server lo rifiuta, con una prova.

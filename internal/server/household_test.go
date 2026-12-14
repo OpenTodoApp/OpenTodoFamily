@@ -150,6 +150,14 @@ func TestFromSetupToTheThread(t *testing.T) {
 		}
 	})
 
+	t.Run("the shared screen changes neither people nor areas", func(t *testing.T) {
+		for _, kind := range []string{"addArea", "changeArea", "removeArea", "hold", "pass", "takeBack", "addPerson", "changePerson", "removePerson"} {
+			if got := act(tablet, map[string]any{"type": kind, "name": "X"}); code(t, got) != "not_here" {
+				t.Errorf("%s: %s", kind, got.Body)
+			}
+		}
+	})
+
 	t.Run("the tablet follows", func(t *testing.T) {
 		running, stop := context.WithCancel(ctx)
 		defer stop()

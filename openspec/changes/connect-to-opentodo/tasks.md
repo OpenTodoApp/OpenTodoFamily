@@ -33,8 +33,8 @@
 
 - [x] 5.1 Sign-in routes: password, second factor, token, devices, sign out, limit of attempts. Verify: contract tests for every `sign-in` scenario.
 - [x] 5.2 Setup routes: code, workspaces, preview, prepare, resume (design D3). Verify: contract tests for every `household-setup` scenario, with a stop after each step.
-- [ ] 5.3 Dockerfile and an example Compose file with both servers. Verify: the image builds, runs without root on a read-only file system, and passes its health check; its size is printed.
-- [ ] 5.4 `docs/install.md` and `SECURITY.md` with a one-page threat model. Verify: the Compose file is started by following the guide word for word.
+- [x] 5.3 Dockerfile and an example Compose file with both servers. Verify: the image builds, runs without root on a read-only file system, and passes its health check; its size is printed.
+- [x] 5.4 `docs/install.md` and `SECURITY.md` with a one-page threat model. Verify: the Compose file is started by following the guide word for word.
 
 ## 6. Joining the screens
 

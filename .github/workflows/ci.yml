@@ -79,6 +79,20 @@ jobs:
         working-directory: web
       - run: OTF_TEST_OPENTODO="$RUNNER_TEMP/opentodo" npm run e2e:live
         working-directory: web
+  image:
+    name: Image (builds, starts read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t opentodofamily .
+      - run: |
+          docker run -d --name family --read-only --cap-drop ALL --security-opt no-new-privileges \
+            -e OTF_PUBLIC_URL=http://127.0.0.1:8080 -e OTF_OPENTODO_URL=http://127.0.0.1:9 opentodofamily
+          for _ in $(seq 20); do docker exec family /opentodofamily healthcheck && exit 0; sleep 1; done
+          docker logs family; exit 1
   specs:
     name: Specs
     runs-on: ubuntu-latest

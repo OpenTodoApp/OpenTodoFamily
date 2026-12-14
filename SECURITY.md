@@ -1,0 +1,31 @@
+# Security
+
+Found a problem? Please report it privately through
+[GitHub's form](https://github.com/OpenTodoApp/OpenTodoFamily/security/advisories/new), not in a public issue.
+
+## What there is to protect
+
+This server holds, for each person signed in, a token that can read and change **one workspace** of their OpenTodo
+account. It holds no password and no household data: that is in OpenTodo.
+
+## Who could want it, and what stops them
+
+| | |
+| --- | --- |
+| **Someone on the internet** who finds the address | Every route needs a sign-in, except those listed as public in the code with a reason; a test checks them all. Ten failed attempts a minute per address. A new server can be set up only with the code in its log. |
+| **Another website** open in someone's browser | Changes are accepted only from the app's own address. The cookie is `HttpOnly` and `SameSite`, and `Secure` over https. A strict content policy; nothing is loaded from elsewhere; no framing. |
+| **Someone with a copy of the database** | Tokens are encrypted and tied to their person; sign-ins are stored as hashes. The key is a separate file. |
+| **Someone with the whole disk** | Has the key too, and so the tokens. Keep the key elsewhere with `OTF_SECRET_KEY_FILE`, and revoke the tokens in OpenTodo if it happens. |
+| **An OpenTodo user from outside the home** | Refused at sign-in, and nothing about the home is shown. |
+| **Whoever stands at the shared screen** | Can do daily things for the home. Cannot sign out other devices, change areas, or add people. |
+| **A member of the home** | Acts with their own token, so OpenTodo's own rules decide. They can also open OpenTodo, where everything shared with them can be changed. |
+
+The server contacts only the OpenTodo address in its settings and follows no redirects. There is no telemetry.
+
+## Good to know
+
+- Signing out on a person's last device forgets their token here. The token itself **stays valid in OpenTodo** until it
+  is revoked there, or until the person signs in again: an access token is not allowed to revoke itself.
+- The password is used once to sign in to OpenTodo, and that session is closed at the end. Setup keeps it open for at
+  most fifteen minutes, in memory.
+- On plain `http` inside a home network, whoever controls that network can read what passes. Use https if that matters.

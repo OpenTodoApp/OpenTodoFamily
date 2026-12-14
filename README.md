@@ -5,9 +5,20 @@
 The home belongs to everyone, and so does remembering it. A simple app for people who live together, using a workspace
 of your own [OpenTodo](https://github.com/OpenTodoApp/OpenTodo) server.
 
-**Early work.** Today there is a demo with made-up households; it does not connect to OpenTodo yet. What comes next is
-in [PLAN.md](PLAN.md) (in Italian) and `openspec/changes/`.
+- **Today**: what is yours, and what anyone could take. One tap takes it, for today only.
+- **Shopping**: write "milk, 6 eggs and bread" and it is sorted by aisle. No duplicates.
+- **Home**: who lives here, with or without an account, and who looks after what.
+
+Everything is kept in OpenTodo, so a chore taken here is in that person's Today there, and the tablet in the kitchen
+shows when it is done. Stop using this app and it all stays, readable.
+
+**Early work.** It runs, and has not yet lived in a real home. [Install it](docs/install.md) ·
+[Security](SECURITY.md) · what comes next is in [PLAN.md](PLAN.md) (in Italian) and `openspec/changes/`.
+
+To try it without a server:
 
 ```sh
-cd web && npm ci && npm run dev
+cd web && npm ci && npm run dev:demo
 ```
+
+To work on it: [web/README.md](web/README.md) for the app, `scripts/check-go.sh` for the server.
