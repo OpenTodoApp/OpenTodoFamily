@@ -39,6 +39,34 @@ docker run -d --name family --restart unless-stopped -p 8081:8080 \
 In Portainer and the like: the image is `ghcr.io/opentodoapp/opentodofamily`, the port 8080, the volume `/data`, and
 `OTF_PUBLIC_URL` is the address people open.
 
+### On ZimaOS
+
+You need an OpenTodo of version 1.18 or later. Add a custom app with this Compose file. Replace the address with the one
+people will open, and `8919` with any free port of your server:
+
+```yaml
+services:
+  family:
+    image: ghcr.io/opentodoapp/opentodofamily:latest
+    container_name: family
+    restart: unless-stopped
+    ports:
+      - "8919:8080"
+    environment:
+      OTF_PUBLIC_URL: https://family.example.com
+      TZ: Europe/London
+    volumes:
+      - family:/data
+volumes:
+  family:
+```
+
+Keep the volume as it is. With a folder such as `/DATA/AppData/opentodofamily` in its place the app cannot write there,
+and stops with `permission denied`.
+
+Commands go in the terminal of ZimaOS, or over SSH, with `sudo` in front: `sudo docker logs family 2>&1 | grep code=` shows
+the code for step 3.
+
 ## 2. Prepare OpenTodo
 
 Open the OpenTodo address and create your account; it asks for the setup token you chose. Then create a workspace for
