@@ -91,15 +91,15 @@ const recipes = (list: [string, string, string?][]) =>
     text: text ?? '',
   }))
 
-/** `[calendar, title, start, end, place]`, the hours being today's; without them it is the whole day. */
-const events = (today: Day, list: [string, string, string?, string?, string?][]) =>
-  list.map(([calendarId, title, from, to, place], i) => ({
+/** `[calendar, title, start, end, place, days]`, the hours being today's or those of `days` later; without them it is the whole day. */
+const events = (today: Day, list: [string, string, string?, string?, string?, number?][]) =>
+  list.map(([calendarId, title, from, to, place, days = 0], i) => ({
     id: `e${i}`,
     calendarId,
     title,
     place,
-    from: from ? `${today}T${from}` : today,
-    to: to ? `${today}T${to}` : addDays(today, 1),
+    from: from ? `${addDays(today, days)}T${from}` : addDays(today, days),
+    to: to ? `${addDays(today, days)}T${to}` : addDays(today, days + 1),
   }))
 
 const base = (lang: Lang) => ({
@@ -417,6 +417,9 @@ const generations: Build = (today, lang) => {
       ['town', s('Vetro', 'Glass bins')],
       ['school', s('Dentista', 'Dentist'), '15:30', '16:00', s('Via Verdi 3', '3 Green Street')],
       ['noor', s('Visita', 'Appointment'), '11:00', '11:30'],
+      ['school', s('Nuoto', 'Swimming'), '17:00', '18:00', s('Piscina comunale', 'Town pool'), 1],
+      ['noor', s('Caffè con Pia', 'Coffee with Pia'), '10:00', '11:00', undefined, 3],
+      ['town', s('Carta', 'Paper bins'), undefined, undefined, undefined, 5],
     ]),
     lists: [
       {

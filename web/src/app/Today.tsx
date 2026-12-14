@@ -1,22 +1,32 @@
 import { Check } from 'lucide-react'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { dayFor, whose } from '../household/chores'
 import type { Chore, Person } from '../household/types'
 import { useMessages } from '../i18n'
+import { Button } from '../ui/controls'
 import { Face } from '../ui/Face'
 import { DayCard } from './Day'
 import { NearDates } from './Dates'
-import { AreaRequests } from './Area'
+import { AreaRequests } from './Requests'
 import { FirstChores } from './FirstChores'
 import { Gone } from './Gone'
 import { Group, useChoreRows } from './chores'
 import { useSession } from './context'
 
-export function Today() {
+/** Asked for rarely, so they come when they are. */
+const One = lazy(() => import('./One'))
+const Days = lazy(() => import('./Days'))
+
+export function Today({ at }: { at?: string }) {
+  return at === 'days' ? <Days /> : <ThisDay />
+}
+
+function ThisDay() {
   const t = useMessages()
   const { household, personId, person, today, shared, allowed } = useSession()
   const { row, face, taker, around } = useChoreRows()
   const [starting] = useState(household.chores.length === 0 && !household.missing.includes('chores'))
+  const [single, setSingle] = useState(false)
   const day = dayFor(household, personId, today)
   // Cleaning has those of the rooms.
   const later = shared ? [] : day.later.filter((c) => !household.areas.some((a) => a.id === c.areaId))
@@ -83,7 +93,20 @@ export function Today() {
           </div>
         ) : (
           <>
-            {day.mine.length > 0 && <Group title={t.mine}>{day.mine.map((c) => row(c))}</Group>}
+            {day.mine.length > 0 && (
+              <Group
+                title={t.mine}
+                end={
+                  day.mine.length > 1 && (
+                    <Button kind="quiet" onClick={() => setSingle(true)} className="-my-3 -mr-3 text-sm">
+                      {t.oneAtATime}
+                    </Button>
+                  )
+                }
+              >
+                {day.mine.map((c) => row(c))}
+              </Group>
+            )}
             {day.anyones.length > 0 && <Group title={t.anyones}>{day.anyones.map((c) => row(c, taker(c)))}</Group>}
             {day.others.length > 0 && <Group title={t.others}>{day.others.map((c) => row(c, face(c)))}</Group>}
             {later.length > 0 && <Group title={t.later}>{later.map((c) => row(c, face(c), false))}</Group>}
@@ -94,6 +117,11 @@ export function Today() {
         {done}
         <NearDates soon={false} />
       </div>
+      {single && (
+        <Suspense>
+          <One onClose={() => setSingle(false)} />
+        </Suspense>
+      )}
     </div>,
   )
 }

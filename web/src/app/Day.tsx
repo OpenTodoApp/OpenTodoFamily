@@ -1,41 +1,24 @@
 import { ChevronDown } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { eventsOn } from '../household/calendars'
-import { mealsOf } from '../household/meals'
+import { useState } from 'react'
 import { useMessages } from '../i18n'
 import { Events } from './Calendars'
 import { useSession } from './context'
-import { DayMeals } from './MealSheet'
-
-/** The time, to the minute. */
-function useNow() {
-  const [now, setNow] = useState(Date.now)
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 60_000)
-    return () => clearInterval(timer)
-  }, [])
-  return now
-}
+import { DayMeals } from './DayMeals'
+import { useDayline, useNow } from './useDayline'
 
 /** What the day has, besides chores: one line that opens where there is one column, all of it beside the chores. */
 export function DayCard() {
   const t = useMessages()
-  const { household, person, today } = useSession()
-  const now = useNow()
-  const events = eventsOn(household, today)
-  const plansMeals = !household.missing.includes('meals')
-  const meal = plansMeals ? mealsOf(household, today).findLast((m) => m.meal) : undefined
+  const { today } = useSession()
+  const { events, plansMeals, next, allDay, meal } = useDayline(useNow())
   const folds = events.length > 0 || !!meal
   // A day that had nothing to fold stays open when it gets its first meal, whose sheet is still in use.
   const [open, setOpen] = useState(!folds)
   if (!events.length && !plansMeals) return null
 
-  const coming = events.filter((e) => e.event.from.length === today.length || Date.parse(e.event.to) > now)
-  const next = coming.find((e) => e.from)
-  const allDay = coming.filter((e) => !e.from).map((e) => e.event.title)
   const brief = [
-    next && { key: 'event', above: [next.from, person(next.personId)?.name], text: next.event.title },
-    meal && { key: 'meal', above: [meal.name, person(meal.meal!.cookId)?.name], text: meal.meal!.dish },
+    next && { key: 'event', above: [next.from, next.who?.name], text: next.title },
+    meal && { key: 'meal', above: [meal.name, meal.cook?.name], text: meal.dish },
   ].filter((b) => !!b)
   return (
     <section aria-label={t.theDay} className="flex flex-col gap-2">

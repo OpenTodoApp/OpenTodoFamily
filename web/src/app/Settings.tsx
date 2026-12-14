@@ -2,14 +2,16 @@ import { ChevronRight, Coffee, Heart } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { mealtimes } from '../household/sections'
 import { useMessages, type Lang } from '../i18n'
-import { Chips } from '../ui/controls'
+import { Button, CheckField, Chips } from '../ui/controls'
 import { Away } from '../ui/Away'
 import { Face } from '../ui/Face'
+import { showAtRest } from './AtRest'
 import { Calendars } from './Calendars'
 import { useSession } from './context'
 import { chooseLook, readLook, type Look } from './look'
 import { PersonSheet } from './PersonSheet'
 import { SectionsSheet } from './sections'
+import { chooseStaysOn, readStaysOn } from './staysOn'
 
 const repo = 'https://github.com/OpenTodoApp/OpenTodoFamily'
 
@@ -67,6 +69,31 @@ export function DeviceFor({ onChange }: { onChange: (shared: boolean) => void })
   )
 }
 
+/** What a shared tablet does when nobody touches it. A phone that is shared does nothing. */
+function Resting() {
+  const t = useMessages()
+  const [on, setOn] = useState(readStaysOn)
+  return (
+    <div className="hidden wide:block">
+      <Group title={t.atRest}>
+        <div className="flex flex-col gap-4 rounded-card bg-card p-4">
+          <CheckField
+            label={t.staysOn}
+            on={on}
+            set={(next) => {
+              chooseStaysOn(next)
+              setOn(next)
+            }}
+          />
+          <Button onClick={showAtRest} className="self-start">
+            {t.showNow}
+          </Button>
+        </div>
+      </Group>
+    </div>
+  )
+}
+
 /** Which meals the home plans. */
 function Meals() {
   const t = useMessages()
@@ -117,6 +144,7 @@ export function Settings({
     <div className="flex max-w-2xl flex-col gap-8">
       {!shared && <Me email={email} />}
       {deviceFor}
+      {shared && <Resting />}
       {!shared && openTodo && <Group title="OpenTodo">{openTodo}</Group>}
       <Meals />
       <Calendars />

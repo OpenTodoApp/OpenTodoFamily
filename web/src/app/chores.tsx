@@ -1,24 +1,26 @@
-import { createContext, useContext, useState } from 'react'
+import { createContext, lazy, Suspense, useContext, useState } from 'react'
 import { whose } from '../household/chores'
 import { daysBetween } from '../household/days'
-import { inOrder } from '../household/turns'
 import type { Chore } from '../household/types'
 import { useMessages } from '../i18n'
-import { Button, Sheet } from '../ui/controls'
+import { Button } from '../ui/controls'
 import { Face } from '../ui/Face'
 import { Tick } from '../ui/Tick'
 import { useOneTap } from '../ui/useOneTap'
-import { ChoreForm } from './ChoreForm'
 import { useSession } from './context'
 import { useChoreActions, WhoDidIt } from './ticking'
+
+const ChoreSheet = lazy(() => import('./ChoreSheet'))
 
 function ChoreRow({
   chore,
   onTick,
   onOpen,
+  dated,
   children,
 }: {
   chore: Chore
+  dated: boolean
   onTick?: () => void
   onOpen: () => void
   children?: React.ReactNode
@@ -27,7 +29,7 @@ function ChoreRow({
   const { household, today, shared } = useSession()
   const oneTap = useOneTapOfList()
   const days = daysBetween(chore.day, today)
-  const when = days > 0 ? t.since(days, chore.day) : days < 0 ? t.on(-days, chore.day) : undefined
+  const when = !dated ? undefined : days > 0 ? t.since(days, chore.day) : days < 0 ? t.on(-days, chore.day) : undefined
   const below = [household.areas.find((a) => a.id === chore.areaId)?.name, when].filter(Boolean).join(' · ')
   return (
     <li className="flex min-h-14 items-center pr-3">
@@ -54,76 +56,24 @@ function ChoreRow({
 const OneTapContext = createContext<ReturnType<typeof useOneTap>>(() => true)
 const useOneTapOfList = () => useContext(OneTapContext)
 
-export function Group({ title, children }: { title: React.ReactNode; children: React.ReactNode }) {
+export function Group({
+  title,
+  end,
+  children,
+}: {
+  title: React.ReactNode
+  /** Beside the title. */
+  end?: React.ReactNode
+  children: React.ReactNode
+}) {
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="px-1 text-sm font-medium text-soft">{title}</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="px-1 text-sm font-medium text-soft">{title}</h2>
+        {end}
+      </div>
       <ul className="divide-y divide-line overflow-hidden rounded-card bg-card">{children}</ul>
     </section>
-  )
-}
-
-function ChoreDetails({ chore, onClose }: { chore: Chore; onClose: () => void }) {
-  const t = useMessages()
-  const { person, personId, household, today, shared, allowed } = useSession()
-  const actions = useChoreActions()
-  const [editing, setEditing] = useState(false)
-  const owner = person(whose(chore))
-  const area = household.areas.find((a) => a.id === chore.areaId)
-  const days = daysBetween(today, chore.day)
-  if (editing) return <ChoreForm chore={chore} onClose={onClose} />
-  return (
-    <Sheet title={chore.title} onClose={onClose}>
-      <div className="flex items-center gap-3">
-        {owner && <Face person={owner} hidden />}
-        <p>
-          {[owner?.name ?? t.anyone, area?.name, days > 0 ? t.on(days, chore.day) : undefined]
-            .filter(Boolean)
-            .join(' · ')}
-        </p>
-      </div>
-      {chore.turns && (
-        <p className="-mt-3 text-soft">
-          {t.nextTurns(
-            inOrder(chore)
-              .slice(1)
-              .flatMap((id) => person(id)?.name ?? []),
-          )}
-        </p>
-      )}
-      {chore.doneMeans && (
-        <div className="rounded-card bg-card p-4">
-          <h3 className="mb-1 text-sm font-medium text-soft">{t.doneMeans}</h3>
-          <p className="whitespace-pre-line">{chore.doneMeans}</p>
-        </div>
-      )}
-      {!shared && days <= 0 && whose(chore) === personId && (
-        <Button
-          onClick={() => {
-            actions.giveBack(chore)
-            onClose()
-          }}
-        >
-          {t.cannot}
-        </Button>
-      )}
-      {!shared && days <= 0 && whose(chore) === null && (
-        <Button
-          kind="main"
-          onClick={() => {
-            actions.take(chore)
-            onClose()
-          }}
-        >
-          {t.take}
-        </Button>
-      )}
-      {allowed('chores') && (
-        <Button kind="quiet" onClick={() => setEditing(true)} className="-my-2 -ml-4 self-start">
-          {t.change}
-        </Button>
-      )}
-    </Sheet>
   )
 }
 
@@ -139,11 +89,18 @@ export function useChoreRows() {
   const opened = household.chores.find((c) => c.id === (open && store.idNow(open)) && !c.finished)
   const asked = household.chores.find((c) => c.id === (asking && store.idNow(asking)) && !c.finished)
   return {
-    row: (c: Chore, end?: React.ReactNode, tickable = true) => {
+    /** `dated` says on which day it is, unless what is around it does. */
+    row: (c: Chore, end?: React.ReactNode, tickable = true, dated = true) => {
       const owner = whose(c)
       const onTick = () => (shared && owner === null ? setAsking(c.id) : actions.tick(c, owner ?? personId))
       return (
-        <ChoreRow key={c.id} chore={c} onOpen={() => setOpen(c.id)} onTick={tickable ? onTick : undefined}>
+        <ChoreRow
+          key={c.id}
+          chore={c}
+          dated={dated}
+          onOpen={() => setOpen(c.id)}
+          onTick={tickable ? onTick : undefined}
+        >
           {end}
         </ChoreRow>
       )
@@ -166,7 +123,11 @@ export function useChoreRows() {
     around: (children: React.ReactNode) => (
       <OneTapContext value={oneTap}>
         {children}
-        {opened && <ChoreDetails chore={opened} onClose={() => setOpen(undefined)} />}
+        {opened && (
+          <Suspense>
+            <ChoreSheet chore={opened} onClose={() => setOpen(undefined)} />
+          </Suspense>
+        )}
         {asked && <WhoDidIt chore={asked} onClose={stopAsking} />}
       </OneTapContext>
     ),

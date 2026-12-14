@@ -1,13 +1,12 @@
-import { Plus, ShoppingBasket } from 'lucide-react'
+import { ShoppingBasket } from 'lucide-react'
 import { useState } from 'react'
-import { cooked, mealOn, mealsOf, recipeOf, suggestions, toBuy } from '../household/meals'
+import { cooked, mealOn, recipeOf, suggestions, toBuy } from '../household/meals'
 import { daysBetween } from '../household/days'
 import type { Day, Recipe } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button, CheckField, Chips, Sheet, TextField } from '../ui/controls'
-import { Face, FacePicker } from '../ui/Face'
+import { FacePicker } from '../ui/Face'
 import { useSay } from '../ui/Toast'
-import { time, timed } from './Calendars'
 import { useSession } from './context'
 import { RecipeForm } from './RecipeForm'
 
@@ -19,61 +18,6 @@ export function useDayName() {
     // In another week a weekday alone would not say which one.
     return days === 0 ? t.today : days > 0 && days < 7 ? t.on(days, day) : t.date(day)
   }
-}
-
-/** What a day has to eat: what is planned in rows, and what is still open in one line. */
-export function DayMeals({ day }: { day: Day }) {
-  const t = useMessages()
-  const { household, person } = useSession()
-  const [open, setOpen] = useState<string>()
-  const all = mealsOf(household, day)
-  const planned = all.filter((m) => m.meal)
-  const free = all.filter((m) => !m.meal)
-  return (
-    <div>
-      {planned.length > 0 && (
-        <ul className="divide-y divide-line">
-          {planned.map(({ id, name, meal }) => {
-            const cook = person(meal!.cookId)
-            return (
-              <li key={id}>
-                <button
-                  type="button"
-                  aria-haspopup="dialog"
-                  onClick={() => setOpen(id)}
-                  className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left"
-                >
-                  <span className={timed}>
-                    {household.mealtimes.length > 0 && <span className={time}>{name || t.noSection}</span>}
-                    <span className="min-w-0 flex-1 break-words">{meal!.dish}</span>
-                  </span>
-                  {cook && <Face person={cook} />}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-      {free.length > 0 && (
-        <div className={`flex flex-wrap items-center gap-x-1 px-2 ${planned.length ? 'border-t border-line' : 'py-1'}`}>
-          {free.map(({ id, name }) => (
-            <button
-              key={id}
-              type="button"
-              aria-haspopup="dialog"
-              aria-label={name ? t.plan(name) : t.choose}
-              onClick={() => setOpen(id)}
-              className="flex min-h-11 items-center gap-1 rounded-full px-2 text-sm text-soft"
-            >
-              <Plus aria-hidden className="size-4" strokeWidth={1.75} />
-              {name || t.choose}
-            </button>
-          ))}
-        </div>
-      )}
-      {open !== undefined && <MealSheet day={day} mealtime={open} onClose={() => setOpen(undefined)} />}
-    </div>
-  )
 }
 
 /** What there is at a mealtime, and all that follows from it. `among` are others it could be for, when that is open. */

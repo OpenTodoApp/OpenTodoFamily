@@ -59,6 +59,7 @@ test.describe('The day beside the chores', () => {
 
   test('in the kitchen both are in view', async ({ page }) => {
     await page.setViewportSize(tablet)
+    await morning(page)
     await open(page, 'sample=generations&shared=1')
     await expect(page.getByRole('button', { name: 'Done: Empty the dishwasher' })).toBeInViewport({ ratio: 1 })
     await expect(day(page).getByText('Dentist')).toBeInViewport({ ratio: 1 })
@@ -817,7 +818,7 @@ test.describe('Meals', () => {
 })
 
 test.describe('Calendars', () => {
-  const events = (page: Page) => page.getByRole('region', { name: 'Calendars' }).getByRole('listitem')
+  const events = (page: Page) => page.getByRole('list', { name: 'Calendars' }).getByRole('listitem')
 
   test('say what there is today, whole days first, with whose it is', async ({ page }) => {
     await open(page, 'sample=generations')
@@ -830,7 +831,7 @@ test.describe('Calendars', () => {
   test('a home without any says nothing', async ({ page }) => {
     await open(page, 'sample=river')
     await expect(group(page, 'Yours')).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Calendars' })).toHaveCount(0)
+    await expect(page.getByRole('list', { name: 'Calendars' })).toHaveCount(0)
   })
 
   test('whose one is, is said in Settings, and removing it can be undone', async ({ page }) => {

@@ -432,7 +432,7 @@ test('calendars: added on a phone, seen in the kitchen', async ({ browser, home 
   await sheet.getByLabel('Address').fill(`${at}/bo.ics`)
   await sheet.getByRole('button', { name: 'Add' }).click()
   await expect(group(aris, 'Calendars').getByRole('button', { name: /^School/ })).toBeVisible()
-  const events = (page: Page) => page.getByRole('region', { name: 'Calendars' })
+  const events = (page: Page) => page.getByRole('list', { name: 'Calendars' })
   await expect(events(kitchen)).toContainText('15:30Dentist', { timeout: 15_000 })
   await expect(events(kitchen).getByRole('img', { name: 'Bo' })).toBeVisible()
   await audit(kitchen)
@@ -891,6 +891,7 @@ test('settings on the shared screen, and when the address is set on the server',
   await expect(screen.getByRole('button', { name: 'Sign out' })).toBeVisible()
   await expect(screen.getByRole('heading', { level: 2 })).toHaveText([
     'This device is for',
+    'When nobody touches it',
     'Meals',
     'Look',
     'Language',

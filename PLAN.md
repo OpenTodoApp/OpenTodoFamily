@@ -91,14 +91,16 @@ La regola non cambia: una funzione entra se toglie un pensiero a qualcuno, si ca
 
 | | Cosa | Perché |
 | --- | --- | --- |
-| 1 | **Oggi più chiara**: la giornata in una riga, le faccende subito sotto | Era la schermata più usata e la più affollata |
-| 2 | **Chi accompagna, chi riprende**: da un appuntamento si sceglie chi porta e chi va a prendere. Diventano due faccende di quel giorno | È la domanda che in famiglia si fa ogni mattina. Con le faccende funziona già tutto: Oggi, «Chi può?», avvisi, OpenTodo |
-| 3 | **I prossimi giorni**: appuntamenti, pasti, faccende e date di una settimana, insieme | Oggi risponde a «cosa c'è», non a «com'è la settimana» |
-| 4 | **Il tablet a riposo**: ora, prossimo impegno, cena, chi fa cosa, leggibili dalla porta | La bacheca da parete, senza una schermata in più da imparare |
-| 5 | **Una cosa alla volta**: le proprie faccende una per una, a tutto schermo, con «Fatto» e «Dopo» | Per chi si perde davanti a un elenco, grande o piccolo. Niente timer |
-| 6 | **Facce vere**: foto e più disegni | Chiesto da chi la usa |
-| 7 | **L'aspetto della casa**: nome, temi, immagine di sfondo | Ogni casa è diversa |
-| 8 | **Liste che si riusano**: una valigia si rimette da fare con un tocco | Si rifà a ogni viaggio |
+| 1 | **Oggi più chiara** ✓: la giornata in una riga, le faccende subito sotto | Era la schermata più usata e la più affollata |
+| 2 | **Il tablet a riposo** ✓: ora, prossimo impegno, cena, chi fa cosa, leggibili dalla porta | La bacheca da parete, senza una schermata in più da imparare |
+| 3 | **Una cosa alla volta** ✓: le proprie faccende una per una, a tutto schermo, con «Fatto» e «Dopo» | Per chi si perde davanti a un elenco, grande o piccolo. Niente timer |
+| 4 | **I prossimi giorni** ✓: appuntamenti, pasti, faccende e date di una settimana, insieme | Oggi risponde a «cosa c'è», non a «com'è la settimana» |
+| 5 | **Facce vere**: foto e più disegni | Chiesto da chi la usa |
+| 6 | **L'aspetto della casa**: nome, temi, immagine di sfondo | Ogni casa è diversa |
+| 7 | **Liste che si riusano**: una valigia si rimette da fare con un tocco | Si rifà a ogni viaggio |
+| 8 | **Chi accompagna, chi riprende**: da un appuntamento si sceglie chi porta e chi va a prendere. Diventano due faccende di quel giorno | È la domanda che in famiglia si fa ogni mattina. Con le faccende funziona già tutto: Oggi, «Chi può?», avvisi, OpenTodo |
+
+Con ✓ quelle fatte. «Chi accompagna» è l'ultima perché parte dagli appuntamenti, e una casa vera li ha solo quando esce un OpenTodo che condivide i calendari (PR #2959).
 
 **Da capire prima, con chi ne ha bisogno:** due case per gli stessi figli (giorni, scambi, consegne: è un prodotto dentro il prodotto, e tocca chi vede cosa); orario di scuola (per ora un calendario esterno basta); scheda per le emergenze (dati sulla salute: prima va deciso chi li legge e come si proteggono); compilare da una foto (serve un modello, che non può essere obbligatorio né esterno).
 

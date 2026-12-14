@@ -19,25 +19,23 @@ export function Events({ events }: { events: OnDay[] }) {
   const { person } = useSession()
   if (!events.length) return null
   return (
-    <section aria-label={t.calendars}>
-      <ul className="divide-y divide-line">
-        {events.map(({ event, from, until, personId }) => {
-          const whose = person(personId)
-          return (
-            <li key={event.id} className="flex min-h-14 items-center gap-3 px-4 py-2">
-              <span className={timed}>
-                <span className={time}>{from ?? (until ? t.untilTime(until) : t.allDay)}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block break-words">{event.title}</span>
-                  {event.place && <span className="block truncate text-sm text-soft">{event.place}</span>}
-                </span>
+    <ul aria-label={t.calendars} className="divide-y divide-line">
+      {events.map(({ event, from, until, personId }) => {
+        const whose = person(personId)
+        return (
+          <li key={event.id} className="flex min-h-14 items-center gap-3 px-4 py-2">
+            <span className={timed}>
+              <span className={time}>{from ?? (until ? t.untilTime(until) : t.allDay)}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block break-words">{event.title}</span>
+                {event.place && <span className="block truncate text-sm text-soft">{event.place}</span>}
               </span>
-              {whose && <Face person={whose} />}
-            </li>
-          )
-        })}
-      </ul>
-    </section>
+            </span>
+            {whose && <Face person={whose} />}
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 

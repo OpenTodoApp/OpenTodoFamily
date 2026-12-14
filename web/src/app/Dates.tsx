@@ -18,10 +18,13 @@ function Row({
   coming: { date, on, left, years },
   onOpen,
   full,
+  bare,
 }: {
   coming: Coming
   onOpen: () => void
   full?: boolean
+  /** The day is said around it. */
+  bare?: boolean
 }) {
   const t = useMessages()
   const name = useDateName()
@@ -39,7 +42,7 @@ function Row({
         <span className="block break-words">{name(date)}</span>
         {below.some(Boolean) && <span className="block text-sm text-soft">{below.filter(Boolean).join(' · ')}</span>}
       </span>
-      <span className="shrink-0 font-medium">{left === 0 ? t.today : t.inDays(left)}</span>
+      {!bare && <span className="shrink-0 font-medium">{left === 0 ? t.today : t.inDays(left)}</span>}
     </button>
   )
 }
@@ -71,6 +74,25 @@ export function NearDates({ soon }: { soon: boolean }) {
         </Suspense>
       )}
     </section>
+  )
+}
+
+/** Those of one day, as rows. */
+export function DatesOn({ dates }: { dates: Coming[] }) {
+  const { household } = useSession()
+  const [open, setOpen] = useState<string>()
+  const opened = household.dates.find((d) => d.id === open)
+  return (
+    <>
+      {dates.map((c) => (
+        <Row key={c.date.id} coming={c} onOpen={() => setOpen(c.date.id)} bare />
+      ))}
+      {opened && (
+        <Suspense>
+          <DateSheet date={opened} onClose={() => setOpen(undefined)} />
+        </Suspense>
+      )}
+    </>
   )
 }
 

@@ -1,5 +1,7 @@
 import {
+  ArrowLeft,
   BrushCleaning,
+  CalendarDays,
   CloudOff,
   CookingPot,
   House,
@@ -24,7 +26,6 @@ import type { HouseholdStore } from '../household/store'
 import { useMessages } from '../i18n'
 import { Face } from '../ui/Face'
 import { ToastArea } from '../ui/Toast'
-import { ChoreForm } from './ChoreForm'
 import { SessionContext, useSession, type WithServer } from './context'
 import { Today } from './Today'
 
@@ -34,6 +35,11 @@ const others = {
   cleaning: () => import('./Cleaning').then((m) => ({ default: m.Cleaning })),
   meals: () => import('./Meals').then((m) => ({ default: m.Meals })),
   home: () => import('./Home').then((m) => ({ default: m.Home })),
+  chore: () => import('./ChoreForm').then((m) => ({ default: m.ChoreForm })),
+  open: () => import('./ChoreSheet'),
+  meal: () => import('./MealSheet'),
+  days: () => import('./Days'),
+  one: () => import('./One'),
   plan: () => import('./Plan'),
   date: () => import('./DateSheet'),
 }
@@ -44,6 +50,8 @@ const screens = {
   meals: lazy(others.meals),
   home: lazy(others.home),
 }
+const ChoreForm = lazy(others.chore)
+const AtRest = lazy(() => import('./AtRest').then((m) => ({ default: m.AtRest })))
 type Screen = keyof typeof screens
 /** Settings are rare: they open from the face at the top, not from the bar. */
 type Place = Screen | 'settings'
@@ -109,7 +117,11 @@ function NewChore() {
       >
         <Plus aria-hidden className="size-6" strokeWidth={1.75} />
       </button>
-      {adding && <ChoreForm onClose={() => setAdding(false)} />}
+      {adding && (
+        <Suspense>
+          <ChoreForm onClose={() => setAdding(false)} />
+        </Suspense>
+      )}
     </>
   )
 }
@@ -170,6 +182,7 @@ export function App({
   useEffect(() => {
     for (const load of Object.values(others)) void load().catch(() => {}) // asked for again when it is opened
   }, [])
+  const days = screen === 'today' && at === 'days'
   const Current = screen === 'settings' ? undefined : screens[screen]
   return (
     <SessionContext value={session}>
@@ -186,11 +199,33 @@ export function App({
             className={`mx-auto px-5 pt-5 pb-[calc(8rem+env(safe-area-inset-bottom))] wide:pb-24 ${shared ? '' : 'max-w-2xl lg:max-w-5xl lg:px-8 lg:pt-8'}`}
           >
             <header className="mb-5 flex items-start justify-between gap-3">
-              <div className="wide:flex wide:items-baseline wide:gap-4">
-                <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">{t[screen]}</h1>
-                {screen === 'today' && <p className="text-soft first-letter:uppercase">{t.date(today)}</p>}
+              {days && (
+                <a
+                  href="#/today"
+                  aria-label={t.backToToday}
+                  className="-mt-1 -mr-2 -ml-3 grid size-11 shrink-0 place-items-center rounded-full text-soft"
+                >
+                  <ArrowLeft aria-hidden className="size-6" strokeWidth={1.75} />
+                </a>
+              )}
+              <div className="min-w-0 flex-1 wide:flex wide:items-baseline wide:gap-4">
+                <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">
+                  {days ? t.later : t[screen]}
+                </h1>
+                {screen === 'today' && !days && <p className="text-soft first-letter:uppercase">{t.date(today)}</p>}
               </div>
-              {screen !== 'settings' && <ToSettings />}
+              <div className="flex shrink-0 gap-1">
+                {screen === 'today' && !days && (
+                  <a
+                    href="#/today/days"
+                    aria-label={t.later}
+                    className="-mt-1 grid size-11 place-items-center rounded-full text-soft"
+                  >
+                    <CalendarDays aria-hidden className="size-6" strokeWidth={1.75} />
+                  </a>
+                )}
+                {screen !== 'settings' && <ToSettings />}
+              </div>
             </header>
             <Suspense>{Current ? <Current key={`${personId} ${shared}`} at={at} /> : settings}</Suspense>
           </main>
@@ -220,9 +255,14 @@ export function App({
           </nav>
           {/* In the rail it keeps its room on every screen, so that the places above never move. */}
           <div className="empty:hidden wide:empty:block wide:h-16 wide:self-center">
-            {screen === 'today' && <NewChore />}
+            {screen === 'today' && !days && <NewChore />}
           </div>
         </div>
+        {shared && (
+          <Suspense>
+            <AtRest />
+          </Suspense>
+        )}
       </ToastArea>
     </SessionContext>
   )

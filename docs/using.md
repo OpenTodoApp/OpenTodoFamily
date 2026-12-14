@@ -13,6 +13,8 @@ computer the day is beside the chores. The next dates are at the end, or at the 
 - **Yours** is what you look after. **I can't today** makes it anyone's, for that day only.
 - **Who can?** is what nobody has. **I'll take it** makes it yours, for that day only.
 - **Next days** has what belongs to no room. The rest is in Cleaning.
+- **One at a time** goes through yours with nothing else on the screen: done, later, or not today.
+- The **calendar** at the top shows the next seven days: dates, appointments, meals and chores.
 - **+** adds a chore, once or again and again, also in turns. Under **More** it gets a room, and says what "done" means.
 
 ## The cleaning plan
@@ -94,6 +96,12 @@ Ticking, taking and shopping are always allowed.
 Open the app on a tablet, sign in, then **Settings → This device is for → The whole home**. It asks who did what, has large
 text, and shows only lists that are for everyone. It cannot change people, roles or rooms. To make it yours again, sign in
 again.
+
+After three minutes without a touch it shows the time, the next appointment, dinner and who has what, to be read from the door.
+A touch brings the app back and does nothing else. **Settings → Show it now** shows it at once.
+
+From 6 to 22 the screen stays on, if the app is open over https and the browser allows it. At night the tablet follows its own
+settings. Turn it off in **Settings** if the tablet runs on its battery.
 
 ## On your phone
 

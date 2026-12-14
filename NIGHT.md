@@ -132,3 +132,13 @@ Diverso dal prototipo: «Prossimi giorni» resta in Oggi per le faccende senza s
 **Un test incostante su GitHub** («OpenTodo goes away and comes back»): spegneva OpenTodo prima che la faccenda fosse salvata. L'app faceva bene a perderla; ora il test aspetta la risposta.
 
 **Concorrente:** l'utente ha portato un'analisi. Cosa prendere, cosa rimandare e cosa no è in `PLAN.md`, sezione 4.
+
+**Tre funzioni nuove** (14 dicembre, change `one-thing-at-a-time`, `the-next-days`, `the-tablet-at-rest`).
+
+- **Una alla volta:** con due o più faccende proprie, una per schermata: «Fatto», «Dopo», «Oggi non riesco», e Annulla. «Dopo» cambia solo l'ordine su quello schermo. Niente timer.
+- **Prossimi giorni:** dal calendario in alto in Oggi, sette giorni con date, appuntamenti, pasti e faccende.
+- **Il tablet a riposo:** dopo tre minuti ora, prossimo impegno, cena, e chi ha cosa. Un tocco risveglia e non spunta niente. Resta acceso dalle 6 alle 22, ma solo su https; si spegne in Impostazioni. Se la casa è grande e il tablet piccolo, tutto si rimpicciolisce finché ci sta. **Non provato su un tablet vero.**
+
+Il primo caricamento è sceso da 115,5 a 114,5 KB: i fogli delle faccende e dei pasti arrivano dopo. Il limite del totale è salito da 160 a 180 KB, perché le schermate nuove sono codice in più; quello che conta per chi apre l'app, 120 KB al primo caricamento, non è cambiato.
+
+**La CI di «Oggi più chiara» era rossa:** una prova passava solo di mattina. Ora l'ora è fissa, e ho rifatto tutte le prove della demo in quattro fusi orari (6:00, 1:00, 8:00 e 16:00): passano.
