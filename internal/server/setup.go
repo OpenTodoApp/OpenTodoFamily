@@ -163,23 +163,29 @@ func (s *Server) setupOpen(w http.ResponseWriter, r *http.Request, got *opentodo
 	}
 	id := secret()
 	s.setup.mu.Lock()
-	var old []*opentodo.Caller
-	for k, o := range s.setup.open {
-		if s.Now().After(o.until) {
-			old = append(old, o.signIn.Session)
-			delete(s.setup.open, k)
-		}
-	}
 	if s.setup.open == nil {
 		s.setup.open = map[string]*setupSession{}
 	}
 	s.setup.open[id] = &setupSession{got, s.Now().Add(setupFor)}
 	s.setup.mu.Unlock()
-	for _, session := range old {
-		s.closeSession(r.Context(), session)
-	}
 	s.answer(w, http.StatusOK, map[string]any{"setup": id, "workspaces": list})
 	return nil
+}
+
+// endSetups closes the sessions of those who began and did not finish in time.
+func (s *Server) endSetups(ctx context.Context) {
+	s.setup.mu.Lock()
+	var old []*opentodo.Caller
+	for id, o := range s.setup.open {
+		if s.Now().After(o.until) {
+			old = append(old, o.signIn.Session)
+			delete(s.setup.open, id)
+		}
+	}
+	s.setup.mu.Unlock()
+	for _, session := range old {
+		s.closeSession(ctx, session)
+	}
 }
 
 type setupInput struct {

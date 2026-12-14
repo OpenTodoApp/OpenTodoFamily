@@ -50,5 +50,5 @@ still learns that this server wrote to that phone, and when. The browser's addre
 - Signing out on a person's last device forgets their token here. The token itself **stays valid in OpenTodo** until it
   is revoked there, or until the person signs in again: an access token is not allowed to revoke itself.
 - The password is used once to sign in to OpenTodo, and that session is closed at the end. Setup keeps it open for at
-  most fifteen minutes, in memory.
+  most fifteen minutes, in memory; if this server is stopped meanwhile, it ends when OpenTodo lets it expire.
 - On plain `http` inside a home network, whoever controls that network can read what passes. Use https if that matters.

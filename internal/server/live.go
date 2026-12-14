@@ -140,6 +140,7 @@ func (s *Server) Run(ctx context.Context) {
 		case <-poll.C:
 			s.poll(ctx)
 		case <-restore.C:
+			s.endSetups(ctx)
 			err = s.home.RestoreHolders(ctx, s.openTodo)
 		case <-expire.C:
 			_, err = s.Store.EndExpired(ctx, s.Now())
