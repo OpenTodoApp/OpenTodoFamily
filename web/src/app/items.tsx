@@ -62,7 +62,7 @@ export function AddField({ label, onAdd }: { label: string; onAdd: (line: string
         e.preventDefault()
         if (onAdd(line)) setLine('')
       }}
-      className="fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] px-4 py-2 in-data-shared:bottom-0 in-data-shared:left-28"
+      className="fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] px-4 py-2 wide:bottom-0 wide:left-28 wide:pb-4"
     >
       <div className="mx-auto flex max-w-2xl items-center rounded-full border border-line bg-card pr-1 shadow-lg focus-within:border-edge">
         <input

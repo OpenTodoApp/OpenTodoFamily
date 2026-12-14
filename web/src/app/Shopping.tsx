@@ -88,9 +88,12 @@ export function Shopping() {
         {view.left === 0 && !gone && (
           <p className="rounded-card bg-card p-6 text-center text-soft">{t.shoppingEmpty}</p>
         )}
-        <div className={shared ? 'gap-6 sm:columns-2' : 'flex flex-col gap-6'}>
+        <div className={shared ? 'gap-6 sm:columns-2' : 'flex flex-col gap-6 lg:block lg:columns-2'}>
           {view.aisles.map(({ aisle, items }) => (
-            <section key={aisle.id} className={`flex flex-col gap-2 ${shared ? 'mb-6 break-inside-avoid' : ''}`}>
+            <section
+              key={aisle.id}
+              className={`flex flex-col gap-2 ${shared ? 'mb-6 break-inside-avoid' : 'lg:mb-6 lg:break-inside-avoid'}`}
+            >
               <h2 className="px-1 text-sm font-medium text-soft">{aisle.name}</h2>
               <ul className="divide-y divide-line overflow-hidden rounded-card bg-card">{items.map(row)}</ul>
             </section>

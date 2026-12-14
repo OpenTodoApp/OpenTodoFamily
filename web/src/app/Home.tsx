@@ -31,7 +31,7 @@ export function AreaRequests() {
         return (
           <section
             key={area.id}
-            className={`flex gap-3 rounded-card bg-card p-4 ${shared ? 'flex-wrap items-center justify-between' : 'flex-col'}`}
+            className={`flex gap-3 rounded-card bg-card p-4 flex-col wide:flex-row wide:flex-wrap wide:items-center wide:justify-between`}
           >
             <div className="flex items-center gap-3">
               <Face person={from} size="m" hidden />
@@ -194,84 +194,88 @@ export function Home() {
   const [adding, setAdding] = useState(false)
   const area = household.areas.find((a) => a.id === open)
   return (
-    <div className="flex flex-col gap-8">
-      <section>
-        <h2 className="mb-3 px-1 text-sm font-medium text-soft">{t.people}</h2>
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-x-2 gap-y-4">
-          {household.people.map((p) => (
-            <li key={p.id}>
-              {!shared && (p.id === personId || allowed('people')) ? (
-                <button type="button" aria-haspopup="dialog" onClick={() => setLooking(p.id)} className={faceFrame}>
-                  <Face person={p} size="l" hidden />
-                  <span className={`w-full text-center break-words ${p.id === personId ? 'font-semibold' : ''}`}>
-                    {p.id === personId ? t.youAre(p.name) : p.name}
+    <div className={`flex flex-col gap-8 ${shared ? '' : 'lg:grid lg:grid-cols-2 lg:items-start lg:gap-10'}`}>
+      <div className="flex flex-col gap-8">
+        <section>
+          <h2 className="mb-3 px-1 text-sm font-medium text-soft">{t.people}</h2>
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-x-2 gap-y-4">
+            {household.people.map((p) => (
+              <li key={p.id}>
+                {!shared && (p.id === personId || allowed('people')) ? (
+                  <button type="button" aria-haspopup="dialog" onClick={() => setLooking(p.id)} className={faceFrame}>
+                    <Face person={p} size="l" hidden />
+                    <span className={`w-full text-center break-words ${p.id === personId ? 'font-semibold' : ''}`}>
+                      {p.id === personId ? t.youAre(p.name) : p.name}
+                    </span>
+                    {roleOf(p) && <span className="-mt-1 w-full text-center break-words text-soft">{roleOf(p)}</span>}
+                  </button>
+                ) : (
+                  <div className={faceFrame}>
+                    <Face person={p} size="l" hidden />
+                    <span className="w-full text-center break-words">{p.name}</span>
+                    {roleOf(p) && <span className="-mt-1 w-full text-center break-words text-soft">{roleOf(p)}</span>}
+                  </div>
+                )}
+              </li>
+            ))}
+            {!shared && allowed('people') && !household.missing.includes('people') && (
+              <li>
+                <button type="button" aria-haspopup="dialog" onClick={() => setLooking(null)} className={faceFrame}>
+                  <span className="grid size-14 place-items-center rounded-full border border-dashed border-edge text-soft">
+                    <Plus aria-hidden className="size-6" strokeWidth={1.75} />
                   </span>
-                  {roleOf(p) && <span className="-mt-1 w-full text-center break-words text-soft">{roleOf(p)}</span>}
+                  <span className="w-full text-center text-soft">{t.add}</span>
                 </button>
-              ) : (
-                <div className={faceFrame}>
-                  <Face person={p} size="l" hidden />
-                  <span className="w-full text-center break-words">{p.name}</span>
-                  {roleOf(p) && <span className="-mt-1 w-full text-center break-words text-soft">{roleOf(p)}</span>}
-                </div>
-              )}
-            </li>
-          ))}
-          {!shared && allowed('people') && !household.missing.includes('people') && (
-            <li>
-              <button type="button" aria-haspopup="dialog" onClick={() => setLooking(null)} className={faceFrame}>
-                <span className="grid size-14 place-items-center rounded-full border border-dashed border-edge text-soft">
-                  <Plus aria-hidden className="size-6" strokeWidth={1.75} />
-                </span>
-                <span className="w-full text-center text-soft">{t.add}</span>
-              </button>
-            </li>
+              </li>
+            )}
+          </ul>
+        </section>
+        <Gone list="people" />
+      </div>
+      <div className="flex flex-col gap-8">
+        <section className="flex flex-col gap-2">
+          {household.areas.length > 0 && <h2 className="px-1 text-sm font-medium text-soft">{t.areas}</h2>}
+          <ul className="divide-y divide-line overflow-hidden rounded-card bg-card">
+            {household.areas.map((a) => (
+              <li key={a.id}>
+                <button
+                  type="button"
+                  onClick={() => setOpen(a.id)}
+                  className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block break-words">{a.name}</span>
+                    {a.passing && (
+                      <span className="block text-sm text-soft">{t.passing(person(a.passing.to)!.name)}</span>
+                    )}
+                  </span>
+                  <span className="flex shrink-0 -space-x-1.5">
+                    {a.holderIds.length ? (
+                      a.holderIds.slice(0, 4).map((id) => <Face key={id} person={person(id)!} />)
+                    ) : (
+                      <span className="text-soft">{t.noOne}</span>
+                    )}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {!shared && allowed('chores') && !household.missing.includes('chores') && (
+            <Button onClick={() => setAdding(true)} className="self-start">
+              {t.newArea}
+            </Button>
           )}
-        </ul>
-      </section>
-      <Gone list="people" />
-      <section className="flex flex-col gap-2">
-        {household.areas.length > 0 && <h2 className="px-1 text-sm font-medium text-soft">{t.areas}</h2>}
-        <ul className="divide-y divide-line overflow-hidden rounded-card bg-card">
-          {household.areas.map((a) => (
-            <li key={a.id}>
-              <button
-                type="button"
-                onClick={() => setOpen(a.id)}
-                className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block break-words">{a.name}</span>
-                  {a.passing && (
-                    <span className="block text-sm text-soft">{t.passing(person(a.passing.to)!.name)}</span>
-                  )}
-                </span>
-                <span className="flex shrink-0 -space-x-1.5">
-                  {a.holderIds.length ? (
-                    a.holderIds.slice(0, 4).map((id) => <Face key={id} person={person(id)!} />)
-                  ) : (
-                    <span className="text-soft">{t.noOne}</span>
-                  )}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        {!shared && allowed('chores') && !household.missing.includes('chores') && (
-          <Button onClick={() => setAdding(true)} className="self-start">
-            {t.newArea}
-          </Button>
+        </section>
+        {!shared && (
+          <a
+            href="#/settings"
+            className="-mt-4 flex min-h-11 items-center gap-2 self-start px-1 font-medium text-link active:opacity-80"
+          >
+            <Settings aria-hidden className="size-5" strokeWidth={1.75} />
+            {t.settings}
+          </a>
         )}
-      </section>
-      {!shared && (
-        <a
-          href="#/settings"
-          className="-mt-4 flex min-h-11 items-center gap-2 self-start px-1 font-medium text-link active:opacity-80"
-        >
-          <Settings aria-hidden className="size-5" strokeWidth={1.75} />
-          {t.settings}
-        </a>
-      )}
+      </div>
       {looking !== undefined && (
         <PersonSheet person={person(looking) ?? undefined} onClose={() => setLooking(undefined)} />
       )}

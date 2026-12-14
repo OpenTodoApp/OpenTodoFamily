@@ -1,5 +1,5 @@
 import { CloudOff, House, ListChecks, Plus, Settings, Sun, type LucideIcon } from 'lucide-react'
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { dayOf } from '../household/days'
 import type { HouseholdStore } from '../household/store'
 import { catalogues, MessagesContext, useMessages, type Lang } from '../i18n'
@@ -53,7 +53,8 @@ function useToday() {
 
 const barFrame =
   'pointer-events-none fixed inset-x-0 bottom-0 mx-auto *:pointer-events-auto flex max-w-2xl gap-2 px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))]'
-const railFrame = 'fixed inset-y-0 left-0 flex w-28 flex-col justify-center gap-6 border-r border-line px-3'
+const railFrame =
+  'wide:inset-y-0 wide:right-auto wide:mx-0 wide:w-28 wide:flex-col wide:justify-center wide:gap-6 wide:border-r wide:border-line wide:px-3 wide:pb-0'
 
 function NewChore() {
   const t = useMessages()
@@ -114,7 +115,7 @@ export function App({ store, personId, shared, lang, banner, settings, repair, s
   )
   const fresh = useSyncExternalStore(store.subscribe, store.fresh)
   const waits = useSyncExternalStore(store.subscribe, store.waits)
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.lang = lang
     document.documentElement.toggleAttribute('data-shared', shared)
   }, [lang, shared])
@@ -123,7 +124,7 @@ export function App({ store, personId, shared, lang, banner, settings, repair, s
     <MessagesContext value={t}>
       <SessionContext value={session}>
         <ToastArea onRefusal={store.onRefusal}>
-          <div className={shared ? 'pl-28' : ''}>
+          <div className="wide:pl-28">
             {banner}
             {!fresh && (
               <p role="status" className="flex items-center justify-center gap-2 px-4 pt-3 text-sm text-soft">
@@ -131,25 +132,25 @@ export function App({ store, personId, shared, lang, banner, settings, repair, s
                 {waits ? t.waits : t.stale}
               </p>
             )}
+            <main
+              className={`mx-auto px-5 pt-5 pb-[calc(8rem+env(safe-area-inset-bottom))] wide:pb-24 ${shared ? '' : 'max-w-2xl lg:max-w-5xl lg:px-8 lg:pt-8'}`}
+            >
+              <header className="mb-5 flex items-start justify-between gap-3">
+                <div className="wide:flex wide:items-baseline wide:gap-4">
+                  <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">{t[screen]}</h1>
+                  {screen === 'today' && <p className="text-soft first-letter:uppercase">{t.date(today)}</p>}
+                </div>
+                {screen !== 'settings' && <ToSettings />}
+              </header>
+              {Current ? <Current key={`${personId} ${shared}`} at={at} /> : settings}
+            </main>
           </div>
-          <main
-            className={`mx-auto px-5 pt-5 ${shared ? 'pb-24 pl-33' : 'max-w-2xl pb-[calc(8rem+env(safe-area-inset-bottom))]'}`}
-          >
-            <header className={`flex items-start justify-between gap-3 ${shared ? 'mb-4' : 'mb-5'}`}>
-              <div className={shared ? 'flex items-baseline gap-4' : ''}>
-                <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">{t[screen]}</h1>
-                {screen === 'today' && <p className="text-soft first-letter:uppercase">{t.date(today)}</p>}
-              </div>
-              {screen !== 'settings' && <ToSettings />}
-            </header>
-            {Current ? <Current key={`${personId} ${shared}`} at={at} /> : settings}
-          </main>
-          <div className={shared ? railFrame : barFrame}>
+          <div className={`${barFrame} ${railFrame}`}>
             <nav
               aria-label={t.nav}
-              className={shared ? '' : 'flex-1 rounded-full border border-line bg-card p-1 shadow-lg'}
+              className="flex-1 rounded-full border border-line bg-card p-1 shadow-lg wide:flex-none wide:rounded-none wide:border-0 wide:bg-transparent wide:p-0 wide:shadow-none"
             >
-              <ul className={shared ? 'flex flex-col gap-2' : 'flex'}>
+              <ul className="flex wide:flex-col wide:gap-2">
                 {(Object.keys(screens) as Screen[]).map((s) => {
                   const Icon = icons[s]
                   return (
@@ -157,7 +158,7 @@ export function App({ store, personId, shared, lang, banner, settings, repair, s
                       <a
                         href={`#/${s}`}
                         aria-current={s === screen ? 'page' : undefined}
-                        className={`flex h-14 flex-col items-center justify-center gap-0.5 text-xs text-soft aria-[current]:bg-well aria-[current]:font-medium aria-[current]:text-ink ${shared ? 'rounded-xl' : 'rounded-full'}`}
+                        className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-xs text-soft wide:rounded-xl aria-[current]:bg-well aria-[current]:font-medium aria-[current]:text-ink"
                       >
                         <Icon aria-hidden className="size-5.5" strokeWidth={1.75} />
                         {t[s]}
@@ -167,7 +168,10 @@ export function App({ store, personId, shared, lang, banner, settings, repair, s
                 })}
               </ul>
             </nav>
-            {screen === 'today' && <NewChore />}
+            {/* In the rail it keeps its room on every screen, so that the places above never move. */}
+            <div className="empty:hidden wide:empty:block wide:h-16 wide:self-center">
+              {screen === 'today' && <NewChore />}
+            </div>
           </div>
         </ToastArea>
       </SessionContext>

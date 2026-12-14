@@ -7,6 +7,7 @@ for (const scheme of ['light', 'dark'])
   for (const [kind, viewport, q] of [
     ['phone', { width: 390, height: 844 }, 'shared=0'],
     ['tablet', { width: 1180, height: 820 }, 'shared=1'],
+    ['desktop', { width: 1440, height: 900 }, 'shared=0'],
   ])
     for (const screen of ['today', 'lists', 'home', 'settings']) {
       const page = await browser.newPage({ viewport, colorScheme: scheme })

@@ -271,6 +271,7 @@ test.describe('The demo', () => {
 for (const [kind, viewport, shared] of [
   ['phone', { width: 390, height: 844 }, 0],
   ['tablet', tablet, 1],
+  ['desktop', { width: 1440, height: 900 }, 0],
 ] as const)
   for (const colorScheme of ['light', 'dark'] as const)
     test.describe(`Everyone can use it: ${kind}, ${colorScheme}`, () => {

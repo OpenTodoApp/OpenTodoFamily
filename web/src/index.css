@@ -12,6 +12,16 @@
   }
 }
 
+/* A computer, or a screen that the home shares: the places are in a rail on the left, not in a bar below. */
+@custom-variant wide {
+  [data-shared] & {
+    @slot;
+  }
+  @media (min-width: 64rem) {
+    @slot;
+  }
+}
+
 @font-face {
   font-family: 'Family Inter';
   src: url('./assets/fonts/InterVariable-latin.woff2') format('woff2');

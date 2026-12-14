@@ -23,7 +23,7 @@ export function ToastArea({ onRefusal, children }: { onRefusal: HouseholdStore['
       {children}
       <div
         role="status"
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(9rem+env(safe-area-inset-bottom))] in-data-shared:bottom-20 z-10 flex justify-center px-4"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(9rem+env(safe-area-inset-bottom))] z-10 wide:bottom-20 flex justify-center px-4"
       >
         {line && (
           <div

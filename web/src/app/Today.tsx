@@ -221,6 +221,24 @@ export function Today() {
     .map((p): [Person, Chore[]] => [p, due.filter((c) => whose(c) === p.id)])
     .filter(([, chores]) => chores.length > 0)
 
+  const done = day.done.length > 0 && (
+    <section className="flex flex-col gap-2">
+      <h2 className="px-1 text-sm font-medium text-soft">{t.done}</h2>
+      <ul className="px-1">
+        {day.done.map((c) => {
+          const by = person(c.personId)
+          return (
+            <li key={`${c.choreId} ${c.day}`} className="flex min-h-10 items-center gap-3 text-soft">
+              <Check aria-hidden className="size-4 shrink-0" strokeWidth={2} />
+              <span className="min-w-0 flex-1 truncate">{c.title}</span>
+              {by && <Face person={by} />}
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+
   return (
     <OneTapContext value={oneTap}>
       <div className="flex flex-col gap-6">
@@ -250,30 +268,20 @@ export function Today() {
             )}
           </div>
         ) : (
-          <>
-            {day.mine.length > 0 && <Group title={t.mine}>{day.mine.map((c) => row(c))}</Group>}
-            {day.anyones.length > 0 && <Group title={t.anyones}>{day.anyones.map((c) => row(c, taker(c)))}</Group>}
-            {day.others.length > 0 && <Group title={t.others}>{day.others.map((c) => row(c, face(c)))}</Group>}
-            {day.later.length > 0 && <Group title={t.later}>{day.later.map((c) => row(c, face(c), false))}</Group>}
-          </>
+          // On a computer what is mine or could be is on the left, the rest beside it.
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8 lg:*:min-w-0 lg:*:flex-1 *:empty:hidden">
+            <div className="flex flex-col gap-6">
+              {day.mine.length > 0 && <Group title={t.mine}>{day.mine.map((c) => row(c))}</Group>}
+              {day.anyones.length > 0 && <Group title={t.anyones}>{day.anyones.map((c) => row(c, taker(c)))}</Group>}
+            </div>
+            <div className="flex flex-col gap-6">
+              {day.others.length > 0 && <Group title={t.others}>{day.others.map((c) => row(c, face(c)))}</Group>}
+              {day.later.length > 0 && <Group title={t.later}>{day.later.map((c) => row(c, face(c), false))}</Group>}
+              {done}
+            </div>
+          </div>
         )}
-        {day.done.length > 0 && (
-          <section className="flex flex-col gap-2">
-            <h2 className="px-1 text-sm font-medium text-soft">{t.done}</h2>
-            <ul className="px-1">
-              {day.done.map((c) => {
-                const by = person(c.personId)
-                return (
-                  <li key={`${c.choreId} ${c.day}`} className="flex min-h-10 items-center gap-3 text-soft">
-                    <Check aria-hidden className="size-4 shrink-0" strokeWidth={2} />
-                    <span className="min-w-0 flex-1 truncate">{c.title}</span>
-                    {by && <Face person={by} />}
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
-        )}
+        {shared && done}
       </div>
       {opened && <ChoreDetails chore={opened} onClose={() => setOpen(undefined)} />}
       {asked && <WhoDidIt chore={asked} onClose={stopAsking} />}
