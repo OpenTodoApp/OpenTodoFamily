@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 // rooms says in one line each who looks after a room and what is done there.
@@ -144,7 +145,7 @@ func TestRooms(t *testing.T) {
 
 	// When it was last done, here and in OpenTodo.
 	shower := f.find("Shower")
-	undo = f.must(f.home.Tick(ctx, f.ari, shower.ID, now, &ari))
+	undo = f.must(f.home.Tick(ctx, f.ari, shower.ID, now, &ari, time.Time{}))
 	if c := f.find("Shower"); c.DoneAt == 0 || c.Day != day(7) || f.who(c.HolderID) != "Sam" {
 		f.Errorf("%+v", c)
 	}
@@ -158,7 +159,7 @@ func TestRooms(t *testing.T) {
 	}
 	// Before its day.
 	mirror := f.find("Mirror")
-	f.must(f.home.Tick(ctx, f.ari, mirror.ID, mirror.Day, &ari))
+	f.must(f.home.Tick(ctx, f.ari, mirror.ID, mirror.Day, &ari, time.Time{}))
 	if c := f.find("Mirror"); c.Day != day(7) {
 		f.Errorf("%+v", c)
 	}

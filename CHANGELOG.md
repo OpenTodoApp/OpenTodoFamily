@@ -3,6 +3,11 @@
 What changed for the people who use or run OpenTodoFamily. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0, a new 0.x may need a step, and it is written here.
 
+## Unreleased
+
+- **Chores can be ticked without a network.** The tick is kept on the device, also when the app is closed, and counts from
+  the moment you made it.
+
 ## 0.2.0 - 2026-12-14
 
 - **Today starts with the chores.** The day is one line on a phone and opens with a tap; on a tablet or a computer it is

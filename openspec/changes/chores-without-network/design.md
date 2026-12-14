@@ -21,7 +21,7 @@ A chore just added, or just made from an appointment, has an id of the app's own
 
 ### D3. The tick says when it was made
 
-The server writes the time it hears of a tick. Made in the evening and sent in the morning, it would count for the wrong day, and a chore that repeats some days after the last time would move. The action carries the time. The server takes it unless it lies in the future or more than seven days back; then it uses the nearest allowed time, because a phone's clock may be wrong.
+The server writes the time it hears of a tick. Made in the evening and sent in the morning, it would count for the wrong day, and a chore that repeats some days after the last time would move. The action carries the time. OpenTodo keeps that time, but counts the next date from the moment it hears of the tick, so the server corrects the date of a chore that repeats a number of days after the last time. The server takes it unless it lies in the future or more than seven days back; then it uses the nearest allowed time, because a phone's clock may be wrong.
 
 ### D4. Undo depends on what the server may have heard
 

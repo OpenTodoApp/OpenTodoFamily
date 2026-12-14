@@ -197,7 +197,7 @@ func TestHousehold(t *testing.T) {
 		f.ok(undo(ctx, f.sam))
 		f.want("Dishes", now+" anyone")
 		f.must(f.home.Take(ctx, f.sam, id, sam))
-		untick := f.must(f.home.Tick(ctx, f.sam, id, now, &sam))
+		untick := f.must(f.home.Tick(ctx, f.sam, id, now, &sam, time.Time{}))
 		f.want("Dishes", day(1)+" anyone")
 		f.wantDone("Dishes", now+" Sam")
 		f.ok(untick(ctx, f.sam))
@@ -213,7 +213,7 @@ func TestHousehold(t *testing.T) {
 		}
 		f.must(f.home.GiveBack(ctx, f.sam, id, sam))
 		f.want("Plants", now+" Sam, today anyone")
-		f.must(f.home.Tick(ctx, f.ari, id, now, &ari))
+		f.must(f.home.Tick(ctx, f.ari, id, now, &ari, time.Time{}))
 		f.want("Plants", day(1)+" Sam")
 		f.wantDone("Plants", now+" Ari")
 	})
@@ -253,18 +253,18 @@ func TestHousehold(t *testing.T) {
 		tablet := f.ari
 		tablet.Shared = true
 		f.want("Table", now+" Bo")
-		undo := f.must(f.home.Tick(ctx, tablet, id, now, &sam))
+		undo := f.must(f.home.Tick(ctx, tablet, id, now, &sam, time.Time{}))
 		f.want("Table", day(1)+" Bo")
 		f.wantDone("Table", now+" Sam")
 		f.ok(undo(ctx, tablet))
 		f.want("Table", now+" Bo")
-		f.must(f.home.Tick(ctx, tablet, id, now, &f.bo))
+		f.must(f.home.Tick(ctx, tablet, id, now, &f.bo, time.Time{}))
 		f.wantDone("Table", now+" Bo")
-		f.must(f.home.Tick(ctx, tablet, id, day(1), nil))
+		f.must(f.home.Tick(ctx, tablet, id, day(1), nil, time.Time{}))
 		f.wantDone("Table", now+" Bo", day(1)+" anyone")
 		f.want("Table", day(2)+" Bo")
 		once := f.add(ChoreInput{Title: "Parcel", HolderID: &sam})
-		undo = f.must(f.home.Tick(ctx, tablet, once, now, &f.bo))
+		undo = f.must(f.home.Tick(ctx, tablet, once, now, &f.bo, time.Time{}))
 		f.wantDone("Parcel", now+" Bo")
 		f.ok(undo(ctx, tablet))
 		f.want("Parcel", now+" Sam")
@@ -278,7 +278,7 @@ func TestHousehold(t *testing.T) {
 			errs := make([]error, 20)
 			for i := range 20 {
 				by := []Actor{f.ari, f.sam}[i%2]
-				wg.Go(func() { _, errs[i] = f.home.Tick(ctx, by, id, now, &by.ID) })
+				wg.Go(func() { _, errs[i] = f.home.Tick(ctx, by, id, now, &by.ID, time.Time{}) })
 			}
 			wg.Wait()
 			f.ok(errors.Join(errs...))
@@ -294,10 +294,61 @@ func TestHousehold(t *testing.T) {
 		id := f.add(ChoreInput{Title: "Hob", Repeat: daily})
 		lossy := f.sam
 		lossy.Caller = losesReplies(f, f.sam)
-		f.must(f.home.Tick(ctx, lossy, id, now, &sam))
-		f.must(f.home.Tick(ctx, lossy, id, now, &sam)) // the phone asks again
+		f.must(f.home.Tick(ctx, lossy, id, now, &sam, time.Time{}))
+		f.must(f.home.Tick(ctx, lossy, id, now, &sam, time.Time{})) // the phone asks again
 		f.want("Hob", day(1)+" anyone")
 		f.wantDone("Hob", now+" Sam")
+	})
+
+	t.Run("ticked without a network, and sent later", func(t *testing.T) {
+		f := in(t)
+		at := func(ago time.Duration) time.Time { return time.Now().Add(-ago) }
+		on := func(when time.Time, days int) string { return when.AddDate(0, 0, days).Format(time.DateOnly) }
+		for _, c := range []struct {
+			name string
+			made time.Time
+			want string // the day it counts from
+		}{
+			{"Yesterday", at(24 * time.Hour), on(at(24*time.Hour), 5)},
+			{"Clock ahead", at(-48 * time.Hour), on(at(0), 5)},
+			{"Too long ago", at(240 * time.Hour), on(at(168*time.Hour), 5)},
+		} {
+			id := f.add(ChoreInput{Title: c.name, Repeat: &Repeat{Days: 5, From: "elastic"}})
+			f.must(f.home.Tick(ctx, f.sam, id, now, &sam, c.made))
+			if got := f.find(c.name).Day; got != c.want {
+				f.Errorf("%s comes back on %s, not %s", c.name, got, c.want)
+			}
+			h := f.read()
+			i := slices.IndexFunc(h.Completions, func(d Completion) bool { return d.Title == c.name })
+			if c.name == "Yesterday" && (i < 0 || h.Completions[i].At != c.made.UnixMilli()) {
+				f.Error("it was done at another time", h.Completions)
+			}
+		}
+
+		// Yesterday's, sent this morning: today is still to do.
+		for _, c := range []ChoreInput{{Title: "Beds", Day: day(-1), Repeat: daily}, {Title: "Paper", Day: day(-1), Repeat: &Repeat{Days: 7, From: "fixed"}}} {
+			id := f.add(c)
+			f.must(f.home.Tick(ctx, f.sam, id, day(-1), &sam, at(24*time.Hour)))
+			f.want(c.Title, day(c.Repeat.Days-1)+" anyone")
+			f.wantDone(c.Title, day(-1)+" Sam")
+		}
+
+		// Undo finds it where it was put.
+		id := f.add(ChoreInput{Title: "Descale", Repeat: &Repeat{Days: 5, From: "elastic"}})
+		f.ok(f.must(f.home.Tick(ctx, f.sam, id, now, &sam, at(24*time.Hour)))(ctx, f.sam))
+		f.want("Descale", now+" anyone")
+
+		id = f.add(ChoreInput{Title: "Litter", Repeat: daily})
+		f.must(f.home.Tick(ctx, f.sam, id, now, &sam, at(time.Hour)))
+		f.want("Litter", day(1)+" anyone")
+		// Ari ticked the same day without a network, and the server no longer knows either of them.
+		undo := f.must(f.home.Tick(ctx, f.ari, id, now, &ari, at(2*time.Hour)))
+		f.want("Litter", day(1)+" anyone")
+		f.wantDone("Litter", now+" Sam")
+		if err := undo(ctx, f.ari); err != errTooLate {
+			f.Error("it says that it was put back:", err)
+		}
+		f.wantDone("Litter", now+" Sam")
 	})
 
 	t.Run("changing and removing a chore", func(t *testing.T) {
@@ -486,7 +537,7 @@ func TestHousehold(t *testing.T) {
 		if _, err := f.home.AddChore(ctx, tablet, f.key(), ChoreInput{Title: "X", Day: now}); err != errNotYours {
 			f.Error("the tablet does more than everyone may:", err)
 		}
-		f.must(f.home.Tick(ctx, tablet, f.add(ChoreInput{Title: "Anyway"}), now, &f.bo))
+		f.must(f.home.Tick(ctx, tablet, f.add(ChoreInput{Title: "Anyway"}), now, &f.bo, time.Time{}))
 		f.ok(undo(ctx, f.ari))
 		if has(f.bo) != "" || len(f.read().Roles) != 0 {
 			f.Errorf("%+v", f.read().Roles)

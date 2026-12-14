@@ -40,6 +40,7 @@ func (r *Refusal) Error() string { return r.Code }
 var (
 	errMissing   = &Refusal{"not_found", "It is not there any more."}
 	errTaken     = &Refusal{"taken", "Someone else has it now."}
+	errTooLate   = &Refusal{"too_late", "It is too late to undo this."}
 	errNotYours  = &Refusal{"not_yours", "That is for someone else to decide."}
 	errEmpty     = &Refusal{"empty", "It needs a name."}
 	errNameTaken = &Refusal{"name_taken", "There is already one with this name."}

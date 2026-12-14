@@ -51,6 +51,9 @@ sign in again.
 
 **It cannot be installed, or does not open without a network.** Both need [https](server.md#https).
 
+**I ticked a chore without a network, and the others do not see it.** It is sent when that phone has the app open with a
+network. Signing out there before that drops it.
+
 **No notifications.** They need https too, and on an iPhone the app opened from the Home Screen. Turn them on in Settings on
 that phone. The server must be able to reach the internet.
 

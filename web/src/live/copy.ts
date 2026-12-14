@@ -2,11 +2,13 @@ import type { Action, By } from '../household/actions'
 import type { Household } from '../household/types'
 import type { Me } from './api'
 
-/** A change to a list that waits for the network. */
-export interface Kept {
+/** A change to a list, or a ticked chore, that waits for the network. */
+export interface KeptAction {
   action: Action
   by: By
 }
+/** An undo waits only behind a change that the server may have heard of. */
+export type Kept = KeptAction | { undo: string }
 
 /** What this device keeps of a home, for opening it without a network. */
 export interface Copy {

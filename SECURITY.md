@@ -46,7 +46,7 @@ still learns that this server wrote to that phone, and when. The browser's addre
 
 ## Good to know
 
-- Each browser keeps a copy of the home, so that the app opens without a network. Signing out there removes it. Signing a
+- Each browser keeps a copy of the home, and the ticks that wait to be sent, so that the app works without a network. Signing out there removes it. Signing a
   lost phone out from another device ends its access, but the copy goes only when that phone is online again with the
   app open.
 - Signing out on a person's last device forgets their token here. The token itself **stays valid in OpenTodo** until it

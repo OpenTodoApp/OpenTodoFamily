@@ -6,10 +6,15 @@ import { listeners, type HouseholdStore } from '../household/store'
 import { newId, type AddCalendar, type Admit, type Invite, type Share, type WeekOfMeals } from '../app/context'
 import type { Chore, Household, Meal } from '../household/types'
 import { received, Refused, type Call, type Sent } from './api'
-import type { Kept } from './copy'
+import type { Kept, KeptAction } from './copy'
 
 /** A change that the server has not answered yet, shown as if it had happened. */
-type Waiting = (Kept & { sent?: boolean }) | { undo: string; sent?: boolean }
+type Waiting = Kept & {
+  /** It was on its way at least once: the server may have it. */
+  sent?: boolean
+  /** A chore that only the app knew when it was ticked. */
+  unnamed?: boolean
+}
 
 export interface RemoteStore extends HouseholdStore {
   /** Sends what waits, and reads the household again. */
@@ -25,7 +30,7 @@ export interface RemoteStore extends HouseholdStore {
 
 export interface Start {
   household: Household
-  /** Changes to lists from an earlier visit. */
+  /** What waited when the app was closed. */
   waiting?: Kept[]
   /** Hears everything worth keeping on this device. */
   keep?: (household: Household, waiting: Kept[]) => void
@@ -36,9 +41,11 @@ export interface Start {
 const again = [500, 2000]
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
-/** These say what should be true, so it does no harm to send them late or twice. The rest depends on who was first. */
-const canWait = (w: Waiting): w is Kept =>
-  !('undo' in w) && ['addShopping', 'tickItem', 'moveItem', 'addToList'].includes(w.action.type)
+/**
+ * These say what should be true, so it does no harm to send them late or twice. A ticked chore names the day that the
+ * person saw. The rest depends on who was first.
+ */
+const late = ['addShopping', 'tickItem', 'moveItem', 'addToList', 'tick']
 
 /**
  * Keeps what the server said last, and shows the changes still on their way on top of it. They are sent one at a time
@@ -63,12 +70,18 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
   /** Changes without those that were undone while they still waited. */
   const standing = () => {
     const undone = new Set(waiting.map((w) => 'undo' in w && w.undo))
-    return waiting.filter((w): w is Kept => !('undo' in w) && !undone.has(w.action.id))
+    return waiting.filter((w): w is KeptAction & Waiting => !('undo' in w) && !undone.has(w.action.id))
+  }
+  const canWait = (w: Waiting): boolean => {
+    if ('undo' in w) return waiting.some((x) => !('undo' in x) && x.action.id === w.undo && canWait(x))
+    if (!late.includes(w.action.type)) return false
+    // Adding the chore may still fail, and then there is nothing to tick.
+    return !(w.unnamed && w.action.type === 'tick' && !named.has(w.action.chore))
   }
   const show = () => {
     const now = standing()
     shown = now.reduce((h, w) => apply(h, rename(w.action), w.by).household, base)
-    if (!over) keep?.(base, now.filter(canWait).map(({ action, by }) => ({ action: rename(action), by }))) // prettier-ignore
+    if (!over) keep?.(base, waiting.filter(canWait).map((w) => ('undo' in w ? { undo: w.undo } : { action: rename(w.action), by: w.by }))) // prettier-ignore
     changed.tell()
   }
   const setFresh = (next: boolean) => {
@@ -136,7 +149,8 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
     for (let attempt = 0; ; attempt++) {
       try {
         if ('undo' in w) return await call('POST', '/undo', { id: w.undo })
-        return await call('POST', '/actions', rename(w.action))
+        const action = rename(w.action)
+        return await call('POST', '/actions', action.type === 'tick' ? { ...action, at: w.by.now } : action)
       } catch (e) {
         // Once it is known that nobody answers, one try is enough.
         const last = !fresh || attempt >= again.length
@@ -161,16 +175,16 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
       } catch (e) {
         if (signedOut(e)) break
         if (e instanceof Refused && e.unreachable) {
-          // Lists wait for the network. What cannot wait goes back now, wherever it stands.
+          // Some changes wait for the network. What cannot wait goes back now, wherever it stands.
           fresh = false
-          const ids = new Set(waiting.map((x) => !('undo' in x) && x.action.id))
-          const lost = waiting.some((x) => ('undo' in x ? !ids.has(x.undo) : !canWait(x)))
-          waiting = standing().filter(canWait)
+          const left = waiting.filter(canWait)
+          const lost = left.length < waiting.length
+          waiting = left
           show()
           if (lost) refused.tell(e.code)
           break
         }
-        waiting = waiting.filter((x) => x !== w)
+        waiting = waiting.filter((x) => x !== w && !('undo' in x && !('undo' in w) && x.undo === w.action.id))
         stale = true // the refusal says that what is shown here is old
         refused.tell(e instanceof Refused ? e.code : 'internal')
       }
@@ -265,7 +279,8 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
     act: (action, by) => {
       const next = apply(shown, rename(action), by).household
       if (next === shown) return undefined
-      const w: Waiting = { action, by }
+      const unnamed = action.type === 'tick' && !base.chores.some((c) => c.id === store.idNow(action.chore))
+      const w: Waiting = { action, by, unnamed }
       waiting = [...waiting, w]
       show()
       void send()
@@ -274,9 +289,8 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
           store.act({ ...action, id: `${action.id}-undo`, on: !action.on }, { ...by, now: Date.now() })
           return
         }
-        // Still here and not being sent right now: it has not happened, or nobody has heard of it yet.
-        const here = waiting.includes(w)
-        if (here && (!w.sent || !sending)) waiting = waiting.filter((x) => x !== w)
+        // Never sent, so nobody has heard of it.
+        if (waiting.includes(w) && !w.sent) waiting = waiting.filter((x) => x !== w)
         else waiting = [...waiting, { undo: action.id }]
         show()
         void send()

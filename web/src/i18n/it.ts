@@ -48,7 +48,7 @@ export const it: Messages = {
   iAmHere: 'Sono di nuovo qui',
 
   stale: 'Nessun collegamento. Potrebbe non essere aggiornato.',
-  waits: 'Nessun collegamento. Le liste si salveranno.',
+  waits: 'Nessun collegamento. Si salverà più tardi.',
 
   mine: 'Tocca a te',
   anyones: 'Chi può?',

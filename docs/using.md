@@ -56,7 +56,16 @@ your OpenTodo password. Whoever may not see a list finds no trace of it, and the
 
 **Use it again** makes everything that was ticked on a list to do once more: the suitcase for the next trip.
 
-Installed over https, lists open without a network, and what you tick is saved when it returns.
+Installed over https, lists open without a network, and what you tick is saved when it returns. Chores work the same way:
+see [Without a network](#without-a-network).
+
+## Without a network
+
+Over https, the app opens with what it last knew. You can tick chores, and tick, add and move things on lists. It waits on
+that device, also when you close the app, and is sent the next time the app is open with a network. A chore counts from the
+moment you ticked it, up to seven days back. If someone else did it meanwhile, it is done once.
+
+Everything else needs the network, such as taking a chore or planning a meal, and the app says when it was not saved.
 
 ## Meals
 

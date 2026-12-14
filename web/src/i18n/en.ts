@@ -51,7 +51,7 @@ export const en = {
   iAmHere: 'I’m here again',
 
   stale: 'No connection. This may be out of date.',
-  waits: 'No connection. Lists will be saved.',
+  waits: 'No connection. This will be saved later.',
 
   mine: 'Yours',
   anyones: 'Who can?',

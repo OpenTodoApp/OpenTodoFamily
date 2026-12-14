@@ -75,12 +75,12 @@ func TestTurns(t *testing.T) {
 			t.Errorf("%s: %v", title, task.Rotation)
 		}
 		has(id, title, now+" Ari", "Ari")
-		undo := f.must(f.home.Tick(ctx, f.ari, id, now, &ari))
+		undo := f.must(f.home.Tick(ctx, f.ari, id, now, &ari, time.Time{}))
 		has(id, title, day(1)+" Sam", "Sam")
 		f.wantDone(title, now+" Ari")
 		f.ok(undo(ctx, f.ari))
 		has(id, title, now+" Ari", "Ari")
-		f.must(f.home.Tick(ctx, f.ari, id, now, &ari))
+		f.must(f.home.Tick(ctx, f.ari, id, now, &ari, time.Time{}))
 
 		// Finished in OpenTodo, with a restart in between.
 		f.settle()
@@ -103,9 +103,9 @@ func TestTurns(t *testing.T) {
 	has(id, "Table", now+" Sam", "Sam")
 	f.must(f.home.GiveBack(ctx, f.sam, id, sam))
 	has(id, "Table", now+" Sam, today anyone", "anyone")
-	f.must(f.home.Tick(ctx, tablet, id, now, &ari))
+	f.must(f.home.Tick(ctx, tablet, id, now, &ari, time.Time{}))
 	has(id, "Table", day(1)+" Bo", "Bo")
-	f.must(f.home.Tick(ctx, tablet, id, day(1), nil))
+	f.must(f.home.Tick(ctx, tablet, id, day(1), nil, time.Time{}))
 	has(id, "Table", day(2)+" Sam", "Sam")
 
 	// The names follow when one changes, and whoever is gone has no turn.
@@ -204,7 +204,7 @@ func TestAway(t *testing.T) {
 
 	// The days go by. Nothing is lost by a restart, and the one who stood in had a turn.
 	f.must(f.home.SetAway(ctx, f.sam, sam, week))
-	f.must(f.home.Tick(ctx, f.ari, bins, now, &ari))
+	f.must(f.home.Tick(ctx, f.ari, bins, now, &ari, time.Time{}))
 	f.want("Bins", day(1)+" Sam, today Ari")
 	f.open()
 	f.doneInOpenTodo(cat)
@@ -219,7 +219,7 @@ func TestAway(t *testing.T) {
 	f.must(f.home.SetAway(ctx, f.sam, sam, nil))
 	want("Sam; Ari; Sam, today Ari; Sam; Sam; Sam")
 	there("Sam Ari Ari Sam Sam Sam")
-	f.must(f.home.Tick(ctx, f.ari, plants, now, &ari))
+	f.must(f.home.Tick(ctx, f.ari, plants, now, &ari, time.Time{}))
 	f.want("Plants", day(1)+" Sam")
 
 	// Back on the day, without anyone saying so.

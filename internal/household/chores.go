@@ -87,8 +87,9 @@ func (m *Home) remember(ctx context.Context, by Actor, c *Chore) error {
 }
 
 // Tick finishes the day of a chore that the person saw. A nil personID means that nobody says who did it. Sent again, or
-// by two people at once, it finishes that day only.
-func (m *Home) Tick(ctx context.Context, by Actor, choreID, day string, personID *string) (Undo, error) {
+// by two people at once, it finishes that day only. A phone without a network sends it later: made says when it was
+// ticked, and is zero for now.
+func (m *Home) Tick(ctx context.Context, by Actor, choreID, day string, personID *string, made time.Time) (Undo, error) {
 	defer m.locks.lock(choreID)()
 	v, err := m.view(ctx, by)
 	if err != nil {
@@ -96,7 +97,7 @@ func (m *Home) Tick(ctx context.Context, by Actor, choreID, day string, personID
 	}
 	c := v.chore(choreID)
 	if c == nil || c.Day != "" && c.Day != day {
-		return nothing, nil // already done
+		return tooLate, nil // already done
 	}
 	before := *v.task(choreID)
 	// OpenTodo writes down the owner of the token as who did it; anyone else is named.
@@ -111,7 +112,8 @@ func (m *Home) Tick(ctx context.Context, by Actor, choreID, day string, personID
 	if err := m.remember(ctx, by, c); err != nil {
 		return nil, err
 	}
-	change := map[string]any{"completed_at": m.Now().UnixMilli(), "fields": map[string]any{v.lists.Who: orNull(who)}}
+	done := doneAt(made, m.Now())
+	change := map[string]any{"completed_at": done.UnixMilli(), "fields": map[string]any{v.lists.Who: orNull(who)}}
 	after, err := by.Caller.PatchTask(ctx, choreID, change)
 	if errors.Is(err, opentodo.ErrUnreachable) {
 		// The answer is lost, not always the change: look before saying that it failed, and never send it twice.
@@ -126,10 +128,44 @@ func (m *Home) Tick(ctx context.Context, by Actor, choreID, day string, personID
 	if err != nil {
 		return nil, gone(err)
 	}
+	after = m.countFrom(context.WithoutCancel(ctx), by, c, after, done)
 	if err := m.settle(context.WithoutCancel(ctx), by, choreID); err != nil {
 		return nil, err
 	}
 	return m.untick(c, &before, dayOf(after)), nil
+}
+
+// countFrom puts right the next day of a chore that comes back some days after the last time, when it was ticked on
+// another day than today: OpenTodo counts from the moment it hears of it. The day itself is done whatever happens here.
+func (m *Home) countFrom(ctx context.Context, by Actor, c *Chore, after *opentodo.Task, done time.Time) *opentodo.Task {
+	now := m.Now()
+	if c.Repeat == nil || c.Repeat.From != "elastic" || c.Repeat.Days == 0 || after.Due == nil ||
+		done.In(now.Location()).Format(time.DateOnly) == now.Format(time.DateOnly) {
+		return after
+	}
+	due := *after.Due
+	due.Date = done.In(now.Location()).AddDate(0, 0, c.Repeat.Days).Format(time.DateOnly)
+	if right, err := by.Caller.PatchTask(ctx, c.ID, map[string]any{"due": due}); err == nil {
+		return right
+	}
+	return after
+}
+
+// tooLate is the undo of a tick that changed nothing: the day was done before it came.
+func tooLate(context.Context, Actor) error { return errTooLate }
+
+// longest is how far back a tick may have been made.
+const longest = 7 * 24 * time.Hour
+
+// doneAt is when a chore counts as done. The clock of a phone may be wrong, so it is not believed without limits.
+func doneAt(made, now time.Time) time.Time {
+	if made.IsZero() || made.After(now) {
+		return now
+	}
+	if oldest := now.Add(-longest); made.Before(oldest) {
+		return oldest
+	}
+	return made
 }
 
 func dayOf(t *opentodo.Task) string {

@@ -314,6 +314,103 @@ describe('shopping without a network', () => {
   })
 })
 
+describe('ticking chores without a network', () => {
+  const tick = (id: string, chore = 'dishes'): Action => ({ id, type: 'tick', chore, day: today, person: 'ari' })
+  const open = (s: ReturnType<typeof server>, waiting: Kept[] = []) => {
+    let kept: Kept[] = []
+    const refused = vi.fn<(code: string) => void>()
+    const call = vi.fn(s.call)
+    const store = remoteStore(
+      { household: received(start, today, itemKey), waiting, onSignedOut: () => {}, keep: (_, w) => (kept = w) },
+      call as Call,
+    )
+    store.onRefusal(refused)
+    return { store, refused, call, kept: () => structuredClone(kept) }
+  }
+  const done = (h: Household) => h.completions.map((c) => c.title)
+
+  it('survives closing the app, and says when it was ticked', async () => {
+    const s = server()
+    s.set({ down: true })
+    const first = open(s)
+    const evening = by.now - 60_000
+    first.store.act(tick('tick-1'), { ...by, now: evening })
+    await settle()
+    expect(done(first.store.get())).toEqual(['Dishes'])
+    expect([first.store.waits(), first.refused.mock.calls.length]).toEqual([true, 0])
+
+    const second = open(s, first.kept())
+    expect(done(second.store.get())).toEqual(['Dishes'])
+    s.set({ down: false })
+    await second.store.refresh()
+    await settle()
+    expect(done(s.state())).toEqual(['Dishes'])
+    expect(second.call).toHaveBeenCalledWith('POST', '/actions', { ...tick('tick-1'), at: evening })
+    expect([second.store.waits(), second.kept()]).toEqual([false, []])
+  })
+  it('is undone on the server too when its answer was lost', async () => {
+    const s = server()
+    const { store, refused, kept } = open(s)
+    s.set({ loseReply: true })
+    const undo = store.act(tick('tick-1'), by)!
+    await vi.advanceTimersByTimeAsync(100)
+    s.set({ down: true })
+    await settle()
+    expect(done(s.state())).toEqual(['Dishes']) // the app cannot know
+    undo()
+    await settle()
+    expect(done(store.get())).toEqual([])
+    expect(kept()).toHaveLength(2)
+    s.set({ down: false })
+    const later = open(s, kept())
+    expect(done(later.store.get())).toEqual([])
+    await later.store.refresh()
+    await settle()
+    expect(done(s.state())).toEqual([])
+    expect([later.kept(), refused.mock.calls, later.refused.mock.calls]).toEqual([[], [], []])
+  })
+  it('goes back with a chore that could not be added', async () => {
+    const s = server()
+    const { store, refused, kept } = open(s)
+    s.set({ down: true })
+    store.act({ id: 'rides-1', type: 'setRides', event: 'e', rides: [{ way: 'there', title: 'Drop off Bo', day: today, person: 'ari' }] }, by) // prettier-ignore
+    store.act(tick('tick-1', store.get().chores.find((c) => c.ride)!.id), by)
+    store.act(tick('tick-2'), by)
+    await settle()
+    expect(done(store.get())).toEqual(['Dishes'])
+    expect(kept()).toMatchObject([{ action: { id: 'tick-2' } }])
+    expect(refused).toHaveBeenCalledExactlyOnceWith('offline')
+  })
+  it('says so when the server no longer knows what to undo, and the chore stays done', async () => {
+    const s = server()
+    const { store, refused, kept } = open(s)
+    const undo = store.act(tick('tick-1'), by)!
+    await settle()
+    s.set({ refuse: 'too_late' })
+    undo()
+    await vi.advanceTimersByTimeAsync(0)
+    s.set({ refuse: '' })
+    await store.refresh()
+    await settle()
+    expect(refused).toHaveBeenCalledExactlyOnceWith('too_late')
+    expect([done(store.get()), kept()]).toEqual([['Dishes'], []])
+  })
+  it('forgets the undo of a tick that was refused', async () => {
+    const s = server()
+    s.set({ down: true })
+    const { store, refused, kept } = open(s)
+    const undo = store.act(tick('tick-1'), by)!
+    await settle()
+    undo()
+    await settle()
+    s.set({ down: false, refuse: 'not_found' })
+    await store.refresh()
+    await settle()
+    expect([kept(), refused.mock.calls]).toEqual([[], [['not_found']]])
+    expect(s.calls).not.toContain('POST /undo')
+  })
+})
+
 describe('the copy on the device', () => {
   const me = { id: 'ari', name: 'Ari', shared: false }
   afterEach(() => {

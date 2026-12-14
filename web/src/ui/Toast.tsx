@@ -28,7 +28,7 @@ export function ToastArea({ onRefusal, children }: { onRefusal: HouseholdStore['
         {line && (
           <div
             key={line.n}
-            className="arrives pointer-events-auto flex max-w-full items-center gap-2 rounded-xl bg-ink py-1 pr-1 pl-4 text-page shadow-lg"
+            className="arrives pointer-events-auto flex max-w-full items-center gap-2 rounded-xl bg-ink px-4 py-1 text-page has-[button]:pr-1 shadow-lg"
           >
             <span className="min-w-0 py-2 break-words">{line.text}</span>
             {line.undo && (

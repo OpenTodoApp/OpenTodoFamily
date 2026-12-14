@@ -98,10 +98,12 @@ func (s *Server) photo(w http.ResponseWriter, r *http.Request, v *visitor) error
 
 // action is one change. ID is chosen by the app, so that a change can be sent again when no answer came.
 type action struct {
-	ID       string               `json:"id"`
-	Type     string               `json:"type"`
-	Chore    string               `json:"chore"`
-	Day      string               `json:"day"`
+	ID    string `json:"id"`
+	Type  string `json:"type"`
+	Chore string `json:"chore"`
+	Day   string `json:"day"`
+	// At is when a chore was ticked, in milliseconds, or 0 for now.
+	At       int64                `json:"at"`
 	Person   *string              `json:"person"`
 	Area     string               `json:"area"`
 	Item     string               `json:"item"`
@@ -175,7 +177,11 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 	case "giveBack":
 		return h.GiveBack(ctx, by, a.Chore, person)
 	case "tick":
-		return h.Tick(ctx, by, a.Chore, a.Day, a.Person)
+		made := time.Time{}
+		if a.At > 0 {
+			made = time.UnixMilli(a.At)
+		}
+		return h.Tick(ctx, by, a.Chore, a.Day, a.Person, made)
 	case "addChore":
 		return h.AddChore(ctx, by, a.ID, a.Input)
 	case "changeChore":

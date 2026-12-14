@@ -535,14 +535,18 @@ test('OpenTodo goes away and comes back', async ({ browser, home }) => {
   await saved
   await expect(page.getByRole('button', { name: 'Done: Dishes' })).toBeVisible()
   await home.stopOpenTodo()
-  await page.getByRole('button', { name: 'Done: Dishes' }).click()
+  // Somebody else may be first to take it, so that does not wait. What is done is done.
+  await page.getByRole('button', { name: 'I’ll take it: Dishes' }).click()
   await expect(page.getByText('Not saved: OpenTodo does not answer.')).toBeVisible()
   await expect(page.getByText('No connection. This may be out of date.')).toBeVisible()
   await expect(group(page, 'Who can?')).toContainText('Dishes')
+  await page.getByRole('button', { name: 'Done: Dishes' }).click()
+  await expect(page.getByText('No connection. This will be saved later.')).toBeVisible()
   await home.startOpenTodo()
   await expect(page.getByText('No connection.')).toHaveCount(0, { timeout: 15_000 })
-  await page.getByRole('button', { name: 'Done: Dishes' }).click()
   await expect(group(page, 'Done today')).toContainText('Dishes')
+  const { tasks } = await home.sam.call<{ tasks: { title: string; completed_at?: number }[] }>('GET', '/tasks')
+  expect(tasks.find((t) => t.title === 'Dishes')!.completed_at).toBeTruthy()
 })
 
 test('a lost phone is signed out from another device', async ({ browser, home }) => {
@@ -599,7 +603,7 @@ test('a whole trip to the store without a network', async ({ browser, home }) =>
   await expect(group(page, 'Taken').getByRole('checkbox')).toHaveCount(10)
   await field.fill('tahini')
   await page.keyboard.press('Enter')
-  await expect(page.getByText('No connection. Lists will be saved.')).toBeVisible()
+  await expect(page.getByText('No connection. This will be saved later.')).toBeVisible()
   await audit(page)
   await page.close()
 
@@ -626,6 +630,54 @@ test('a whole trip to the store without a network', async ({ browser, home }) =>
       .filter((t) => ['tahini', 'lemons'].includes(t))
       .sort(),
   ).toEqual(['lemons', 'tahini'])
+})
+
+test('chores ticked without a network are kept, and done once', async ({ browser, home }) => {
+  const context = await browser.newContext(phone)
+  let page = await enter(browser, home, home.sam, phone, false, context)
+  for (const name of ['Water the plants', 'Feed the cat', 'Take out the bins']) {
+    await addChore(page, name)
+    await expect(page.getByRole('button', { name: `Done: ${name}` })).toBeVisible()
+  }
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await expect(async () => expect(await page.evaluate(() => caches.keys())).toHaveLength(1)).toPass()
+  await page.waitForTimeout(500)
+
+  await context.setOffline(true)
+  await page.reload()
+  await page.getByRole('button', { name: 'Done: Water the plants' }).click()
+  await expect(page.getByText('No connection. This will be saved later.')).toBeVisible()
+  const ticked = Date.now()
+  await page.waitForTimeout(600)
+  await page.getByRole('button', { name: 'Done: Feed the cat' }).click()
+  await expect(group(page, 'Done today').getByText('Feed the cat')).toBeVisible()
+  await page.waitForTimeout(600)
+  await page.getByRole('button', { name: 'Done: Take out the bins' }).click()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByRole('button', { name: 'Done: Take out the bins' })).toBeVisible()
+  await audit(page)
+  await page.close()
+
+  // Somebody else does one of them meanwhile.
+  const atHome = await enter(browser, home, home.ari)
+  await atHome.getByRole('button', { name: 'Done: Feed the cat' }).click()
+  await expect(group(atHome, 'Done today').getByText('Feed the cat')).toBeVisible()
+  await atHome.waitForTimeout(4000) // so that the two times can be told apart
+
+  page = await context.newPage()
+  await page.goto(home.url)
+  await expect(group(page, 'Done today').getByText('Water the plants')).toBeVisible()
+  await context.setOffline(false)
+  for (const p of [page, atHome]) {
+    await expect(group(p, 'Done today').getByText('Water the plants')).toBeVisible({ timeout: 15_000 })
+    await expect(group(p, 'Done today').getByText('Feed the cat')).toHaveCount(1)
+    await expect(p.getByRole('button', { name: 'Done: Take out the bins' })).toBeVisible()
+    await expect(p.getByText('No connection')).toHaveCount(0)
+  }
+  const { tasks } = await home.sam.call<{ tasks: { title: string; completed_at?: number }[] }>('GET', '/tasks')
+  const at = (title: string) => tasks.find((t) => t.title === title)!.completed_at
+  expect(Math.abs(at('Water the plants')! - ticked)).toBeLessThan(3000)
+  expect(at('Take out the bins')).toBeFalsy()
 })
 
 test('a device keeps nothing after signing out, and shows nothing of a home it was never in', async ({
@@ -662,7 +714,7 @@ test('signed out while shopping waits: it is saved for the same person, and for 
     await context.setOffline(true)
     await page.getByLabel('What do we need?').fill(thing)
     await page.keyboard.press('Enter')
-    await expect(page.getByText('No connection. Lists will be saved.')).toBeVisible()
+    await expect(page.getByText('No connection. This will be saved later.')).toBeVisible()
     await other.getByRole('link', { name: 'Settings', exact: true }).click()
     await other.getByRole('button', { name: /^Sign out: / }).click()
     await expect(other.getByRole('button', { name: /^Sign out: / })).toHaveCount(0)
