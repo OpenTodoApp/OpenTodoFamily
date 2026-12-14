@@ -85,7 +85,8 @@ export async function startHouse({
     const child = run(openTodo, {
       OPENTODO_ADDR: `${host}:${todoPort}`,
       OPENTODO_DATA_DIR: join(data, 'opentodo'),
-      OPENTODO_BASE_URL: 'https://todo.example.com',
+      // Its own web app opens only at this address.
+      OPENTODO_BASE_URL: host === '127.0.0.1' ? 'https://todo.example.com' : todo,
       OPENTODO_SETUP_TOKEN: 'house-setup-token',
     })
     await up(`${todo}/api/v1/health`)
