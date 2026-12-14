@@ -66,6 +66,17 @@ func (l *live) tell(personID string) {
 	}
 }
 
+// renew gives a person's devices the token that replaced theirs.
+func (l *live) renew(p *store.Person) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for news, v := range l.devices {
+		if v.person.ID == p.ID {
+			l.devices[news] = &visitor{v.signIn, p}
+		}
+	}
+}
+
 // looking gives one device of each person that is looking.
 func (l *live) looking() map[string]*visitor {
 	l.mu.Lock()

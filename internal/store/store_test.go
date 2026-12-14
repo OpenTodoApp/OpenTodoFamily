@@ -189,8 +189,14 @@ func TestNewTokenReplacesTheOldOne(t *testing.T) {
 	if _, p, err := s.Find(ctx, phone, now); err != nil || p.Token != "otw_newer" {
 		t.Fatalf("got %+v, %v", p, err)
 	}
-	if err := s.EndPerson(ctx, "ari"); err != nil {
+	if newer, err := s.Refused(ctx, ari); err != nil || newer == nil || newer.Token != "otw_newer" {
+		t.Fatalf("a token that was replaced signs out: %+v, %v", newer, err)
+	}
+	if _, _, err := s.Find(ctx, phone, now); err != nil {
 		t.Fatal(err)
+	}
+	if newer, err := s.Refused(ctx, renewed); err != nil || newer != nil {
+		t.Fatalf("got %+v, %v", newer, err)
 	}
 	if _, _, err := s.Find(ctx, phone, now); !errors.Is(err, ErrNotFound) {
 		t.Fatal(err)

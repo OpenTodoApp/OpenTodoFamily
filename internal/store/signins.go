@@ -131,10 +131,25 @@ func (s *Store) End(ctx context.Context, personID string, id int64) (last *Perso
 	return last, nil
 }
 
-// EndPerson signs a person out everywhere, as when OpenTodo no longer accepts their token.
-func (s *Store) EndPerson(ctx context.Context, personID string) error {
-	_, err := s.db.ExecContext(ctx, "DELETE FROM people WHERE id = ?", personID)
-	return err
+// Refused says that OpenTodo no longer accepts a person's token. It signs them out everywhere, unless another device has
+// brought a newer token since: that one is returned instead.
+func (s *Store) Refused(ctx context.Context, p Person) (newer *Person, err error) {
+	err = s.inTx(ctx, func(tx *sql.Tx) error {
+		now, err := s.person(ctx, tx, p.ID)
+		if errors.Is(err, ErrNotFound) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if now.Token != p.Token {
+			newer = now
+			return nil
+		}
+		_, err = tx.ExecContext(ctx, "DELETE FROM people WHERE id = ?", p.ID)
+		return err
+	})
+	return newer, err
 }
 
 // EndExpired removes the sign-ins nobody used for too long, and returns the people whose last one it was.

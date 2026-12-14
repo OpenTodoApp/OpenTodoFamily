@@ -158,6 +158,30 @@ func TestFromSetupToTheThread(t *testing.T) {
 		}
 	})
 
+	t.Run("signing in on a second device leaves the first one in", func(t *testing.T) {
+		ctx, leave := context.WithCancel(ctx)
+		running := make(chan struct{})
+		go func() { defer close(running); s.Run(ctx) }()
+		defer func() { leave(); <-running }()
+		open := httptest.NewServer(s)
+		defer open.Close()
+		r, _ := http.NewRequestWithContext(ctx, "GET", open.URL+"/api/events", nil)
+		phone(r)
+		r.Host = s.PublicURL.Host
+		stream, err := http.DefaultClient.Do(r)
+		if err != nil || stream.StatusCode != 200 {
+			t.Fatal(stream, err)
+		}
+		defer func() { _ = stream.Body.Close() }()
+		second := enter(t, ot.Sam, false) // replaces the token that the open stream began with
+		time.Sleep(5 * s.pollEvery)
+		for name, who := range map[string]func(*http.Request){"first": phone, "second": second} {
+			if got := ask(s, "GET", "/api/household", "", who); got.Code != 200 {
+				t.Errorf("the %s device is out: %s", name, got.Body)
+			}
+		}
+	})
+
 	t.Run("the tablet follows", func(t *testing.T) {
 		running, stop := context.WithCancel(ctx)
 		defer stop()

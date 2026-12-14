@@ -21,15 +21,26 @@ func (s *Server) householdRoutes() {
 }
 
 // asPerson runs a call with a person's own token. When OpenTodo no longer accepts it, that person has to sign in again,
-// and nobody else.
+// and nobody else. A sign-in on another device replaces the token, so a refused one may only be the one from before.
 func (s *Server) asPerson(ctx context.Context, v *visitor, call func(household.Actor) error) error {
-	err := call(household.Actor{ID: v.person.ID, Caller: s.openTodo.WithToken(v.person.Token), Shared: v.signIn.Shared})
-	switch {
-	case opentodo.IsStatus(err, http.StatusUnauthorized):
-		if err := s.Store.EndPerson(ctx, v.person.ID); err != nil {
-			return err
+	person := v.person
+	try := func() error {
+		return call(household.Actor{ID: person.ID, Caller: s.openTodo.WithToken(person.Token), Shared: v.signIn.Shared})
+	}
+	err := try()
+	for opentodo.IsStatus(err, http.StatusUnauthorized) {
+		newer, failed := s.Store.Refused(ctx, *person)
+		if failed != nil {
+			return failed
 		}
-		return errSignedOut
+		if newer == nil {
+			return errSignedOut
+		}
+		person = newer
+		s.live.renew(newer)
+		err = try()
+	}
+	switch {
 	case errors.Is(err, opentodo.ErrUnreachable):
 		s.Log.Warn("OpenTodo does not answer", "error", err)
 		return errUnreachable
