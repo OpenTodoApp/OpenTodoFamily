@@ -9,5 +9,9 @@ export default defineConfig({
   workers: 4,
   timeout: 60_000,
   expect: { timeout: 8000 },
-  use: { launchOptions: { executablePath: process.env.CHROMIUM_PATH }, trace: 'retain-on-failure' },
+  use: {
+    channel: 'chromium', // the whole browser: the smaller one for tests refuses notifications
+    launchOptions: { executablePath: process.env.CHROMIUM_PATH },
+    trace: 'retain-on-failure',
+  },
 })
