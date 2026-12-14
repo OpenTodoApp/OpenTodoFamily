@@ -1,0 +1,42 @@
+package store
+
+import (
+	"context"
+	"errors"
+)
+
+// Ride says which appointment a chore belongs to, and on which way: "there" or "back".
+type Ride struct {
+	ChoreID, EventID, Way string
+	// At is when the appointment began or ended, as the calendar said it, and Day where the chore was put for that.
+	At, Day string
+}
+
+// Rides lists them all, by chore.
+func (s *Store) Rides(ctx context.Context) (all map[string]Ride, err error) {
+	rows, err := s.db.QueryContext(ctx, "SELECT chore_id, event_id, way, at, day FROM rides")
+	if err != nil {
+		return nil, err
+	}
+	defer func() { err = errors.Join(err, rows.Close()) }()
+	all = map[string]Ride{}
+	for rows.Next() {
+		var r Ride
+		if err := rows.Scan(&r.ChoreID, &r.EventID, &r.Way, &r.At, &r.Day); err != nil {
+			return nil, err
+		}
+		all[r.ChoreID] = r
+	}
+	return all, rows.Err()
+}
+
+// SetRide writes one down, and forgets those of a month before.
+func (s *Store) SetRide(ctx context.Context, r Ride) error {
+	_, err := s.db.ExecContext(ctx, "INSERT OR REPLACE INTO rides (chore_id, event_id, way, at, day) VALUES (?, ?, ?, ?, ?)",
+		r.ChoreID, r.EventID, r.Way, r.At, r.Day)
+	if err != nil {
+		return err
+	}
+	_, err = s.db.ExecContext(ctx, "DELETE FROM rides WHERE day < date(?, '-31 days')", r.Day)
+	return err
+}

@@ -154,3 +154,11 @@ Il nome della casa resta quello del workspace in OpenTodo: cambiarlo qui lo camb
 **Coolify:** l'installazione dell'utente (`todo-family.open-todo.app`) ora risponde. In `docs/coolify.md` ho aggiunto la porta interna 8080, che gli avevo consigliato; non ho la conferma che sia stata quella a risolvere.
 
 **Liste che si riusano, e un finale** (change `lists-used-again`, `a-good-end`). «Usa di nuovo» rimette da fare tutto quello che era spuntato, con un solo Annulla e anche senza rete: OpenTodo riapre già da sé una cosa che torna in lista, quindi sul server non è cambiato niente. La spunta di una faccenda si vede piena per un quinto di secondo prima che la riga vada via; sulle liste no, perché in negozio si spunta in fretta. A giornata finita, le facce di chi ha fatto qualcosa, senza numeri. Il breve colpo di vibrazione non l'ho sentito: serve un telefono vero, e su iPhone Safari non lo permette.
+
+**Chi accompagna, chi riprende** (change `who-takes-who-picks-up`). Toccando un appuntamento si sceglie chi accompagna e chi riprende; diventano due faccende di quel giorno, con l'ora letta dall'appuntamento. Se l'appuntamento cambia giorno le faccende lo seguono, anche con l'app chiusa, salvo quella che qualcuno ha spostato a mano. Se l'appuntamento sparisce le faccende restano: non si distingue «annullato» da «troppo lontano». Il legame sta nel nostro database, non in OpenTodo.
+
+Provato con due dispositivi contro l'OpenTodo della PR #2959 e contro la 1.20.0, dove i calendari non ci sono e non cambia niente. Nella CI la parte con i calendari si salta finché quella PR non è in una versione rilasciata (punto 1.3 aperto). Dove qualcuno ha un ruolo che non può cambiare le faccende, il tablet condiviso mostra e non cambia: è la regola che c'era già.
+
+La CI del commit sull'aspetto della casa era rossa per una prova: se la cena arriva mentre Oggi è già aperta, la giornata resta aperta, e la prova aspettava di aprirla. Corretta. Primo caricamento da 119,7 a 118,5 KB, spostando fuori le impostazioni dei calendari.
+
+**Il piano della sezione 4 è finito.** Aspettano l'utente: la 0.2.0, e la PR #2959.

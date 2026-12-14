@@ -73,6 +73,13 @@ var migrations = []string{
 	   photo BLOB NOT NULL, -- sealed
 	   hash TEXT NOT NULL -- tells one photo from the next
 	 ) STRICT;`,
+	`CREATE TABLE rides (
+	   chore_id TEXT PRIMARY KEY,
+	   event_id TEXT NOT NULL,
+	   way TEXT NOT NULL,
+	   at TEXT NOT NULL,
+	   day TEXT NOT NULL
+	 ) STRICT;`,
 }
 
 const (

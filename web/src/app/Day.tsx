@@ -1,7 +1,7 @@
 import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { useMessages } from '../i18n'
-import { Events } from './Calendars'
+import { Events } from './Events'
 import { useSession } from './context'
 import { DayMeals } from './DayMeals'
 import { useDayline, useNow } from './useDayline'

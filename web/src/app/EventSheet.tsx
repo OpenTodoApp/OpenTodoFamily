@@ -1,0 +1,60 @@
+import { useState } from 'react'
+import type { OnDay } from '../household/calendars'
+import { whose } from '../household/chores'
+import { rideAt, rideOf, ways, type Way } from '../household/rides'
+import { useMessages } from '../i18n'
+import { Button, Sheet } from '../ui/controls'
+import { FacePicker } from '../ui/Face'
+import { useSay } from '../ui/Toast'
+import { useSession } from './context'
+
+/** An appointment, and who brings someone there and back. */
+export default function EventSheet({ event, personId, onClose }: OnDay & { onClose: () => void }) {
+  const t = useMessages()
+  const say = useSay()
+  const { act, household, person } = useSession()
+  const [who, setWho] = useState(() => {
+    const now = (way: Way) => {
+      const ride = rideOf(household, event.id, way)
+      return ride && whose(ride)
+    }
+    return { there: now('there'), back: now('back') }
+  })
+  const times = ways.map((way) => rideAt(event, way).time)
+  const people = household.people.filter((p) => p.id !== personId)
+
+  const save = () => {
+    const rides = ways.flatMap((way) => {
+      const chosen = who[way]
+      if (chosen === undefined) return []
+      const title = t.goesChore[way](event.title, person(personId)?.name)
+      return [{ way, title, day: rideAt(event, way).day, person: chosen }]
+    })
+    const undo = act({ type: 'setRides', event: event.id, rides })
+    if (undo) say(t.changed(event.title), undo)
+    onClose()
+  }
+  return (
+    <Sheet title={event.title} onClose={onClose}>
+      <p className="-mt-3 text-soft">
+        {[times[0] ? [...new Set(times)].join(' – ') : t.allDay, event.place].filter(Boolean).join(' · ')}
+      </p>
+      {ways.map((way) => (
+        <div key={way}>
+          <h3 className="mb-1 text-sm font-medium text-soft">{t.goes[way]()}</h3>
+          <FacePicker
+            label={t.goes[way]()}
+            people={people}
+            anyone={t.anyone}
+            chosen={who[way]}
+            // A second tap takes the choice away: nobody has to go.
+            onPick={(id) => setWho({ ...who, [way]: who[way] === id ? undefined : id })}
+          />
+        </div>
+      ))}
+      <Button kind="main" onClick={save}>
+        {t.save}
+      </Button>
+    </Sheet>
+  )
+}

@@ -87,6 +87,7 @@ export interface ChoreInput {
   repeat?: Repeat
   doneMeans?: string
   turns?: string[]
+  ride?: Chore['ride']
 }
 
 /** Who gets a new chore of an area when nobody says: its only holder, or else anyone. */
@@ -110,11 +111,18 @@ export function changeChore(h: Household, choreId: string, input: ChoreInput): C
   if (!before || before.finished || !title) return nothing(h)
   // Today's stand-in stays only when neither the holder nor the day is what changed.
   const standIn = before.holderId === input.holderId && before.day === input.day ? before.standIn : undefined
-  const { doneAt } = before
+  const { doneAt, ride } = before
   return change(
     h,
     before,
-    withTurns({ ...input, id: choreId, title, ...(doneAt && { doneAt }), ...(standIn && { standIn }) }),
+    withTurns({
+      ...input,
+      id: choreId,
+      title,
+      ...(doneAt && { doneAt }),
+      ...(ride && { ride }),
+      ...(standIn && { standIn }),
+    }),
   )
 }
 

@@ -4,7 +4,7 @@ import { mealsOf } from '../household/meals'
 import type { Day } from '../household/types'
 import { useMessages } from '../i18n'
 import { Face } from '../ui/Face'
-import { time, timed } from './Calendars'
+import { time, timed } from './Events'
 import { useSession } from './context'
 
 const MealSheet = lazy(() => import('./MealSheet').then((m) => ({ default: m.MealSheet })))

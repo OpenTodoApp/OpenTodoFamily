@@ -1,6 +1,7 @@
 import { createContext, lazy, Suspense, useContext, useState } from 'react'
 import { whose } from '../household/chores'
 import { daysBetween } from '../household/days'
+import { rideAt } from '../household/rides'
 import type { Chore } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button } from '../ui/controls'
@@ -44,7 +45,14 @@ function ChoreRow({
   }
   const days = daysBetween(chore.day, today)
   const when = !dated ? undefined : days > 0 ? t.since(days, chore.day) : days < 0 ? t.on(-days, chore.day) : undefined
-  const below = [household.areas.find((a) => a.id === chore.areaId)?.name, when].filter(Boolean).join(' · ')
+  const event = chore.ride && household.events.find((e) => e.id === chore.ride!.eventId)
+  const below = [
+    event && rideAt(event, chore.ride!.way).time,
+    household.areas.find((a) => a.id === chore.areaId)?.name,
+    when,
+  ]
+    .filter(Boolean)
+    .join(' · ')
   return (
     <li className="flex min-h-14 items-center pr-3">
       {onTick ? (

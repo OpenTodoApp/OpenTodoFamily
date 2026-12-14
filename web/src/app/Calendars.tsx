@@ -1,6 +1,5 @@
 import { ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
-import type { OnDay } from '../household/calendars'
 import type { Calendar } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button, Sheet, TextField } from '../ui/controls'
@@ -8,36 +7,6 @@ import { Face, FacePicker } from '../ui/Face'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
 import { usePassword } from './usePassword'
-
-/** A time or a meal, and what it is: side by side, or above it in the narrow column of a shared screen. */
-export const timed = 'flex min-w-0 flex-1 items-center gap-x-3 lg:in-data-shared:block'
-export const time = 'w-20 shrink-0 text-sm break-words text-soft lg:in-data-shared:block lg:in-data-shared:w-auto'
-
-/** What the home's calendars have for a day. */
-export function Events({ events }: { events: OnDay[] }) {
-  const t = useMessages()
-  const { person } = useSession()
-  if (!events.length) return null
-  return (
-    <ul aria-label={t.calendars} className="divide-y divide-line">
-      {events.map(({ event, from, until, personId }) => {
-        const whose = person(personId)
-        return (
-          <li key={event.id} className="flex min-h-14 items-center gap-3 px-4 py-2">
-            <span className={timed}>
-              <span className={time}>{from ?? (until ? t.untilTime(until) : t.allDay)}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block break-words">{event.title}</span>
-                {event.place && <span className="block truncate text-sm text-soft">{event.place}</span>}
-              </span>
-            </span>
-            {whose && <Face person={whose} />}
-          </li>
-        )
-      })}
-    </ul>
-  )
-}
 
 /** The calendars the home looks at, in the settings. An OpenTodo that shares none has no such place. */
 export function Calendars() {

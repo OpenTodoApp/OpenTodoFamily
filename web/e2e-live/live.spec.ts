@@ -349,7 +349,11 @@ test('meals: chosen in the kitchen, cooked from a recipe written in OpenTodo', a
   await sheet.getByRole('button', { name: 'Put on the shopping list' }).click()
   await sheet.getByRole('button', { name: 'Put on the shopping list' }).click()
   await sams.getByRole('link', { name: 'Today' }).click()
-  await sams.getByRole('region', { name: 'The day' }).getByRole('button', { expanded: false }).first().click()
+  // The day is one line, or stays open when the dinner comes while it is being looked at.
+  const theDay = sams.getByRole('region', { name: 'The day' })
+  await expect(theDay).toContainText('Baked pasta')
+  const unfold = theDay.getByRole('button', { expanded: false }).first()
+  if (await unfold.isVisible()) await unfold.click()
   await expect(tonight(sams)).toContainText('Baked pasta')
   await expect(tonight(sams).getByRole('img', { name: 'Sam' })).toBeVisible()
   await sams.getByRole('link', { name: 'Lists' }).click()
@@ -405,7 +409,7 @@ test('calendars: added on a phone, seen in the kitchen', async ({ browser, home 
     await expect(aris.getByText('Calendars')).toHaveCount(0)
     return
   }
-  const day = new Date().toLocaleDateString('sv').replaceAll('-', '')
+  let day = new Date().toLocaleDateString('sv').replaceAll('-', '')
   const school = createServer((r, answer) => {
     if (r.url !== '/bo.ics') return void answer.writeHead(404).end()
     const event = `BEGIN:VEVENT\r\nUID:1\r\nDTSTAMP:20260101T000000Z\r\nSUMMARY:Dentist\r\nDTSTART:${day}T153000\r\nDTEND:${day}T160000\r\nEND:VEVENT\r\n` // prettier-ignore
@@ -438,6 +442,40 @@ test('calendars: added on a phone, seen in the kitchen', async ({ browser, home 
   await audit(kitchen)
   await aris.getByRole('link', { name: 'Today' }).click()
   await expect(aris.getByRole('region', { name: 'The day' })).toContainText('Dentist')
+
+  // Who takes Bo there is said in the kitchen, and is a chore on that person's phone.
+  await events(kitchen)
+    .getByRole('button', { name: /Dentist/ })
+    .click()
+  const ride = kitchen.getByRole('dialog')
+  await ride.getByRole('group', { name: 'Who drops off?' }).getByRole('button', { name: 'Ari' }).click()
+  await ride.getByRole('group', { name: 'Who picks up?' }).getByRole('button', { name: 'Anyone' }).click()
+  await audit(kitchen)
+  await ride.getByRole('button', { name: 'Save' }).click()
+  await expect(events(kitchen)).toContainText('Ari drops off')
+  await expect(group(aris, 'Yours')).toContainText('Drop off Bo: Dentist15:30', { timeout: 15_000 })
+  await expect(group(aris, 'Who can?')).toContainText('Pick up Bo: Dentist16:00')
+
+  // The appointment is moved to tomorrow, and the chores go along.
+  const tomorrow = new Date()
+  tomorrow.setDate(tomorrow.getDate() + 1)
+  day = tomorrow.toLocaleDateString('sv').replaceAll('-', '')
+  const { subscriptions } = await home.ari.call<{ subscriptions: { id: string }[] }>(
+    'GET',
+    '/calendar-feeds/subscriptions',
+  )
+  await home.ari.call('POST', `/calendar-feeds/subscriptions/${subscriptions[0].id}/refresh`, {})
+  await expect(async () => {
+    await aris.reload()
+    await expect(group(aris, 'The next days')).toContainText('Drop off Bo', { timeout: 1000 })
+    await expect(group(aris, 'Yours')).toHaveCount(0, { timeout: 1000 })
+  }).toPass({ timeout: 40_000 })
+  day = new Date().toLocaleDateString('sv').replaceAll('-', '')
+  await home.ari.call('POST', `/calendar-feeds/subscriptions/${subscriptions[0].id}/refresh`, {})
+  await expect(async () => {
+    await aris.reload()
+    await expect(group(aris, 'Yours')).toContainText('Drop off Bo', { timeout: 1000 })
+  }).toPass({ timeout: 40_000 })
 
   // Sam may say whose it is, and nothing else; nobody is told the address.
   const sams = await enter(browser, home, home.sam)

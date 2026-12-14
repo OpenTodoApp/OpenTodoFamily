@@ -177,6 +177,14 @@ export const en = {
   calendarName: 'Name',
   whoseCalendar: 'Whose is it?',
   allDay: 'All day',
+  goes: {
+    there: (name?: string) => (name ? `${name} drops off` : 'Who drops off?'),
+    back: (name?: string) => (name ? `${name} picks up` : 'Who picks up?'),
+  },
+  goesChore: {
+    there: (event: string, name?: string) => `${name ? `Drop off ${name}` : 'Drop off'}: ${event}`,
+    back: (event: string, name?: string) => `${name ? `Pick up ${name}` : 'Pick up'}: ${event}`,
+  },
   untilTime: (time: string) => `until ${time}`,
 
   /** Offered where a home adds one. */

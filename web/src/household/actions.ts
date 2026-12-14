@@ -16,6 +16,7 @@ import {
 } from './meals'
 import { addList, addToList, removeItem, removeList, renameList, shareList, tickListItem } from './lists'
 import { addPerson, admit, changePerson, removePerson, type PersonInput } from './people'
+import { setRides, type RideInput } from './rides'
 import { addRooms, type Room } from './rooms'
 import { setLook, type LookInput } from './home'
 import { addRole, changeRole, giveRole, removeRole, type RoleInput } from './roles'
@@ -31,6 +32,8 @@ type Doing =
   | { type: 'addChore'; input: ChoreInput }
   | { type: 'changeChore'; chore: string; input: ChoreInput }
   | { type: 'removeChore'; chore: string }
+  /** Who brings someone to an appointment, and back. */
+  | { type: 'setRides'; event: string; rides: RideInput[] }
   | { type: 'addRooms'; rooms: Room[] }
   | { type: 'changeArea'; area: string; name: string; includes: string }
   | { type: 'removeArea'; area: string; chores: boolean }
@@ -105,6 +108,8 @@ export function apply(h: Household, a: Action, { me, now }: By): Change {
       return changeChore(h, a.chore, a.input)
     case 'removeChore':
       return removeChore(h, a.chore)
+    case 'setRides':
+      return setRides(h, a.id, a.event, a.rides)
     case 'addRooms':
       return addRooms(h, a.id, a.rooms)
     case 'changeArea':

@@ -122,11 +122,15 @@ func (m *Home) view(ctx context.Context, by Actor) (*view, error) {
 	if err != nil {
 		return nil, err
 	}
+	rides, err := m.Store.Rides(ctx)
+	if err != nil {
+		return nil, err
+	}
 	src, err := fetch(ctx, by.Caller, workspace, lists, m.Now())
 	if err != nil {
 		return nil, err
 	}
-	src.standIns, src.shared, src.calendarOf = standIns, shared, calendarOf
+	src.standIns, src.shared, src.calendarOf, src.rides = standIns, shared, calendarOf, rides
 	members, err := m.membersOf(ctx, src.workspace)
 	if err != nil {
 		return nil, err
@@ -136,6 +140,7 @@ func (m *Home) view(ctx context.Context, by Actor) (*view, error) {
 	}
 	h := src.household(lists, m.Now())
 	h.Lists = src.lists(h, lists, by)
+	h.addRides(rides)
 	photoOf := func(id string) string {
 		if hash := photos[id]; hash != "" {
 			return "/api/photos/" + id + "?v=" + hash

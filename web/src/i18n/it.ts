@@ -173,6 +173,14 @@ export const it: Messages = {
   calendarName: 'Nome',
   whoseCalendar: 'Di chi è?',
   allDay: 'Tutto il giorno',
+  goes: {
+    there: (name) => (name ? `${name} accompagna` : 'Chi accompagna?'),
+    back: (name) => (name ? `${name} riprende` : 'Chi riprende?'),
+  },
+  goesChore: {
+    there: (event, name) => `${name ? `Accompagnare ${name}` : 'Accompagnare'}: ${event}`,
+    back: (event, name) => `${name ? `Riprendere ${name}` : 'Riprendere'}: ${event}`,
+  },
   untilTime: (time) => `fino alle ${time}`,
 
   mealtimes: ['Colazione', 'Pranzo', 'Merenda', 'Cena'],

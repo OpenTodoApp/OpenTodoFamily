@@ -129,7 +129,9 @@ type Chore struct {
 	// Turns are the people who do it one after the other. HolderID is then whose turn it is.
 	Turns []string `json:"turns,omitempty"`
 	// DoneAt is when it was last done, in milliseconds, or 0.
-	DoneAt   int64 `json:"doneAt,omitempty"`
+	DoneAt int64 `json:"doneAt,omitempty"`
+	// Ride is the appointment it belongs to, if any.
+	Ride     *Ride `json:"ride,omitempty"`
 	position float64
 	arranged arrangement
 }
@@ -219,6 +221,7 @@ type source struct {
 	meals                    []opentodo.Task
 	notes                    []opentodo.Note // of the meals project
 	standIns                 map[string]store.StandIn
+	rides                    map[string]store.Ride
 	shared                   map[string]store.SharedList
 	calendars                []opentodo.Calendar // nil when there cannot be any
 	events                   []opentodo.Event

@@ -222,7 +222,7 @@ func (m *Home) settleAll(ctx context.Context, by Actor) error {
 		}
 		errs = append(errs, err)
 	}
-	return errors.Join(errs...)
+	return errors.Join(append(errs, m.goAlongAll(ctx, by, v))...)
 }
 
 // Settle hands turns on, gives the chores of whoever is away to others, and ends what was for one day, as when a chore

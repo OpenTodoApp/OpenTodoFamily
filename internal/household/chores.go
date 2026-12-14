@@ -266,19 +266,24 @@ func (m *Home) AddChore(ctx context.Context, by Actor, key string, in ChoreInput
 	if err != nil {
 		return nil, err
 	}
+	_, undo, err := m.addChore(ctx, by, v, key, in)
+	return undo, err
+}
+
+func (m *Home) addChore(ctx context.Context, by Actor, v *view, key string, in ChoreInput) (id string, undo Undo, err error) {
 	p, err := m.properties(ctx, by, v, &in)
 	if err != nil {
-		return nil, err
+		return "", nil, err
 	}
 	p["project_id"] = v.lists.Chores
 	made, err := by.Caller.CreateTask(opentodo.WithKey(ctx, key), p)
 	if err != nil {
-		return nil, gone(err)
+		return "", nil, gone(err)
 	}
 	if err := m.settle(ctx, by, made.ID); err != nil {
-		return nil, err
+		return "", nil, err
 	}
-	return func(ctx context.Context, by Actor) error { return gone(by.Caller.DeleteTask(ctx, made.ID)) }, nil
+	return made.ID, func(ctx context.Context, by Actor) error { return gone(by.Caller.DeleteTask(ctx, made.ID)) }, nil
 }
 
 // ChangeChore replaces what a chore says. Its open day goes to the new holder too.

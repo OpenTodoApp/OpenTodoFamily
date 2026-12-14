@@ -270,7 +270,12 @@ const generations: Build = (today, lang) => {
         repeat: weekly,
         turns: ['ari', 'kai', 'bo'],
       },
-      { title: s('Accompagnare Noor alla visita', 'Go with Noor to the appointment'), holderId: 'kai', day: today },
+      {
+        title: s('Accompagnare Noor alla visita', 'Go with Noor to the appointment'),
+        holderId: 'kai',
+        day: today,
+        ride: { eventId: 'e2', way: 'there' },
+      },
       {
         title: s('Pulire il frigorifero', 'Clean the fridge'),
         holderId: 'toni',

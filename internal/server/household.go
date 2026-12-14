@@ -136,6 +136,9 @@ type action struct {
 	// Address is a calendar's. It is passed on and not kept.
 	Address  string `json:"address"`
 	Calendar string `json:"calendar"`
+	// Event is an appointment, and Rides who brings someone there and back.
+	Event string                `json:"event"`
+	Rides []household.RideInput `json:"rides"`
 	// Date is the id of one, and Yearly and Birthday say what it is.
 	Date     string `json:"date"`
 	Yearly   bool   `json:"yearly"`
@@ -146,7 +149,7 @@ var actionID = regexp.MustCompile(`^[A-Za-z0-9-]{8,64}$`)
 
 // everyday is what a shared screen may do: the things of every day, and nothing about who lives here or looks after what.
 var everyday = map[string]bool{
-	"take": true, "giveBack": true, "tick": true, "addChore": true, "changeChore": true, "removeChore": true, "answer": true,
+	"take": true, "giveBack": true, "tick": true, "addChore": true, "changeChore": true, "removeChore": true, "setRides": true, "answer": true,
 	"addShopping": true, "tickItem": true, "moveItem": true, "addToList": true, "removeItem": true,
 	"addSection": true, "renameSection": true, "removeSection": true, "orderSections": true,
 	"setAway": true, "setMeal": true, "removeMeal": true, "setMeals": true, "addRecipe": true, "changeRecipe": true, "removeRecipe": true,
@@ -179,6 +182,8 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 		return h.ChangeChore(ctx, by, a.Chore, a.Input)
 	case "removeChore":
 		return h.RemoveChore(ctx, by, a.Chore)
+	case "setRides":
+		return h.SetRides(ctx, by, a.ID, a.Event, a.Rides)
 	case "addRooms":
 		return h.AddRooms(ctx, by, a.ID, a.Rooms)
 	case "changeArea":

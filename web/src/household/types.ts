@@ -76,6 +76,8 @@ export interface Chore {
   repeat?: Repeat
   areaId?: string
   doneMeans?: string
+  /** The appointment it belongs to. */
+  ride?: { eventId: string; way: 'there' | 'back' }
   /** When it was last done, in milliseconds. */
   doneAt?: number
   /** Set when a chore that does not repeat is finished. */

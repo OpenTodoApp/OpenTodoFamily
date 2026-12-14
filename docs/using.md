@@ -135,6 +135,10 @@ They need an OpenTodo that can share calendars, which comes after 1.20.0. With a
 In **Settings → Calendars**, add a calendar by its address, often called secret or iCal address and ending in `.ics`, and say
 whose it is. OpenTodo reads it, usually once an hour, and everyone here sees its events in Today. Nothing is ever written to it.
 
+Tap an appointment to say **who drops off and who picks up**: a person, or anyone. Each is a chore of that day, with the
+appointment's time, and moves along when the appointment moves to another day. Tap a chosen face again to take it away. If the
+appointment is cancelled, remove its chores yourself.
+
 The address stays with the person who added it, in their OpenTodo account: nobody else sees it, and the calendar goes when
 they leave the workspace. One shared with the workspace in OpenTodo itself shows here too. OpenTodo does not open addresses
 in your own network unless its owner allows it, in **Settings → Integrations → Webhooks**.
