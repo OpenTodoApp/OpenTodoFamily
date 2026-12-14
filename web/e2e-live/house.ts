@@ -1,7 +1,7 @@
 // A whole home on this computer: a throwaway OpenTodo with three people, and OpenTodoFamily on top of it.
 // The tests use it, and `npm run house` keeps one running to look at.
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -47,18 +47,23 @@ export async function startHouse({
   port,
   host = '127.0.0.1',
   tellAddress = true,
+  keep,
 }: {
   port?: number
   host?: string
   /** Whether the server is started with the address of OpenTodo, or asks for it. */
   tellAddress?: boolean
+  /** A folder to keep the home in, so that it is the same one next time. Give a port too: OpenTodo gets the next one. */
+  keep?: string
 } = {}) {
   const openTodo = process.env.OTF_TEST_OPENTODO
   if (!openTodo) throw new Error('set OTF_TEST_OPENTODO to an OpenTodo binary; scripts/get-opentodo.sh fetches one')
   if (!process.env.FAMILY_BINARY) build()
   const family = process.env.FAMILY_BINARY!
-  const data = mkdtempSync(join(tmpdir(), 'house-'))
-  const todoPort = await freePort()
+  const data = keep ?? mkdtempSync(join(tmpdir(), 'house-'))
+  const before = existsSync(join(data, 'opentodo'))
+  for (const part of ['opentodo', 'family']) mkdirSync(join(data, part), { recursive: true, mode: 0o700 })
+  const todoPort = keep && port ? port + 1 : await freePort()
   const todo = `http://${host}:${todoPort}`
   const familyPort = port ?? (await freePort())
   const url = `http://${host}:${familyPort}`
@@ -120,17 +125,20 @@ export async function startHouse({
       if (set.length) cookie = set.join('; ')
       return text ? JSON.parse(text) : {}
     }
-    await call('POST', '/auth/register', { name, email, password, ...body })
+    if (!before) await call('POST', '/auth/register', { name, email, password, ...body })
     const { user } = await call<{ user: { id: string } }>('POST', '/auth/login', { email, password })
     return { name, email, id: user.id, call }
   }
   const ari = await join2('Ari', { setupToken: 'house-setup-token' })
-  const workspace = await ari.call<{ id: string }>('POST', '/workspaces', { name: 'Via Roma 12' })
+  const name = 'Via Roma 12'
+  const workspace = before
+    ? (await ari.call<{ workspaces: { id: string; name: string }[] }>('GET', '/workspaces')).workspaces.find((w) => w.name === name)! // prettier-ignore
+    : await ari.call<{ id: string }>('POST', '/workspaces', { name })
   const invite = async () => {
     const { link } = await ari.call<{ link: string }>('POST', `/workspaces/${workspace.id}/invites`, { role: 'member' })
     return { workspaceInvite: link.slice(link.lastIndexOf('/') + 1) }
   }
-  const sam = await join2('Sam', await invite())
+  const sam = await join2('Sam', before ? {} : await invite())
 
   return {
     url,
@@ -145,6 +153,7 @@ export async function startHouse({
     startOpenTodo: async () => void (todoServer = await startTodo()),
     /** Connects the home without the screens, for tests about what comes after. */
     setUp: async () => {
+      if ((await (await fetch(`${url}/api/status`)).json()).setUp) return
       const post = async (path: string, body: unknown) => {
         const answer = await fetch(`${url}/api${path}`, {
           method: 'POST',
@@ -163,14 +172,15 @@ export async function startHouse({
     stop: async () => {
       await stop(familyServer)
       await stop(todoServer)
-      rmSync(data, { recursive: true, force: true })
+      if (!keep) rmSync(data, { recursive: true, force: true })
     },
   }
 }
 export type House = Awaited<ReturnType<typeof startHouse>>
 
 if (import.meta.main) {
-  const house = await startHouse({ port: Number(process.env.PORT ?? 5181), host: process.env.HOST, tellAddress: false })
+  const { PORT, HOST: host, KEEP: keep } = process.env
+  const house = await startHouse({ port: Number(PORT ?? 5181), host, keep, tellAddress: false })
   const ready = process.argv.includes('--ready')
   console.log(`${house.url}\n  people    ari@example.com, sam@example.com\n  password  ${password}`)
   if (ready) await house.setUp()
