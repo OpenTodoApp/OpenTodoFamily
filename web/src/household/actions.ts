@@ -1,7 +1,7 @@
 import { addArea, answerArea, changeArea, hold, passArea, removeArea, takeBackArea } from './areas'
 import { addChore, changeChore, giveBack, removeChore, take, tick, type ChoreInput } from './chores'
 import { addList, addToList, removeItem, removeList, renameList, shareList, tickListItem } from './lists'
-import { addPerson, changePerson, removePerson, type PersonInput } from './people'
+import { addPerson, admit, changePerson, removePerson, type PersonInput } from './people'
 import { addRole, changeRole, giveRole, removeRole, type RoleInput } from './roles'
 import { addSection, moveItem, orderSections, removeSection, renameSection } from './sections'
 import { addShopping, tickItem, type Entry, type Placed } from './shopping'
@@ -40,6 +40,8 @@ type Doing =
   | ({ type: 'addPerson' } & PersonInput)
   | ({ type: 'changePerson'; person: string } & PersonInput)
   | { type: 'removePerson'; person: string }
+  /** Only without a server, which may need a password for it. An empty `as` is nobody. */
+  | { type: 'admit'; people: string[]; as: string }
   /** `person` gets the new role. */
   | ({ type: 'addRole'; person: string } & RoleInput)
   | ({ type: 'changeRole'; role: string } & RoleInput)
@@ -119,6 +121,8 @@ export function apply(h: Household, a: Action, { me, now }: By): Change {
       return changePerson(h, a.person, a)
     case 'removePerson':
       return removePerson(h, a.person)
+    case 'admit':
+      return admit(h, a.people, a.as)
     case 'addRole':
       return addRole(h, a.id, a, a.person)
     case 'changeRole':

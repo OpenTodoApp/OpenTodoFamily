@@ -173,6 +173,8 @@ export function Live() {
           }
           repair={repair}
           share={view.store.share}
+          admit={view.store.admit}
+          invite={view.store.invite}
         />
       )}
     </MessagesContext>

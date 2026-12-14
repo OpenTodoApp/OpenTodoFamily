@@ -252,6 +252,42 @@ test.describe('Roles', () => {
   })
 })
 
+const audit = async (page: Page) => {
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0].html}`)).toEqual([])
+}
+
+test.describe('People', () => {
+  test('someone with an account is added, removed and back', async ({ page }) => {
+    await open(page, 'sample=generations', 'home')
+    const sheet = page.getByRole('dialog')
+    await page.getByRole('button', { name: 'Add', exact: true }).click()
+    await audit(page)
+    await sheet.getByRole('button', { name: 'Mia' }).click()
+    await sheet.getByRole('button', { name: 'Add', exact: true }).click()
+    const mia = page.getByRole('button', { name: 'Mia', exact: true })
+    await mia.click()
+    await audit(page)
+    await sheet.getByRole('button', { name: 'Remove' }).click()
+    await expect(mia).toHaveCount(0)
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(mia).toBeVisible()
+  })
+
+  test('someone without an account gets one, and keeps what is theirs', async ({ page }) => {
+    await open(page, 'sample=generations', 'home')
+    const sheet = page.getByRole('dialog')
+    await page.getByRole('button', { name: /^Without an account Luce/ }).click()
+    await sheet.getByRole('button', { name: 'Connect an account' }).click()
+    await audit(page)
+    await sheet.getByRole('button', { name: 'Mia' }).click()
+    await sheet.getByRole('button', { name: 'Connect an account' }).click()
+    await expect(page.getByRole('button', { name: /^Mia/ })).toContainText('Small hands')
+    await expect(page.getByRole('button', { name: /Luce/ })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /^Pets/ }).getByRole('img', { name: 'Mia' })).toBeVisible()
+  })
+})
+
 test.describe('The shared tablet', () => {
   test.use({ viewport: tablet })
 

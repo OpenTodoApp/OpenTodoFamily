@@ -7,10 +7,16 @@ export interface Person {
   /** The name of a drawing; one the app does not know shows the first letter. */
   icon: string
   hue: Hue
-  /** Has an OpenTodo account: the name and whether they are here at all are decided there. */
+  /** Has an OpenTodo account: the name is decided there. */
   account: boolean
   /** Missing without a role; a role that is gone stays as an id that stands for nothing. */
   roleId?: string
+}
+
+/** Has an account next to this home, and was not added to it. */
+export interface Outsider extends Person {
+  /** Has the home's lists already, so that adding them needs no password. */
+  ready: boolean
 }
 
 /** A name the family chose, and what its people may change. */
@@ -129,6 +135,9 @@ export interface Household {
   /** Who owns the workspace, and can always change everything. */
   ownerId: string
   people: Person[]
+  outside: Outsider[]
+  /** Whether whoever asks may invite others. */
+  canInvite: boolean
   roles: Role[]
   chores: Chore[]
   completions: Completion[]

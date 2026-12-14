@@ -54,7 +54,7 @@ func (s *Store) Disconnect(ctx context.Context) error {
 				return err
 			}
 		}
-		_, err := tx.ExecContext(ctx, "DELETE FROM settings WHERE name IN (?, ?)", workspaceSetting, listsSetting)
+		_, err := tx.ExecContext(ctx, "DELETE FROM settings WHERE name IN (?, ?, ?)", workspaceSetting, listsSetting, membersSetting)
 		return err
 	})
 }
@@ -175,5 +175,37 @@ func (s *Store) SetSharedList(ctx context.Context, listID string, l SharedList) 
 		return err
 	}
 	_, err = s.db.ExecContext(ctx, "INSERT OR REPLACE INTO shared_lists (list_id, people, everyone) VALUES (?, ?, ?)", listID, string(people), l.Everyone)
+	return err
+}
+
+const membersSetting = "members"
+
+// Members are the OpenTodo accounts that belong to the home, by id.
+type Members struct {
+	In []string
+	// Reached are those who have the home's lists in OpenTodo, as far as this app gave them.
+	Reached []string
+}
+
+// Members returns who was let into the home, or nil when nobody chose yet.
+func (s *Store) Members(ctx context.Context) (*Members, error) {
+	text, err := s.setting(ctx, membersSetting)
+	if errors.Is(err, ErrNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var m Members
+	return &m, json.Unmarshal(text, &m)
+}
+
+// SetMembers remembers who belongs to the home.
+func (s *Store) SetMembers(ctx context.Context, m Members) error {
+	text, err := json.Marshal(m)
+	if err != nil {
+		return err
+	}
+	_, err = s.db.ExecContext(ctx, "INSERT INTO settings VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value", membersSetting, text)
 	return err
 }

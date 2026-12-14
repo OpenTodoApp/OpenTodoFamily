@@ -249,6 +249,8 @@ type setupInput struct {
 	Workspace string            `json:"workspace"`
 	Lang      string            `json:"lang"`
 	Use       map[string]string `json:"use"`
+	// People are the members who are in the home, besides the owner; everyone when it is missing.
+	People []string `json:"people"`
 	device
 }
 
@@ -272,6 +274,19 @@ func (s *Server) resume(ctx context.Context, in setupInput) (*opentodo.SignIn, e
 	return nil, errNotOwner
 }
 
+func workspaceOf(ctx context.Context, got *opentodo.SignIn, id string) (*opentodo.Workspace, error) {
+	all, err := got.Session.Workspaces(ctx)
+	if err != nil {
+		return nil, refused(err, errSetupOver)
+	}
+	for _, w := range all {
+		if w.ID == id {
+			return &w, nil
+		}
+	}
+	return nil, errNotOwner
+}
+
 func (s *Server) setupPlan(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 	var in setupInput
 	if err := read(r, &in); err != nil {
@@ -285,7 +300,23 @@ func (s *Server) setupPlan(w http.ResponseWriter, r *http.Request, _ *visitor) e
 	if err != nil {
 		return refused(err, errSetupOver)
 	}
-	s.answer(w, http.StatusOK, map[string][]household.Planned{"lists": plan})
+	answer := map[string]any{"lists": plan}
+	connected, err := s.connected(r.Context())
+	if err != nil {
+		return err
+	}
+	if !connected { // later, people come and go on the Home screen
+		home, err := workspaceOf(r.Context(), got, in.Workspace)
+		if err != nil {
+			return err
+		}
+		people := []choice{}
+		for _, m := range household.Others(*home) {
+			people = append(people, choice{m.UserID, m.Name})
+		}
+		answer["people"] = people
+	}
+	s.answer(w, http.StatusOK, answer)
 	return nil
 }
 
@@ -297,6 +328,17 @@ func (s *Server) setupFinish(w http.ResponseWriter, r *http.Request, _ *visitor)
 	got, err := s.resume(r.Context(), in)
 	if err != nil {
 		return err
+	}
+	if connected, err := s.connected(r.Context()); err != nil {
+		return err
+	} else if !connected {
+		home, err := workspaceOf(r.Context(), got, in.Workspace)
+		if err != nil {
+			return err
+		}
+		if err := s.home.Choose(r.Context(), *home, in.People); err != nil {
+			return err
+		}
 	}
 	if err := s.home.Prepare(r.Context(), got.Session, in.Workspace, in.Lang, in.Use); err != nil {
 		s.Log.Warn("setup did not finish; run again, it goes on from here", "error", err)

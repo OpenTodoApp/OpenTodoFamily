@@ -2,7 +2,7 @@ import { Check, ListTodo, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useMessages, type Lang } from '../i18n'
 import { CodeFields } from '../ui/CodeFields'
-import { Button, Chips, TextField } from '../ui/controls'
+import { Button, CheckField, Chips, TextField } from '../ui/controls'
 import { call } from './api'
 import { AddressField } from './Connection'
 import { deviceName } from './device'
@@ -45,10 +45,16 @@ export function Setup({
   const [workspace, setWorkspace] = useState<string>()
   const [plan, setPlan] = useState<Planned[]>()
   const [use, setUse] = useState<Record<string, boolean>>({})
+  /** The others of the workspace, the first time only, and who of them does not live here. */
+  const [people, setPeople] = useState<{ id: string; name: string }[]>()
+  const [without, setWithout] = useState<string[]>([])
 
   const look = async (setup: string, id: string) => {
     setWorkspace(id)
-    setPlan((await call<{ lists: Planned[] }>('POST', '/setup/plan', { setup, workspace: id, lang })).lists)
+    const got = await call<{ lists: Planned[]; people?: typeof people }>('POST', '/setup/plan', { setup, workspace: id, lang }) // prettier-ignore
+    setPlan(got.lists)
+    setPeople(got.people)
+    setWithout([])
   }
   const signedIn = async (got: Opened & { challenge?: string }) => {
     if (got.challenge) return setChallenge(got.challenge)
@@ -183,6 +189,7 @@ export function Setup({
               workspace,
               lang,
               use: Object.fromEntries(chosen),
+              people: people?.filter((p) => !without.includes(p.id)).map((p) => p.id),
               device: deviceName(),
             })
             await onDone()
@@ -196,6 +203,19 @@ export function Setup({
             options={opened.workspaces.map((w) => ({ value: w.id, label: w.name }))}
             onChange={(id) => void step.run(() => look(opened.setup, id))}
           />
+        )}
+        {!!people?.length && (
+          <fieldset>
+            <legend className="mb-1 text-soft">{t.door.whoLives}</legend>
+            {people.map((p) => (
+              <CheckField
+                key={p.id}
+                label={p.name}
+                on={!without.includes(p.id)}
+                set={(on) => setWithout((w) => (on ? w.filter((id) => id !== p.id) : [...w, p.id]))}
+              />
+            ))}
+          </fieldset>
         )}
         {plan && (
           <div className="flex flex-col gap-3">

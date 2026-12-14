@@ -181,6 +181,7 @@ func TestLists(t *testing.T) {
 func TestSharingCanStopAnywhere(t *testing.T) {
 	f := setUp(t)
 	third := f.ot.Join(t, "Noor")
+	f.ok(f.home.Admit(ctx, f.ari, f.ot.Ari.Session, Admission{People: []string{third.ID}}))
 	proxy := httputil.NewSingleHostReverseProxy(f.ot.URL)
 	changes, allowed := 0, 0
 	front := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

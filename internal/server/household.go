@@ -19,6 +19,8 @@ func (s *Server) householdRoutes() {
 	s.handle("POST /api/undo", signedIn, s.undo)
 	s.handle("GET /api/events", signedIn, s.events)
 	s.handle("POST /api/lists/share", signedIn, s.shareList)
+	s.handle("POST /api/people/admit", signedIn, s.admit)
+	s.handle("POST /api/people/invite", signedIn, s.invite)
 }
 
 // asPerson runs a call with a person's own token. When OpenTodo no longer accepts it, that person has to sign in again,
@@ -167,7 +169,11 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 	case "changePerson":
 		return h.ChangePerson(ctx, by, person, look)
 	case "removePerson":
-		return h.RemovePerson(ctx, by, person)
+		undo, err := h.RemovePerson(ctx, by, person)
+		if err == nil {
+			s.live.tell(person) // their devices ask for something, and learn that they are out
+		}
+		return undo, err
 	case "addRole":
 		return h.AddRole(ctx, by, a.ID, role, person)
 	case "changeRole":

@@ -94,6 +94,18 @@ func (s *Server) Join(t *testing.T, name string) Person {
 	return s.register(t, name, map[string]string{"workspaceInvite": s.invite(t)})
 }
 
+// Leave takes someone out of the workspace.
+func (s *Server) Leave(t *testing.T, p Person) {
+	t.Helper()
+	s.call(t, http.MethodPost, p, "/workspaces/"+s.WorkspaceID+"/leave", map[string]any{}, nil)
+}
+
+// Return lets someone with an account into the workspace.
+func (s *Server) Return(t *testing.T, p Person) {
+	t.Helper()
+	s.call(t, http.MethodPost, p, "/workspace-invites/"+s.invite(t)+"/accept", map[string]any{}, nil)
+}
+
 func tail(s string, n int) string { return s[max(0, len(s)-n):] }
 
 func (s *Server) invite(t *testing.T) string {

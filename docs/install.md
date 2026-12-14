@@ -28,8 +28,8 @@ can go.
 ## 2. Prepare OpenTodo
 
 Open the OpenTodo address and create your account; it asks for the setup token you chose. Then create a workspace for
-your home, and invite whoever lives with you and wants an account. People without one, such as small children, are
-added later in OpenTodoFamily.
+your home. You can invite whoever lives with you there, or later from OpenTodoFamily. People without an account, such as
+small children, are added in OpenTodoFamily.
 
 ## 3. Connect the home
 
@@ -39,10 +39,19 @@ Open the OpenTodoFamily address. It asks for a code that only the server's log h
 docker compose logs family | grep code=
 ```
 
-Then it asks where your OpenTodo is: give the address you opened in step 2. Sign in with your OpenTodo account, choose the workspace, and look at the lists it is going to make there. That is all.
+Then it asks where your OpenTodo is: give the address you opened in step 2. Sign in with your OpenTodo account, choose the workspace, say which of its members live with you, and look at the lists it is going to make there. That is all.
 
-Everyone else opens the same address and signs in with their own account. Whoever joins the workspace later finds the
-lists the next time its owner signs in.
+Everyone else opens the same address and signs in with their own account.
+
+## People, later
+
+Everything is under **Home**:
+
+- **Add** offers the members of the workspace who are not in the home yet. The first time, the owner of the workspace gives
+  their OpenTodo password, because the lists are shared with that person.
+- **Invite with a link**, in the same place, is for someone who is not in the workspace. When they have accepted, add them.
+- Someone without an account who gets their first phone: open them, **Connect an account**. What they look after stays.
+- **Remove** closes the way into this app. To take someone out of the workspace too, do it in OpenTodo.
 
 ## From outside your home, and as an app
 

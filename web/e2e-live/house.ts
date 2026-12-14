@@ -147,6 +147,8 @@ export async function startHouse({
     ari,
     sam,
     invite: async (name: string) => join2(name, await invite()),
+    /** Someone opens an invite link and makes an account. */
+    join: (name: string, link: string) => join2(name, { workspaceInvite: link.slice(link.lastIndexOf('/') + 1) }),
     openTodo: todo,
     code,
     log: () => log,

@@ -281,7 +281,7 @@ func (m *Home) ShareList(ctx context.Context, by Actor, session *opentodo.Caller
 	var have []string
 	if session != nil {
 		if have, err = session.ProjectMembers(ctx, id); err != nil {
-			return notShared(err)
+			return withSession(errNotShared, err)
 		}
 	}
 	stay := slices.DeleteFunc(slices.Clone(want), func(id string) bool { return !slices.Contains(have, id) })
@@ -291,7 +291,7 @@ func (m *Home) ShareList(ctx context.Context, by Actor, session *opentodo.Caller
 	for _, person := range others {
 		if slices.Contains(have, person) && !slices.Contains(want, person) {
 			if err := session.Unshare(ctx, id, person); err != nil && !opentodo.IsStatus(err, 404) {
-				return notShared(err)
+				return withSession(errNotShared, err)
 			}
 		}
 	}
@@ -308,18 +308,10 @@ func (m *Home) ShareList(ctx context.Context, by Actor, session *opentodo.Caller
 					}
 				}
 			}
-			return notShared(err)
+			return withSession(errNotShared, err)
 		}
 	}
 	return m.Store.SetSharedList(ctx, id, store.SharedList{People: want, Everyone: in.Everyone})
-}
-
-// notShared keeps what OpenTodo said to a password session from being taken for an answer to the person's token.
-func notShared(err error) error {
-	if errors.Is(err, opentodo.ErrUnreachable) {
-		return err
-	}
-	return fmt.Errorf("%w: %s", errNotShared, err.Error())
 }
 
 // RenewLists gives the lists that a person made for everyone to whoever joined since, and learns what was changed in

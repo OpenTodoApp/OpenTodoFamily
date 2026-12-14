@@ -14,6 +14,8 @@ const bo: Person = { id: 'bo', name: 'Bo', icon: 'turtle', hue: 'teal', account:
 const luce: Person = { id: 'luce', name: 'Luce', icon: 'star', hue: 'yellow', account: false }
 const kai: Person = { id: 'kai', name: 'Kai', icon: 'bike', hue: 'blue', account: true }
 
+const mia: Person = { id: 'mia', name: 'Mia', icon: 'sailboat', hue: 'pink', account: true }
+
 const sectionIds = ['produce', 'bakery', 'dairy', 'meat', 'pantry', 'frozen', 'drinks', 'household', 'personal']
 const aisleNames: Record<Lang, string[]> = {
   it: [
@@ -55,6 +57,8 @@ const base = (lang: Lang) => ({
   completions: [],
   aisles: sectionIds.map((id, i) => ({ id, name: aisleNames[lang][i], key: id })),
   aisleMemory: {},
+  outside: [],
+  canInvite: false,
   roles: [],
   lists: [],
   missing: [],
@@ -138,6 +142,7 @@ const generations: Build = (today, lang) => {
     id: 'generations',
     name: s('Casa del melo', 'Appletree House'),
     ownerId: 'noor',
+    outside: [{ ...mia, ready: true }],
     roles: [{ id: 'small', name: s('Piccole mani', 'Small hands'), people: false, chores: false }],
     people: [noor, toni, ari, { ...luce, roleId: 'small' }, { ...bo, roleId: 'small' }, kai],
     areas: [

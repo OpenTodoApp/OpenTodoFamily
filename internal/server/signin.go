@@ -162,6 +162,11 @@ func (s *Server) enter(w http.ResponseWriter, r *http.Request, got *opentodo.Sig
 	if i < 0 {
 		return errOutside
 	}
+	if in, err := s.home.IsIn(ctx, list[i], got.User.ID); err != nil {
+		return err
+	} else if !in {
+		return errOutside
+	}
 	if list[i].OwnerID == got.User.ID {
 		// Sharing lists with whoever joined since needs a password session, which is open here.
 		if err := s.home.Renew(ctx, got.Session, workspace); err != nil {
@@ -275,6 +280,11 @@ func (s *Server) signInToken(w http.ResponseWriter, r *http.Request, _ *visitor)
 		case len(list) > 1 || len(list) == 1 && list[0].Default:
 			return errTokenWide
 		case !has(list, workspace):
+			return errOutside
+		}
+		if in, err := s.home.IsIn(ctx, list[0], me.ID); err != nil {
+			return err
+		} else if !in {
 			return errOutside
 		}
 		writes, err := caller.Writes(ctx)

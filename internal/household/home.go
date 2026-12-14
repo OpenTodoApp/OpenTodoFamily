@@ -16,8 +16,9 @@ type Home struct {
 	Store *store.Store
 	Now   func() time.Time
 	// Tell hears what one person should know about, if set.
-	Tell  func(News)
-	locks locks
+	Tell    func(News)
+	locks   locks
+	members sync.Mutex // who belongs to the home
 }
 
 // Actor is who makes a change: the person whose token is used, and on which kind of screen.
@@ -44,8 +45,9 @@ var (
 	errNameTaken = &Refusal{"name_taken", "There is already one with this name."}
 	errName      = &Refusal{"name", "A name cannot have a comma or an arrow."}
 	errInUse     = &Refusal{"in_use", "Someone still has this role."}
-	errPassword  = &Refusal{"password_needed", "Sharing a list needs your OpenTodo password."}
+	errPassword  = &Refusal{"password_needed", "This needs your OpenTodo password."}
 	errNotShared = &Refusal{"not_shared", "The list could not be shared."}
+	errNotAdded  = &Refusal{"not_added", "They could not be added."}
 	errNotReady  = &Refusal{"not_set_up", "This home is not ready yet."}
 )
 
@@ -116,8 +118,21 @@ func (m *Home) view(ctx context.Context, by Actor) (*view, error) {
 		return nil, err
 	}
 	src.standIns, src.shared = standIns, shared
+	members, err := m.membersOf(ctx, src.workspace)
+	if err != nil {
+		return nil, err
+	}
+	if src.members = members.In; !slices.Contains(src.members, by.ID) {
+		return nil, ErrGone
+	}
 	h := src.household(lists, m.Now())
 	h.Lists = src.lists(h, lists, by)
+	if h.CanInvite = !by.Shared && slices.Contains([]string{"owner", "admin"}, src.workspace.Role); by.Shared {
+		h.Outside = []Outsider{}
+	}
+	for i, p := range h.Outside {
+		h.Outside[i].Ready = slices.Contains(members.Reached, p.ID)
+	}
 	return &view{h, lists, src}, nil
 }
 

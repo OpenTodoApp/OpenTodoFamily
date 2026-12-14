@@ -63,6 +63,7 @@ func TestOddData(t *testing.T) {
 			{ID: "r0", Title: "Days", SeriesID: "days", OccurrenceDate: "2026-02-28", CompletedAt: at(2 * time.Hour), CompletedBy: "ari"}},
 		shopping: []opentodo.Task{{ID: "milk", Title: "Milk"}, {ID: "kale", Title: "Kale", SectionID: "veg", CompletedAt: at(72 * time.Hour)},
 			{ID: "leek", Title: "Leek", SectionID: "veg", CompletedAt: at(time.Hour), Fields: map[string]any{"quantity": "2"}}},
+		members:  []string{"ari", "sam"},
 		standIns: map[string]store.StandIn{"days": {ChoreID: "days", Day: "2026-03-02", Who: "Bo"}, "over": {ChoreID: "over", Day: "2026-03-02", AssigneeID: "ari"}},
 	}
 	h := s.household(l, now)

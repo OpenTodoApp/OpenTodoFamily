@@ -224,6 +224,14 @@ func (c *Caller) Workspaces(ctx context.Context) ([]Workspace, error) {
 	return got.Workspaces, err
 }
 
+// Invite makes a link that lets one person into a workspace, with or without an account. It needs a password session of
+// someone who may invite.
+func (c *Caller) Invite(ctx context.Context, workspaceID string) (link string, err error) {
+	var got struct{ Link string }
+	_, err = c.do(ctx, http.MethodPost, "/workspaces/"+url.PathEscape(workspaceID)+"/invites", nil, map[string]string{"role": "member"}, &got)
+	return got.Link, err
+}
+
 // Project is a list.
 type Project struct {
 	ID          string  `json:"id,omitempty"`

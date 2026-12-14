@@ -3,7 +3,7 @@ import { dayOf } from '../household/days'
 import { sectionsOf } from '../household/sections'
 import { itemKey } from '../household/shopping'
 import { listeners, type HouseholdStore } from '../household/store'
-import type { Share } from '../app/context'
+import type { Admit, Invite, Share } from '../app/context'
 import type { Household } from '../household/types'
 import { received, Refused, type Call, type Sent } from './api'
 import type { Kept } from './copy'
@@ -16,6 +16,9 @@ export interface RemoteStore extends HouseholdStore {
   refresh: () => Promise<void>
   /** Says who sees a list, with the person's password. Only with a network. */
   share: Share
+  /** Brings people into the home. Only with a network. */
+  admit: Admit
+  invite: Invite
 }
 
 export interface Start {
@@ -213,6 +216,21 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
         throw e
       }
     },
+    admit: async (admission) => {
+      try {
+        const sent = await call<Sent & { challenge?: string }>('POST', '/people/admit', admission)
+        if (sent.challenge) return { challenge: sent.challenge }
+        base = take(sent)
+        answers++
+        fresh = true
+        show()
+        return {}
+      } catch (e) {
+        void refresh()
+        throw e
+      }
+    },
+    invite: (proof) => call('POST', '/people/invite', proof),
     act: (action, by) => {
       const next = apply(shown, rename(action), by).household
       if (next === shown) return undefined

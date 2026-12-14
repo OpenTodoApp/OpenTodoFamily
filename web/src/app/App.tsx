@@ -6,7 +6,7 @@ import { catalogues, MessagesContext, useMessages, type Lang } from '../i18n'
 import { Face } from '../ui/Face'
 import { ToastArea } from '../ui/Toast'
 import { ChoreForm } from './ChoreForm'
-import { SessionContext, useSession, type Share } from './context'
+import { SessionContext, useSession, type WithServer } from './context'
 import { Home } from './Home'
 import { Lists } from './Lists'
 import { Today } from './Today'
@@ -92,7 +92,7 @@ function ToSettings() {
   )
 }
 
-export interface AppProps {
+export interface AppProps extends WithServer {
   store: HouseholdStore
   personId: string
   shared: boolean
@@ -102,16 +102,15 @@ export interface AppProps {
   /** The settings screen. */
   settings: ReactNode
   repair?: () => void
-  share?: Share
 }
 
-export function App({ store, personId, shared, lang, banner, settings, repair, share }: AppProps) {
+export function App({ store, personId, shared, lang, banner, settings, repair, share, admit, invite }: AppProps) {
   const t = catalogues[lang]
   const { screen, at } = useScreen()
   const today = useToday()
   const session = useMemo(
-    () => ({ store, personId, shared, today, repair, share }),
-    [store, personId, shared, today, repair, share],
+    () => ({ store, personId, shared, today, repair, share, admit, invite }),
+    [store, personId, shared, today, repair, share, admit, invite],
   )
   const fresh = useSyncExternalStore(store.subscribe, store.fresh)
   const waits = useSyncExternalStore(store.subscribe, store.waits)

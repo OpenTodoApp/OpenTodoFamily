@@ -140,6 +140,12 @@ func (s *Store) End(ctx context.Context, personID string, id int64) (last *Perso
 	return last, nil
 }
 
+// EndPerson signs a person out everywhere and forgets their token, as when they leave the home.
+func (s *Store) EndPerson(ctx context.Context, id string) error {
+	_, err := s.db.ExecContext(ctx, "DELETE FROM people WHERE id = ?", id) // sign-ins and notices go with them
+	return err
+}
+
 // Refused says that OpenTodo no longer accepts a person's token. It signs them out everywhere, unless another device has
 // brought a newer token since: that one is returned instead.
 func (s *Store) Refused(ctx context.Context, p Person) (newer *Person, err error) {

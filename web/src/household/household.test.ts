@@ -3,7 +3,7 @@ import { addArea, answerArea, changeArea, hold, passArea, removeArea, takeBackAr
 import { addChore, changeChore, dayFor, giveBack, monthly, removeChore, take, tick, usualHolder, whose } from './chores'
 import { addDays, addMonth, daysBetween } from './days'
 import { addList, addToList, removeItem, removeList, renameList, sees, shareList, tickListItem } from './lists'
-import { addPerson, changePerson, removePerson } from './people'
+import { addPerson, admit, changePerson, removePerson } from './people'
 import { addRole, changeRole, giveRole, may, removeRole } from './roles'
 import { addSection, grouped, moveItem, orderSections, removeSection, renameSection, sectionsOf } from './sections'
 import { addShopping, parseLine, placed, shoppingView, tickItem } from './shopping'
@@ -36,6 +36,8 @@ const home = (over: Partial<Household> = {}): Household => ({
   roles: [],
   aisles: ['produce', 'dairy', 'bakery', 'pantry'].map((id) => ({ id, name: id, key: id })),
   missing: [],
+  outside: [],
+  canInvite: false,
   ...over,
 })
 const tickDishes = (h: Household, personId: string | null = 'ari', day = today) =>
@@ -171,7 +173,26 @@ describe('people', () => {
   it('with an account keep their name', () => {
     const h = changePerson(home(), 'ari', { ...bo, name: 'Someone' }).household
     expect(h.people[0]).toMatchObject({ name: 'Ari', icon: 'turtle' })
+  })
+  it('with an account can leave and come back, but not the owner', () => {
+    const h = home({ chores: [chore({ holderId: 'sam' })] })
     expect(removePerson(h, 'ari').household).toBe(h)
+    const left = removePerson(h, 'sam')
+    expect([left.household.people.length, left.household.chores[0].holderId]).toEqual([1, null])
+    expect(left.household.outside).toMatchObject([{ id: 'sam', ready: true }])
+    expect(left.undo(left.household)).toEqual(h)
+    const back = admit(left.household, ['sam'], '').household
+    expect([back.people, back.outside]).toEqual([h.people, []])
+  })
+  it('get an account and keep what is theirs', () => {
+    const outside = [{ id: 'kai', name: 'Kai', icon: 'bike', hue: 'blue' as const, account: true, ready: true }]
+    const h = addPerson(home({ outside, chores: [chore({ holderId: 'bo' })] }), 'bo', bo).household
+    const now = admit(h, ['kai'], 'bo').household
+    expect(now.people[2]).toMatchObject({ name: 'Kai', icon: 'turtle', account: true })
+    expect([now.people.length, now.outside.length, now.chores[0].holderId]).toEqual([3, 0, now.people[2].id])
+    const taken = addPerson(h, 'x', { ...bo, name: 'kai' }).household
+    expect(admit(taken, ['kai'], '').household).toBe(taken)
+    expect(admit(h, ['kai'], 'sam').household).toBe(h)
   })
   it('leave their chores to anyone', () => {
     let h = addPerson(home({ chores: [chore({ holderId: 'bo' })] }), 'bo', bo).household

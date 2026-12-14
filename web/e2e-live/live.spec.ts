@@ -59,6 +59,7 @@ async function addChore(page: Page, name: string, who?: string) {
 }
 
 test('from an empty server to Today, on a phone', async ({ browser, house }) => {
+  const guest = await house.invite('Guest')
   const page = await (await browser.newContext(phone)).newPage()
   await page.goto(house.url)
   await expect(page.getByRole('heading', { name: 'Welcome home' })).toBeVisible()
@@ -77,6 +78,8 @@ test('from an empty server to Today, on a phone', async ({ browser, house }) => 
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Next' }).click()
   await expect(page.getByRole('listitem')).toHaveText(['Chores', 'People', 'Shopping'])
+  await expect(page.getByRole('checkbox', { name: 'Sam' })).toBeChecked()
+  await page.getByRole('checkbox', { name: 'Guest' }).uncheck()
   await audit(page)
   await page.getByRole('button', { name: 'Connect' }).click()
 
@@ -88,6 +91,11 @@ test('from an empty server to Today, on a phone', async ({ browser, house }) => 
 
   const { projects } = await house.sam.call<{ projects: { name: string; workspace_id: string }[] }>('GET', '/projects')
   expect(projects.filter((p) => p.workspace_id === house.workspaceId).map((p) => p.name).sort()).toEqual(['Chores', 'People', 'Shopping']) // prettier-ignore
+  const guests = await guest.call<{ projects: { workspace_id: string }[] }>('GET', '/projects')
+  expect(guests.projects.filter((p) => p.workspace_id === house.workspaceId)).toEqual([])
+  await page.getByRole('link', { name: 'Home' }).click()
+  await expect(page.getByRole('button', { name: 'Sam' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Guest' })).toHaveCount(0)
   expect(house.log()).not.toContain(password)
   expect(house.log()).not.toContain('otw_')
 })
@@ -123,7 +131,7 @@ test('someone without an account, and changing a chore', async ({ browser, home 
   await page.getByLabel('Name').fill('Bo')
   await page.getByRole('button', { name: 'Turtle' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Add' }).click()
-  await expect(page.getByRole('button', { name: 'Bo', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Without an account Bo', exact: true })).toBeVisible()
   await page.getByRole('link', { name: 'Today' }).click()
   await addChore(page, 'Set the table', 'Bo')
   await expect(group(page, 'Also today').getByRole('img', { name: 'Bo' })).toBeVisible()
@@ -147,6 +155,73 @@ test('someone without an account, and changing a chore', async ({ browser, home 
     .last()
     .click()
   await expect(page.getByRole('dialog')).toContainText('Glasses too')
+})
+
+test('people: invited, added with the password, connected to a name, and moved out', async ({ browser, home }) => {
+  const page = await enter(browser, home, home.ari)
+  const sheet = page.getByRole('dialog')
+  const add = page.getByRole('button', { name: 'Add', exact: true })
+  await page.getByRole('link', { name: 'Home' }).click()
+
+  // A name first, with something to look after.
+  await add.click()
+  await page.getByLabel('Name').fill('Bo')
+  await page.getByRole('button', { name: 'Turtle' }).click()
+  await sheet.getByRole('button', { name: 'Add', exact: true }).click()
+  await page.getByRole('link', { name: 'Today' }).click()
+  await addChore(page, 'Set the table', 'Bo')
+  await page.getByRole('link', { name: 'Home' }).click()
+
+  // A link for whoever has no account yet.
+  await page.getByRole('button', { name: /Bo$/ }).click()
+  await sheet.getByRole('button', { name: 'Connect an account' }).click()
+  await sheet.getByRole('button', { name: 'Invite with a link' }).click()
+  await sheet.getByLabel('Your OpenTodo password').fill('wrong')
+  await sheet.getByRole('button', { name: 'Make the link' }).click()
+  await expect(sheet.getByRole('alert')).toContainText('The password is not right')
+  await audit(page)
+  await sheet.getByLabel('Your OpenTodo password').fill(password)
+  await sheet.getByRole('button', { name: 'Make the link' }).click()
+  const link = await sheet.getByLabel('Link').inputValue()
+  expect(link).toContain('/invite/w/')
+  await audit(page)
+  await sheet.getByRole('button', { name: 'Close' }).click()
+  const mia = await home.join('Mia', link)
+
+  await page.getByRole('button', { name: /Bo$/ }).click()
+  await sheet.getByRole('button', { name: 'Connect an account' }).click()
+  await sheet.getByRole('button', { name: 'Mia' }).click({ timeout: 15_000 })
+  await sheet.getByLabel('Your OpenTodo password').fill(password)
+  await audit(page)
+  await sheet.getByRole('button', { name: 'Connect an account' }).click()
+  await expect(sheet).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Bo$/ })).toHaveCount(0)
+  const mias = await enter(browser, home, mia)
+  await expect(group(mias, 'Yours')).toContainText('Set the table')
+
+  // Moved out: the phone says so by itself, and nobody gets back in alone.
+  await page.getByRole('button', { name: 'Mia', exact: true }).click()
+  await sheet.getByRole('button', { name: 'Remove' }).click()
+  await expect(mias.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+  await mias.getByLabel('Email').fill(mia.email)
+  await mias.getByLabel('Password').fill(password)
+  await mias.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(mias.getByRole('alert')).toContainText('not part of this home')
+
+  // Back with one tap; someone who is not the owner may do it too.
+  const sams = await enter(browser, home, home.sam)
+  await sams.getByRole('link', { name: 'Home' }).click()
+  await sams.getByRole('button', { name: 'Add', exact: true }).click()
+  await sams.getByRole('dialog').getByRole('button', { name: 'Mia' }).click()
+  await expect(sams.getByLabel('Your OpenTodo password')).toHaveCount(0)
+  await sams.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Mia', exact: true })).toBeVisible()
+  const guest = await home.invite('Guest')
+  await sams.getByRole('button', { name: 'Add', exact: true }).click()
+  await sams.getByRole('dialog').getByRole('button', { name: 'With an account' }).click({ timeout: 15_000 })
+  await sams.getByRole('dialog').getByRole('button', { name: guest.name }).click()
+  await expect(sams.getByText('Only Ari can add them')).toBeVisible()
+  await expect(sams.getByRole('dialog').getByRole('button', { name: 'Add', exact: true })).toBeDisabled()
 })
 
 test('shopping: written on one phone, ticked on another, and undone', async ({ browser, home }) => {
@@ -233,15 +308,6 @@ test('a shopping list deleted in OpenTodo is made again, and nothing else stops'
   await expect(page.getByRole('listitem').first()).toContainText('Ready')
   await page.getByRole('button', { name: 'Connect' }).click()
   await expect(page.getByLabel('What do we need?')).toBeVisible()
-})
-
-test('someone who joins later finds the lists once the owner has signed in', async ({ browser, home }) => {
-  const kai = await home.invite('Kai')
-  await enter(browser, home, home.ari)
-  const page = await enter(browser, home, kai)
-  await addChore(page, 'Dishes')
-  await expect(group(page, 'Who can?')).toContainText('Dishes')
-  await expect(page.getByText('Not saved')).toHaveCount(0)
 })
 
 test('a whole trip to the store without a network', async ({ browser, home }) => {

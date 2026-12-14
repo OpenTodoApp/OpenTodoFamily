@@ -35,13 +35,26 @@ export function changePerson(h: Household, id: string, input: PersonInput): Chan
   return { household: put(h, { ...before, name, icon: input.icon, hue: input.hue }), undo: (now) => put(now, before) }
 }
 
-/** Removes someone without an account; what was theirs is anyone's. */
+/** Brings people with an account in. `as` is someone here without one, who gets the account and keeps the rest. */
+export function admit(h: Household, ids: string[], as: string): Change {
+  const coming = h.outside.filter((p) => ids.includes(p.id))
+  const before = h.people.find((p) => p.id === as)
+  if (!coming.length || coming.some((p) => nameProblem(h.people, p.name, as))) return nothing(h)
+  if (as && (!before || before.account || coming.length > 1)) return nothing(h)
+  const people = before
+    ? h.people.map((p) => (p === before ? { ...p, name: coming[0].name, account: true } : p))
+    : [...h.people, ...coming.map(({ ready: _, ...p }) => p)]
+  return { household: { ...h, people, outside: h.outside.filter((p) => !ids.includes(p.id)) }, undo: () => h }
+}
+
+/** Takes someone out of the home; what was theirs is anyone's. Whoever has an account can be added again. */
 export function removePerson(h: Household, id: string): Change {
   const person = h.people.find((p) => p.id === id)
-  if (!person || person.account) return nothing(h)
+  if (!person || id === h.ownerId) return nothing(h)
   const household: Household = {
     ...h,
     people: h.people.filter((p) => p !== person),
+    outside: person.account ? [...h.outside, { ...person, ready: true }] : h.outside,
     chores: h.chores.map((c) => ({
       ...c,
       holderId: c.holderId === id ? null : c.holderId,

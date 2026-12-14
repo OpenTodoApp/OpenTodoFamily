@@ -2,12 +2,12 @@ import { useState } from 'react'
 import { accounts } from '../household/lists'
 import { itemKey } from '../household/shopping'
 import type { List } from '../household/types'
-import { problem, useMessages } from '../i18n'
-import { CodeFields } from '../ui/CodeFields'
+import { useMessages } from '../i18n'
 import { Button, Chips, Sheet, TextField } from '../ui/controls'
 import { Face, FaceButton } from '../ui/Face'
 import { useSay } from '../ui/Toast'
-import { newId, useSession } from './context'
+import { newId, useSession, type Proof } from './context'
+import { usePassword } from './usePassword'
 
 type Who = 'me' | 'some' | 'all'
 
@@ -24,12 +24,7 @@ export function ListSheet({ list, onClose }: { list?: List; onClose: () => void 
   const [name, setName] = useState(list?.name ?? '')
   const [who, setWho] = useState(list ? whoSees(list) : 'me')
   const [chosen, setChosen] = useState(list?.with ?? [])
-  const [password, setPassword] = useState('')
-  const [challenge, setChallenge] = useState('')
-  const [code, setCode] = useState('')
-  const [recovery, setRecovery] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string>()
+  const password = usePassword()
 
   const given = name.trim()
   const taken =
@@ -42,15 +37,15 @@ export function ListSheet({ list, onClose }: { list?: List; onClose: () => void 
     : who !== 'me'
   const asks = sharing && !!share && others.length > 0
 
-  const save = async () => {
+  const save = async (proof: Proof) => {
     const seers = { with: people, everyone }
     if (list && given !== list.name) {
       const undo = act({ type: 'renameList', list: list.id, name: given })
       if (undo) say(t.changed(given), undo)
     }
     if (sharing && share) {
-      const got = await share({ id, list: list?.id, name: given, ...seers, password, challenge, code, recovery })
-      if (got.challenge) return setChallenge(got.challenge)
+      const got = await share({ id, list: list?.id, name: given, ...seers, ...(asks && proof) })
+      if (got.challenge) return got
       say(list ? t.changed(given) : t.added(given))
     } else if (sharing && list) {
       say(t.changed(given), act({ type: 'shareList', list: list.id, ...seers }))
@@ -67,18 +62,11 @@ export function ListSheet({ list, onClose }: { list?: List; onClose: () => void 
         className="flex flex-col gap-5"
         onSubmit={(e) => {
           e.preventDefault()
-          if (busy) return
-          setBusy(true)
-          setError(undefined)
-          save()
-            .catch((e: { code?: string }) =>
-              setError(problem(t, e.code === 'no_match' ? 'wrong_password' : (e.code ?? 'internal'))),
-            )
-            .finally(() => setBusy(false))
+          password.run(save)
         }}
       >
-        {challenge ? (
-          <CodeFields {...{ code, setCode, recovery, setRecovery }} />
+        {password.asksCode ? (
+          password.fields
         ) : (
           <>
             <TextField
@@ -117,25 +105,18 @@ export function ListSheet({ list, onClose }: { list?: List; onClose: () => void 
                 </div>
               )}
             </div>
-            {asks && (
-              <TextField
-                label={t.sharePassword}
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            )}
+            {asks && password.fields}
           </>
         )}
-        <p role="alert" className={error ? '' : 'sr-only'}>
-          {error}
-        </p>
-        <Button kind="main" type="submit" disabled={busy || !given || taken || (who === 'some' && !people.length)}>
-          {busy ? t.wait : list ? t.save : t.add}
+        {password.alert}
+        <Button
+          kind="main"
+          type="submit"
+          disabled={password.busy || !given || taken || (who === 'some' && !people.length)}
+        >
+          {password.busy ? t.wait : list ? t.save : t.add}
         </Button>
-        {list && !challenge && (
+        {list && !password.asksCode && (
           <Button
             kind="quiet"
             onClick={() => {

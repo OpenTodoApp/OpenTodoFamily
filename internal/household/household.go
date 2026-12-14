@@ -50,8 +50,12 @@ type Household struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
 	// OwnerID is who owns the workspace, and can always change everything.
-	OwnerID     string       `json:"ownerId"`
-	People      []Person     `json:"people"`
+	OwnerID string   `json:"ownerId"`
+	People  []Person `json:"people"`
+	// Outside are the members of the workspace who were not added to the home. A shared screen does not get them.
+	Outside []Outsider `json:"outside"`
+	// CanInvite says whether the person may invite others to the workspace.
+	CanInvite   bool         `json:"canInvite"`
 	Roles       []Role       `json:"roles"`
 	Chores      []Chore      `json:"chores"`
 	Completions []Completion `json:"completions"`
@@ -64,6 +68,13 @@ type Household struct {
 	Bought []Bought `json:"bought"`
 	// Missing names the lists that were deleted or archived in OpenTodo: "chores", "people", "shopping"; and "roles".
 	Missing []string `json:"missing"`
+}
+
+// Outsider has an account in the workspace and is not in the home.
+type Outsider struct {
+	Person
+	// Ready is someone who has the home's lists already, so that adding them needs no password.
+	Ready bool `json:"ready"`
 }
 
 // Person is someone of the home, with or without an OpenTodo account.
@@ -174,6 +185,7 @@ type source struct {
 	others                   map[string][]opentodo.Task // by project
 	standIns                 map[string]store.StandIn
 	shared                   map[string]store.SharedList
+	members                  []string // the accounts that are in the home
 }
 
 // ErrGone says that the workspace itself is out of reach.
@@ -247,7 +259,7 @@ func (s *source) household(l Lists, now time.Time) *Household {
 		ID: s.workspace.ID, Name: s.workspace.Name, OwnerID: s.workspace.OwnerID, Roles: s.roles(l),
 		Chores: []Chore{}, Completions: []Completion{}, Areas: []Area{}, Aisles: []Section{}, Shopping: []Item{}, Lists: []List{}, Bought: []Bought{}, Missing: []string{},
 	}
-	h.People = s.persons(l, h.Roles)
+	h.People, h.Outside = s.persons(l, h.Roles)
 	for _, list := range []struct{ id, name string }{{l.Chores, "chores"}, {l.People, "people"}, {l.Shopping, "shopping"}} {
 		if _, there := s.projects[list.id]; !there {
 			h.Missing = append(h.Missing, list.name)
@@ -262,14 +274,20 @@ func (s *source) household(l Lists, now time.Time) *Household {
 	return h
 }
 
-// persons are the members with an account, then those in the people project only.
-func (s *source) persons(l Lists, roles []Role) []Person {
+// humans are the members of a workspace that are people.
+func humans(w opentodo.Workspace) []opentodo.Member {
+	return slices.DeleteFunc(slices.Clone(w.Members), func(m opentodo.Member) bool {
+		return m.Kind != "" && m.Kind != "person" && m.Kind != "human"
+	})
+}
+
+// persons are those with an account, then those in the people project only. outside are the members who are not in.
+func (s *source) persons(l Lists, roles []Role) (in []Person, outside []Outsider) {
 	people := []Person{}
-	for _, m := range s.workspace.Members {
-		if m.Kind == "" || m.Kind == "person" || m.Kind == "human" {
-			people = append(people, Person{ID: m.UserID, Name: strings.TrimSpace(m.Name), Account: true})
-		}
+	for _, m := range humans(s.workspace) {
+		people = append(people, Person{ID: m.UserID, Name: strings.TrimSpace(m.Name), Account: true})
 	}
+	isIn := func(p Person) bool { return !p.Account || slices.Contains(s.members, p.ID) }
 	entries := slices.Clone(s.people)
 	slices.SortStableFunc(entries, func(a, b opentodo.Task) int { return cmp.Compare(a.Position, b.Position) })
 	for _, t := range entries {
@@ -279,7 +297,7 @@ func (s *source) persons(l Lists, roles []Role) []Person {
 		}
 		i := slices.IndexFunc(people, func(p Person) bool { return p.entry == "" && p.Account && p.ID == t.AssigneeID })
 		if i < 0 {
-			if t.AssigneeID != "" || slices.ContainsFunc(people, func(p Person) bool { return same(p.Name, name) }) {
+			if t.AssigneeID != "" || slices.ContainsFunc(people, func(p Person) bool { return isIn(p) && same(p.Name, name) }) {
 				continue // someone who left, or a second entry with a name that already stands for a person
 			}
 			people = append(people, Person{ID: t.ID, Name: name})
@@ -311,7 +329,15 @@ func (s *source) persons(l Lists, roles []Role) []Person {
 			})
 		}
 	}
-	return people
+	in, outside = []Person{}, []Outsider{}
+	for _, p := range people {
+		if isIn(p) {
+			in = append(in, p)
+		} else {
+			outside = append(outside, Outsider{Person: p})
+		}
+	}
+	return in, outside
 }
 
 func free(all []string, start int, used func(string) bool) string {

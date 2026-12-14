@@ -1,4 +1,4 @@
-import { Plus, Settings } from 'lucide-react'
+import { Plus, Settings, Tablet } from 'lucide-react'
 import { useState } from 'react'
 import { nameProblem } from '../household/people'
 import type { Area, Person } from '../household/types'
@@ -8,6 +8,7 @@ import { Face, FaceButton, FacePicker } from '../ui/Face'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
 import { Gone } from './Gone'
+import { AddPerson } from './AddPerson'
 import { PersonSheet } from './PersonSheet'
 
 /** "Would you look after the kitchen?", for the person asked, or for everyone on a shared screen. */
@@ -193,6 +194,7 @@ export function Home() {
   const [open, setOpen] = useState<string>()
   const [adding, setAdding] = useState(false)
   const area = household.areas.find((a) => a.id === open)
+  const looked = person(looking)
   return (
     <div className={`flex flex-col gap-8 ${shared ? '' : 'lg:grid lg:grid-cols-2 lg:items-start lg:gap-10'}`}>
       <div className="flex flex-col gap-8">
@@ -203,7 +205,18 @@ export function Home() {
               <li key={p.id}>
                 {!shared && (p.id === personId || allowed('people')) ? (
                   <button type="button" aria-haspopup="dialog" onClick={() => setLooking(p.id)} className={faceFrame}>
-                    <Face person={p} size="l" hidden />
+                    <span className="relative">
+                      <Face person={p} size="l" hidden />
+                      {!p.account && (
+                        <span
+                          role="img"
+                          aria-label={t.withoutAccount}
+                          className="absolute -right-1 -bottom-0.5 grid size-6 place-items-center rounded-full border border-line bg-card text-soft"
+                        >
+                          <Tablet aria-hidden className="size-3.5" strokeWidth={1.75} />
+                        </span>
+                      )}
+                    </span>
                     <span className={`w-full text-center break-words ${p.id === personId ? 'font-semibold' : ''}`}>
                       {p.id === personId ? t.youAre(p.name) : p.name}
                     </span>
@@ -276,9 +289,8 @@ export function Home() {
           </a>
         )}
       </div>
-      {looking !== undefined && (
-        <PersonSheet person={person(looking) ?? undefined} onClose={() => setLooking(undefined)} />
-      )}
+      {looking === null && <AddPerson onClose={() => setLooking(undefined)} />}
+      {looked && <PersonSheet person={looked} onClose={() => setLooking(undefined)} />}
       {area && <AreaSheet area={area} onClose={() => setOpen(undefined)} />}
       {adding && <AreaForm onClose={() => setAdding(false)} />}
     </div>

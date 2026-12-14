@@ -16,6 +16,8 @@ const start: Sent = {
   name: 'Home',
   ownerId: 'ari',
   roles: [],
+  outside: [],
+  canInvite: false,
   people: [{ id: 'ari', name: 'Ari', icon: 'cat', hue: 'red', account: true }],
   chores: [
     { id: 'dishes', title: 'Dishes', holderId: null, day: today, repeat: { days: 1, from: 'fixed' } },

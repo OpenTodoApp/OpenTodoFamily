@@ -99,7 +99,7 @@ func (m *Home) Plan(ctx context.Context, c *opentodo.Caller, workspaceID, lang s
 	return plan, nil
 }
 
-// Prepare makes what the app needs in the workspace, and shares it with the members. c must be a password session. use
+// Prepare makes what the app needs in the workspace, and shares it with who is in the home. c must be a password session. use
 // names existing projects to take instead of making new ones, by list. Run again, it makes only what is missing.
 func (m *Home) Prepare(ctx context.Context, c *opentodo.Caller, workspaceID, lang string, use map[string]string) error {
 	defer m.locks.lock("prepare")()
@@ -236,8 +236,8 @@ func create(ctx context.Context, what, workspaceID string, do func(context.Conte
 	return "", errors.New("could not make " + what)
 }
 
-// Renew is for when the owner signs in: it makes what a newer version of the app needs, and shares the lists with whoever
-// joined since. c must be their password session.
+// Renew is for when the owner signs in: it makes what a newer version of the app needs, and makes sure that
+// everyone in the home has the lists. c must be their password session.
 func (m *Home) Renew(ctx context.Context, c *opentodo.Caller, workspaceID string) error {
 	var lists Lists
 	if err := m.Store.Lists(ctx, &lists); err != nil {
@@ -253,13 +253,9 @@ func (m *Home) Renew(ctx context.Context, c *opentodo.Caller, workspaceID string
 	return m.ShareWithMembers(ctx, c, workspaceID)
 }
 
-// ShareWithMembers lets every member of the workspace edit the lists, as after someone new has joined. c must be a
-// password session of someone who may share them.
+// ShareWithMembers lets everyone who is in the home edit its lists. c must be a password session of someone who may share
+// them.
 func (m *Home) ShareWithMembers(ctx context.Context, c *opentodo.Caller, workspaceID string) error {
-	var lists Lists
-	if err := m.Store.Lists(ctx, &lists); err != nil {
-		return err
-	}
 	workspaces, err := c.Workspaces(ctx)
 	if err != nil {
 		return err
@@ -268,20 +264,11 @@ func (m *Home) ShareWithMembers(ctx context.Context, c *opentodo.Caller, workspa
 		if w.ID != workspaceID {
 			continue
 		}
-		for _, project := range []string{lists.Chores, lists.People, lists.Shopping} {
-			have, err := c.ProjectMembers(ctx, project)
-			if err != nil {
-				return err
-			}
-			for _, member := range w.Members {
-				if member.Kind != "" && member.Kind != "person" && member.Kind != "human" || slices.Contains(have, member.UserID) {
-					continue
-				}
-				if err := c.Share(ctx, project, member.UserID); err != nil {
-					return err
-				}
-			}
+		members, err := m.membersOf(ctx, w)
+		if err != nil {
+			return err
 		}
+		return m.reach(ctx, c, w, members.In)
 	}
 	return nil
 }

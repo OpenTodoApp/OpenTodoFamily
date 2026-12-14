@@ -5,21 +5,37 @@ import type { HouseholdStore } from '../household/store'
 import { sees } from '../household/lists'
 import type { Day, Seers } from '../household/types'
 
-export interface Sharing extends Seers {
-  /** Of this change; a new list is found by it afterwards. */
-  id: string
-  /** Missing for a new list, which then needs a `name`. */
-  list?: string
-  name?: string
+/** A password, or what follows it when the account has a second factor. */
+export interface Proof {
   password?: string
   challenge?: string
   code?: string
   recovery?: boolean
 }
+
+export interface Sharing extends Seers, Proof {
+  /** Of this change; a new list is found by it afterwards. */
+  id: string
+  /** Missing for a new list, which then needs a `name`. */
+  list?: string
+  name?: string
+}
 /** Asks for a second factor with a challenge, and throws an error with a `code` when it is refused. */
 export type Share = (sharing: Sharing) => Promise<{ challenge?: string }>
 
-export interface Session {
+/** Brings people with an account into the home; see `Admission` on the server. */
+export type Admit = (admission: { people: string[]; as: string } & Proof) => Promise<{ challenge?: string }>
+/** Makes a link that lets one person in. */
+export type Invite = (proof: Proof) => Promise<{ challenge?: string; link?: string }>
+
+/** What needs a server, and sometimes a password. The demo has neither. */
+export interface WithServer {
+  share?: Share
+  admit?: Admit
+  invite?: Invite
+}
+
+export interface Session extends WithServer {
   store: HouseholdStore
   /** Who is using this device. */
   personId: string
@@ -28,8 +44,6 @@ export interface Session {
   today: Day
   /** Makes the lists that are gone from OpenTodo again. */
   repair?: () => void
-  /** Says who sees a list in OpenTodo; the demo has no OpenTodo and needs no password. */
-  share?: Share
 }
 
 export const SessionContext = createContext<Session | null>(null)
@@ -47,5 +61,6 @@ export function useSession() {
   /** Whether this person's role allows changing such things; on a shared screen, whether everyone's does. */
   const allowed = (what: Permission) => may(household, personId, session.shared, what)
   const lists = household.lists.filter((l) => sees(l, personId, session.shared))
-  return { ...session, household, lists, person, act, allowed }
+  const canInvite = household.canInvite && !!session.invite
+  return { ...session, canInvite, household, lists, person, act, allowed }
 }

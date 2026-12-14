@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/store"
 )
 
 // PersonInput is how a person is shown. The name of someone with an account is the one in OpenTodo.
@@ -135,7 +136,8 @@ func (m *Home) rename(ctx context.Context, by Actor, v *view, from, to string) e
 	return errors.Join(errs...)
 }
 
-// RemovePerson removes someone without an account. Their chores become anyone's.
+// RemovePerson takes someone out of the home. Their chores become anyone's. An account stays what it is in OpenTodo, with
+// its lists: only the way in here is closed.
 func (m *Home) RemovePerson(ctx context.Context, by Actor, id string) (Undo, error) {
 	defer m.locks.lock(peopleLock)()
 	v, err := m.allowed(ctx, by, mayPeople)
@@ -146,8 +148,16 @@ func (m *Home) RemovePerson(ctx context.Context, by Actor, id string) (Undo, err
 	if p == nil {
 		return nil, errMissing
 	}
-	if p.Account || by.Shared {
-		return nil, errNotYours // leaving the workspace is for OpenTodo
+	if by.Shared || p.ID == by.ID || p.ID == v.OwnerID {
+		return nil, errNotYours
+	}
+	if p.Account {
+		if err := m.changeMembers(ctx, v.src.workspace, func(now *store.Members) { now.In = without(now.In, id) }); err != nil {
+			return nil, err
+		}
+		return func(ctx context.Context, by Actor) error {
+			return m.Admit(ctx, by, nil, Admission{People: []string{id}})
+		}, m.Store.EndPerson(ctx, id)
 	}
 	if err := by.Caller.DeleteTask(ctx, p.entry); err != nil {
 		return nil, gone(err)
