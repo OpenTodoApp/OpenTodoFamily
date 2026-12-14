@@ -89,7 +89,9 @@ export default function One({ onClose }: { onClose: () => void }) {
                 kind="main"
                 className="flex min-h-16 items-center justify-center gap-2 rounded-2xl text-lg"
                 onClick={(e) => {
-                  if (oneTap(e)) moveOn(act({ type: 'tick', chore: chore.id, day: chore.day, person: personId }), 1)
+                  if (!oneTap(e)) return
+                  navigator.vibrate?.(10)
+                  moveOn(act({ type: 'tick', chore: chore.id, day: chore.day, person: personId }), 1)
                 }}
               >
                 <Check aria-hidden className="size-6" strokeWidth={2} />

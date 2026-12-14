@@ -253,6 +253,8 @@ export const en = {
   listField: 'Add to the list',
   listEmpty: 'Nothing here yet.',
   listDone: 'All done.',
+  useAgain: 'Use it again',
+  allAgain: (c: string) => `${c}: all to do again`,
   listTicked: 'Done',
   off: (c: string) => `Take off ${c}`,
   notOnList: (c: string) => `${c} taken off`,

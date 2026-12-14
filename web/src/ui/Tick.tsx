@@ -2,7 +2,16 @@ import { Check } from 'lucide-react'
 import type { MouseEvent } from 'react'
 
 /** The round button that says something is done. */
-export const Tick = ({ label, onClick }: { label: string; onClick: (e: MouseEvent) => void }) => (
+export const Tick = ({
+  label,
+  done,
+  onClick,
+}: {
+  label: string
+  /** Filled, for the moment before it goes. */
+  done?: boolean
+  onClick: (e: MouseEvent) => void
+}) => (
   <button
     type="button"
     aria-label={label}
@@ -11,7 +20,7 @@ export const Tick = ({ label, onClick }: { label: string; onClick: (e: MouseEven
   >
     <span
       aria-hidden
-      className="grid size-6 place-items-center rounded-full border-[1.5px] border-edge text-transparent group-active:border-act group-active:bg-act group-active:text-on-act"
+      className={`grid size-6 place-items-center rounded-full border-[1.5px] group-active:border-act group-active:bg-act group-active:text-on-act ${done ? 'pops border-act bg-act text-on-act' : 'border-edge text-transparent'}`}
     >
       <Check className="size-4" strokeWidth={2.5} />
     </span>

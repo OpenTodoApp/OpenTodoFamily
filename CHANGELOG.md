@@ -13,6 +13,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
   from 6 to 22; Settings can turn that off.
 - **Photos of people,** cut to a circle on your device, and 48 drawings instead of 24.
 - **Your home's own look:** ten colours, and a picture behind the titles and on the tablet at rest.
+- **Use a list again:** the suitcase for the next trip, with one tap.
+- A tick can be seen before its chore goes, and a finished day shows who did something, without a count.
 - **One way to change who looks after a room.** Handing yours to someone asks them first.
 - A new chore shows how often it comes back, without opening More.
 - **Meals by the week**, Monday to Sunday: short on a phone, a table on a larger screen, and up to four weeks ahead.

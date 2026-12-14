@@ -783,6 +783,14 @@ test('a surprise: two phones and the kitchen', async ({ browser, home }) => {
   }
   await aris.getByRole('checkbox', { name: 'socks' }).click()
   for (const page of [sams, kitchen]) await expect(group(page, 'Done')).toContainText('socks')
+  // The next trip: it is all to do again, once, for everyone.
+  await kitchen.getByRole('button', { name: 'Use it again' }).click()
+  for (const page of [aris, sams, kitchen]) {
+    await expect(group(page, 'Done')).toHaveCount(0)
+    await expect(page.getByRole('checkbox', { name: 'socks' })).toHaveCount(1)
+  }
+  await kitchen.getByRole('button', { name: 'Undo' }).click()
+  for (const page of [aris, sams]) await expect(group(page, 'Done')).toContainText('socks')
 
   // Taken back: it goes from the other screens, and what was open there is Shopping again.
   await sams.getByRole('button', { name: 'Change “Bags”' }).click()

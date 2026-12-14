@@ -17,24 +17,38 @@ function ChoreRow({
   onTick,
   onOpen,
   dated,
+  asks,
   children,
 }: {
   chore: Chore
   dated: boolean
   onTick?: () => void
+  /** A tick asks who did it first. */
+  asks: boolean
   onOpen: () => void
   children?: React.ReactNode
 }) {
   const t = useMessages()
   const { household, today, shared } = useSession()
   const oneTap = useOneTapOfList()
+  const [done, setDone] = useState(false)
+  /** The filled circle is seen for a moment before the row goes. */
+  const finish = () => {
+    if (done) return
+    if (asks || matchMedia('(prefers-reduced-motion: reduce)').matches) return onTick!()
+    setDone(true)
+    setTimeout(() => {
+      onTick!()
+      setDone(false) // a chore that stays, as when the server refuses
+    }, 200)
+  }
   const days = daysBetween(chore.day, today)
   const when = !dated ? undefined : days > 0 ? t.since(days, chore.day) : days < 0 ? t.on(-days, chore.day) : undefined
   const below = [household.areas.find((a) => a.id === chore.areaId)?.name, when].filter(Boolean).join(' · ')
   return (
     <li className="flex min-h-14 items-center pr-3">
       {onTick ? (
-        <Tick label={t.tick(chore.title)} onClick={(e) => oneTap(e) && onTick()} />
+        <Tick label={t.tick(chore.title)} done={done} onClick={(e) => oneTap(e) && finish()} />
       ) : (
         <span className="w-4 shrink-0" />
       )}
@@ -92,12 +106,14 @@ export function useChoreRows() {
     /** `dated` says on which day it is, unless what is around it does. */
     row: (c: Chore, end?: React.ReactNode, tickable = true, dated = true) => {
       const owner = whose(c)
-      const onTick = () => (shared && owner === null ? setAsking(c.id) : actions.tick(c, owner ?? personId))
+      const asks = shared && owner === null
+      const onTick = () => (asks ? setAsking(c.id) : actions.tick(c, owner ?? personId))
       return (
         <ChoreRow
           key={c.id}
           chore={c}
           dated={dated}
+          asks={asks}
           onOpen={() => setOpen(c.id)}
           onTick={tickable ? onTick : undefined}
         >

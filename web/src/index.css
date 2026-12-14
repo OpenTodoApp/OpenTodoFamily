@@ -210,6 +210,14 @@
   .arrives {
     animation: arrive 0.18s ease-out;
   }
+  .pops {
+    animation: pop 0.2s ease-out;
+  }
+  @keyframes pop {
+    50% {
+      transform: scale(1.25);
+    }
+  }
   @keyframes arrive {
     from {
       opacity: 0;

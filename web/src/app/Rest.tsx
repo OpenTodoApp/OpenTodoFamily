@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { dayFor, whose } from '../household/chores'
+import { dayFor, doers, whose } from '../household/chores'
 import { useMessages } from '../i18n'
 import { Face } from '../ui/Face'
 import { useSession } from './context'
@@ -87,7 +87,16 @@ export default function Rest({ onWake }: { onWake: () => void }) {
           </div>
         </div>
         <ul className="flex flex-col justify-center gap-5">
-          {rows.length === 0 && <li className="text-3xl font-semibold text-balance">{t.empty}</li>}
+          {rows.length === 0 && (
+            <li className="flex flex-col gap-5">
+              <span className="text-3xl font-semibold text-balance">{t.empty}</span>
+              <span className="flex flex-wrap gap-3 empty:hidden">
+                {doers(household, today).map((p) => (
+                  <Face key={p.id} person={p} size="l" />
+                ))}
+              </span>
+            </li>
+          )}
           {rows.slice(0, rows.length > 6 ? 5 : 6).map(({ p, chores }) => (
             <li key={p?.id ?? ''} className="flex items-center gap-5">
               {p ? (

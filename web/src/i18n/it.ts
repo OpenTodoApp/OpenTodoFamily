@@ -248,6 +248,8 @@ export const it: Messages = {
   listField: 'Aggiungi alla lista',
   listEmpty: 'Non c’è ancora niente.',
   listDone: 'Tutto fatto.',
+  useAgain: 'Usa di nuovo',
+  allAgain: (c) => `${c}: è di nuovo tutto da fare`,
   listTicked: 'Fatto',
   off: (c) => `Togli ${c}`,
   notOnList: (c) => `${c}: tolto`,

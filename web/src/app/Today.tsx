@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
-import { dayFor, whose } from '../household/chores'
+import { dayFor, doers, whose } from '../household/chores'
 import type { Chore, Person } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button } from '../ui/controls'
@@ -70,7 +70,14 @@ function ThisDay() {
         <Gone list="chores" />
         {starting && allowed('chores') && <FirstChores />}
         {due.length === 0 && !(starting && allowed('chores')) && (
-          <p className="rounded-card bg-card p-6 text-center text-soft">{t.empty}</p>
+          <div className="flex flex-col items-center gap-3 rounded-card bg-card p-6 text-center">
+            <div className="flex flex-wrap justify-center gap-1.5 empty:hidden">
+              {doers(household, today).map((p) => (
+                <Face key={p.id} person={p} size="m" />
+              ))}
+            </div>
+            <p className="text-soft">{t.empty}</p>
+          </div>
         )}
         {shared ? (
           <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] items-start gap-x-3 gap-y-5 empty:hidden">

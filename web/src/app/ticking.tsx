@@ -13,8 +13,10 @@ export function useChoreActions() {
   return {
     take: (c: Chore) => say(t.taken(c.title), act({ type: 'take', chore: c.id, person: personId })),
     giveBack: (c: Chore) => say(t.given(c.title), act({ type: 'giveBack', chore: c.id, person: personId })),
-    tick: (c: Chore, by: string | null) =>
-      say(t.ticked(c.title), act({ type: 'tick', chore: c.id, day: c.day, person: by })),
+    tick: (c: Chore, by: string | null) => {
+      navigator.vibrate?.(10)
+      say(t.ticked(c.title), act({ type: 'tick', chore: c.id, day: c.day, person: by }))
+    },
   }
 }
 

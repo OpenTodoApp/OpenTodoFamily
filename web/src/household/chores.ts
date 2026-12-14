@@ -132,6 +132,10 @@ export const choresOf = (h: Household, areaId: string) =>
   h.chores.filter((c) => c.areaId === areaId && !c.finished).sort((a, b) => a.day.localeCompare(b.day))
 
 /** Today's chores as one person sees them. */
+/** Who did something today, in the order of the home, and not how much. */
+export const doers = (h: Household, today: Day) =>
+  h.people.filter((p) => h.completions.some((c) => c.personId === p.id && dayOf(new Date(c.at)) === today))
+
 export function dayFor(h: Household, personId: string, today: Day) {
   const open = h.chores.filter((c) => !c.finished).sort((a, b) => a.day.localeCompare(b.day))
   const due = open.filter((c) => c.day <= today)

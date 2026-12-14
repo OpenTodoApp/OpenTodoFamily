@@ -17,6 +17,8 @@ computer the day is beside the chores. The next dates are at the end, or at the 
 - The **calendar** at the top shows the next seven days: dates, appointments, meals and chores.
 - **+** adds a chore, once or again and again, also in turns. Under **More** it gets a room, and says what "done" means.
 
+When nothing is left, Today shows the faces of those who did something.
+
 ## The cleaning plan
 
 In **Cleaning**, choose **Make the cleaning plan**. With rooms there already, it is **Add** beside them.
@@ -53,6 +55,8 @@ remembers. The button above the list changes the aisles and their order.
 
 **+** makes another list: for a suitcase, a party, a present. Only you see it, or some people, or everyone. Sharing asks for
 your OpenTodo password. Whoever may not see a list finds no trace of it, and the shared tablet shows only those for everyone.
+
+**Use it again** makes everything that was ticked on a list to do once more: the suitcase for the next trip.
 
 Installed over https, lists open without a network, and what you tick is saved when it returns.
 

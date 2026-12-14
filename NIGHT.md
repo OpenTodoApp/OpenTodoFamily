@@ -152,3 +152,5 @@ Il foglio di una persona era diventato troppo pieno: ora la faccia in cima apre 
 Il nome della casa resta quello del workspace in OpenTodo: cambiarlo qui lo cambierebbe là. Il primo caricamento è a 119,5 KB su 120: la prossima cosa che lo tocca deve prima togliere qualcosa.
 
 **Coolify:** l'installazione dell'utente (`todo-family.open-todo.app`) ora risponde. In `docs/coolify.md` ho aggiunto la porta interna 8080, che gli avevo consigliato; non ho la conferma che sia stata quella a risolvere.
+
+**Liste che si riusano, e un finale** (change `lists-used-again`, `a-good-end`). «Usa di nuovo» rimette da fare tutto quello che era spuntato, con un solo Annulla e anche senza rete: OpenTodo riapre già da sé una cosa che torna in lista, quindi sul server non è cambiato niente. La spunta di una faccenda si vede piena per un quinto di secondo prima che la riga vada via; sulle liste no, perché in negozio si spunta in fretta. A giornata finita, le facce di chi ha fatto qualcosa, senza numeri. Il breve colpo di vibrazione non l'ho sentito: serve un telefono vero, e su iPhone Safari non lo permette.

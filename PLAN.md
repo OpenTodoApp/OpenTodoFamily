@@ -97,7 +97,7 @@ La regola non cambia: una funzione entra se toglie un pensiero a qualcuno, si ca
 | 4 | **I prossimi giorni** ✓: appuntamenti, pasti, faccende e date di una settimana, insieme | Oggi risponde a «cosa c'è», non a «com'è la settimana» |
 | 5 | **Facce vere** ✓: foto e più disegni | Chiesto da chi la usa |
 | 6 | **L'aspetto della casa** ✓: nome, temi, immagine di sfondo | Ogni casa è diversa |
-| 7 | **Liste che si riusano**: una valigia si rimette da fare con un tocco | Si rifà a ogni viaggio |
+| 7 | **Liste che si riusano** ✓: una valigia si rimette da fare con un tocco | Si rifà a ogni viaggio |
 | 8 | **Chi accompagna, chi riprende**: da un appuntamento si sceglie chi porta e chi va a prendere. Diventano due faccende di quel giorno | È la domanda che in famiglia si fa ogni mattina. Con le faccende funziona già tutto: Oggi, «Chi può?», avvisi, OpenTodo |
 
 Con ✓ quelle fatte. «Chi accompagna» è l'ultima perché parte dagli appuntamenti, e una casa vera li ha solo quando esce un OpenTodo che condivide i calendari (PR #2959).

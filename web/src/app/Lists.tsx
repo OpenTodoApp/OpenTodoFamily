@@ -4,6 +4,7 @@ import { grouped } from '../household/sections'
 import { splitLine } from '../household/shopping'
 import type { List } from '../household/types'
 import { useMessages } from '../i18n'
+import { Button } from '../ui/controls'
 import { useSay } from '../ui/Toast'
 import { useOneTap } from '../ui/useOneTap'
 import { useSession } from './context'
@@ -80,6 +81,14 @@ function OneList({ list }: { list: List }) {
   const open = list.items.filter((i) => i.tickedAt === undefined)
   const ticked = list.items.filter((i) => i.tickedAt !== undefined)
 
+  /** Everything that was ticked is to do once more. The server takes a hundred things at a time. */
+  const again = () => {
+    const names = ticked.map((i) => ({ name: i.name }))
+    const undos: ReturnType<typeof act>[] = []
+    for (let from = 0; from < names.length; from += 100)
+      undos.push(act({ type: 'addToList', list: list.id, entries: names.slice(from, from + 100) }))
+    say(t.allAgain(list.name), () => undos.forEach((undo) => undo?.()))
+  }
   const row = (i: List['items'][number]) => (
     <ItemRow
       key={i.id}
@@ -112,7 +121,10 @@ function OneList({ list }: { list: List }) {
           </div>
         </div>
         {open.length === 0 && (
-          <p className="rounded-card bg-card p-6 text-center text-soft">{ticked.length ? t.listDone : t.listEmpty}</p>
+          <div className="flex flex-col items-center gap-3 rounded-card bg-card p-6 text-center">
+            <p className="text-soft">{ticked.length ? t.listDone : t.listEmpty}</p>
+            {ticked.length > 0 && <Button onClick={again}>{t.useAgain}</Button>}
+          </div>
         )}
         {grouped(list.sections, open).map(({ section, items }) => (
           <SectionOf key={section?.id ?? ''} name={section?.name ?? (list.sections.length ? t.noSection : undefined)}>
@@ -121,7 +133,14 @@ function OneList({ list }: { list: List }) {
         ))}
         {ticked.length > 0 && (
           <section className="flex flex-col gap-1">
-            <h2 className="px-1 text-sm font-medium text-soft">{t.listTicked}</h2>
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="px-1 text-sm font-medium text-soft">{t.listTicked}</h2>
+              {open.length > 0 && (
+                <Button kind="quiet" onClick={again} className="-mr-3 text-sm">
+                  {t.useAgain}
+                </Button>
+              )}
+            </div>
             <ul>{ticked.map(row)}</ul>
           </section>
         )}
