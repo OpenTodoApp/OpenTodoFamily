@@ -3,7 +3,7 @@
 What changed for the people who use or run OpenTodoFamily. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0, a new 0.x may need a step, and it is written here.
 
-## Unreleased
+## 0.3.0 - 2026-12-15
 
 - **Chores can be ticked without a network.** The tick is kept on the device, also when the app is closed, and counts from
   the moment you made it.
@@ -18,6 +18,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **A link for helpers:** someone of the home without an account, such as a grandmother or a babysitter, opens Today and the
   lists with it for a day, a week or a month, and can take, tick and add things there. [More](https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/using.md#someone-who-helps-now-and-then).
 - The turn goes on also when a new chore is finished in OpenTodo the moment it was added.
+
+Nothing to do when you update. Calendars need OpenTodo 1.21.1 or later, with calendar feeds turned on there.
 
 ## 0.2.0 - 2026-12-14
 

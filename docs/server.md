@@ -55,7 +55,7 @@ keep the two apart.
 docker compose pull && docker compose up -d
 ```
 
-[What changed](../CHANGELOG.md) is written for each version. To stay on one, write `OPENTODOFAMILY_VERSION=0.2.0` in `.env`.
+[What changed](../CHANGELOG.md) is written for each version. To stay on one, write `OPENTODOFAMILY_VERSION=0.3.0` in `.env`.
 Started it with `docker run`? Pull the image, remove the container with `docker rm -f family`, and run the same command
 again: everything is in the volume.
 
