@@ -11,7 +11,10 @@
   "port": 8080,
   "hostPort": 8419,
   "user": "65532:65532",
-  "digest": { "version": "", "sha256": "" },
+  "digest": {
+    "version": "0.3.0",
+    "sha256": "f8bd355cdc0edf6fa70bf98517a54b7bf082e2098162ccc888b38037ba5d6aa1"
+  },
   "variables": {
     "OTF_SETUP_CODE": {
       "label": "Setup code",
