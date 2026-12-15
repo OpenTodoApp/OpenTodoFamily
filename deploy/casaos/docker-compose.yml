@@ -10,7 +10,7 @@ services:
     volumes:
       - /DATA/AppData/$AppID/data:/data
   opentodofamily:
-    image: ghcr.io/opentodoapp/opentodofamily:0.4.0
+    image: ghcr.io/opentodoapp/opentodofamily:0.5.0
     container_name: opentodofamily
     depends_on:
       opentodofamily-init:
@@ -83,7 +83,7 @@ x-casaos:
   architectures:
     - amd64
     - arm64
-  version: "0.4.0"
+  version: "0.5.0"
   website: https://github.com/OpenTodoApp/OpenTodoFamily
   repo: https://github.com/OpenTodoApp/OpenTodoFamily
   support: https://github.com/OpenTodoApp/OpenTodoFamily/issues

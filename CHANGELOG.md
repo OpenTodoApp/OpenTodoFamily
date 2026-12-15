@@ -3,7 +3,9 @@
 What changed for the people who use or run OpenTodoFamily. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0, a new 0.x may need a step, and it is written here.
 
-## Unreleased
+## 0.5.0 - 2026-12-16
+
+Nothing to do when you update.
 
 - Headings, rows, empty places and buttons look and behave the same on every screen: an action beside a heading,
   such as Add, has one size everywhere, and a place with nothing in it always says so the same way.
