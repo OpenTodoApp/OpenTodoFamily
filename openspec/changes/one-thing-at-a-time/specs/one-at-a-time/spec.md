@@ -8,7 +8,7 @@ Going through one's own chores of today without seeing the others.
 
 ### Requirement: One chore fills the screen
 
-With two or more chores of one's own today, Today SHALL offer to go through them one at a time. The screen SHALL show one chore with its room and what done means, how many there are, and three ways on: done, later, and not today. It SHALL show no other chore. A shared screen SHALL NOT offer it.
+With two or more chores of one's own today, Today SHALL offer to go through them one at a time. The screen SHALL show one chore with its room and what done means, how many there are, and three ways on: done, later, and not today. It SHALL show no other chore. A shared screen SHALL offer it only from a person's face (change `the-kitchen-tablet-for-everyone`).
 
 #### Scenario: Done
 - **WHEN** Ari marks the first of two as done

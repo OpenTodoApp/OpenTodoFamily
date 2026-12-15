@@ -145,6 +145,20 @@ Coolify c'è già. Un modello conta come fatto quando qualcuno ha installato l'a
 
 **Il tablet in cucina:** Family sta accanto al Display Mode di OpenTodo e non lo sostituisce. Chi lo preferisce per le faccende dei bambini lo tiene, e usa Family per pasti e spesa. Se ne riparla quando sappiamo cosa fa meglio.
 
+### Le prossime cinque (15 dicembre: interfaccia ed esperienza prima di tutto)
+
+Da una ricerca su cosa le famiglie lodano e lamentano in Skylight, Hearth, Cozi, OurHome, Sweepy, AnyList, Mealie e Grocy (recensioni, articoli, Hacker News), dalle schermate di Family su telefono e tablet, e da quello che ha scritto chi la prova. Restano fuori, come già deciso: punti che comprano premi, serie di giorni, classifiche, prova fotografica, solleciti.
+
+| | Cosa | Perché | È fatta quando |
+| --- | --- | --- | --- |
+| 1 | **Il tablet in cucina, per tutti** (change `the-kitchen-tablet-for-everyone`): sullo schermo condiviso una colonna per persona, grande, nell'ordine che la casa sceglie; le richieste non stanno più in cima; si tocca la propria faccia e si fanno le proprie faccende una alla volta, in un ordine fisso, ciascuna con un disegno | Chi la prova tiene il Display Mode per i bambini: «svegli l'iPad, tocchi, e ognuno trova la sua sezione a lettere grandi». Skylight ha fatto un apparecchio apposta che mostra un passo alla volta | Un bambino che non sa ancora leggere bene trova e finisce le sue faccende sul tablet senza aiuto |
+| 2 | **La spesa nel negozio:** l'ordine delle corsie del proprio negozio, «le solite cose» con un tocco, «Sam sta facendo la spesa», togliere più cose insieme, aggiunte veloci che non salvano mai mezza parola | Quello per cui AnyList è lodata e Cozi criticata | Una spesa vera fatta con una mano, senza tornare indietro tra le corsie |
+| 3 | **La cena che si cucina:** la cena di oggi apre la sua ricetta a passi grandi, con lo schermo acceso; prima di mettere gli ingredienti nella spesa si tolgono quelli che ci sono già | È l'abitudine che resta dopo la seconda settimana (Cozi, Mealie) | Una cena cucinata dal tablet senza toccare il telefono |
+| 4 | **Da lontano, di giorno e di notte:** il tablet a riposo con lettere più grandi, la cena, il prossimo appuntamento e, se l'admin lo accende, il tempo delle prossime ore; di notte scuro e attenuato invece che solo spento | Orologio, tempo per la giacca e cena sono ciò che si guarda; lo schermo troppo luminoso di notte è la lamentela più comune | Si legge da tre metri; di notte non illumina la cucina |
+| 5 | **La prima settimana, per tutta la casa:** un avvio guidato con le faccende comuni già pronte, un codice QR sul tablet per entrare dal telefono senza scrivere un indirizzo, schermate vuote che dicono cosa fare, lettere grandi per i nonni | Hearth è criticata per l'installazione; Cozi funziona quando nonni e babysitter entrano facilmente | Un partner non tecnico entra e spunta la prima faccenda in due minuti |
+
+Il tempo (4) chiede un servizio esterno, per esempio Open-Meteo: solo se l'admin lo accende, spento di base, con il luogo scelto da lui.
+
 ## 5. Più avanti e mai
 
 **Più avanti, se servono:** testo, email, foto o voce da confermare; ricette da un link; calendario in sola lettura; più case per la stessa persona. L'AI solo con un fornitore scelto dall'admin, spenta di base.
