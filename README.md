@@ -62,7 +62,7 @@ and you get them back when you return. Ask someone to look after something, and 
 Any tablet can be the home's. People without a phone or an account, such as small children, are part of the home too and
 tick their own chores there.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/kitchen-dark.webp"><img src="docs/images/kitchen-light.webp" width="720" alt="Today on the kitchen tablet: the meals of the day, and a column of chores for each person"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/kitchen-dark.webp"><img src="docs/images/kitchen-light.webp" width="720" alt="Today on the kitchen tablet: the day in one line, a large column for each person with a picture for each chore, and the chores anyone can take"></picture>
 
 ## Why it is different
 
