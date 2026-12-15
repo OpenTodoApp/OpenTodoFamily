@@ -159,6 +159,22 @@ Da una ricerca su cosa le famiglie lodano e lamentano in Skylight, Hearth, Cozi,
 
 Il tempo (4) chiede un servizio esterno, per esempio Open-Meteo: solo se l'admin lo accende, spento di base, con il luogo scelto da lui.
 
+**Stato al 15 dicembre:** la 1 è costruita (commit `b745ed1`, non ancora rilasciata); manca la prova con un bambino su un tablet vero.
+
+### Dopo le cinque (15 dicembre)
+
+Proposte dopo la 1, sulla stessa ricerca e su ciò che il piano aveva lasciato indietro. Scelta per prima la 9.
+
+| | Cosa | È fatta quando |
+| --- | --- | --- |
+| 6 | **I quindici minuti della settimana:** cosa ha fatto la casa insieme, cosa pesa, un ambito che passa di mano con un tocco, la settimana che viene | Una coppia lo fa in meno di quindici minuti, e un ambito cambia mano |
+| 7 | **Domani, la sera:** dopo cena il tablet a riposo mostra domani: chi porta chi, cosa preparare, il primo impegno, la colazione | Nessuno chiede la sera «cosa c'è domani?» |
+| 8 | **Ad alta voce:** un tocco legge la faccenda, solo con le voci del dispositivo; lettere più grandi per dispositivo | Un bambino o un nonno finisce senza chiedere cosa c'è scritto |
+| 9 | **Stelle, insieme** (change `stars-together`): un solo barattolo che ogni faccenda fatta riempie, verso qualcosa scelto insieme; una spunta, una stella; nessun nome nel barattolo | Una casa lo accende e il barattolo si riempie in una settimana, senza che nessuno chieda chi ha messo di più |
+| 10 | **Subito, su un tablet economico:** meno codice al primo caricamento | Si apre in meno di un secondo su un tablet vecchio, il primo caricamento sotto i 105 KB |
+
+**Da decidere:** le stelle personali (sezione 4) contraddicono il «no» ai punti che comprano premi. La 9 costruisce solo quelle insieme.
+
 ## 5. Più avanti e mai
 
 **Più avanti, se servono:** testo, email, foto o voce da confermare; ricette da un link; calendario in sola lettura; più case per la stessa persona. L'AI solo con un fornitore scelto dall'admin, spenta di base.
@@ -179,7 +195,7 @@ Il tempo (4) chiede un servizio esterno, per esempio Open-Meteo: solo se l'admin
 | Spesa | Lista riutilizzabile, corsie come sezioni |
 | Altre liste | Un progetto ciascuna, condiviso con chi la vede |
 | Pasti | Progetto "Pasti": una sezione per pasto, una voce con data; le ricette sono note |
-| Stelle | Campo numerico; totale = faccende completate meno premi presi |
+| Stelle, insieme | Una voce senza data nella sezione "Stelle" di "Faccende": titolo = l'obiettivo, campo "Stelle" = quante; le stelle si contano dalle faccende fatte da quando c'è |
 
 ## 7. Architettura
 
