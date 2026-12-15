@@ -57,6 +57,14 @@ export interface Me {
   id: string
   name: string
   shared: boolean
+  /** Signed in with a helper's link, until then (ms): someone of the home without an account. */
+  helper?: boolean
+  until?: number
+}
+export interface Helper {
+  person: string
+  /** Milliseconds. */
+  until: number
 }
 export interface Status {
   setUp: boolean

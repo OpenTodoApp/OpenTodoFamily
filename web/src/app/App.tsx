@@ -54,6 +54,8 @@ const screens = {
 const ChoreForm = lazy(others.chore)
 const AtRest = lazy(() => import('./AtRest').then((m) => ({ default: m.AtRest })))
 type Screen = keyof typeof screens
+/** Someone who helps now and then, with a link: the chores and lists of the day. */
+const forHelpers: Screen[] = ['today', 'lists']
 /** Settings are rare: they open from the face at the top, not from the bar. */
 type Place = Screen | 'settings'
 const icons: Record<Screen, LucideIcon> = {
@@ -158,6 +160,7 @@ export interface AppProps extends WithServer {
   store: HouseholdStore
   personId: string
   shared: boolean
+  helper?: boolean
   /** One line above everything. */
   banner?: ReactNode
   /** The settings screen. */
@@ -169,9 +172,11 @@ export function App({
   store,
   personId,
   shared,
+  helper,
   banner,
   settings,
   repair,
+  helpers,
   share,
   admit,
   invite,
@@ -182,8 +187,8 @@ export function App({
   const { screen, at } = useScreen()
   const today = useToday()
   const session = useMemo(
-    () => ({ store, personId, shared, today, repair, share, admit, invite, addCalendar, weekOfMeals }),
-    [store, personId, shared, today, repair, share, admit, invite, addCalendar, weekOfMeals],
+    () => ({ store, personId, shared, helper, today, repair, helpers, share, admit, invite, addCalendar, weekOfMeals }),
+    [store, personId, shared, helper, today, repair, helpers, share, admit, invite, addCalendar, weekOfMeals],
   )
   const fresh = useSyncExternalStore(store.subscribe, store.fresh)
   const waits = useSyncExternalStore(store.subscribe, store.waits)
@@ -266,21 +271,23 @@ export function App({
             className="flex-1 rounded-full border border-line bg-card p-1 shadow-lg wide:flex-none wide:rounded-none wide:border-0 wide:bg-transparent wide:p-0 wide:shadow-none"
           >
             <ul className="flex wide:flex-col wide:gap-2">
-              {(Object.keys(screens) as Screen[]).map((s) => {
-                const Icon = icons[s]
-                return (
-                  <li key={s} className="flex-1">
-                    <a
-                      href={`#/${s}`}
-                      aria-current={s === screen ? 'page' : undefined}
-                      className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-xs text-soft wide:rounded-xl aria-[current]:bg-well aria-[current]:font-medium aria-[current]:text-ink"
-                    >
-                      <Icon aria-hidden className="size-5.5" strokeWidth={1.75} />
-                      {t[s]}
-                    </a>
-                  </li>
-                )
-              })}
+              {(Object.keys(screens) as Screen[])
+                .filter((s) => !helper || forHelpers.includes(s))
+                .map((s) => {
+                  const Icon = icons[s]
+                  return (
+                    <li key={s} className="flex-1">
+                      <a
+                        href={`#/${s}`}
+                        aria-current={s === screen ? 'page' : undefined}
+                        className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-xs text-soft wide:rounded-xl aria-[current]:bg-well aria-[current]:font-medium aria-[current]:text-ink"
+                      >
+                        <Icon aria-hidden className="size-5.5" strokeWidth={1.75} />
+                        {t[s]}
+                      </a>
+                    </li>
+                  )
+                })}
             </ul>
           </nav>
           {/* In the rail it keeps its room on every screen, so that the places above never move. */}

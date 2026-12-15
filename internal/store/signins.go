@@ -28,8 +28,11 @@ type SignIn struct {
 	ID       int64
 	PersonID string
 	// Shared is a screen that the whole home uses.
-	Shared            bool
-	Device            string
+	Shared bool
+	Device string
+	// Helper is the person whose link opened it, who has no account. Until is when it ends, if it does.
+	Helper            string
+	Until             time.Time
 	CreatedAt, UsedAt time.Time
 }
 
@@ -81,7 +84,8 @@ func (s *Store) Find(ctx context.Context, secret string, now time.Time) (*SignIn
 	var signIn *SignIn
 	var person *Person
 	err := s.inTx(ctx, func(tx *sql.Tx) (err error) {
-		signIn, err = scan(tx.QueryRowContext(ctx, columns+" WHERE secret_hash = ? AND used_at > ?", hash(secret), now.Add(-Lasts).Unix()))
+		signIn, err = scan(tx.QueryRowContext(ctx, columns+" WHERE secret_hash = ? AND used_at > ? AND (until = 0 OR until > ?)",
+			hash(secret), now.Add(-Lasts).Unix(), now.Unix()))
 		if err != nil {
 			return err
 		}
@@ -102,7 +106,8 @@ func (s *Store) Find(ctx context.Context, secret string, now time.Time) (*SignIn
 
 // List returns a person's devices that are still signed in, the last used first.
 func (s *Store) List(ctx context.Context, personID string, now time.Time) (list []SignIn, err error) {
-	rows, err := s.db.QueryContext(ctx, columns+" WHERE person_id = ? AND used_at > ? ORDER BY used_at DESC, id DESC", personID, now.Add(-Lasts).Unix())
+	rows, err := s.db.QueryContext(ctx, columns+" WHERE person_id = ? AND helper = '' AND used_at > ? ORDER BY used_at DESC, id DESC",
+		personID, now.Add(-Lasts).Unix())
 	if err != nil {
 		return nil, err
 	}
@@ -142,8 +147,10 @@ func (s *Store) End(ctx context.Context, personID string, id int64) (last *Perso
 
 // EndPerson signs a person out everywhere and forgets their token, as when they leave the home.
 func (s *Store) EndPerson(ctx context.Context, id string) error {
-	_, err := s.db.ExecContext(ctx, "DELETE FROM people WHERE id = ?", id) // sign-ins and notices go with them
-	return err
+	_, err1 := s.db.ExecContext(ctx, "DELETE FROM people WHERE id = ?", id) // sign-ins and notices go with them
+	_, err2 := s.db.ExecContext(ctx, "DELETE FROM helpers WHERE person_id = ?", id)
+	_, err3 := s.db.ExecContext(ctx, "DELETE FROM sign_ins WHERE helper = ?", id)
+	return errors.Join(err1, err2, err3)
 }
 
 // Refused says that OpenTodo no longer accepts a person's token. It signs them out everywhere, unless another device has
@@ -170,7 +177,10 @@ func (s *Store) Refused(ctx context.Context, p Person) (newer *Person, err error
 // EndExpired removes the sign-ins nobody used for too long, and returns the people whose last one it was.
 func (s *Store) EndExpired(ctx context.Context, now time.Time) (gone []Person, err error) {
 	err = s.inTx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, "DELETE FROM sign_ins WHERE used_at <= ?", now.Add(-Lasts).Unix()); err != nil {
+		if _, err := tx.ExecContext(ctx, "DELETE FROM sign_ins WHERE used_at <= ? OR until BETWEEN 1 AND ?", now.Add(-Lasts).Unix(), now.Unix()); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, "DELETE FROM helpers WHERE until <= ?", now.Unix()); err != nil {
 			return err
 		}
 		gone, err = s.forgetAbsent(ctx, tx)
@@ -228,15 +238,18 @@ func (s *Store) scanPerson(row scanner) (*Person, error) {
 	return &p, err
 }
 
-const columns = "SELECT id, person_id, shared, device, created_at, used_at FROM sign_ins"
+const columns = "SELECT id, person_id, shared, device, created_at, used_at, helper, until FROM sign_ins"
 
 func scan(row scanner) (*SignIn, error) {
 	var i SignIn
-	var created, used int64
-	err := row.Scan(&i.ID, &i.PersonID, &i.Shared, &i.Device, &created, &used)
+	var created, used, until int64
+	err := row.Scan(&i.ID, &i.PersonID, &i.Shared, &i.Device, &created, &used, &i.Helper, &until)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
 	i.CreatedAt, i.UsedAt = time.Unix(created, 0), time.Unix(used, 0)
+	if until > 0 {
+		i.Until = time.Unix(until, 0)
+	}
 	return &i, err
 }

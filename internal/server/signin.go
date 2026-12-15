@@ -43,7 +43,7 @@ func (s *Server) signInRoutes() {
 	s.handle("POST /api/sign-in", public(why), s.signIn)
 	s.handle("POST /api/sign-in/code", public(why), s.signInCode)
 	s.handle("POST /api/sign-in/token", public(why), s.signInToken)
-	s.handle("POST /api/sign-out", signedIn, s.signOut)
+	s.handle("POST /api/sign-out", helpersToo, s.signOut)
 	s.handle("GET /api/devices", signedIn, s.devices)
 	s.handle("DELETE /api/devices/{id}", signedIn, s.endDevice)
 	s.handle("POST /api/device/shared", signedIn, s.shareDevice)
@@ -67,6 +67,9 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request, v *visitor) erro
 	}
 	if v != nil {
 		answer["me"] = map[string]any{"id": v.person.ID, "name": v.person.Name, "shared": v.signIn.Shared}
+		if v.signIn.Helper != "" { // the app is theirs, and the name is in the household
+			answer["me"] = map[string]any{"id": v.signIn.Helper, "name": "", "shared": false, "helper": true, "until": v.signIn.Until.UnixMilli()}
+		}
 	}
 	s.answer(w, http.StatusOK, answer)
 	return nil

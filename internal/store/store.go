@@ -82,6 +82,14 @@ var migrations = []string{
 	   day TEXT NOT NULL
 	 ) STRICT;`,
 	`ALTER TABLE rides ADD COLUMN source TEXT NOT NULL DEFAULT ''; -- how the appointment is found when it has another id`,
+	`CREATE TABLE helpers ( -- a link for someone without an account
+	   person_id TEXT PRIMARY KEY, -- of the home, without an account
+	   secret_hash BLOB NOT NULL UNIQUE,
+	   maker_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE, -- whose token it acts with
+	   until INTEGER NOT NULL
+	 ) STRICT;
+	 ALTER TABLE sign_ins ADD COLUMN helper TEXT NOT NULL DEFAULT ''; -- opened with the link of this person
+	 ALTER TABLE sign_ins ADD COLUMN until INTEGER NOT NULL DEFAULT 0; -- 0: until it is not used for long`,
 }
 
 const (

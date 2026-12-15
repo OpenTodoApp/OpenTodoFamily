@@ -69,7 +69,7 @@ func TestEveryRouteIsClosedUnlessDeclaredPublic(t *testing.T) {
 	s, _ := newServer(t)
 	// A new public route is a decision: add it here too.
 	open := map[string]bool{"GET /healthz": true, "/": true, "GET /api/status": true,
-		"POST /api/sign-in": true, "POST /api/sign-in/code": true, "POST /api/sign-in/token": true,
+		"POST /api/sign-in": true, "POST /api/sign-in/code": true, "POST /api/sign-in/token": true, "POST /api/sign-in/link": true,
 		"POST /api/setup/start": true, "POST /api/setup/code": true, "POST /api/setup/address": true, "POST /api/setup/plan": true, "POST /api/setup/finish": true}
 	for _, r := range s.routes {
 		if (r.policy.kind == "public") != open[r.pattern] {

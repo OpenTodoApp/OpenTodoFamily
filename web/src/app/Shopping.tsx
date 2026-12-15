@@ -12,7 +12,7 @@ import { ItemEnd, SectionOf, SectionsButton } from './sections'
 export function Shopping() {
   const t = useMessages()
   const say = useSay()
-  const { act, household, shared } = useSession()
+  const { act, household, shared, helper } = useSession()
   /** The names just added: an item gets another id when the server answers. */
   const [pointed, setPointed] = useState<string[]>([])
   const oneTap = useOneTap()
@@ -55,7 +55,7 @@ export function Shopping() {
         {!gone && (
           <div className="-mt-3 -mb-4 flex min-h-11 items-center justify-between">
             <p className="px-1 text-soft">{view.left > 0 && t.left(view.left)}</p>
-            <SectionsButton list="" />
+            {!helper && <SectionsButton list="" />}
           </div>
         )}
         <Gone list="shopping" />

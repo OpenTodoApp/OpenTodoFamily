@@ -27,6 +27,8 @@ type Actor struct {
 	Caller *opentodo.Caller
 	// Shared is a screen of the whole home: what is done there may be anybody's.
 	Shared bool
+	// Helper is the person without an account whose link this is, and who does what is done.
+	Helper string
 }
 
 // Undo takes one change back, unless something else has changed the same thing since.

@@ -20,7 +20,7 @@ const chip =
 /** Shopping first, then the lists that this person sees. `at` is the one in the address. */
 export function Lists({ at }: { at?: string }) {
   const t = useMessages()
-  const { lists, personId, shared, store } = useSession()
+  const { lists, personId, shared, helper, store } = useSession()
   useScreenOn()
   const [adding, setAdding] = useState(false)
   const id = at && store.idNow(at)
@@ -55,7 +55,7 @@ export function Lists({ at }: { at?: string }) {
             </a>
           )
         })}
-        {!shared && (
+        {!shared && !helper && (
           <button
             type="button"
             onClick={() => setAdding(true)}
@@ -75,7 +75,7 @@ export function Lists({ at }: { at?: string }) {
 function OneList({ list }: { list: List }) {
   const t = useMessages()
   const say = useSay()
-  const { act, personId, shared } = useSession()
+  const { act, personId, shared, helper } = useSession()
   const oneTap = useOneTap()
   const [changing, setChanging] = useState(false)
   const open = list.items.filter((i) => i.tickedAt === undefined)
@@ -111,7 +111,7 @@ function OneList({ list }: { list: List }) {
         <div className="-mt-3 -mb-4 flex min-h-11 items-center justify-between">
           <p className="px-1 text-soft">{open.length > 0 && t.left(open.length)}</p>
           <div className="flex">
-            <SectionsButton list={list.id} />
+            {!helper && <SectionsButton list={list.id} />}
             {list.by === personId && !shared && (
               <button
                 type="button"

@@ -15,6 +15,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Templates** for Unraid, Home Assistant, CasaOS and ZimaOS, Umbrel, TrueNAS, Runtipi, Synology, Portainer and nine more
   platforms: [how to use them](https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/platforms.md).
 - **Calendars** work with OpenTodo 1.21.1. When reading them is off there, Settings says who can turn it on, and where.
+- **A link for helpers:** someone of the home without an account, such as a grandmother or a babysitter, opens Today and the
+  lists with it for a day, a week or a month, and can take, tick and add things there. [More](https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/using.md#someone-who-helps-now-and-then).
 - The turn goes on also when a new chore is finished in OpenTodo the moment it was added.
 
 ## 0.2.0 - 2026-12-14

@@ -127,7 +127,10 @@ export function Settings({
   notifications,
   devices,
   signOut,
+  until,
 }: {
+  /** When a helper's link ends. */
+  until?: number
   lang: Lang
   setLang: (lang: Lang) => void
   email?: string
@@ -138,9 +141,30 @@ export function Settings({
   signOut?: ReactNode
 }) {
   const t = useMessages()
-  const { shared } = useSession()
+  const { shared, helper, person, personId } = useSession()
   const [look, setLook] = useState(readLook)
   const button = 'flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-2 font-medium active:opacity-80'
+  const language = (
+    <Group title={t.language}>
+      <Chips
+        label={t.language}
+        value={lang}
+        options={[
+          { value: 'it', label: 'Italiano' },
+          { value: 'en', label: 'English' },
+        ]}
+        onChange={setLang}
+      />
+    </Group>
+  )
+  if (helper)
+    return (
+      <div className="flex max-w-2xl flex-col gap-8">
+        <p className="text-lg">{t.helperHello(person(personId)?.name ?? '', until)}</p>
+        {language}
+        {signOut}
+      </div>
+    )
   return (
     <div className="flex max-w-2xl flex-col gap-8">
       {!shared && <Me email={email} />}
@@ -162,17 +186,7 @@ export function Settings({
           }}
         />
       </Group>
-      <Group title={t.language}>
-        <Chips
-          label={t.language}
-          value={lang}
-          options={[
-            { value: 'it', label: 'Italiano' },
-            { value: 'en', label: 'English' },
-          ]}
-          onChange={setLang}
-        />
-      </Group>
+      {language}
       {devices}
       <Group title={t.about}>
         <ul className="divide-y divide-line overflow-hidden rounded-card bg-card">

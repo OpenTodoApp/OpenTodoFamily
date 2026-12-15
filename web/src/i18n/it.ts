@@ -331,6 +331,21 @@ export const it: Messages = {
   removeHow: 'Non potrà più entrare qui. Il suo account OpenTodo e le liste che contiene restano.',
   invite: 'Invita con un link',
   inviteHow: 'Il link fa entrare una persona nel tuo OpenTodo, entro sette giorni. Poi aggiungila qui.',
+  helperLink: 'Link per chi aiuta',
+  helperWhat: (name: string) =>
+    `Per quando ${name} dà una mano: il link apre Oggi e le liste, senza account. ${name} può prendere, spuntare e aggiungere, nient’altro.`,
+  helperUntil: (name: string, at: number) =>
+    `Il link di ${name} funziona fino a ${new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(at))}.`,
+  helperSendOnly: (name: string, at: number) =>
+    `Mandalo solo a ${name}, e aprilo sul suo telefono, non sul tuo. Fino a ${new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(at))} chi lo ha può fare le cose del giorno come ${name}.`,
+  helperDays: { 1: 'Un giorno', 7: 'Una settimana', 30: 'Un mese' },
+  newLink: 'Fai un nuovo link',
+  stopLink: 'Ferma il link',
+  linkStopped: (name: string) => `Il link di ${name} non funziona più`,
+  helperHello: (name: string, at?: number) =>
+    at
+      ? `Ciao ${name}! Questo link funziona fino a ${new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(at))}.`
+      : `Ciao ${name}!`,
   makeLink: 'Crea il link',
   link: 'Link',
   send: 'Invia',
@@ -540,6 +555,9 @@ export const it: Messages = {
     repeats: 'Si ripete in OpenTodo. Modificalo lì.',
     in_use: 'Qualcuno ha ancora questo ruolo.',
     not_here: 'Fallo dal tuo telefono.',
+    helper: 'Può farlo qualcuno di casa.',
+    link_over: 'Questo link non funziona. Chiedine uno nuovo.',
+    no_link: 'Un link è per qualcuno di casa senza account.',
     too_late: 'È tardi per annullare.',
     name: 'Un nome non può avere virgole o frecce.',
     name_taken: 'Questo nome c’è già.',

@@ -105,6 +105,19 @@ they still see the home's lists there.
 **Roles** are optional. One says whether its people may change people and roles, and whether they may change chores and areas.
 Ticking, taking and shopping are always allowed.
 
+## Someone who helps now and then
+
+A grandmother on Tuesdays, a babysitter, a neighbour who feeds the cat: add them under **Home** without an account, open
+their page and choose **Make the link**, for a day, a week or a month. Send it to them, and let them open it on their own
+phone.
+
+They see Today and the lists for everyone, and can take, tick and give back chores and add to and tick on lists, always as
+themselves. Nothing else: no other screens, no settings, no people. What they do appears in OpenTodo as done by whoever made
+the link, with their name on the chore.
+
+The link ends by itself, when you choose **Stop the link**, when you make a new one, when they are removed, and when whoever
+made it signs out everywhere. Their phone is then signed out too.
+
 ## A screen for the whole home
 
 Open the app on a tablet, sign in, then **Settings → This device is for → The whole home**. It asks who did what, has large

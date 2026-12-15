@@ -8,6 +8,7 @@ import { Face } from '../ui/Face'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
 import { Accounts } from './AddPerson'
+import { HelperLink } from './HelperLink'
 import { Looks } from './Looks'
 import { RoleForm } from './RoleForm'
 
@@ -178,6 +179,7 @@ export function PersonSheet({ person, onClose }: { person: Person; onClose: () =
               {person.account && <p className="text-sm text-soft">{t.removeHow}</p>}
             </div>
           )}
+          {others && !person.account && !household.missing.includes('people') && <HelperLink person={person} />}
         </>
       )}
     </Sheet>

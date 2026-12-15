@@ -141,7 +141,7 @@ Poi i modelli, partendo da quelli che OpenTodo ha già in `deploy/`, con un cont
 
 Coolify c'è già. Un modello conta come fatto quando qualcuno ha installato l'app su quella piattaforma seguendo solo la guida. Entrare nei loro cataloghi dipende da chi li gestisce, e inviare l'app a un catalogo chiede ogni volta il sì dell'utente.
 
-**Dopo:** turni tra persone senza account, link per chi aiuta ogni tanto, poi la 1.0 dopo due settimane normali in una casa vera.
+**Dopo:** link per chi aiuta ogni tanto (fatto il 15 dicembre: change `a-link-for-helpers`), poi la 1.0 dopo due settimane normali in una casa vera. I turni tra persone senza account c'erano già da `turns-and-being-away`.
 
 **Il tablet in cucina:** Family sta accanto al Display Mode di OpenTodo e non lo sostituisce. Chi lo preferisce per le faccende dei bambini lo tiene, e usa Family per pasti e spesa. Se ne riparla quando sappiamo cosa fa meglio.
 

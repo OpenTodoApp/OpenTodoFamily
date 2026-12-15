@@ -35,8 +35,16 @@ export type AddCalendar = (input: CalendarInput & { address: string }) => Promis
 /** Every meal of seven days. The household only has those of the last two weeks. */
 export type WeekOfMeals = (from: Day) => Promise<Meal[]>
 
+/** The links for helpers: until when each is valid, and the ways to make and stop one. */
+export interface HelperLinks {
+  list: () => Promise<{ person: string; until: number }[]>
+  make: (person: string, days: 1 | 7 | 30) => Promise<{ link: string; until: number }>
+  end: (person: string) => Promise<void>
+}
+
 /** What needs a server, and sometimes a password. The demo has neither. */
 export interface WithServer {
+  helpers?: HelperLinks
   share?: Share
   admit?: Admit
   invite?: Invite
@@ -51,6 +59,8 @@ export interface Session extends WithServer {
   personId: string
   /** A screen the whole home shares, such as a tablet in the kitchen. */
   shared: boolean
+  /** Opened with a helper's link: the person has no account, and does only the things of the day. */
+  helper?: boolean
   today: Day
   /** Makes the lists that are gone from OpenTodo again. */
   repair?: () => void
@@ -69,7 +79,7 @@ export function useSession() {
   /** Makes a change and gives back how to undo it, or nothing when there was nothing to change. */
   const act = (doing: Doing, id = newId()) => store.act({ ...doing, id }, { me: personId, now: Date.now() })
   /** Whether this person's role allows changing such things; on a shared screen, whether everyone's does. */
-  const allowed = (what: Permission) => may(household, personId, session.shared, what)
+  const allowed = (what: Permission) => !session.helper && may(household, personId, session.shared, what)
   const lists = household.lists.filter((l) => sees(l, personId, session.shared))
   const canInvite = household.canInvite && !!session.invite
   return { ...session, canInvite, household, lists, person, act, allowed }

@@ -143,6 +143,44 @@ function LiveDeviceFor({ onShared, onSignOut }: { onShared: () => void; onSignOu
   )
 }
 
+/** The settings of someone who came with a helper's link: there is little to set. */
+export function HelperSettings({
+  lang,
+  setLang,
+  until,
+  onSignedOut,
+}: {
+  lang: Lang
+  setLang: (lang: Lang) => void
+  until?: number
+  onSignedOut: () => void
+}) {
+  const t = useMessages()
+  const [error, setError] = useState<string>()
+  return (
+    <Settings
+      lang={lang}
+      setLang={setLang}
+      until={until}
+      deviceFor={null}
+      signOut={
+        <div className="flex flex-col gap-2">
+          {error && <p role="alert">{error}</p>}
+          <Button
+            onClick={() =>
+              void call('POST', '/sign-out', {}).then(onSignedOut, (e: unknown) =>
+                setError(e instanceof Refused && !e.unreachable ? problem(t, e.code) : t.noAnswer),
+              )
+            }
+          >
+            {t.signOut}
+          </Button>
+        </div>
+      }
+    />
+  )
+}
+
 /** The settings of a real home. */
 export default function LiveSettings({
   home,

@@ -337,6 +337,21 @@ export const en = {
   invite: 'Invite with a link',
   inviteHow: 'The link lets one person into your OpenTodo, within seven days. Then add them here.',
   makeLink: 'Make the link',
+  helperLink: 'Link for helping',
+  helperWhat: (name: string) =>
+    `For when ${name} helps: the link opens Today and the lists, without an account. ${name} can take, tick and add things, nothing else.`,
+  helperUntil: (name: string, at: number) =>
+    `${name}’s link works until ${new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(at))}.`,
+  helperSendOnly: (name: string, at: number) =>
+    `Send it to ${name} only, and open it on their phone, not yours. Until ${new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(at))}, whoever has it can do the things of the day as ${name}.`,
+  helperDays: { 1: 'A day', 7: 'A week', 30: 'A month' },
+  newLink: 'Make a new link',
+  stopLink: 'Stop the link',
+  linkStopped: (name: string) => `${name}’s link no longer works`,
+  helperHello: (name: string, at?: number) =>
+    at
+      ? `Hello ${name}! This link works until ${new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(at))}.`
+      : `Hello ${name}!`,
   link: 'Link',
   send: 'Send',
   copy: 'Copy',
@@ -544,6 +559,9 @@ export const en = {
     repeats: 'It repeats in OpenTodo. Change it there.',
     in_use: 'Someone still has this role.',
     not_here: 'Do this on your own phone.',
+    helper: 'Someone of the home can do this.',
+    link_over: 'This link does not work. Ask for a new one.',
+    no_link: 'A link is for someone of the home without an account.',
     too_late: 'It is too late to undo this.',
     name: 'A name cannot have a comma or an arrow.',
     name_taken: 'There is already one with this name.',

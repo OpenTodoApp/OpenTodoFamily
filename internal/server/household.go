@@ -14,12 +14,12 @@ import (
 )
 
 func (s *Server) householdRoutes() {
-	s.handle("GET /api/household", signedIn, s.readHousehold)
+	s.handle("GET /api/household", helpersToo, s.readHousehold)
 	s.handle("GET /api/meals/{from}", signedIn, s.weekOfMeals)
-	s.handle("GET /api/photos/{person}", signedIn, s.photo)
-	s.handle("POST /api/actions", signedIn, s.act)
-	s.handle("POST /api/undo", signedIn, s.undo)
-	s.handle("GET /api/events", signedIn, s.events)
+	s.handle("GET /api/photos/{person}", helpersToo, s.photo)
+	s.handle("POST /api/actions", helpersToo, s.act)
+	s.handle("POST /api/undo", helpersToo, s.undo)
+	s.handle("GET /api/events", helpersToo, s.events)
 	s.handle("POST /api/lists/share", signedIn, s.shareList)
 	s.handle("POST /api/people/admit", signedIn, s.admit)
 	s.handle("POST /api/people/invite", signedIn, s.invite)
@@ -30,7 +30,7 @@ func (s *Server) householdRoutes() {
 func (s *Server) asPerson(ctx context.Context, v *visitor, call func(household.Actor) error) error {
 	person := v.person
 	try := func() error {
-		return call(household.Actor{ID: person.ID, Caller: s.openTodo.WithToken(person.Token), Shared: v.signIn.Shared})
+		return call(household.Actor{ID: person.ID, Caller: s.openTodo.WithToken(person.Token), Shared: v.signIn.Shared, Helper: v.signIn.Helper})
 	}
 	err := try()
 	for opentodo.IsStatus(err, http.StatusUnauthorized) {
@@ -159,8 +159,14 @@ var everyday = map[string]bool{
 }
 
 func (s *Server) do(ctx context.Context, by household.Actor, a action) (household.Undo, error) {
+	if by.Helper != "" && !helperDoes[a.Type] {
+		return nil, errHelper
+	}
 	if by.Shared && !everyday[a.Type] {
 		return nil, errNotHere
+	}
+	if by.Helper != "" {
+		a.Person = &by.Helper // whatever a helper takes or ticks is theirs
 	}
 	person := ""
 	if a.Person != nil {

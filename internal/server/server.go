@@ -108,6 +108,7 @@ func New(c Config) *Server {
 	s.householdRoutes()
 	s.notifyRoutes()
 	s.connectionRoutes()
+	s.helperRoutes()
 	return s
 }
 
@@ -118,8 +119,12 @@ func (s *Server) handle(pattern string, p policy, h handler) {
 	s.routes = append(s.routes, route{pattern, p})
 	s.mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
 		v, err := s.visitor(r)
-		if err == nil && v == nil && p == signedIn {
+		switch {
+		case err != nil:
+		case v == nil && p.kind == signedIn.kind:
 			err = errSignedOut
+		case v != nil && v.signIn.Helper != "" && p.kind == signedIn.kind && p != helpersToo:
+			err = errHelper
 		}
 		if err == nil {
 			err = h(w, r, v)

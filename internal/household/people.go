@@ -213,3 +213,18 @@ func (m *Home) RemovePerson(ctx context.Context, by Actor, id string) (Undo, err
 		return putBack(ctx)
 	}, nil
 }
+
+// ErrNotHelped says that a person cannot have a helper's link: they are not here, or have an account.
+var ErrNotHelped = &Refusal{"no_link", "A link is for someone of the home without an account."}
+
+// MayHelp says whether a link may be made for a person, or stopped, by whoever asks.
+func (m *Home) MayHelp(ctx context.Context, by Actor, id string) error {
+	v, err := m.allowed(ctx, by, mayPeople)
+	if err != nil {
+		return err
+	}
+	if p := v.person(id); p == nil || p.Account {
+		return ErrNotHelped
+	}
+	return nil
+}

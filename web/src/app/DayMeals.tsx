@@ -18,11 +18,11 @@ export function DayMeals({
   /** Without those that are still open. */ planned?: boolean
 }) {
   const t = useMessages()
-  const { household, person } = useSession()
+  const { household, person, helper } = useSession()
   const [open, setOpen] = useState<string>()
   const all = mealsOf(household, day)
   const planned = all.filter((m) => m.meal)
-  const free = only ? [] : all.filter((m) => !m.meal)
+  const free = only || helper ? [] : all.filter((m) => !m.meal)
   return (
     <div>
       {planned.length > 0 && (
@@ -33,9 +33,10 @@ export function DayMeals({
               <li key={id}>
                 <button
                   type="button"
-                  aria-haspopup="dialog"
+                  aria-haspopup={helper ? undefined : 'dialog'}
+                  disabled={helper}
                   onClick={() => setOpen(id)}
-                  className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left"
+                  className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left disabled:opacity-100"
                 >
                   <span className={timed}>
                     {household.mealtimes.length > 0 && <span className={time}>{name || t.noSection}</span>}
