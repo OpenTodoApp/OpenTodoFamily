@@ -1,22 +1,36 @@
 import { Check, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { dayFor } from '../household/chores'
+import { dayFor, whose } from '../household/chores'
+import { pictureOf } from '../household/pictures'
+import { ChorePicture } from '../ui/ChorePicture'
+import { Face } from '../ui/Face'
 import { useMessages } from '../i18n'
 import { Button } from '../ui/controls'
 import { useOneTap } from '../ui/useOneTap'
 import { useSession } from './context'
+import { kitchenWords } from './kitchenWords'
 
-/** One's own chores of today, one by one, with nothing else on the screen. */
-export default function One({ onClose }: { onClose: () => void }) {
-  const t = useMessages()
-  const { act, household, personId, today } = useSession()
+/**
+ * One's own chores of today, one by one, with nothing else on the screen. On a shared screen, `who`
+ * is the person whose face was tapped: their chores come in the order of Today, without later, and
+ * the end goes back to everyone by itself.
+ */
+export default function One({ onClose, who }: { onClose: () => void; who?: string }) {
+  const m = useMessages()
+  const t = { ...m, ...kitchenWords(m.lang) }
+  const { act, household, personId: me, today } = useSession()
+  const personId = who ?? me
+  const someone = who ? household.people.find((p) => p.id === who) : undefined
   const oneTap = useOneTap()
   const ref = useRef<HTMLDialogElement>(null)
   /** Left for later, the longest ago first. */
   const [later, setLater] = useState<string[]>([])
   const [done, setDone] = useState(0)
   const [undo, setUndo] = useState<() => void>()
-  const left = dayFor(household, personId, today).mine.toSorted((a, b) => later.indexOf(a.id) - later.indexOf(b.id))
+  const day = dayFor(household, me, today)
+  const left = who
+    ? [...day.mine, ...day.anyones, ...day.others].filter((c) => whose(c) === who)
+    : day.mine.toSorted((a, b) => later.indexOf(a.id) - later.indexOf(b.id))
   const chore = left.at(0)
   const area = household.areas.find((a) => a.id === chore?.areaId)
   useEffect(() => {
@@ -24,6 +38,13 @@ export default function One({ onClose }: { onClose: () => void }) {
     if (dialog && !dialog.open) dialog.showModal()
     return () => dialog?.close()
   }, [])
+  // At the kitchen tablet, the end goes back to everyone by itself.
+  const over = !!who && !chore
+  useEffect(() => {
+    if (!over) return
+    const timer = setTimeout(onClose, 8000)
+    return () => clearTimeout(timer)
+  }, [over, onClose])
 
   const moveOn = (change: (() => void) | undefined, finished: number) => {
     setDone(done + finished)
@@ -36,7 +57,7 @@ export default function One({ onClose }: { onClose: () => void }) {
   return (
     <dialog
       ref={ref}
-      aria-label={t.oneAtATime}
+      aria-label={someone ? t.oneAtATimeOf(someone.name) : t.oneAtATime}
       onCancel={(e) => {
         e.preventDefault()
         onClose()
@@ -45,6 +66,12 @@ export default function One({ onClose }: { onClose: () => void }) {
     >
       <div className="mx-auto flex min-h-full max-w-xl flex-col gap-6 px-6 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <header className="flex items-center justify-between gap-3">
+          {someone && chore && (
+            <p className="flex min-w-0 items-center gap-3 text-2xl font-semibold">
+              <Face person={someone} size="l" hidden />
+              <span className="truncate">{someone.name}</span>
+            </p>
+          )}
           <p className="flex flex-wrap gap-1.5" role="img" aria-label={t.doneOf(done, done + left.length)}>
             {Array.from({ length: done + left.length }, (_, i) => (
               <span key={i} className={`h-1.5 w-6 rounded-full ${i < done ? 'bg-link' : 'bg-edge opacity-40'}`} />
@@ -61,12 +88,25 @@ export default function One({ onClose }: { onClose: () => void }) {
         </header>
         <div aria-live="polite" className="flex flex-1 flex-col justify-center">
           {chore ? (
-            <div key={chore.id} className="arrives flex flex-col gap-3">
+            <div key={chore.id} className={`arrives flex flex-col gap-3 ${who ? 'items-center text-center' : ''}`}>
+              {(who || pictureOf(chore, area?.name)) && (
+                <ChorePicture
+                  picture={pictureOf(chore, area?.name)}
+                  hue={(someone ?? household.people.find((p) => p.id === whose(chore)))?.hue}
+                  size="xl"
+                />
+              )}
               {area && <p className="text-lg text-soft">{area.name}</p>}
               <h2 className="text-4xl leading-tight font-semibold tracking-tight text-balance break-words">
                 {chore.title}
               </h2>
               {chore.doneMeans && <p className="text-lg whitespace-pre-line text-soft">{chore.doneMeans}</p>}
+            </div>
+          ) : someone ? (
+            <div className="arrives flex flex-col items-center gap-5 text-center">
+              <Face person={someone} size="xxl" />
+              <h2 className="text-5xl font-semibold tracking-tight text-balance">{t.allDoneName(someone.name)}</h2>
+              <p className="text-lg text-soft">{t.backSoon}</p>
             </div>
           ) : (
             <div className="arrives flex flex-col items-center gap-5 text-center">
@@ -98,7 +138,7 @@ export default function One({ onClose }: { onClose: () => void }) {
                 {t.finished}
               </Button>
               <div className="flex gap-3 *:flex-1">
-                {left.length > 1 && (
+                {left.length > 1 && !who && (
                   <Button
                     onClick={(e) => {
                       if (oneTap(e)) setLater([...later.filter((id) => id !== chore.id), chore.id])
@@ -117,8 +157,8 @@ export default function One({ onClose }: { onClose: () => void }) {
               </div>
             </>
           ) : (
-            <Button kind="main" onClick={onClose} className="min-h-14">
-              {t.backToToday}
+            <Button kind={who ? undefined : 'main'} onClick={onClose} className="min-h-14">
+              {who ? t.backNow : t.backToToday}
             </Button>
           )}
         </footer>

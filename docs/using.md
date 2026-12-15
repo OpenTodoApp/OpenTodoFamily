@@ -124,6 +124,15 @@ Open the app on a tablet, sign in, then **Settings → This device is for → Th
 text, and shows only lists that are for everyone. It cannot change people, roles or rooms. To make it yours again, sign in
 again.
 
+On this screen each person has a large column, with their face and what they still have today; a touch on a row ticks it.
+Chores that are anyone's are under the columns, and asks who did it. A touch on a face goes through that person's chores
+one at a time, with large pictures, and comes back to everyone when they are done. Requests between people wait in a line
+under the columns. To change a chore from the tablet, open it in **Cleaning**.
+
+Each chore has a picture, guessed from its title, or from its room. To choose another, open the chore, **Change**, and
+under **More** pick one; **Guess it from the title** goes back to the guess. **Home → On the kitchen tablet** sets the
+order of the columns: without one, people without an account come first, then the others by name.
+
 After three minutes without a touch it shows the time, the next appointment, dinner and who has what, to be read from the door.
 A touch brings the app back and does nothing else. **Settings → Show it now** shows it at once.
 

@@ -62,6 +62,7 @@ export const it: Messages = {
   afterwards: 'Dopo',
   allYours: 'Per oggi hai finito.',
   backToToday: 'Torna a Oggi',
+  onTheTablet: 'Sul tablet in cucina',
   atRest: 'Quando nessuno lo tocca',
   staysOn: 'Lo schermo resta acceso dalle 6 alle 22',
   showNow: 'Mostra ora',

@@ -65,6 +65,7 @@ export const en = {
   afterwards: 'Later',
   allYours: 'That was all of yours for today.',
   backToToday: 'Back to Today',
+  onTheTablet: 'On the kitchen tablet',
   atRest: 'When nobody touches it',
   staysOn: 'The screen stays on from 6 to 22',
   showNow: 'Show it now',

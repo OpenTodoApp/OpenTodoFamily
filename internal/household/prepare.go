@@ -19,6 +19,7 @@ type words struct {
 	mealtimes                                []string // the last is what a home had before there were others
 	turns, away                              string
 	dates, since, birthdayOf, birthday       string
+	picture, place                           string
 	aisles                                   map[string]string
 }
 
@@ -31,6 +32,7 @@ var languages = map[string]words{
 		peopleNote: "People of the home, and how OpenTodoFamily shows them.",
 		meals:      "Meals", ingredients: "Ingredients", method: "Method", turns: "Turns", away: "Away",
 		dates: "Dates", since: "Since", birthdayOf: "Birthday of", birthday: "%s’s birthday",
+		picture: "Picture", place: "Place",
 		mealsNote: "What there is to eat on which day, and the home's recipes as notes. OpenTodoFamily shows them too.",
 		mealtimes: []string{"Breakfast", "Lunch", "Dinner"},
 		aisles: map[string]string{"produce": "Fruit and veg", "bakery": "Bakery", "dairy": "Dairy and eggs", "meat": "Meat and fish",
@@ -44,6 +46,7 @@ var languages = map[string]words{
 		peopleNote: "Le persone di casa, e come le mostra OpenTodoFamily.",
 		meals:      "Pasti", ingredients: "Ingredienti", method: "Preparazione", turns: "Turni", away: "Via",
 		dates: "Date", since: "Dal", birthdayOf: "Compleanno di", birthday: "Compleanno di %s",
+		picture: "Immagine", place: "Posto",
 		mealsNote: "Cosa si mangia e quando, e le ricette di casa come note. Si vedono anche in OpenTodoFamily.",
 		mealtimes: []string{"Colazione", "Pranzo", "Cena"},
 		aisles: map[string]string{"produce": "Frutta e verdura", "bakery": "Pane", "dairy": "Latticini e uova", "meat": "Carne e pesce",

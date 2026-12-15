@@ -263,6 +263,8 @@ type ChoreInput struct {
 	AreaID    string  `json:"areaId"`
 	Repeat    *Repeat `json:"repeat"`
 	DoneMeans string  `json:"doneMeans"`
+	// Picture is a drawing chosen for it, or empty for the one the app guesses.
+	Picture string `json:"picture"`
 	// Turns are the people who do it one after the other, in this order; HolderID then says whose turn it is.
 	Turns []string `json:"turns"`
 }
@@ -288,6 +290,15 @@ func (m *Home) properties(ctx context.Context, by Actor, v *view, in *ChoreInput
 	p["rotation"] = turns["rotation"]
 	p["title"], p["description"], p["section_id"], p["due"] = title, strings.TrimSpace(in.DoneMeans), orNull(in.AreaID), nil
 	p["recurrence"] = orNull(in.Repeat.rule())
+	if in.Picture != drawingIn(in.Picture) {
+		return nil, errMissing
+	}
+	if in.Picture != "" || v.lists.Picture != "" {
+		if err := m.field(ctx, by, v, &v.lists.Picture, v.lists.Chores, say(v.lists.Lang).picture); err != nil {
+			return nil, err
+		}
+		p["fields"].(map[string]any)[v.lists.Picture] = orNull(in.Picture)
+	}
 	if in.Day != "" {
 		if _, err := time.Parse(time.DateOnly, in.Day); err != nil {
 			return nil, errMissing
@@ -387,7 +398,7 @@ func (m *Home) changeChore(ctx context.Context, by Actor, choreID string, say fu
 
 // input is what a person would say to make the chore as it is.
 func (c *Chore) input() ChoreInput {
-	return ChoreInput{Title: c.Title, Day: c.Day, HolderID: c.HolderID, AreaID: c.AreaID, Repeat: c.Repeat, DoneMeans: c.DoneMeans, Turns: c.Turns}
+	return ChoreInput{Title: c.Title, Day: c.Day, HolderID: c.HolderID, AreaID: c.AreaID, Repeat: c.Repeat, DoneMeans: c.DoneMeans, Picture: c.Picture, Turns: c.Turns}
 }
 
 // RemoveChore moves a chore to OpenTodo's trash.

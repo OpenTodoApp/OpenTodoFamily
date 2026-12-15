@@ -9,7 +9,8 @@ Today on the shared screen, for the people who use it most: those without a phon
 ### Requirement: One large column per person
 
 On the shared screen, Today SHALL show one column for each person who has chores left today, with their face and name at
-the top, and their chores in large letters, each row a tap target at least 64 pixels high. The titles SHALL NOT be smaller
+the top, and their chores in large letters, each row a tap target at least 64 pixels high: the whole row ticks the chore,
+not only a small circle. The titles SHALL NOT be smaller
 than on a phone. Columns SHALL NOT be narrower than what their titles need to be read; with more people than fit, they
 SHALL scroll sideways. People with nothing left today SHALL be shown as a row of faces.
 
@@ -23,7 +24,8 @@ SHALL scroll sideways. People with nothing left today SHALL be shown as a row of
 
 ### Requirement: The home chooses the order
 
-Whoever manages the home SHALL be able to set the order of people on the shared screen in Home, with Undo. Without an order,
+Whoever manages the home SHALL be able to set the order of people on the shared screen in Home, with Undo, by buttons that
+move a person earlier or later, which work by touch, keyboard and screen reader alike. Without an order,
 people without an account SHALL come first, then the others, each group by name.
 
 #### Scenario: Moved

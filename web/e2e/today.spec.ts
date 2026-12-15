@@ -77,9 +77,7 @@ test.describe('One at a time', () => {
     await expect(group(page, 'Yours')).toContainText('Hang the washing')
   })
 
-  test('is not for one chore, and not for a shared screen', async ({ page }) => {
-    await open(page, 'sample=generations&shared=1')
-    await expect(page.getByRole('button', { name: 'One at a time' })).toHaveCount(0)
+  test('is not for one chore of one’s own', async ({ page }) => {
     await open(page, 'sample=generations&shared=0')
     await page.getByRole('button', { name: 'Done: Hang the washing' }).click()
     await expect(page.getByRole('button', { name: 'One at a time' })).toHaveCount(0)
@@ -155,8 +153,8 @@ test.describe('The tablet at rest', () => {
       await expect(rest(page)).toContainText(what)
     await page.clock.runFor(minutes(1))
     await expect(rest(page)).toContainText('9:36')
-    // Where the first chore has its tick.
-    const tick = page.locator('button[aria-label="Done: Empty the dishwasher"]')
+    // Where the first chore is, which is its tick.
+    const tick = page.getByRole('button', { name: 'Done: Set the table' })
     const box = (await tick.boundingBox())!
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
     await expect(rest(page)).toHaveCount(0)
@@ -238,5 +236,95 @@ test.describe('The tablet at rest', () => {
     await expect.poll(held).toBe(1)
     await page.clock.runFor(minutes(3))
     await expect.poll(held).toBe(0)
+  })
+})
+
+test.describe('The kitchen tablet, for everyone', () => {
+  test.use({ viewport: tablet, contextOptions: { reducedMotion: 'reduce' } })
+  const columns = (page: Page) =>
+    page.locator('main section[aria-labelledby^="col-"]:not([aria-labelledby="col-anyone"])')
+  const names = async (page: Page) =>
+    await columns(page).evaluateAll((all) =>
+      all.map((s) => document.getElementById(s.getAttribute('aria-labelledby')!)!.textContent),
+    )
+
+  test('a large column for each person, those without an account first', async ({ page }) => {
+    await open(page, 'sample=generations&shared=1')
+    expect((await names(page)).slice(0, 2)).toEqual(['Bo', 'Luce'])
+    const row = page.getByRole('button', { name: 'Done: Set the table' })
+    expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(64)
+    const size = (where: ReturnType<Page['getByText']>) =>
+      where.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))
+    expect(await size(page.getByText('Set the table', { exact: true }))).toBeGreaterThanOrEqual(20)
+    // Requests are under the people, and a request is no longer the first thing there.
+    await expect(page.getByText('Ari, Toni would like you')).toHaveCount(0)
+    await fine(page)
+  })
+
+  test('someone with nothing left steps aside to the row of faces', async ({ page }) => {
+    await open(page, 'sample=generations&shared=1')
+    await page.getByRole('button', { name: 'Done: Feed the cat' }).click()
+    await expect(columns(page).filter({ hasText: 'Luce' })).toHaveCount(0)
+    await expect(page.getByText('All done today').locator('..').getByRole('img', { name: 'Luce' })).toBeVisible()
+  })
+
+  test('a face goes through their chores one at a time, and back to everyone', async ({ page }) => {
+    await page.clock.install()
+    await open(page, 'sample=generations&shared=1')
+    await page.getByRole('button', { name: /^Bo .*One at a time/ }).click()
+    const one = page.getByRole('dialog', { name: 'Bo: one at a time' })
+    await expect(one.getByRole('heading', { name: 'Set the table' })).toBeVisible()
+    await expect(one.getByRole('button', { name: 'Later' })).toHaveCount(0)
+    await one.getByRole('button', { name: 'Done', exact: true }).click()
+    await expect(one.getByRole('heading', { name: 'All done, Bo' })).toBeVisible()
+    await fine(page)
+    await page.clock.runFor(8_500)
+    await expect(one).toHaveCount(0)
+    await expect(page.getByText('All done today').locator('..').getByRole('img', { name: 'Bo' })).toBeVisible()
+  })
+
+  test('the home chooses the order, with Undo', async ({ page }) => {
+    await page.setViewportSize(phone)
+    await open(page, 'sample=generations&shared=0', 'home')
+    await page.getByRole('button', { name: 'On the kitchen tablet' }).click()
+    const sheet = page.getByRole('dialog', { name: 'On the kitchen tablet' })
+    await expect(sheet.getByRole('listitem').first()).toContainText('Bo')
+    await sheet.getByRole('button', { name: 'Move Bo later' }).click()
+    await expect(sheet.getByRole('listitem').first()).toContainText('Luce')
+    await sheet.getByRole('button', { name: 'Undo' }).click()
+    await expect(sheet.getByRole('listitem').first()).toContainText('Bo')
+    await sheet.getByRole('button', { name: 'Move Bo later' }).click()
+    await expect(sheet.getByRole('listitem').first()).toContainText('Luce')
+    await expect(sheet.getByRole('button', { name: 'Move Luce earlier' })).toBeDisabled()
+    await fine(page)
+    await page.setViewportSize(tablet)
+    await open(page, 'sample=generations&shared=1')
+    expect((await names(page)).slice(0, 2)).toEqual(['Luce', 'Bo'])
+  })
+
+  test('a picture is guessed, and can be chosen', async ({ page }) => {
+    await page.setViewportSize(phone)
+    await open(page, 'sample=generations&shared=0')
+    const change = async () => {
+      await page.getByRole('button', { name: /^Hang the washing/ }).click()
+      await page.getByRole('dialog', { name: 'Hang the washing' }).getByRole('button', { name: 'Change' }).click()
+      return page.getByRole('dialog', { name: 'Change the chore' })
+    }
+    let form = await change()
+    await expect(form.getByText('Guessed from the title.')).toBeVisible()
+    await form.getByRole('button', { name: 'Plants' }).click()
+    await expect(form.getByRole('button', { name: 'Plants' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(form.getByText('Chosen for this chore.')).toBeVisible()
+    await form.getByRole('button', { name: 'Save' }).click()
+    await expect(form).toHaveCount(0)
+    form = await change()
+    await expect(form.getByRole('button', { name: 'Plants' })).toHaveAttribute('aria-pressed', 'true')
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Undo' }).click()
+    form = await change()
+    await expect(form.getByText('Guessed from the title.')).toBeVisible()
+    await form.getByRole('button', { name: 'Plants' }).click()
+    await form.getByRole('button', { name: 'Guess it from the title' }).click()
+    await expect(form.getByText('Guessed from the title.')).toBeVisible()
   })
 })

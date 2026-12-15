@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -225,6 +226,69 @@ func (m *Home) MayHelp(ctx context.Context, by Actor, id string) error {
 	}
 	if p := v.person(id); p == nil || p.Account {
 		return ErrNotHelped
+	}
+	return nil
+}
+
+// OrderPeople sets the order of people on the shared screen. ids must be all of them.
+func (m *Home) OrderPeople(ctx context.Context, by Actor, ids []string) (Undo, error) {
+	defer m.locks.lock(peopleLock)()
+	v, err := m.allowed(ctx, by, mayPeople)
+	if err != nil {
+		return nil, err
+	}
+	was := make([]string, 0, len(v.People))
+	for _, p := range v.People {
+		was = append(was, p.ID)
+	}
+	if !slices.Equal(slices.Sorted(slices.Values(was)), slices.Sorted(slices.Values(ids))) {
+		return nil, errTaken // someone was added or removed meanwhile
+	}
+	if err := m.field(ctx, by, v, &v.lists.Place, v.lists.People, say(v.lists.Lang).place); err != nil {
+		return nil, err
+	}
+	placed := slices.ContainsFunc(v.People, func(p Person) bool { return p.Place > 0 })
+	before := map[string]int{}
+	for i, id := range ids {
+		p := v.person(id)
+		before[id] = p.Place
+		if p.Place == i+1 {
+			continue
+		}
+		change := map[string]any{"fields": map[string]any{v.lists.Place: strconv.Itoa(i + 1)}}
+		if p.entry == "" {
+			change["project_id"], change["assignee_id"], change["title"] = v.lists.People, p.ID, p.Name
+			made, err := by.Caller.CreateTask(ctx, change)
+			if err != nil {
+				return nil, gone(err)
+			}
+			p.entry = made.ID
+		} else if _, err := by.Caller.PatchTask(ctx, p.entry, change); err != nil {
+			return nil, gone(err)
+		}
+	}
+	return func(ctx context.Context, by Actor) error {
+		if placed {
+			_, err := m.OrderPeople(ctx, by, slices.SortedFunc(slices.Values(was), func(a, b string) int { return before[a] - before[b] }))
+			return err
+		}
+		return m.unplace(ctx, by)
+	}, nil
+}
+
+// unplace forgets the order of people, so the shared screen goes back to its own.
+func (m *Home) unplace(ctx context.Context, by Actor) error {
+	defer m.locks.lock(peopleLock)()
+	v, err := m.allowed(ctx, by, mayPeople)
+	if err != nil {
+		return err
+	}
+	for _, p := range v.People {
+		if p.Place > 0 && p.entry != "" {
+			if _, err := by.Caller.PatchTask(ctx, p.entry, map[string]any{"fields": map[string]any{v.lists.Place: nil}}); err != nil {
+				return gone(err)
+			}
+		}
 	}
 	return nil
 }

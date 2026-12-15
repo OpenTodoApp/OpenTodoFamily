@@ -121,7 +121,10 @@ test('the thread: taken on a phone, ticked in OpenTodo, done on the tablet', asy
     expect(task?.assignee_id).toBe(home.sam.id)
   }).toPass()
   await home.sam.call('PATCH', `/tasks/${task!.id}`, { completed_at: Date.now() })
-  await expect(group(kitchen, 'Done today').getByRole('img', { name: 'Sam' })).toBeVisible({ timeout: 15_000 })
+  // Sam has nothing left, and steps aside to the row of faces.
+  await expect(kitchen.getByText('All done today').locator('..').getByRole('img', { name: 'Sam' })).toBeVisible({
+    timeout: 15_000,
+  })
 })
 
 test('someone without an account, and changing a chore', async ({ browser, home }) => {

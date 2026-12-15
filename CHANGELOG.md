@@ -5,6 +5,13 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **The kitchen tablet is for everyone, also those who do not read well yet.** Each person has a large column with their
+  face, and each chore a picture and a row that is ticked with one touch. Someone who is done steps aside to a row of
+  faces, requests wait under the columns, and the line of the day folds into one line above them.
+- **A face on the tablet starts One at a time** for that person, and comes back to everyone by itself at the end.
+- **Each chore has a picture,** guessed from its title in English or Italian, or from its room. Choose another in the
+  chore's form, under More.
+- **Home → On the kitchen tablet** chooses the order of people there. Without one, those without an account come first.
 - On the shopping list, what you picked up is **In the cart**, no longer "Taken" as if it were a chore.
 - A birthday says, under its field, that it wants the day someone was born, and that Family counts down to the next one.
 

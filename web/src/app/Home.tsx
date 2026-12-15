@@ -1,4 +1,4 @@
-import { Plus, Settings, Tablet } from 'lucide-react'
+import { MonitorSmartphone, Plus, Settings, Tablet } from 'lucide-react'
 import { useState } from 'react'
 import type { Person } from '../household/types'
 import { useMessages } from '../i18n'
@@ -8,6 +8,7 @@ import { Gone } from './Gone'
 import { AddPerson } from './AddPerson'
 import { Dates } from './Dates'
 import { PersonSheet } from './PersonSheet'
+import { TabletOrder } from './TabletOrder'
 
 const faceFrame = 'flex w-full min-w-0 flex-col items-center gap-1 rounded-xl py-1 text-sm'
 
@@ -16,6 +17,7 @@ export function Home() {
   const { household, person, personId, shared, allowed, store } = useSession()
   const roleOf = (p: Person) => household.roles.find((r) => r.id === p.roleId)?.name
   const [looking, setLooking] = useState<string | null>()
+  const [ordering, setOrdering] = useState(false)
   const looked = person(looking && store.idNow(looking))
   return (
     <div className={`flex flex-col gap-8 ${shared ? '' : 'lg:grid lg:grid-cols-2 lg:items-start lg:gap-10'}`}>
@@ -66,6 +68,17 @@ export function Home() {
               </li>
             )}
           </ul>
+          {!shared && allowed('people') && household.people.length > 1 && (
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => setOrdering(true)}
+              className="mt-3 flex min-h-11 items-center gap-2 px-1 font-medium text-link active:opacity-80"
+            >
+              <MonitorSmartphone aria-hidden className="size-5" strokeWidth={1.75} />
+              {t.onTheTablet}
+            </button>
+          )}
         </section>
         <Gone list="people" />
       </div>
@@ -82,6 +95,7 @@ export function Home() {
         )}
       </div>
       {looking === null && <AddPerson onClose={() => setLooking(undefined)} />}
+      {ordering && <TabletOrder onClose={() => setOrdering(false)} />}
       {looked && <PersonSheet person={looked} onClose={() => setLooking(undefined)} />}
     </div>
   )

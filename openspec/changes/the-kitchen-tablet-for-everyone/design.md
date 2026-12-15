@@ -30,11 +30,15 @@ chore form shows the picture and lets anyone change it; the choice is kept with 
 
 **Not in this change.** Big text everywhere else, the tablet at rest and the dark of night are iteration 4 in PLAN.md.
 
-## Open question
+## Where it lives (was the open question)
 
-Where the chosen picture and the order of people live in OpenTodo: a field on the chore and an entry in "Persone" are the
-first candidates. Task 1.1 checks that a person's own limited token can write both; if not, the order becomes a setting of
-Family's configuration and the picture is only guessed.
+Both are text fields of OpenTodo, created the first time they are needed, with the token of the person who sets them, as
+dates are: "Picture" ("Immagine") on the chores, which holds the name of a drawing, and "Place" ("Posto") on the entries of
+People, which holds 1, 2, 3… A person with an account but no entry in People gets one when the order is set. Nothing is
+created until someone chooses a picture or an order. A test against OpenTodo 1.21.1 writes and reads both, and Undo puts
+back the order before, or none.
+
+The shared screen cannot set the order: only Home can, on a device of someone who may change people.
 
 ## Mock-ups
 

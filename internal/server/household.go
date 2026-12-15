@@ -237,6 +237,8 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 		return h.RemoveSection(ctx, by, a.List, a.Section)
 	case "orderSections":
 		return h.OrderSections(ctx, by, a.List, a.Order)
+	case "orderPeople":
+		return h.OrderPeople(ctx, by, a.Order)
 	case "setAway":
 		return h.SetAway(ctx, by, person, a.Away)
 	case "setMeal":

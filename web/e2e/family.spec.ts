@@ -57,11 +57,13 @@ test.describe('The day beside the chores', () => {
     await expect(day(page)).toContainText('Soup')
   })
 
-  test('in the kitchen both are in view', async ({ page }) => {
+  test('in the kitchen the day is one line above the people, and opens', async ({ page }) => {
     await page.setViewportSize(tablet)
     await morning(page)
     await open(page, 'sample=generations&shared=1')
-    await expect(page.getByRole('button', { name: 'Done: Empty the dishwasher' })).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('button', { name: 'Done: Set the table' })).toBeInViewport({ ratio: 1 })
+    await expect(day(page).getByText('Dentist')).toBeHidden()
+    await day(page).getByRole('button', { expanded: false }).click()
     await expect(day(page).getByText('Dentist')).toBeInViewport({ ratio: 1 })
   })
 
@@ -861,7 +863,8 @@ test.describe('The shared tablet', () => {
     await open(page, 'sample=generations&shared=1')
     await page.getByRole('button', { name: 'Done: Empty the dishwasher' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Bo' }).click()
-    await expect(group(page, 'Done today').getByRole('img', { name: 'Bo' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Who can?' })).not.toContainText('Empty the dishwasher')
+    await expect(page.getByRole('region', { name: 'Who can?' })).toContainText('Take the bins out')
   })
 
   test('forgets the question after ten seconds', async ({ page }) => {
@@ -872,19 +875,24 @@ test.describe('The shared tablet', () => {
     await expect(page.getByRole('dialog')).toBeVisible()
     await page.clock.runFor(1_500)
     await expect(page.getByRole('dialog')).toHaveCount(0)
-    await expect(group(page, 'Who can?')).toContainText('Empty the dishwasher')
+    await expect(page.getByRole('region', { name: 'Who can?' })).toContainText('Empty the dishwasher')
   })
 
   test('an area is accepted only with the right face', async ({ page }) => {
     await open(page, 'sample=generations&shared=1')
-    const request = page.getByText('Ari, Toni would like you')
+    // Under the people, not above them.
+    await expect(page.getByText('Ari, Toni would like you')).toHaveCount(0)
+    const line = page.getByRole('button', { name: '1 request for Ari' })
+    await expect(line).toBeVisible()
     for (const [name, left] of [
       ['Kai', 1],
       ['Ari', 0],
     ] as const) {
-      await page.getByRole('button', { name: 'I will' }).click()
-      await page.getByRole('dialog').getByRole('button', { name }).click()
-      await expect(request).toHaveCount(left)
+      await line.click()
+      await page.getByRole('dialog', { name: 'Requests' }).getByRole('button', { name: 'I will' }).click()
+      await page.getByRole('dialog', { name: 'Who are you?' }).getByRole('button', { name }).click()
+      if (left) await page.keyboard.press('Escape')
+      await expect(line).toHaveCount(left)
     }
   })
 })

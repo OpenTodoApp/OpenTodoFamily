@@ -1,0 +1,63 @@
+import type { Picture } from '../household/pictures'
+
+/** The words of the picture of a chore, apart from the rest: only the chore form needs them. */
+const words = {
+  en: {
+    picture: 'Picture',
+    pictureGuessed: 'Guessed from the title.',
+    pictureChosen: 'Chosen for this chore.',
+    pictureNone: 'None fits the title: choose one, or it stays a plain frame.',
+    guessPicture: 'Guess it from the title',
+    pictureNames: {
+      utensils: 'Table',
+      'utensils-crossed': 'Dishes',
+      'washing-machine': 'Laundry',
+      shirt: 'Clothes',
+      'trash-2': 'Bins',
+      sprout: 'Plants',
+      'flower-2': 'Flowers',
+      'paw-print': 'Pets',
+      'bed-double': 'Bed',
+      'toy-brick': 'Toys',
+      backpack: 'School bag',
+      'book-open': 'Homework',
+      bath: 'Bathroom',
+      'brush-cleaning': 'Cleaning',
+      'chef-hat': 'Cooking',
+      refrigerator: 'Fridge',
+      'shopping-cart': 'Shopping',
+      car: 'Car',
+      package: 'Parcel',
+    },
+  },
+  it: {
+    picture: 'Immagine',
+    pictureGuessed: 'Scelta dal titolo.',
+    pictureChosen: 'Scelta per questa faccenda.',
+    pictureNone: 'Il titolo non ne suggerisce una: sceglila, o resta una cornice vuota.',
+    guessPicture: 'Sceglila dal titolo',
+    pictureNames: {
+      utensils: 'Tavola',
+      'utensils-crossed': 'Piatti',
+      'washing-machine': 'Bucato',
+      shirt: 'Vestiti',
+      'trash-2': 'Spazzatura',
+      sprout: 'Piante',
+      'flower-2': 'Fiori',
+      'paw-print': 'Animali',
+      'bed-double': 'Letto',
+      'toy-brick': 'Giochi',
+      backpack: 'Zaino',
+      'book-open': 'Compiti',
+      bath: 'Bagno',
+      'brush-cleaning': 'Pulizie',
+      'chef-hat': 'Cucinare',
+      refrigerator: 'Frigo',
+      'shopping-cart': 'Spesa',
+      car: 'Macchina',
+      package: 'Pacco',
+    },
+  },
+} satisfies Record<string, { pictureNames: Record<Picture, string> } & Record<string, unknown>>
+
+export const pictureWords = (lang: string) => words[lang === 'it' ? 'it' : 'en']

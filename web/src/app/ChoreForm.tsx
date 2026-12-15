@@ -2,12 +2,15 @@ import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { monthly, usualHolder } from '../household/chores'
 import { addDays } from '../household/days'
+import { pictureOf, pictures } from '../household/pictures'
 import type { Chore, Repeat } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button, Chips, Sheet, TextField } from '../ui/controls'
+import { ChorePicture, pictureIcons } from '../ui/ChorePicture'
 import { Face, FaceButton, FacePicker } from '../ui/Face'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
+import { pictureWords } from './pictureWords'
 
 const repeats = {
   once: undefined,
@@ -39,6 +42,8 @@ export function ChoreForm({ chore, onClose }: { chore?: Chore; onClose: () => vo
   const [areaId, setAreaId] = useState(chore?.areaId ?? '')
   const [repeat, setRepeat] = useState(() => often(chore?.repeat))
   const [doneMeans, setDoneMeans] = useState(chore?.doneMeans ?? '')
+  /** Chosen by someone; empty for the one guessed from the title. */
+  const [picture, setPicture] = useState(chore?.picture ?? '')
   const [order, setOrder] = useState(chore?.turns ?? [])
   const tomorrow = addDays(today, 1)
   const usual = who !== undefined ? who : usualHolder(household, areaId)
@@ -62,6 +67,7 @@ export function ChoreForm({ chore, onClose }: { chore?: Chore; onClose: () => vo
       areaId: areaId || undefined,
       repeat: repeat === 'other' ? kept : repeats[repeat],
       doneMeans: doneMeans.trim() || undefined,
+      picture: picture || undefined,
       turns,
     }
     const undo = act(chore ? { type: 'changeChore', chore: chore.id, input } : { type: 'addChore', input })
@@ -181,6 +187,11 @@ export function ChoreForm({ chore, onClose }: { chore?: Chore; onClose: () => vo
               onChange={(e) => setDoneMeans(e.target.value)}
               autoComplete="off"
             />
+            <PicturePicker
+              shown={pictureOf({ title, picture }, household.areas.find((a) => a.id === areaId)?.name)}
+              chosen={picture}
+              onChoose={setPicture}
+            />
           </div>
         </details>
         <Button kind="main" type="submit" disabled={!title.trim()}>
@@ -199,5 +210,53 @@ export function ChoreForm({ chore, onClose }: { chore?: Chore; onClose: () => vo
         )}
       </form>
     </Sheet>
+  )
+}
+
+/** A chore's drawing: the one guessed from its title, or one chosen here. */
+function PicturePicker({
+  shown,
+  chosen,
+  onChoose,
+}: {
+  shown?: ReturnType<typeof pictureOf>
+  chosen: string
+  onChoose: (picture: string) => void
+}) {
+  const t = pictureWords(useMessages().lang)
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-3">
+        <ChorePicture picture={shown} />
+        <p className="min-w-0 flex-1">
+          <span className="block text-sm font-medium text-soft">{t.picture}</span>
+          <span className="block text-sm text-soft">
+            {chosen ? t.pictureChosen : shown ? t.pictureGuessed : t.pictureNone}
+          </span>
+        </p>
+      </div>
+      <div role="group" aria-label={t.picture} className="grid grid-cols-[repeat(auto-fill,minmax(3.25rem,1fr))] gap-2">
+        {pictures.map((p) => {
+          const Icon = pictureIcons[p]
+          return (
+            <button
+              key={p}
+              type="button"
+              aria-label={t.pictureNames[p]}
+              aria-pressed={chosen === p}
+              onClick={() => onChoose(chosen === p ? '' : p)}
+              className={`grid h-13 place-items-center rounded-xl border ${chosen === p ? 'border-2 border-act bg-tint' : 'border-line bg-card'}`}
+            >
+              <Icon aria-hidden className="size-6" strokeWidth={1.75} />
+            </button>
+          )
+        })}
+      </div>
+      {chosen && (
+        <Button kind="quiet" onClick={() => onChoose('')} className="self-start">
+          {t.guessPicture}
+        </Button>
+      )}
+    </div>
   )
 }

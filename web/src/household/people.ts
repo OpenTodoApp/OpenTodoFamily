@@ -88,3 +88,22 @@ export function removePerson(h: Household, id: string): Change {
   }
   return { household, undo: () => h }
 }
+
+/** Puts the people in this order on the shared screen; `order` has all their ids. */
+export function orderPeople(h: Household, order: string[]): Change {
+  const ids = h.people.map((p) => p.id)
+  if (order.length !== ids.length || !ids.every((id) => order.includes(id))) return nothing(h)
+  const before = new Map(h.people.map((p) => [p.id, p.place]))
+  const put = (x: Household, place: (p: Person) => number | undefined) => ({
+    ...x,
+    people: x.people.map((p) => {
+      const { place: _, ...rest } = p
+      const at = place(p)
+      return at ? { ...rest, place: at } : rest
+    }),
+  })
+  return {
+    household: put(h, (p) => order.indexOf(p.id) + 1),
+    undo: (now) => put(now, (p) => before.get(p.id)),
+  }
+}

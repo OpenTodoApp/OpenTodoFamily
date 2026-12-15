@@ -1,0 +1,60 @@
+/** The drawings a chore can have, by name; the name is what OpenTodo keeps. */
+export const pictures = [
+  'utensils',
+  'utensils-crossed',
+  'washing-machine',
+  'shirt',
+  'trash-2',
+  'sprout',
+  'flower-2',
+  'paw-print',
+  'bed-double',
+  'toy-brick',
+  'backpack',
+  'book-open',
+  'bath',
+  'brush-cleaning',
+  'chef-hat',
+  'refrigerator',
+  'shopping-cart',
+  'car',
+  'package',
+] as const
+
+export type Picture = (typeof pictures)[number]
+
+/**
+ * Words people use, in both languages, the more particular first: "lavastoviglie" before
+ * "lava", "water the plants" before water.
+ */
+const known: [RegExp, Picture][] = [
+  [/lavastovigli|stovigli|piatt|dishwasher|dishes|washing.up/, 'utensils-crossed'],
+  [/apparecchi|sparecchi|tavol|table|lunch ?box/, 'utensils'],
+  [/piant|fiori|annaffi|giardin|orto|plant|flower|garden|lawn|prato/, 'sprout'],
+  [/bucat|lavatric|stend|panni|laundry|washing|hang/, 'washing-machine'],
+  [/vestit|pieg|stir|cassett|clothes|fold|iron|wardrobe|armadio/, 'shirt'],
+  [/spazzatur|rifiut|immondizi|pattumier|differenziat|vetro|carta|plastic|bin|rubbish|trash|recycl|glass/, 'trash-2'],
+  [/gatt|cane|cani|pesc|criceto|lettier|ciotol|animal|cat\b|dog|fish|pet|litter|feed|walk/, 'paw-print'],
+  [/lett[oi]|bed/, 'bed-double'],
+  [/giocattol|giochi|lego|camerett|toys?\b|tidy|riordin/, 'toy-brick'],
+  [/zain|cartell|school ?bag|backpack/, 'backpack'],
+  [/compit|legg|studi|homework|read|study|practi/, 'book-open'],
+  [/bagn|docci|lavandin|wc|water|toilet|bath|shower|sink/, 'bath'],
+  [/pulis|spazz|scop|aspir|polver|pavimen|mocio|clean|sweep|mop|vacuum|hoover|dust|floor/, 'brush-cleaning'],
+  [/frigo|fridge/, 'refrigerator'],
+  [/cucin|cena|pranzo|colazion|cook|dinner|lunch|breakfast|bake/, 'chef-hat'],
+  [/spesa|compr|supermerc|shop|buy|groceries/, 'shopping-cart'],
+  [/pacc|posta|parcel|post office|package/, 'package'],
+  [/accompagn|riprend|porta |macchin|auto\b|drive|pick up|drop off|car\b/, 'car'],
+]
+
+/** The chosen picture, or the one the title or else the room suggests; none when nothing does. */
+export function pictureOf(
+  chore: { title: string; picture?: string; ride?: unknown },
+  room?: string,
+): Picture | undefined {
+  if (chore.picture && (pictures as readonly string[]).includes(chore.picture)) return chore.picture as Picture
+  if (chore.ride) return 'car' // taking someone to an appointment, or picking them up
+  const guess = (words: string) => known.find(([w]) => w.test(words.toLowerCase()))?.[1]
+  return guess(chore.title) ?? (room ? guess(room) : undefined)
+}

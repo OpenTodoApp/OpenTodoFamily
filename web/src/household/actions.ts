@@ -15,7 +15,7 @@ import {
   type RecipeInput,
 } from './meals'
 import { addList, addToList, removeItem, removeList, renameList, shareList, tickListItem } from './lists'
-import { addPerson, admit, changePerson, removePerson, type PersonInput } from './people'
+import { addPerson, admit, changePerson, orderPeople, removePerson, type PersonInput } from './people'
 import { setRides, type RideInput } from './rides'
 import { addRooms, type Room } from './rooms'
 import { setLook, type LookInput } from './home'
@@ -75,6 +75,7 @@ type Doing =
   | ({ type: 'setLook' } & LookInput)
   /** Null when they are here. */
   | { type: 'setAway'; person: string; away: Away | null }
+  | { type: 'orderPeople'; order: string[] }
   /** Only without a server, which may need a password for it. An empty `as` is nobody. */
   | { type: 'admit'; people: string[]; as: string }
   /** `person` gets the new role. */
@@ -178,6 +179,8 @@ export function apply(h: Household, a: Action, { me, now }: By): Change {
       return addPerson(h, a.id, a)
     case 'changePerson':
       return changePerson(h, a.person, a)
+    case 'orderPeople':
+      return orderPeople(h, a.order)
     case 'setAway':
       return setAway(h, a.person, a.away, dayOf(new Date(now)))
     case 'removePerson':

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { Person } from '../household/types'
 import { faceIcons, isFaceIcon } from './icons'
 
-const sizes = { s: 'size-8', m: 'size-11', l: 'size-14', xl: 'size-20' }
+const sizes = { s: 'size-8', m: 'size-11', l: 'size-14', xl: 'size-20', xxl: 'size-40' }
 
 /** A person: their photo, or their drawing in their colour, read out as their name. */
 export function Face({ person, size = 's', hidden }: { person: Person; size?: keyof typeof sizes; hidden?: boolean }) {

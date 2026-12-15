@@ -44,6 +44,8 @@ type Lists struct {
 	Away                     string // field of People, made when someone is away
 	Dates                    string // the section of People with the dates, made with the first one
 	Since, BirthdayOf        string // fields of People, for dates
+	Picture                  string // field of Chores, made when a picture is first chosen
+	Place                    string // field of People, made when the order on the shared screen is first set
 	Aisled                   bool   // the first aisles were made; from then on they are the home's own
 	Mealed                   bool   // the same for the first mealtimes
 	Lang                     string // the language of the words written in OpenTodo
@@ -114,6 +116,8 @@ type Person struct {
 	// Photo is where the app finds it, and empty when there is none.
 	Photo string `json:"photo,omitempty"`
 	Away  *Away  `json:"away,omitempty"`
+	// Place is where the home put them on the shared screen, from 1; 0 when it did not.
+	Place int    `json:"place,omitempty"`
 	entry string // their task in the people project, if any
 }
 
@@ -128,6 +132,8 @@ type Chore struct {
 	Repeat    *Repeat `json:"repeat,omitempty"`
 	AreaID    string  `json:"areaId,omitempty"`
 	DoneMeans string  `json:"doneMeans,omitempty"`
+	// Picture is the drawing someone chose for it; without one the app guesses from the title.
+	Picture string `json:"picture,omitempty"`
 	// Turns are the people who do it one after the other. HolderID is then whose turn it is.
 	Turns []string `json:"turns,omitempty"`
 	// DoneAt is when it was last done, in milliseconds, or 0.
@@ -311,6 +317,15 @@ func together(calls ...func() error) error {
 
 func same(a, b string) bool { return strings.EqualFold(strings.TrimSpace(a), strings.TrimSpace(b)) }
 
+// drawingIn is the name of a drawing when it looks like one, such as "utensils-crossed", and empty otherwise.
+func drawingIn(name string) string {
+	name = strings.ToLower(strings.TrimSpace(name))
+	if name == "" || len(name) > 30 || strings.ContainsFunc(name, func(r rune) bool { return (r < 'a' || r > 'z') && r != '-' }) {
+		return ""
+	}
+	return name
+}
+
 func text(t opentodo.Task, field string) string {
 	v, _ := t.Fields[field].(string)
 	return strings.TrimSpace(v)
@@ -372,6 +387,9 @@ func (s *source) persons(l Lists, roles []Role, today string) (in []Person, outs
 		people[i].entry = t.ID
 		people[i].RoleID = roleNamed(roles, text(t, l.Role))
 		people[i].Away = awayIn(text(t, l.Away), today)
+		if place, err := strconv.Atoi(text(t, l.Place)); err == nil && place > 0 && l.Place != "" {
+			people[i].Place = place
+		}
 		if icon := strings.ToLower(text(t, l.Drawing)); icon != "" {
 			people[i].Icon = icon
 		}
@@ -504,6 +522,9 @@ func (s *source) addChores(h *Household, l Lists, now time.Time) {
 			continue
 		}
 		c := Chore{ID: t.ID, Title: t.Title, Day: day, Repeat: repeat(t.Recurrence), DoneMeans: t.Description, DoneAt: doneAt[t.ID], position: t.Position}
+		if l.Picture != "" {
+			c.Picture = drawingIn(text(t, l.Picture))
+		}
 		if slices.ContainsFunc(h.Areas, func(a Area) bool { return a.ID == t.SectionID }) {
 			c.AreaID = t.SectionID
 		}

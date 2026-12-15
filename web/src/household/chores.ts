@@ -86,6 +86,7 @@ export interface ChoreInput {
   areaId?: string
   repeat?: Repeat
   doneMeans?: string
+  picture?: string
   turns?: string[]
   ride?: Chore['ride']
 }

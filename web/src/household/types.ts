@@ -20,6 +20,8 @@ export interface Person {
   roleId?: string
   /** The days on which they do nothing here, both included. */
   away?: Away
+  /** Where the home put them on the shared screen, from 1. */
+  place?: number
 }
 
 /** Has an account next to this home, and was not added to it. */
@@ -76,6 +78,8 @@ export interface Chore {
   repeat?: Repeat
   areaId?: string
   doneMeans?: string
+  /** A drawing someone chose; without one the app guesses from the title. */
+  picture?: string
   /** The appointment it belongs to. */
   ride?: { eventId: string; way: 'there' | 'back' }
   /** When it was last done, in milliseconds. */
