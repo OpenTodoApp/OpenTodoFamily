@@ -1,1 +1,0 @@
-import{n as e}from"./rolldown-runtime-Dxh6kD9_.js";var t;function n(){return(n=e((()=>{t=[`red`,`orange`,`yellow`,`lime`,`green`,`teal`,`cyan`,`blue`,`indigo`,`violet`,`pink`,`slate`]})))()}export{n,t};

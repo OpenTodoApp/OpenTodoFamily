@@ -1,1 +1,0 @@
-import{n as e}from"./rolldown-runtime-Dxh6kD9_.js";function t(e,t){for(let n=.86;;n-=.12){let r=e.toDataURL(`image/jpeg`,n);if(r.length*3/4<t||n<.3)return r}}var n;function r(){return(r=e((()=>{n=`image/jpeg,image/png,image/webp`})))()}export{t as n,n as r,r as t};

@@ -1,1 +1,0 @@
-import{n as e}from"./rolldown-runtime-Dxh6kD9_.js";function t(e){let t=e.some(e=>e.place);return e.toSorted((e,n)=>t?(e.place??1/0)-(n.place??1/0)||e.name.localeCompare(n.name):Number(e.account)-Number(n.account)||e.name.localeCompare(n.name))}function n(){return(n=e((()=>{})))()}export{n,t};
