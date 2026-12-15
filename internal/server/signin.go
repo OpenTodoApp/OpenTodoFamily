@@ -24,6 +24,7 @@ var (
 	errOutside     = &failure{http.StatusForbidden, "outside", "This account is not part of this home."}
 	errTokenWrong  = &failure{http.StatusUnauthorized, "token_wrong", "OpenTodo does not accept this token."}
 	errTokenWide   = &failure{http.StatusUnprocessableEntity, "token_wide", "This token reaches further than this home. Make one limited to the home's workspace."}
+	errNotAdmin    = &failure{http.StatusUnauthorized, "not_admin", "OpenTodo does not accept this token, or it does not have admin access."}
 	errTokenReads  = &failure{http.StatusUnprocessableEntity, "token_reads", "This token cannot change anything. Make one with full access, limited to the home's workspace."}
 	errUnreachable = &failure{http.StatusBadGateway, "unreachable", "OpenTodo does not answer. Try again in a moment."}
 	errNoTokens    = &failure{http.StatusForbidden, "no_token", "OpenTodo does not let this account make a token. Open OpenTodo first, it may ask for something."}
@@ -138,6 +139,8 @@ func refused(err error, otherwise *failure) error {
 	switch {
 	case errors.Is(err, opentodo.ErrUnreachable):
 		return errUnreachable
+	case errors.Is(err, opentodo.ErrNotAdmin):
+		return errNotAdmin
 	case errors.As(err, &e) && e.Status == http.StatusTooManyRequests:
 		return &failure{http.StatusTooManyRequests, "wait", "OpenTodo asks to wait a minute before trying again."}
 	case errors.As(err, &e):
@@ -191,6 +194,10 @@ func (s *Server) closeSession(ctx context.Context, session *opentodo.Caller) {
 	ctx, cancel := afterwards(ctx)
 	defer cancel()
 	if err := session.SignOut(ctx); err != nil {
+		if session.Lent() {
+			s.Log.Warn("an admin token given instead of a password stays in OpenTodo: delete it there", "error", err)
+			return
+		}
 		s.Log.Warn("a session stays open in OpenTodo until it expires", "error", err)
 	}
 }

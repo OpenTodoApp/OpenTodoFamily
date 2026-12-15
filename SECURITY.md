@@ -55,4 +55,7 @@ still learns that this server wrote to that phone, and when. The browser's addre
 - Disconnecting the home forgets all tokens here in the same way: revoke those called "OpenTodoFamily" in OpenTodo.
 - The password is used once to sign in to OpenTodo, and that session is closed at the end. Setup keeps it open for at
   most fifteen minutes, in memory; if this server is stopped meanwhile, it ends when OpenTodo lets it expire.
+- An account without a password gives an admin token in its place. It is checked to be an admin token of that person,
+  used like the password session, never stored or logged, and deleted in OpenTodo at the end. If this server is stopped
+  meanwhile, or OpenTodo does not answer the deletion, the log says so: delete it in OpenTodo's settings.
 - On plain `http` inside a home network, whoever controls that network can read what passes. Use https if that matters.

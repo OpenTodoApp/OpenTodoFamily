@@ -3,6 +3,12 @@
 What changed for the people who use or run OpenTodoFamily. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0, a new 0.x may need a step, and it is written here.
 
+## Unreleased
+
+- **An OpenTodo account without a password can connect the home.** One that signs in with single sign-on gives a token
+  with admin access instead, at setup and wherever the password is asked for. It is used once and deleted at the end
+  ([how](https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/install.md#an-account-without-a-password)).
+
 ## 0.5.0 - 2026-12-16
 
 Nothing to do when you update.

@@ -52,7 +52,7 @@ becomes anyone's, and all of it comes back by itself when you do.
 remembers. The button above the list changes the aisles and their order.
 
 **+** makes another list: for a suitcase, a party, a present. Only you see it, or some people, or everyone. Sharing asks for
-your OpenTodo password. Whoever may not see a list finds no trace of it, and the shared tablet shows only those for everyone.
+your OpenTodo password, or an [admin token](install.md#an-account-without-a-password) when your account has none. Whoever may not see a list finds no trace of it, and the shared tablet shows only those for everyone.
 
 What was ticked more than two days ago is behind **Show all**. **Use it again** makes everything that was ticked on a list to do once more: the suitcase for the next trip.
 
@@ -90,8 +90,9 @@ notifications on are told a week before, except theirs.
 **Home** shows who lives here. **Add** has two ways:
 
 - **With an account:** the members of the OpenTodo workspace who are not in the home yet. The first time, the owner of the
-  workspace gives their OpenTodo password, because the lists are shared with that person. **Invite with a link** is for
-  someone who is not in the workspace: when they have accepted, add them.
+  workspace gives their OpenTodo password (or an [admin token](install.md#an-account-without-a-password)), because the
+  lists are shared with that person. **Invite with a link** is for someone who is not in the workspace: when they have
+  accepted, add them.
 - **Without an account:** a name, and a photo or a drawing, for small children or whoever uses only the shared screen.
 
 Someone without an account who gets their first phone: open them, **Connect an account**. What they look after stays.

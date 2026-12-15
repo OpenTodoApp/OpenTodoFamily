@@ -176,6 +176,14 @@ func (s *Server) Token(t *testing.T, p Person) (*opentodo.Caller, *opentodo.Toke
 	return s.Client.WithToken(token.Secret), token
 }
 
+// NewToken makes a token for the whole account with a scope, as a person does in OpenTodo's settings, and returns its secret.
+func (s *Server) NewToken(t *testing.T, p Person, scope string) string {
+	t.Helper()
+	var got struct{ Secret string }
+	s.Post(t, p, "/tokens", map[string]string{"name": "pasted, " + scope, "scope": scope}, &got)
+	return got.Secret
+}
+
 // Get reads something the app itself never reads.
 func (s *Server) Get(t *testing.T, as Person, path string, into any) {
 	t.Helper()

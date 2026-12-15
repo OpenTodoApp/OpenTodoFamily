@@ -459,6 +459,9 @@ export const en = {
     usePassword: 'Use the password instead',
     token: 'OpenTodo token',
     tokenHint: 'In OpenTodo: Settings, API tokens. Limit it to the home’s workspace, with full access.',
+    adminToken: 'OpenTodo admin token',
+    adminTokenHint:
+      'For an account without a password, such as one that signs in with single sign-on. In OpenTodo: Settings, API tokens, with admin access. It is used now and then deleted.',
     code: 'Code',
     codeHint: 'From your authenticator app',
     useRecovery: 'Use a recovery code',
@@ -558,6 +561,7 @@ export const en = {
     not_yours: 'That is for someone else to decide.',
     wrong_password: 'The password is not right.',
     password_needed: 'Your OpenTodo password is needed.',
+    not_admin: 'OpenTodo does not accept this token, or it does not have admin access.',
     not_shared: 'The list is there, but it could not be shared.',
     not_added: 'It did not work. Try again.',
     repeats: 'It repeats in OpenTodo. Change it there.',
