@@ -239,9 +239,9 @@ test('shopping: written on one phone, ticked on another, and undone', async ({ b
   await aris.keyboard.press('Enter')
   await aris.getByRole('checkbox', { name: 'bread' }).click() // before the server has named it
   await expect(group(sams, 'Dairy and eggs').getByRole('checkbox')).toHaveText([/milk/, /eggs.*6/])
-  await expect(group(sams, 'Taken')).toContainText('bread')
+  await expect(group(sams, 'In the cart')).toContainText('bread')
   await sams.getByRole('checkbox', { name: 'milk' }).click()
-  await expect(group(aris, 'Taken')).toContainText('milk')
+  await expect(group(aris, 'In the cart')).toContainText('milk')
   await sams.getByRole('button', { name: 'Undo' }).click()
   await expect(group(aris, 'Dairy and eggs')).toContainText('milk')
   await audit(aris)
@@ -609,7 +609,7 @@ test('a whole trip to the store without a network', async ({ browser, home }) =>
     await page.waitForTimeout(500) // two taps in one place within half a second count as one
     await page.getByRole('checkbox', { name }).click()
   }
-  await expect(group(page, 'Taken').getByRole('checkbox')).toHaveCount(10)
+  await expect(group(page, 'In the cart').getByRole('checkbox')).toHaveCount(10)
   await field.fill('tahini')
   await page.keyboard.press('Enter')
   await expect(page.getByText('No connection. This will be saved later.')).toBeVisible()
@@ -624,10 +624,10 @@ test('a whole trip to the store without a network', async ({ browser, home }) =>
 
   page = await context.newPage()
   await page.goto(`${home.url}/#/lists`)
-  await expect(group(page, 'Taken').getByRole('checkbox')).toHaveCount(10)
+  await expect(group(page, 'In the cart').getByRole('checkbox')).toHaveCount(10)
   await context.setOffline(false)
   for (const p of [page, atHome]) {
-    await expect(group(p, 'Taken').getByRole('checkbox')).toHaveCount(10, { timeout: 15_000 })
+    await expect(group(p, 'In the cart').getByRole('checkbox')).toHaveCount(10, { timeout: 15_000 })
     await expect(p.getByText('2 things')).toBeVisible()
     await expect(p.getByText('No connection')).toHaveCount(0)
   }

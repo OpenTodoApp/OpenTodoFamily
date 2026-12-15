@@ -3,6 +3,11 @@
 What changed for the people who use or run OpenTodoFamily. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0, a new 0.x may need a step, and it is written here.
 
+## Unreleased
+
+- On the shopping list, what you picked up is **In the cart**, no longer "Taken" as if it were a chore.
+- A birthday says, under its field, that it wants the day someone was born, and that Family counts down to the next one.
+
 ## 0.3.0 - 2026-12-15
 
 - **Chores can be ticked without a network.** The tick is kept on the device, also when the app is closed, and counts from

@@ -165,7 +165,7 @@ test.describe('Shopping', () => {
   test('a double tap takes one thing', async ({ page }) => {
     await open(page, 'sample=generations', 'lists')
     await group(page, 'Fruit and veg').getByRole('checkbox').first().dblclick()
-    await expect(group(page, 'Taken').getByRole('checkbox')).toHaveCount(1)
+    await expect(group(page, 'In the cart').getByRole('checkbox')).toHaveCount(1)
     await expect(group(page, 'Fruit and veg').getByRole('checkbox')).toHaveCount(2)
   })
 
@@ -177,7 +177,7 @@ test.describe('Shopping', () => {
     await page.getByRole('button', { name: 'Where tahini goes' }).click()
     await page.getByRole('button', { name: 'Cupboard' }).click()
     await page.getByRole('checkbox').click()
-    await expect(group(page, 'Taken')).toContainText('tahini')
+    await expect(group(page, 'In the cart')).toContainText('tahini')
     await field.fill('Tahini')
     await page.keyboard.press('Enter')
     await expect(group(page, 'Cupboard')).toContainText('tahini')
@@ -401,6 +401,7 @@ test.describe('Dates', () => {
     await page.getByRole('button', { name: 'Add a date' }).click()
     const sheet = page.getByRole('dialog')
     await sheet.getByRole('group', { name: 'Whose?' }).getByRole('button', { name: 'Toni' }).click()
+    await expect(sheet.getByLabel('Day of birth')).toHaveAccessibleDescription(/the next birthday/)
     await sheet.getByLabel('Day of birth').fill(inDays(2))
     await expect(sheet).toContainText('still to come')
     await expect(sheet.getByRole('button', { name: 'Add' })).toBeDisabled()

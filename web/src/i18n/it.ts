@@ -156,6 +156,7 @@ export const it: Messages = {
   whoseBirthday: 'Di chi?',
   orAnother: 'Oppure un altro nome',
   dayOfBirth: 'Data di nascita',
+  birthHint: 'Il giorno in cui è nato o nata. Family conta i giorni al prossimo compleanno.',
   notYet: 'Quel giorno deve ancora venire.',
   isOver: 'Quel giorno è passato. Torna ogni anno?',
   everyYear: 'Ogni anno',

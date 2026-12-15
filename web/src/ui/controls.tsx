@@ -53,10 +53,13 @@ export function Chips<T extends string>({
 export function TextField({
   label,
   hint,
+  note,
   error,
   ...props
-}: ComponentProps<'input'> & { label: string; hint?: string; error?: string }) {
+}: ComponentProps<'input'> & { label: string; hint?: string; note?: string; error?: string }) {
   const id = useId()
+  const noteId = useId()
+  const described = [note && noteId, error && id].filter(Boolean).join(' ')
   return (
     <label className="block">
       <span className="mb-1.5 block text-sm font-medium text-soft">{label}</span>
@@ -64,9 +67,14 @@ export function TextField({
         {...props}
         placeholder={hint}
         aria-invalid={!!error}
-        aria-describedby={error ? id : undefined}
+        aria-describedby={described || undefined}
         className="min-h-12 w-full rounded-xl border border-edge bg-card px-4 py-2 placeholder:text-soft"
       />
+      {note && (
+        <span id={noteId} className="mt-1.5 block text-sm text-soft">
+          {note}
+        </span>
+      )}
       {error && (
         <span id={id} className="mt-1.5 block text-sm">
           {error}

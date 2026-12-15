@@ -98,6 +98,7 @@ export default function DateSheet({ date, onClose }: { date?: HomeDate; onClose:
           type="date"
           value={day}
           max={birthday ? today : undefined}
+          note={birthday ? t.birthHint : undefined}
           onChange={(e) => setDay(e.target.value)}
           error={wrong ? (birthday ? t.notYet : t.isOver) : undefined}
         />
