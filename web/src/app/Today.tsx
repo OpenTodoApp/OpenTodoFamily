@@ -2,8 +2,8 @@ import { Check } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { dayFor, doers } from '../household/chores'
 import { useMessages } from '../i18n'
-import { Button } from '../ui/controls'
 import { Face } from '../ui/Face'
+import { Empty, Section, SectionAction } from '../ui/layout'
 import { DayCard } from './Day'
 import { NearDates } from './Dates'
 import { AreaRequests } from './Requests'
@@ -33,8 +33,7 @@ function ThisDay() {
   const later = day.later.filter((c) => !household.areas.some((a) => a.id === c.areaId))
   const due = [...day.mine, ...day.anyones, ...day.others]
   const done = day.done.length > 0 && (
-    <section className="flex flex-col gap-2">
-      <h2 className="px-1 text-sm font-medium text-soft">{t.done}</h2>
+    <Section title={t.done}>
       <ul className="px-1">
         {day.done.map((c) => {
           const by = person(c.personId)
@@ -47,18 +46,21 @@ function ThisDay() {
           )
         })}
       </ul>
-    </section>
+    </Section>
   )
 
   const empty = due.length === 0 && !(starting && allowed('chores')) && (
-    <div className="flex flex-col items-center gap-3 rounded-card bg-card p-6 text-center">
-      <div className="flex flex-wrap justify-center gap-1.5 empty:hidden">
-        {doers(household, today).map((p) => (
-          <Face key={p.id} person={p} size="m" />
-        ))}
-      </div>
-      <p className="text-soft">{t.empty}</p>
-    </div>
+    <Empty
+      above={
+        <div className="flex flex-wrap justify-center gap-1.5 empty:hidden">
+          {doers(household, today).map((p) => (
+            <Face key={p.id} person={p} size="m" />
+          ))}
+        </div>
+      }
+    >
+      {t.empty}
+    </Empty>
   )
 
   if (shared)
@@ -93,13 +95,7 @@ function ThisDay() {
           {day.mine.length > 0 && (
             <Group
               title={t.mine}
-              end={
-                day.mine.length > 1 && (
-                  <Button kind="quiet" onClick={() => setSingle(true)} className="-my-3 -mr-3 text-sm">
-                    {t.oneAtATime}
-                  </Button>
-                )
-              }
+              end={day.mine.length > 1 && <SectionAction onClick={() => setSingle(true)}>{t.oneAtATime}</SectionAction>}
             >
               {day.mine.map((c) => row(c))}
             </Group>

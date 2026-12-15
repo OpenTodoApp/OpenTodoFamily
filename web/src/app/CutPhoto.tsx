@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useMessages } from '../i18n'
 import { Button } from '../ui/controls'
 import { jpeg } from './jpeg'
+import { labelClass } from '../ui/layout'
 
 /** What is sent: enough for the largest face on a sharp screen, and nothing else of the picture. */
 const size = 256
@@ -136,7 +137,7 @@ export default function CutPhoto({
       >
         <canvas ref={canvas} width={576} height={576} className="size-full" />
       </div>
-      <label className="flex flex-col gap-1 text-sm font-medium text-soft">
+      <label className={`flex flex-col gap-1 ${labelClass}`}>
         {t.enlarge}
         <input
           type="range"

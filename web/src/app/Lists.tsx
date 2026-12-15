@@ -4,18 +4,18 @@ import { grouped } from '../household/sections'
 import { splitLine } from '../household/shopping'
 import type { List } from '../household/types'
 import { useMessages } from '../i18n'
-import { Button } from '../ui/controls'
+import { Button, chip, IconButton } from '../ui/controls'
+import { Empty, Section, SectionAction } from '../ui/layout'
 import { useSay } from '../ui/Toast'
 import { useOneTap } from '../ui/useOneTap'
 import { useSession } from './context'
 import { AddField, ItemRow } from './items'
 import { ListSheet } from './ListSheet'
-import { ItemEnd, SectionOf, SectionsButton } from './sections'
+import { ItemEnd, SectionOf, SectionsButton, toolbar } from './sections'
 import { Shopping } from './Shopping'
 import { useScreenOn } from './useScreenOn'
 
-const chip =
-  'flex min-h-11 max-w-56 shrink-0 items-center gap-2 rounded-xl border border-line bg-card px-4 aria-[current]:border-link aria-[current]:bg-tint'
+const place = `${chip} max-w-56 shrink-0`
 
 /** Shopping first, then the lists that this person sees. `at` is the one in the address. */
 export function Lists({ at }: { at?: string }) {
@@ -43,13 +43,13 @@ export function Lists({ at }: { at?: string }) {
         aria-label={t.lists}
         className="relative -mx-5 mb-6 flex gap-2 overflow-x-auto px-5 py-1 [scrollbar-width:none]"
       >
-        <a href="#/lists" aria-current={list ? undefined : 'page'} className={chip}>
+        <a href="#/lists" aria-current={list ? undefined : 'page'} className={place}>
           {t.shopping}
         </a>
         {lists.map((l) => {
           const mine = l.by === personId && !l.everyone && l.with?.length === 0
           return (
-            <a key={l.id} href={`#/lists/${l.id}`} aria-current={l === list ? 'page' : undefined} className={chip}>
+            <a key={l.id} href={`#/lists/${l.id}`} aria-current={l === list ? 'page' : undefined} className={place}>
               {mine && <Lock role="img" aria-label={t.onlyYouSee} className="size-4 shrink-0" strokeWidth={1.75} />}
               <span className="truncate">{l.name}</span>
             </a>
@@ -108,27 +108,24 @@ function OneList({ list }: { list: List }) {
   return (
     <>
       <div className="flex flex-col gap-6 pb-20">
-        <div className="-mt-3 -mb-4 flex min-h-11 items-center justify-between">
+        <div className={toolbar}>
           <p className="px-1 text-soft">{open.length > 0 && t.left(open.length)}</p>
           <div className="flex">
             {!helper && <SectionsButton list={list.id} />}
             {list.by === personId && !shared && (
-              <button
-                type="button"
-                aria-label={t.changeList(list.name)}
+              <IconButton
+                icon={Pencil}
+                label={t.changeList(list.name)}
+                aria-haspopup="dialog"
                 onClick={() => setChanging(true)}
-                className="grid size-11 place-items-center rounded-full text-soft"
-              >
-                <Pencil aria-hidden className="size-5" strokeWidth={1.75} />
-              </button>
+              />
             )}
           </div>
         </div>
         {open.length === 0 && (
-          <div className="flex flex-col items-center gap-3 rounded-card bg-card p-6 text-center">
-            <p className="text-soft">{ticked.length ? t.listDone : t.listEmpty}</p>
-            {ticked.length > 0 && <Button onClick={again}>{t.useAgain}</Button>}
-          </div>
+          <Empty action={ticked.length > 0 && <Button onClick={again}>{t.useAgain}</Button>}>
+            {ticked.length ? t.listDone : t.listEmpty}
+          </Empty>
         )}
         {grouped(list.sections, open).map(({ section, items }) => (
           <SectionOf key={section?.id ?? ''} name={section?.name ?? (list.sections.length ? t.noSection : undefined)}>
@@ -136,22 +133,17 @@ function OneList({ list }: { list: List }) {
           </SectionOf>
         ))}
         {ticked.length > 0 && (
-          <section className="flex flex-col gap-1">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="px-1 text-sm font-medium text-soft">{t.listTicked}</h2>
-              {open.length > 0 && (
-                <Button kind="quiet" onClick={again} className="-mr-3 text-sm">
-                  {t.useAgain}
-                </Button>
-              )}
-            </div>
+          <Section
+            title={t.listTicked}
+            action={open.length > 0 && <SectionAction onClick={again}>{t.useAgain}</SectionAction>}
+          >
             <ul>{shown.map(row)}</ul>
             {shown.length < ticked.length && (
-              <Button kind="quiet" onClick={() => setAll(true)} className="-ml-2 self-start text-sm">
+              <SectionAction onClick={() => setAll(true)} className="my-0 -ml-2 self-start">
                 {t.showAll(ticked.length)}
-              </Button>
+              </SectionAction>
             )}
-          </section>
+          </Section>
         )}
       </div>
       <AddField

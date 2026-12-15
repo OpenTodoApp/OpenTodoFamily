@@ -4,11 +4,15 @@ import { mealtimes, sectionsOf } from '../household/sections'
 import { itemKey } from '../household/shopping'
 import type { ListItem, Section } from '../household/types'
 import { useMessages } from '../i18n'
-import { Button, Chips, Sheet } from '../ui/controls'
+import { Button, Chips, IconButton, Sheet } from '../ui/controls'
+import { AddInput } from '../ui/AddInput'
+import { SheetStatus } from '../ui/SheetStatus'
+import { CardList, Section as Titled } from '../ui/layout'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
 
-const round = 'grid size-11 shrink-0 place-items-center rounded-full text-soft disabled:opacity-30'
+/** Above a list: how many are left, and the buttons that change the list. */
+export const toolbar = '-mt-3 -mb-4 flex min-h-11 items-center justify-between'
 
 /** Opens the sections of a list. An empty `list` is Shopping. */
 export function SectionsButton({ list }: { list: string }) {
@@ -16,9 +20,7 @@ export function SectionsButton({ list }: { list: string }) {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <button type="button" aria-label={list ? t.sections : t.aisles} onClick={() => setOpen(true)} className={round}>
-        <LayoutList aria-hidden className="size-5" strokeWidth={1.75} />
-      </button>
+      <IconButton icon={LayoutList} label={list ? t.sections : t.aisles} onClick={() => setOpen(true)} />
       {open && <SectionsSheet list={list} onClose={() => setOpen(false)} />}
     </>
   )
@@ -65,71 +67,40 @@ export function SectionsSheet({ list, onClose }: { list: string; onClose: () => 
         }}
         className="min-h-12 min-w-0 flex-1 rounded-xl bg-transparent pl-4"
       />
-      <button
-        type="button"
-        aria-label={t.up(s.name)}
-        disabled={i === 0}
-        onClick={() => move(i, i - 1)}
-        className={round}
-      >
-        <ArrowUp aria-hidden className="size-5" strokeWidth={1.75} />
-      </button>
-      <button
-        type="button"
-        aria-label={t.down(s.name)}
+      <IconButton icon={ArrowUp} label={t.up(s.name)} disabled={i === 0} onClick={() => move(i, i - 1)} />
+      <IconButton
+        icon={ArrowDown}
+        label={t.down(s.name)}
         disabled={i === sections.length - 1}
         onClick={() => move(i, i + 1)}
-        className={round}
-      >
-        <ArrowDown aria-hidden className="size-5" strokeWidth={1.75} />
-      </button>
-      <button
-        type="button"
-        aria-label={t.removeSection(s.name)}
+      />
+      <IconButton
+        icon={X}
+        iconSize="s"
+        label={t.removeSection(s.name)}
         onClick={() =>
           setLine({
             text: meals ? t.removed(s.name) : t.notOnList(s.name),
             undo: act({ type: 'removeSection', list, section: s.id }),
           })
         }
-        className={round}
-      >
-        <X aria-hidden className="size-4" strokeWidth={1.75} />
-      </button>
+      />
     </li>
   )
 
   return (
     <Sheet title={title} onClose={onClose}>
-      {sections.length > 0 && <ol className="divide-y divide-line rounded-card bg-card">{sections.map(row)}</ol>}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
+      {sections.length > 0 && <CardList ordered>{sections.map(row)}</CardList>}
+      <AddInput
+        label={another}
+        value={name}
+        onChange={setName}
+        onAdd={() => {
           if (!name.trim() || !free(name)) return
           act({ type: 'addSection', list, name })
           setName('')
         }}
-        className="flex items-center rounded-xl border border-edge bg-card pr-1"
-      >
-        <input
-          aria-label={another}
-          placeholder={another}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          autoComplete="off"
-          enterKeyHint="done"
-          className="min-h-12 min-w-0 flex-1 rounded-xl px-4 placeholder:text-soft"
-        />
-        {name.trim() && (
-          <button
-            type="submit"
-            aria-label={t.add}
-            className="grid size-11 place-items-center rounded-full bg-act text-on-act"
-          >
-            <Plus aria-hidden className="size-5" strokeWidth={2} />
-          </button>
-        )}
-      </form>
+      />
       {ready.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {ready.map((name) => (
@@ -147,20 +118,7 @@ export function SectionsSheet({ list, onClose }: { list: string; onClose: () => 
           ))}
         </div>
       )}
-      <div role="status" className={line ? 'flex min-h-11 flex-wrap items-center gap-x-2' : 'sr-only'}>
-        {line?.text}
-        {line?.undo && (
-          <Button
-            kind="quiet"
-            onClick={() => {
-              line.undo?.()
-              setLine(undefined)
-            }}
-          >
-            {t.undo}
-          </Button>
-        )}
-      </div>
+      <SheetStatus line={line} onUndo={() => setLine(undefined)} />
     </Sheet>
   )
 }
@@ -172,18 +130,17 @@ export function ItemEnd({ item, sections }: { item: ListItem; sections: Section[
   const { act } = useSession()
   const [open, setOpen] = useState(false)
   const remove = () => say(t.notOnList(item.name), act({ type: 'removeItem', item: item.id }))
-  const button = 'grid size-12 shrink-0 place-items-center rounded-full text-soft'
   if (!sections.length || item.tickedAt !== undefined)
-    return (
-      <button type="button" aria-label={t.off(item.name)} onClick={remove} className={button}>
-        <X aria-hidden className="size-4" strokeWidth={1.75} />
-      </button>
-    )
+    return <IconButton icon={X} iconSize="s" label={t.off(item.name)} onClick={remove} className="mr-0.5" />
   return (
     <>
-      <button type="button" aria-label={t.sectionOf(item.name)} onClick={() => setOpen(true)} className={button}>
-        <Ellipsis aria-hidden className="size-5" strokeWidth={1.75} />
-      </button>
+      <IconButton
+        icon={Ellipsis}
+        label={t.sectionOf(item.name)}
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+        className="mr-0.5"
+      />
       {open && (
         <Sheet title={item.name} onClose={() => setOpen(false)}>
           <Chips
@@ -221,9 +178,8 @@ export function SectionOf({
   children: ReactNode
 }) {
   return (
-    <section className={`flex flex-col gap-2 ${className}`}>
-      {name && <h2 className="px-1 text-sm font-medium text-soft">{name}</h2>}
-      <ul className="divide-y divide-line overflow-hidden rounded-card bg-card">{children}</ul>
-    </section>
+    <Titled title={name} className={className}>
+      <CardList>{children}</CardList>
+    </Titled>
   )
 }

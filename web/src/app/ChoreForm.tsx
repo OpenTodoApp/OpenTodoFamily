@@ -11,6 +11,7 @@ import { Face, FaceButton, FacePicker } from '../ui/Face'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
 import { pictureWords } from './pictureWords'
+import { labelClass } from '../ui/layout'
 
 const repeats = {
   once: undefined,
@@ -87,7 +88,7 @@ export function ChoreForm({ chore, onClose }: { chore?: Chore; onClose: () => vo
           autoComplete="off"
         />
         <div>
-          <p className="mb-1 text-sm font-medium text-soft">{turns ? t.whoseTurn : t.who}</p>
+          <p className={`mb-1 ${labelClass}`}>{turns ? t.whoseTurn : t.who}</p>
           <FacePicker
             label={turns ? t.whoseTurn : t.who}
             people={turns ? household.people.filter((p) => turns.includes(p.id)) : household.people}
@@ -97,7 +98,7 @@ export function ChoreForm({ chore, onClose }: { chore?: Chore; onClose: () => vo
           />
         </div>
         <div>
-          <p className="mb-2 text-sm font-medium text-soft">{t.when}</p>
+          <p className={`mb-2 ${labelClass}`}>{t.when}</p>
           <div className="flex flex-wrap items-center gap-2">
             <Chips
               label={t.when}
@@ -118,7 +119,7 @@ export function ChoreForm({ chore, onClose }: { chore?: Chore; onClose: () => vo
           </div>
         </div>
         <label>
-          <span className="mb-2 block text-sm font-medium text-soft">{t.repeats}</span>
+          <span className={`mb-2 block ${labelClass}`}>{t.repeats}</span>
           <select
             value={repeat}
             onChange={(e) => setRepeat(e.target.value as Often)}
@@ -134,7 +135,7 @@ export function ChoreForm({ chore, onClose }: { chore?: Chore; onClose: () => vo
         </label>
         {repeat !== 'once' && household.people.length > 1 && (
           <div>
-            <p className="mb-1 text-sm font-medium text-soft">{t.inTurns}</p>
+            <p className={`mb-1 ${labelClass}`}>{t.inTurns}</p>
             <div role="group" aria-label={t.inTurns} className="flex flex-wrap gap-1">
               {household.people.map((p) => {
                 const at = order.indexOf(p.id)
@@ -161,14 +162,14 @@ export function ChoreForm({ chore, onClose }: { chore?: Chore; onClose: () => vo
           </div>
         )}
         <details open={!!chore} className="group">
-          <summary className="flex min-h-11 items-center gap-1 text-sm font-medium text-soft">
+          <summary className={`flex min-h-11 items-center gap-1 ${labelClass}`}>
             {t.more}
             <ChevronDown aria-hidden className="size-4 group-open:rotate-180" strokeWidth={1.75} />
           </summary>
           <div className="flex flex-col gap-4 pt-2">
             {household.areas.length > 0 && (
               <div>
-                <p className="mb-2 text-sm font-medium text-soft">{t.area}</p>
+                <p className={`mb-2 ${labelClass}`}>{t.area}</p>
                 <Chips
                   label={t.area}
                   value={areaId}
@@ -229,7 +230,7 @@ function PicturePicker({
       <div className="flex items-center gap-3">
         <ChorePicture picture={shown} />
         <p className="min-w-0 flex-1">
-          <span className="block text-sm font-medium text-soft">{t.picture}</span>
+          <span className={`block ${labelClass}`}>{t.picture}</span>
           <span className="block text-sm text-soft">
             {chosen ? t.pictureChosen : shown ? t.pictureGuessed : t.pictureNone}
           </span>

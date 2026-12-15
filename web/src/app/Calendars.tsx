@@ -4,6 +4,7 @@ import type { Calendar } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button, Sheet, TextField } from '../ui/controls'
 import { Face, FacePicker } from '../ui/Face'
+import { Card, CardList, labelClass, Row, Section } from '../ui/layout'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
 import { usePassword } from './usePassword'
@@ -16,41 +17,48 @@ export function Calendars() {
   const calendars = household.calendars
   if (!shared && household.calendarsOff)
     return (
-      <section className="flex flex-col gap-2">
-        <h2 className="px-1 text-sm font-medium text-soft">{t.calendars}</h2>
-        <p className="rounded-card bg-card px-4 py-3 text-soft">{t.calendarsOff}</p>
-      </section>
+      <Section title={t.calendars}>
+        <Card className="text-soft">{t.calendarsOff}</Card>
+      </Section>
     )
   if (shared || !calendars || !(calendars.length || addCalendar)) return null
   const opened = calendars.find((c) => c.id === open)
-  const row = 'flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left'
   return (
-    <section className="flex flex-col gap-2">
-      <h2 className="px-1 text-sm font-medium text-soft">{t.calendars}</h2>
-      <ul className="divide-y divide-line overflow-hidden rounded-card bg-card">
+    <Section title={t.calendars}>
+      <CardList>
         {calendars.map((c) => {
           const whose = person(c.personId)
           return (
             <li key={c.id}>
-              <button type="button" aria-haspopup="dialog" onClick={() => setOpen(c.id)} className={row}>
-                <span className="min-w-0 flex-1 break-words">{c.name}</span>
-                {whose && <Face person={whose} />}
-                <ChevronRight aria-hidden className="size-4 shrink-0 text-soft" strokeWidth={1.75} />
-              </button>
+              <Row
+                compact
+                opens
+                onClick={() => setOpen(c.id)}
+                title={c.name}
+                end={
+                  <>
+                    {whose && <Face person={whose} />}
+                    <ChevronRight aria-hidden className="size-4 shrink-0 text-soft" strokeWidth={1.75} />
+                  </>
+                }
+              />
             </li>
           )
         })}
         {addCalendar && (
           <li>
-            <button type="button" aria-haspopup="dialog" onClick={() => setOpen('new')} className={row}>
-              <Plus aria-hidden className="size-5 shrink-0 text-soft" strokeWidth={1.75} />
-              {t.newCalendar}
-            </button>
+            <Row
+              compact
+              opens
+              onClick={() => setOpen('new')}
+              start={<Plus aria-hidden className="size-5 shrink-0 text-soft" strokeWidth={1.75} />}
+              title={t.newCalendar}
+            />
           </li>
         )}
-      </ul>
+      </CardList>
       {(opened || open === 'new') && <CalendarSheet calendar={opened} onClose={() => setOpen(undefined)} />}
-    </section>
+    </Section>
   )
 }
 
@@ -113,7 +121,7 @@ function CalendarSheet({ calendar, onClose }: { calendar?: Calendar; onClose: ()
           />
         )}
         <div>
-          <h3 className="mb-1 text-sm font-medium text-soft">{t.whoseCalendar}</h3>
+          <h3 className={`mb-1 ${labelClass}`}>{t.whoseCalendar}</h3>
           <FacePicker
             label={t.whoseCalendar}
             people={household.people}

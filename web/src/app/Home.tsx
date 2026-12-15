@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { Person } from '../household/types'
 import { useMessages } from '../i18n'
 import { Face } from '../ui/Face'
+import { quiet, Section } from '../ui/layout'
 import { useSession } from './context'
 import { Gone } from './Gone'
 import { AddPerson } from './AddPerson'
@@ -22,8 +23,7 @@ export function Home() {
   return (
     <div className={`flex flex-col gap-8 ${shared ? '' : 'lg:grid lg:grid-cols-2 lg:items-start lg:gap-10'}`}>
       <div className="flex flex-col gap-8">
-        <section>
-          <h2 className="mb-3 px-1 text-sm font-medium text-soft">{t.people}</h2>
+        <Section title={t.people}>
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-x-2 gap-y-4">
             {household.people.map((p) => (
               <li key={p.id}>
@@ -69,26 +69,18 @@ export function Home() {
             )}
           </ul>
           {!shared && allowed('people') && household.people.length > 1 && (
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              onClick={() => setOrdering(true)}
-              className="mt-3 flex min-h-11 items-center gap-2 px-1 font-medium text-link active:opacity-80"
-            >
+            <button type="button" aria-haspopup="dialog" onClick={() => setOrdering(true)} className={quiet}>
               <MonitorSmartphone aria-hidden className="size-5" strokeWidth={1.75} />
               {t.onTheTablet}
             </button>
           )}
-        </section>
+        </Section>
         <Gone list="people" />
       </div>
       <div className="flex flex-col gap-8">
         <Dates />
         {!shared && (
-          <a
-            href="#/settings"
-            className="-mt-4 flex min-h-11 items-center gap-2 self-start px-1 font-medium text-link active:opacity-80"
-          >
+          <a href="#/settings" className={`-mt-4 ${quiet}`}>
             <Settings aria-hidden className="size-5" strokeWidth={1.75} />
             {t.settings}
           </a>

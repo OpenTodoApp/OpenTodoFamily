@@ -7,6 +7,7 @@ import { call } from './api'
 import { AddressField } from './Connection'
 import { deviceName } from './device'
 import { Page, StepForm, useStep } from './form'
+import { CardList } from '../ui/layout'
 
 interface Opened {
   setup: string
@@ -221,7 +222,7 @@ export default function Setup({
         {plan && (
           <div className="flex flex-col gap-3">
             <p className="text-soft">{t.door.willMake}</p>
-            <ul className="divide-y divide-line rounded-card bg-card">
+            <CardList>
               {plan.map((p) => (
                 <li key={p.list} className="flex flex-col gap-3 p-4">
                   <span className="flex items-center gap-3">
@@ -252,7 +253,7 @@ export default function Setup({
                   )}
                 </li>
               ))}
-            </ul>
+            </CardList>
           </div>
         )}
       </StepForm>

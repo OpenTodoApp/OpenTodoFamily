@@ -7,6 +7,7 @@ import { Button, Sheet } from '../ui/controls'
 import { FacePicker } from '../ui/Face'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
+import { labelClass } from '../ui/layout'
 
 /** An appointment, and who brings someone there and back. */
 export default function EventSheet({ event, personId, onClose }: OnDay & { onClose: () => void }) {
@@ -41,7 +42,7 @@ export default function EventSheet({ event, personId, onClose }: OnDay & { onClo
       </p>
       {ways.map((way) => (
         <div key={way}>
-          <h3 className="mb-1 text-sm font-medium text-soft">{t.goes[way]()}</h3>
+          <h3 className={`mb-1 ${labelClass}`}>{t.goes[way]()}</h3>
           <FacePicker
             label={t.goes[way]()}
             people={people}

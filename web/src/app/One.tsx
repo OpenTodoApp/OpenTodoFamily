@@ -5,7 +5,7 @@ import { pictureOf } from '../household/pictures'
 import { ChorePicture } from '../ui/ChorePicture'
 import { Face } from '../ui/Face'
 import { useMessages } from '../i18n'
-import { Button } from '../ui/controls'
+import { Button, IconButton } from '../ui/controls'
 import { useOneTap } from '../ui/useOneTap'
 import { useSession } from './context'
 import { kitchenWords } from './kitchenWords'
@@ -77,14 +77,7 @@ export default function One({ onClose, who }: { onClose: () => void; who?: strin
               <span key={i} className={`h-1.5 w-6 rounded-full ${i < done ? 'bg-link' : 'bg-edge opacity-40'}`} />
             ))}
           </p>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t.close}
-            className="-mr-2 grid size-11 shrink-0 place-items-center rounded-full text-soft"
-          >
-            <X aria-hidden className="size-6" strokeWidth={1.75} />
-          </button>
+          <IconButton icon={X} label={t.close} iconSize="l" onClick={onClose} className="-mr-2" />
         </header>
         <div aria-live="polite" className="flex flex-1 flex-col justify-center">
           {chore ? (

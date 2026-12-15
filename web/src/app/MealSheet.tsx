@@ -9,6 +9,7 @@ import { FacePicker } from '../ui/Face'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
 import { RecipeForm } from './RecipeForm'
+import { CardList, labelClass } from '../ui/layout'
 
 export function useDayName() {
   const t = useMessages()
@@ -76,7 +77,7 @@ export function MealSheet({
       <p className="-mt-4 text-soft first-letter:uppercase">{when}</p>
       {cooked(meal.dish) && (
         <div>
-          <h3 className="mb-1 text-sm font-medium text-soft">{t.whoCooks}</h3>
+          <h3 className={`mb-1 ${labelClass}`}>{t.whoCooks}</h3>
           <FacePicker
             label={t.whoCooks}
             people={household.people}
@@ -170,7 +171,7 @@ function Choose({
         )}
       </form>
       {dishes.length > 0 && (
-        <ul className="divide-y divide-line overflow-hidden rounded-card bg-card">
+        <CardList>
           {dishes.map((dish) => (
             <li key={dish}>
               <button
@@ -182,7 +183,7 @@ function Choose({
               </button>
             </li>
           ))}
-        </ul>
+        </CardList>
       )}
       {!line.trim() && (
         <div className="flex flex-wrap gap-2">

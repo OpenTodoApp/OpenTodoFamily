@@ -1,0 +1,44 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+<Meta title="Introduction" />
+
+# The design of OpenTodoFamily
+
+Family is for the people who live together: grown-ups, children who cannot read yet, a grandmother who comes on
+Tuesdays. These pages show what it is made of, so that a new screen looks and behaves like the others.
+
+The toolbar above every story changes the **look** (light or dark), the **language**, the **device** (one person's
+phone, or a screen the whole home shares) and the **colour** the home chose. The viewport button changes the width:
+a phone, the kitchen tablet, a computer.
+
+## What the design keeps to
+
+1. **One thing at a time.** A screen does one job. The first start leads to the shopping list or three chores.
+2. **Things are taken, not given.** A chore starts as anyone's; the app proposes, a person confirms.
+3. **No blame.** No red, no rankings, no streaks to keep. Nothing says who did less.
+4. **Phone first, then the kitchen.** Every screen works with a thumb at 390 pixels, and reads from across the room on
+   a shared tablet, where the letters are larger.
+5. **Plain words.** No words of OpenTodo (projects, tasks, workspaces) on any screen. "Your part", not "help".
+6. **Everything can be undone.** A change says what happened, with Undo, for seven seconds.
+7. **Everyone can use it.** Every story passes the WCAG 2.2 AA checks in the Accessibility panel; every target is at
+   least 44 pixels; nothing is said only by colour.
+
+## How the parts fit
+
+- **Foundations**: colours, letters, space, shapes, icons and motion. All colours are in `src/index.css`, and a
+  test keeps their contrast.
+- **Components**: the parts in `src/ui`, each with the ways it is used. A screen uses them instead of writing its
+  own classes.
+- **Patterns**: larger parts of screens, with a home of the demo behind them.
+- **Screens**: every screen of the app, as a person sees it.
+
+## Rules of thumb
+
+| Use                                                               | Not                                     |
+| ----------------------------------------------------------------- | --------------------------------------- |
+| `Section` with a `SectionAction` for a heading and its one action | A heading with a button of its own size |
+| `CardList` and `Row` for rows on a card                           | `divide-y` and padding written again    |
+| `Empty` when a place has nothing                                  | A card with its own padding and colour  |
+| `IconButton` with a `label` for an icon alone                     | A `<button>` with an icon and no name   |
+| `SheetStatus` for Undo inside a sheet                             | The toast, which is behind the sheet    |
+| `Button kind="main"` once per screen or sheet                     | Two green buttons side by side          |

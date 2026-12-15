@@ -3,6 +3,7 @@ import type { Area } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button, Sheet } from '../ui/controls'
 import { Face, FacePicker } from '../ui/Face'
+import { Card } from '../ui/layout'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
 
@@ -25,9 +26,9 @@ export function AreaRequests() {
         const from = person(area.passing!.from)!
         const to = person(area.passing!.to)!
         return (
-          <section
+          <Card
             key={area.id}
-            className={`flex gap-3 rounded-card bg-card p-4 flex-col wide:flex-row wide:flex-wrap wide:items-center wide:justify-between`}
+            className="flex flex-col gap-3 wide:flex-row wide:flex-wrap wide:items-center wide:justify-between"
           >
             <div className="flex items-center gap-3">
               <Face person={from} size="m" hidden />
@@ -42,7 +43,7 @@ export function AreaRequests() {
               </Button>
               <Button onClick={() => answer(area, false)}>{t.notNow}</Button>
             </div>
-          </section>
+          </Card>
         )
       })}
       {asked && (

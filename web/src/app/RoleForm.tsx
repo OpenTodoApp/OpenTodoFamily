@@ -6,6 +6,7 @@ import { useMessages } from '../i18n'
 import { Button, CheckField, Chips, Sheet, TextField } from '../ui/controls'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
+import { labelClass } from '../ui/layout'
 
 /** Makes a role for a person, or changes the one it is given. */
 export function RoleForm({ role, person, onClose }: { role?: Role; person: Person; onClose: () => void }) {
@@ -55,7 +56,7 @@ export function RoleForm({ role, person, onClose }: { role?: Role; person: Perso
           error={problem && t.errors[problem]}
         />
         <fieldset>
-          <legend className="mb-1 text-sm font-medium text-soft">{t.mayChange}</legend>
+          <legend className={`mb-1 ${labelClass}`}>{t.mayChange}</legend>
           <CheckField label={t.mayChores} on={chores} set={setChores} />
           <CheckField label={t.mayPeople} on={people} set={setPeople} />
         </fieldset>

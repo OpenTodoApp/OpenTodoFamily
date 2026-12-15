@@ -1,3 +1,4 @@
+import { CardList } from '../ui/layout'
 import { useEffect, useState } from 'react'
 import { problem, useMessages, type Lang } from '../i18n'
 import { DeviceFor, Group, Settings } from '../app/Settings'
@@ -95,7 +96,7 @@ function Devices({ failed }: { failed: (e: unknown) => void }) {
   if (!devices.length) return null
   return (
     <Group title={t.devices}>
-      <ul className="divide-y divide-line rounded-card bg-card">
+      <CardList>
         {devices.map((d) => (
           <li key={d.id} className="flex min-h-14 items-center gap-3 py-1 pr-1 pl-4">
             <span className="min-w-0 flex-1">
@@ -109,7 +110,7 @@ function Devices({ failed }: { failed: (e: unknown) => void }) {
             )}
           </li>
         ))}
-      </ul>
+      </CardList>
     </Group>
   )
 }

@@ -173,6 +173,8 @@ Proposte dopo la 1, sulla stessa ricerca e su ciò che il piano aveva lasciato i
 | 9 | **Stelle, insieme** (change `stars-together`): un solo barattolo che ogni faccenda fatta riempie, verso qualcosa scelto insieme; una spunta, una stella; nessun nome nel barattolo | Una casa lo accende e il barattolo si riempie in una settimana, senza che nessuno chieda chi ha messo di più |
 | 10 | **Subito, su un tablet economico:** meno codice al primo caricamento | Si apre in meno di un secondo su un tablet vecchio, il primo caricamento sotto i 105 KB |
 
+**Fatto il 15 dicembre, prima di «Anche pensare conta»:** Storybook in `web/` (`npm run storybook`) con introduzione e principi, fondamenta (colori, lettere, spazi, icone, movimento), componenti di `src/ui` e tutte le schermate; le schermate usano ora gli stessi pezzi (sezioni, righe, stati vuoti, pulsanti tondi). Ogni storia passa le regole WCAG 2.2 AA in chiaro e in scuro, anche in CI.
+
 **Da decidere:** le stelle personali (sezione 4) contraddicono il «no» ai punti che comprano premi. La 9 costruisce solo quelle insieme.
 
 ## 5. Più avanti e mai

@@ -5,6 +5,7 @@ import { useMessages, type Lang } from '../i18n'
 import { Button, CheckField, Chips } from '../ui/controls'
 import { Away } from '../ui/Away'
 import { Face } from '../ui/Face'
+import { Card, CardList, Row, Section } from '../ui/layout'
 import { showAtRest } from './AtRest'
 import { Calendars } from './Calendars'
 import { useSession } from './context'
@@ -16,14 +17,9 @@ import { chooseStaysOn, readStaysOn } from './staysOn'
 
 const repo = 'https://github.com/OpenTodoApp/OpenTodoFamily'
 
-export function Group({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-2">
-      <h2 className="px-1 text-sm font-medium text-soft">{title}</h2>
-      {children}
-    </section>
-  )
-}
+export const Group = ({ title, children }: { title: string; children: ReactNode }) => (
+  <Section title={title}>{children}</Section>
+)
 
 function Me({ email }: { email?: string }) {
   const t = useMessages()
@@ -77,7 +73,7 @@ function Resting() {
   return (
     <div className="hidden wide:block">
       <Group title={t.atRest}>
-        <div className="flex flex-col gap-4 rounded-card bg-card p-4">
+        <Card className="flex flex-col gap-4">
           <CheckField
             label={t.staysOn}
             on={on}
@@ -89,7 +85,7 @@ function Resting() {
           <Button onClick={showAtRest} className="self-start">
             {t.showNow}
           </Button>
-        </div>
+        </Card>
       </Group>
     </div>
   )
@@ -103,15 +99,17 @@ function Meals() {
   if (household.missing.includes('meals')) return null
   return (
     <Group title={t.meals}>
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
-        className="flex min-h-12 items-center justify-between gap-3 rounded-card bg-card px-4 py-2 text-left"
-      >
-        <span className="min-w-0 break-words">{household.mealtimes.map((m) => m.name).join(', ') || t.add}</span>
-        <ChevronRight aria-hidden className="size-4 shrink-0 text-soft" strokeWidth={1.75} />
-      </button>
+      <CardList>
+        <li>
+          <Row
+            compact
+            opens
+            onClick={() => setOpen(true)}
+            title={household.mealtimes.map((m) => m.name).join(', ') || t.add}
+            end={<ChevronRight aria-hidden className="size-4 shrink-0 text-soft" strokeWidth={1.75} />}
+          />
+        </li>
+      </CardList>
       {open && <SectionsSheet list={mealtimes} onClose={() => setOpen(false)} />}
     </Group>
   )
@@ -189,10 +187,9 @@ export function Settings({
       {language}
       {devices}
       <Group title={t.about}>
-        <ul className="divide-y divide-line overflow-hidden rounded-card bg-card">
-          <li className="flex min-h-12 items-center justify-between gap-3 px-4 py-2">
-            {t.version}
-            <span className="text-soft">{__APP_VERSION__}</span>
+        <CardList>
+          <li>
+            <Row compact title={t.version} end={<span className="text-soft">{__APP_VERSION__}</span>} />
           </li>
           {[
             [t.guide, `${repo}/blob/main/docs/README.md`],
@@ -205,7 +202,7 @@ export function Settings({
               <Away href={href}>{label}</Away>
             </li>
           ))}
-        </ul>
+        </CardList>
       </Group>
       <Group title={t.support}>
         <div className="grid gap-2 sm:grid-cols-2">

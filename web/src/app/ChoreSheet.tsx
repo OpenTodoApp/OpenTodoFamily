@@ -9,6 +9,7 @@ import { Face } from '../ui/Face'
 import { ChoreForm } from './ChoreForm'
 import { useSession } from './context'
 import { useChoreActions } from './ticking'
+import { Card, labelClass } from '../ui/layout'
 
 /** A chore, and what can be done with it. */
 export default function ChoreSheet({ chore, onClose }: { chore: Chore; onClose: () => void }) {
@@ -40,10 +41,10 @@ export default function ChoreSheet({ chore, onClose }: { chore: Chore; onClose: 
         </p>
       )}
       {chore.doneMeans && (
-        <div className="rounded-card bg-card p-4">
-          <h3 className="mb-1 text-sm font-medium text-soft">{t.doneMeans}</h3>
+        <Card>
+          <h3 className={`mb-1 ${labelClass}`}>{t.doneMeans}</h3>
           <p className="whitespace-pre-line">{chore.doneMeans}</p>
-        </div>
+        </Card>
       )}
       {!shared && days <= 0 && whose(chore) === personId && (
         <Button

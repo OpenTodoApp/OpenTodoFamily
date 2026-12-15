@@ -6,6 +6,7 @@ import type { Chore } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button } from '../ui/controls'
 import { Face } from '../ui/Face'
+import { CardList, Section } from '../ui/layout'
 import { Tick } from '../ui/Tick'
 import { useOneTap } from '../ui/useOneTap'
 import { useSession } from './context'
@@ -89,13 +90,9 @@ export function Group({
   children: React.ReactNode
 }) {
   return (
-    <section className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="px-1 text-sm font-medium text-soft">{title}</h2>
-        {end}
-      </div>
-      <ul className="divide-y divide-line overflow-hidden rounded-card bg-card">{children}</ul>
-    </section>
+    <Section title={title} action={end || undefined}>
+      <CardList>{children}</CardList>
+    </Section>
   )
 }
 

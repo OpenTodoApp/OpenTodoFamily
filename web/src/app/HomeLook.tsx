@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { colours, type LookInput } from '../household/home'
 import { useMessages } from '../i18n'
 import { Button } from '../ui/controls'
+import { Card, Section } from '../ui/layout'
 import { useSay } from '../ui/Toast'
 import { tones } from './colour'
 import { useSession } from './context'
@@ -40,9 +41,8 @@ export function HomeLook() {
     if (undo) say(t.lookChanged, undo)
   }
   return (
-    <section className="flex flex-col gap-2">
-      <h2 className="px-1 text-sm font-medium text-soft">{t.homeLook}</h2>
-      <div className="flex flex-col gap-4 rounded-card bg-card p-4">
+    <Section title={t.homeLook}>
+      <Card className="flex flex-col gap-4">
         <div role="group" aria-label={t.homeColour} className="-m-1 flex flex-wrap gap-1">
           {colours.map((c) => {
             const [hue, strength] = c === 'green' ? [163, 1] : tones[c]
@@ -97,7 +97,7 @@ export function HomeLook() {
             )
           }}
         />
-      </div>
-    </section>
+      </Card>
+    </Section>
   )
 }

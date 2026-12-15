@@ -1,6 +1,6 @@
-import { Check, Plus } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useState, type MouseEvent, type ReactNode } from 'react'
-import { useMessages } from '../i18n'
+import { AddInput } from '../ui/AddInput'
 
 /** A thing on a list: tapping anywhere ticks it, and one small button at the end does the rest. */
 export function ItemRow({
@@ -54,36 +54,12 @@ export function ItemRow({
 
 /** The field at the bottom: what is typed goes on the list. */
 export function AddField({ label, onAdd }: { label: string; onAdd: (line: string) => boolean }) {
-  const t = useMessages()
   const [line, setLine] = useState('')
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault()
-        if (onAdd(line)) setLine('')
-      }}
-      className="fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] px-4 py-2 wide:bottom-0 wide:left-28 wide:pb-4"
-    >
-      <div className="mx-auto flex max-w-2xl items-center rounded-full border border-line bg-card pr-1 shadow-lg focus-within:border-edge">
-        <input
-          aria-label={label}
-          placeholder={label}
-          value={line}
-          onChange={(e) => setLine(e.target.value)}
-          enterKeyHint="done"
-          autoComplete="off"
-          className="min-h-13 min-w-0 flex-1 rounded-full px-5 placeholder:text-soft"
-        />
-        {line.trim() && (
-          <button
-            type="submit"
-            aria-label={t.add}
-            className="grid size-11 place-items-center rounded-full bg-act text-on-act"
-          >
-            <Plus aria-hidden className="size-5" strokeWidth={2} />
-          </button>
-        )}
+    <div className="fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] px-4 py-2 wide:bottom-0 wide:left-28 wide:pb-4">
+      <div className="mx-auto max-w-2xl">
+        <AddInput label={label} value={line} onChange={setLine} onAdd={() => onAdd(line) && setLine('')} floating />
       </div>
-    </form>
+    </div>
   )
 }

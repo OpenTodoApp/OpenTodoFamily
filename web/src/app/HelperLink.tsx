@@ -4,6 +4,7 @@ import { problem, useMessages } from '../i18n'
 import { Button, Chips, TextField } from '../ui/controls'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
+import { labelClass } from '../ui/layout'
 
 type Days = 1 | 7 | 30
 
@@ -49,7 +50,7 @@ export function HelperLink({ person }: { person: Person }) {
 
   return (
     <section className="flex flex-col gap-3">
-      <h3 className="text-sm font-medium text-soft">{t.helperLink}</h3>
+      <h3 className={`${labelClass}`}>{t.helperLink}</h3>
       {link ? (
         <>
           <p>{t.helperSendOnly(person.name, until!)}</p>

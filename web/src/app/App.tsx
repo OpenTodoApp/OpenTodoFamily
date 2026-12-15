@@ -24,6 +24,7 @@ import {
 import { dayOf } from '../household/days'
 import type { HouseholdStore } from '../household/store'
 import { useMessages } from '../i18n'
+import { IconButton } from '../ui/controls'
 import { Face } from '../ui/Face'
 import { ToastArea } from '../ui/Toast'
 import { showColour } from './colour'
@@ -123,14 +124,14 @@ function NewChore() {
   if (!allowed('chores')) return null
   return (
     <>
-      <button
-        type="button"
-        aria-label={t.newChore}
+      <IconButton
+        icon={Plus}
+        label={t.newChore}
+        kind="main"
+        size="l"
         onClick={() => setAdding(true)}
-        className="grid size-16 shrink-0 place-items-center self-center rounded-full bg-act text-on-act shadow-lg"
-      >
-        <Plus aria-hidden className="size-6" strokeWidth={1.75} />
-      </button>
+        className="self-center"
+      />
       {adding && (
         <Suspense>
           <ChoreForm onClose={() => setAdding(false)} />
@@ -234,29 +235,27 @@ export function App({
                 className={`mb-5 flex items-start justify-between gap-3 ${picture ? 'pt-14 [--soft:var(--ink)]' : ''}`}
               >
                 {days && (
-                  <a
+                  <IconButton
+                    icon={ArrowLeft}
+                    label={t.backToToday}
                     href="#/today"
-                    aria-label={t.backToToday}
-                    className="-mt-1 -mr-2 -ml-3 grid size-11 shrink-0 place-items-center rounded-full text-soft"
-                  >
-                    <ArrowLeft aria-hidden className="size-6" strokeWidth={1.75} />
-                  </a>
+                    iconSize="l"
+                    className="-mt-1 -mr-2 -ml-3"
+                  />
                 )}
                 <div className="min-w-0 flex-1 wide:flex wide:items-baseline wide:gap-4">
-                  <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight">
-                    {days ? t.later : t[screen]}
-                  </h1>
+                  <h1 className="text-title font-semibold tracking-tight">{days ? t.later : t[screen]}</h1>
                   {screen === 'today' && !days && <p className="text-soft first-letter:uppercase">{t.date(today)}</p>}
                 </div>
                 <div className="flex shrink-0 gap-1">
                   {screen === 'today' && !days && (
-                    <a
+                    <IconButton
+                      icon={CalendarDays}
+                      label={t.later}
                       href="#/today/days"
-                      aria-label={t.later}
-                      className="-mt-1 grid size-11 place-items-center rounded-full text-soft"
-                    >
-                      <CalendarDays aria-hidden className="size-6" strokeWidth={1.75} />
-                    </a>
+                      iconSize="l"
+                      className="-mt-1"
+                    />
                   )}
                   {screen !== 'settings' && <ToSettings />}
                 </div>

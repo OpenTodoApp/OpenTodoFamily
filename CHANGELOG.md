@@ -3,6 +3,11 @@
 What changed for the people who use or run OpenTodoFamily. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0, a new 0.x may need a step, and it is written here.
 
+## Unreleased
+
+- Headings, rows, empty places and buttons look and behave the same on every screen: an action beside a heading,
+  such as Add, has one size everywhere, and a place with nothing in it always says so the same way.
+
 ## 0.4.0 - 2026-12-15
 
 - **The kitchen tablet is for everyone, also those who do not read well yet.** Each person has a large column with their

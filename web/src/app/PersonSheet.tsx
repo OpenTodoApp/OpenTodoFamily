@@ -11,6 +11,7 @@ import { Accounts } from './AddPerson'
 import { HelperLink } from './HelperLink'
 import { Looks } from './Looks'
 import { RoleForm } from './RoleForm'
+import { labelClass } from '../ui/layout'
 
 /** Whether someone is here. */
 function AwayDays({ person, onSet, onDone }: { person: Person; onSet: () => void; onDone: () => void }) {
@@ -138,7 +139,7 @@ export function PersonSheet({ person, onClose }: { person: Person; onClose: () =
           )}
           {others && !household.missing.includes('roles') && (
             <div>
-              <h3 className="mb-2 text-sm font-medium text-soft">{t.role}</h3>
+              <h3 className={`mb-2 ${labelClass}`}>{t.role}</h3>
               <div className="flex flex-wrap items-center gap-2">
                 {household.roles.length > 0 && (
                   <Chips

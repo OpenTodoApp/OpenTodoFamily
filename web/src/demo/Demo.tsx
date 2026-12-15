@@ -7,6 +7,7 @@ import { browserLang, isLang, MessagesContext, useLanguage, type Lang } from '..
 import { Button, Chips, Sheet } from '../ui/controls'
 import { FacePicker } from '../ui/Face'
 import { firstPerson, offered, samples, type SampleId } from './samples'
+import { labelClass } from '../ui/layout'
 
 const loadSettings = () => import('./DemoSettings')
 const DemoSettings = lazy(loadSettings)
@@ -110,7 +111,7 @@ export function Demo() {
       {open && (
         <Sheet title={t.demoTitle} onClose={() => setOpen(false)}>
           <div>
-            <h3 className="mb-2 text-sm font-medium text-soft">{t.demoHome}</h3>
+            <h3 className={`mb-2 ${labelClass}`}>{t.demoHome}</h3>
             <Chips
               label={t.demoHome}
               value={sample}
@@ -119,7 +120,7 @@ export function Demo() {
             />
           </div>
           <div>
-            <h3 className="mb-1 text-sm font-medium text-soft">{t.demoAs}</h3>
+            <h3 className={`mb-1 ${labelClass}`}>{t.demoAs}</h3>
             <FacePicker
               label={t.demoAs}
               people={store.get().people}
@@ -137,7 +138,7 @@ export function Demo() {
             {t.demoShared}
           </label>
           <div>
-            <h3 className="mb-2 text-sm font-medium text-soft">{t.demoLang}</h3>
+            <h3 className={`mb-2 ${labelClass}`}>{t.demoLang}</h3>
             <Chips
               label={t.demoLang}
               value={lang}

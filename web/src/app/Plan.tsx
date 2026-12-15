@@ -9,6 +9,7 @@ import { RoomIcon } from '../ui/RoomIcon'
 import { useSay } from '../ui/Toast'
 import { Holders, Often } from './Area'
 import { useSession } from './context'
+import { CardList, labelClass } from '../ui/layout'
 
 type Usual = [room: string, things: [string, number][]]
 /** What homes usually clean, and every how many days. */
@@ -149,9 +150,9 @@ export default function Plan({ onClose }: { onClose: () => void }) {
       <Sheet key={1} title={t.whatAndHowOften} onClose={onClose}>
         {rooms.map((r) => (
           <section key={r.name}>
-            <h3 className="mb-2 px-1 text-sm font-medium text-soft">{r.name}</h3>
+            <h3 className={`mb-2 px-1 ${labelClass}`}>{r.name}</h3>
             {r.things.length ? (
-              <ul className="divide-y divide-line rounded-card bg-card">
+              <CardList>
                 {r.things.map((x, i) => (
                   <li key={x.title} className="flex min-h-14 items-center gap-2 pr-3 pl-4">
                     <label className="flex min-h-14 min-w-0 flex-1 items-center gap-3">
@@ -170,7 +171,7 @@ export default function Plan({ onClose }: { onClose: () => void }) {
                     />
                   </li>
                 ))}
-              </ul>
+              </CardList>
             ) : (
               <p className="px-1 text-soft">{t.thingsLater}</p>
             )}
@@ -197,7 +198,7 @@ export default function Plan({ onClose }: { onClose: () => void }) {
       ))}
       {chosen.some((x) => x.days >= 7) && (
         <div>
-          <h3 className="mb-2 text-sm font-medium text-soft">{t.cleaningDay}</h3>
+          <h3 className={`mb-2 ${labelClass}`}>{t.cleaningDay}</h3>
           <Chips
             label={t.cleaningDay}
             value={day}

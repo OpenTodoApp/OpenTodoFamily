@@ -3,7 +3,9 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { findRecipes } from '../household/meals'
 import type { Recipe } from '../household/types'
 import { useMessages } from '../i18n'
-import { Button, TextField } from '../ui/controls'
+import { Button, IconButton, TextField } from '../ui/controls'
+import { Segmented } from '../ui/Segmented'
+import { CardList, Empty, quiet, Row, Section } from '../ui/layout'
 import { useSession } from './context'
 import { Buy } from './MealSheet'
 import { Gone } from './Gone'
@@ -32,23 +34,16 @@ export function Meals({ at }: { at?: string }) {
 /** The two views of this place. */
 function Views({ now }: { now: 'week' | 'recipes' }) {
   const t = useMessages()
-  const views = [
-    ['week', '#/meals', t.week],
-    ['recipes', '#/meals/recipes', t.recipes],
-  ] as const
   return (
-    <nav aria-label={t.meals} className="flex w-full rounded-xl bg-well p-1 @2xl:mr-4 @2xl:w-auto">
-      {views.map(([view, href, text]) => (
-        <a
-          key={view}
-          href={href}
-          aria-current={view === now ? 'page' : undefined}
-          className="flex min-h-11 flex-1 items-center justify-center rounded-lg px-5 font-medium text-soft aria-[current]:bg-card aria-[current]:text-ink"
-        >
-          {text}
-        </a>
-      ))}
-    </nav>
+    <Segmented
+      label={t.meals}
+      current={now}
+      views={[
+        { value: 'week', href: '#/meals', text: t.week },
+        { value: 'recipes', href: '#/meals/recipes', text: t.recipes },
+      ]}
+      className="w-full @2xl:mr-4 @2xl:w-auto"
+    />
   )
 }
 
@@ -81,19 +76,15 @@ function Recipes({ views }: { views: ReactNode }) {
         />
       )}
       {found.length > 0 && (
-        <ul className="divide-y divide-line overflow-hidden rounded-card bg-card">
+        <CardList>
           {found.map((r) => (
             <li key={r.id}>
-              <a href={`#/meals/${r.id}`} className="flex min-h-13 items-center px-4 py-2">
-                <span className="min-w-0 break-words">{r.name}</span>
-              </a>
+              <Row href={`#/meals/${r.id}`} title={r.name} />
             </li>
           ))}
-        </ul>
+        </CardList>
       )}
-      {!found.length && (
-        <p className="rounded-card bg-card p-6 text-center text-soft">{line.trim() ? t.notFound : t.noRecipes}</p>
-      )}
+      {!found.length && <Empty>{line.trim() ? t.notFound : t.noRecipes}</Empty>}
       {adding && <RecipeForm onClose={() => setAdding(false)} />}
     </section>
   )
@@ -112,43 +103,39 @@ function OneRecipe({ recipe }: { recipe: Recipe }) {
   const [open, setOpen] = useState<'buy' | 'change'>()
   return (
     <article className="flex flex-col gap-5">
-      <a href="#/meals/recipes" className="-my-3 flex min-h-11 items-center gap-1.5 self-start text-link">
-        <ArrowLeft aria-hidden className="size-4" strokeWidth={2} />
+      <a href="#/meals/recipes" className={`-my-3 ${quiet}`}>
+        <ArrowLeft aria-hidden className="size-5" strokeWidth={1.75} />
         {t.recipes}
       </a>
       <div className="flex items-start justify-between gap-3">
         <h2 className="min-w-0 pt-1.5 text-xl font-semibold break-words">{recipe.name}</h2>
-        <button
-          type="button"
-          aria-label={t.changeNamed(recipe.name)}
+        <IconButton
+          icon={Pencil}
+          label={t.changeNamed(recipe.name)}
+          aria-haspopup="dialog"
           onClick={() => setOpen('change')}
-          className="grid size-11 shrink-0 place-items-center rounded-full text-soft"
-        >
-          <Pencil aria-hidden className="size-5" strokeWidth={1.75} />
-        </button>
+        />
       </div>
       <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-8">
         {recipe.ingredients.length > 0 && (
-          <section className="flex flex-col gap-3 sm:w-72 sm:shrink-0">
-            <h3 className="px-1 text-sm font-medium text-soft">{t.ingredients}</h3>
-            <ul className="divide-y divide-line rounded-card bg-card">
+          <Section title={t.ingredients} level={3} className="sm:w-72 sm:shrink-0">
+            <CardList>
               {recipe.ingredients.map((i, n) => (
                 <li key={`${n} ${i}`} className="px-4 py-2.5 break-words">
                   {plain(i)}
                 </li>
               ))}
-            </ul>
+            </CardList>
             <Button onClick={() => setOpen('buy')} className="flex items-center justify-center gap-2">
               <ShoppingBasket aria-hidden className="size-5" strokeWidth={1.75} />
               {t.toShopping}
             </Button>
-          </section>
+          </Section>
         )}
         {recipe.text && (
-          <section className="flex min-w-0 flex-col gap-3">
-            <h3 className="px-1 text-sm font-medium text-soft">{t.method}</h3>
+          <Section title={t.method} level={3} className="min-w-0">
             <p className="max-w-prose px-1 leading-relaxed break-words whitespace-pre-line">{plain(recipe.text)}</p>
-          </section>
+          </Section>
         )}
       </div>
       {open === 'buy' && <Buy recipe={recipe} onClose={() => setOpen(undefined)} />}

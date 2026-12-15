@@ -43,6 +43,8 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
+      - name: Every story of the workbench shows, and passes the accessibility rules
+        run: npm run stories:check
   server:
     name: Server (check, test)
     runs-on: ubuntu-latest

@@ -1,0 +1,5 @@
+{
+  "reason": "The accessibility rules of the workbench's panel (preview.tsx) and of the check of every story (e2e/stories.spec.ts). One file, so the two cannot disagree.",
+  "tags": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+  "impacts": ["serious", "critical"]
+}

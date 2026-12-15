@@ -167,6 +167,9 @@
   --color-coffee: #ffdd00;
   --color-on-coffee: #0f0a1f;
   --radius-card: 1rem;
+  /* The name of a place, at the top of its screen. */
+  --text-title: 1.75rem;
+  --text-title--line-height: 1.25;
 }
 
 @layer base {

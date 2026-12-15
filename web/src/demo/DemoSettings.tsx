@@ -1,5 +1,6 @@
 import { DeviceFor, Settings } from '../app/Settings'
 import { useMessages, type Lang } from '../i18n'
+import { Card } from '../ui/layout'
 
 export default function DemoSettings({
   lang,
@@ -16,7 +17,7 @@ export default function DemoSettings({
       lang={lang}
       setLang={setLang}
       deviceFor={<DeviceFor onChange={onShared} />}
-      openTodo={<p className="rounded-card bg-card p-4">{t.door.inDemo}</p>}
+      openTodo={<Card>{t.door.inDemo}</Card>}
     />
   )
 }

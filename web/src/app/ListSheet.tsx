@@ -8,6 +8,7 @@ import { Face, FaceButton } from '../ui/Face'
 import { useSay } from '../ui/Toast'
 import { newId, useSession, type Proof } from './context'
 import { usePassword } from './usePassword'
+import { labelClass } from '../ui/layout'
 
 type Who = 'me' | 'some' | 'all'
 
@@ -87,7 +88,7 @@ export function ListSheet({
               error={taken ? t.errors.name_taken : undefined}
             />
             <div>
-              <p className="mb-2 text-sm font-medium text-soft">{t.whoSees}</p>
+              <p className={`mb-2 ${labelClass}`}>{t.whoSees}</p>
               <Chips<Who>
                 label={t.whoSees}
                 value={who}

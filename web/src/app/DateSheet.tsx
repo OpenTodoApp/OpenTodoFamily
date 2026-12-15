@@ -12,6 +12,7 @@ import { useSay } from '../ui/Toast'
 import { useSession } from './context'
 import { useDateName } from './Dates'
 import { ListSheet } from './ListSheet'
+import { labelClass } from '../ui/layout'
 
 /** Adds a date, or changes the one it is given. */
 export default function DateSheet({ date, onClose }: { date?: HomeDate; onClose: () => void }) {
@@ -75,7 +76,7 @@ export default function DateSheet({ date, onClose }: { date?: HomeDate; onClose:
         />
         {birthday && (
           <div>
-            <p className="mb-1 text-sm font-medium text-soft">{t.whoseBirthday}</p>
+            <p className={`mb-1 ${labelClass}`}>{t.whoseBirthday}</p>
             <FacePicker
               label={t.whoseBirthday}
               people={household.people}

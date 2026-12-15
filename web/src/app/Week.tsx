@@ -15,7 +15,8 @@ import {
 } from '../household/meals'
 import type { Day, Household, Meal } from '../household/types'
 import { useMessages } from '../i18n'
-import { Button, Sheet } from '../ui/controls'
+import { Button, IconButton, Sheet } from '../ui/controls'
+import { CardList, Empty } from '../ui/layout'
 import { Face } from '../ui/Face'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
@@ -112,27 +113,29 @@ export function Week({ views }: { views: ReactNode }) {
             {t.backToNow}
           </Button>
         )}
-        <Round label={t.weekBefore} disabled={away <= -weeksBack} onClick={() => setAway(away - 1)}>
-          <ChevronLeft aria-hidden className="size-5" strokeWidth={1.75} />
-        </Round>
-        <Round label={t.weekAfter} disabled={away >= weeksAhead} onClick={() => setAway(away + 1)}>
-          <ChevronRight aria-hidden className="size-5" strokeWidth={1.75} />
-        </Round>
+        <IconButton
+          icon={ChevronLeft}
+          label={t.weekBefore}
+          disabled={away <= -weeksBack}
+          onClick={() => setAway(away - 1)}
+        />
+        <IconButton
+          icon={ChevronRight}
+          label={t.weekAfter}
+          disabled={away >= weeksAhead}
+          onClick={() => setAway(away + 1)}
+        />
         {!over && (
-          <Round label={t.moreOnWeek} disabled={!planned} onClick={() => setOpen({ sheet: 'week' })}>
-            <Ellipsis aria-hidden className="size-5" strokeWidth={1.75} />
-          </Round>
+          <IconButton
+            icon={Ellipsis}
+            label={t.moreOnWeek}
+            disabled={!planned}
+            onClick={() => setOpen({ sheet: 'week' })}
+          />
         )}
       </div>
-      {failed && (
-        <div className="flex flex-col items-center gap-3 rounded-card bg-card p-6 text-center text-soft">
-          {t.noOldWeek}
-          <Button onClick={retry}>{t.tryAgain}</Button>
-        </div>
-      )}
-      {from && over && !planned && (
-        <p className="rounded-card bg-card p-6 text-center text-soft">{t.nothingThatWeek}</p>
-      )}
+      {failed && <Empty action={<Button onClick={retry}>{t.tryAgain}</Button>}>{t.noOldWeek}</Empty>}
+      {from && over && !planned && <Empty>{t.nothingThatWeek}</Empty>}
       {from && (!over || planned > 0) && (
         <div
           className={`divide-y divide-line overflow-hidden rounded-card bg-card ${shared ? `text-lg ${table ? '@2xl:text-base' : ''}` : ''}`}
@@ -194,30 +197,6 @@ export function Week({ views }: { views: ReactNode }) {
 /** In a table, every row has the same columns. */
 const row = '@2xl:grid @2xl:grid-cols-(--meals)'
 const small = { 'aria-hidden': true, className: 'size-5 shrink-0 text-soft', strokeWidth: 1.75 } as const
-
-function Round({
-  label,
-  disabled,
-  onClick,
-  children,
-}: {
-  label: string
-  disabled?: boolean
-  onClick: () => void
-  children: ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      disabled={disabled}
-      onClick={onClick}
-      className="grid size-11 shrink-0 place-items-center rounded-full text-soft disabled:opacity-40"
-    >
-      {children}
-    </button>
-  )
-}
 
 function DayRow({
   day,
@@ -331,25 +310,19 @@ function DayRow({
       </div>
       {some && !past && free.length > 0 && (
         <span className={table ? '@2xl:hidden' : ''}>
-          <Round label={t.addMeal(name)} onClick={add}>
-            <Plus aria-hidden className="size-5" strokeWidth={1.75} />
-          </Round>
+          <IconButton icon={Plus} label={t.addMeal(name)} onClick={add} />
         </span>
       )}
       {some && (
         <span className={table ? '@2xl:self-center' : ''}>
-          <Round label={t.moreOn(name)} onClick={() => onOpen({ sheet: 'day', day })}>
-            <Ellipsis aria-hidden className="size-5" strokeWidth={1.75} />
-          </Round>
+          <IconButton icon={Ellipsis} label={t.moreOn(name)} onClick={() => onOpen({ sheet: 'day', day })} />
         </span>
       )}
     </section>
   )
 }
 
-const Choices = ({ children }: { children: ReactNode }) => (
-  <ul className="divide-y divide-line overflow-hidden rounded-card bg-card">{children}</ul>
-)
+const Choices = ({ children }: { children: ReactNode }) => <CardList>{children}</CardList>
 
 function Choice({
   icon,
@@ -370,7 +343,7 @@ function Choice({
         type="button"
         disabled={disabled}
         onClick={onClick}
-        className="flex min-h-13 w-full items-center gap-3 px-4 py-2 text-left disabled:text-soft"
+        className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left disabled:text-soft"
       >
         {icon}
         <span className="min-w-0 flex-1 break-words">{text}</span>

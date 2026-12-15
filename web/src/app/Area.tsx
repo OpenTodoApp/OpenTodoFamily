@@ -13,6 +13,7 @@ import { useOneTap } from '../ui/useOneTap'
 import { ChoreForm } from './ChoreForm'
 import { useSession } from './context'
 import { useChoreActions, WhoDidIt } from './ticking'
+import { Card, CardList, labelClass } from '../ui/layout'
 
 /** Who looks after an area, and has its chores: nobody, one, or several in turns. */
 export function Holders({
@@ -31,7 +32,7 @@ export function Holders({
   const { household } = useSession()
   return (
     <div>
-      <h3 className="mb-1 text-sm font-medium text-soft">
+      <h3 className={`mb-1 ${labelClass}`}>
         {label}
         {hint && ` · ${hint}`}
       </h3>
@@ -95,7 +96,7 @@ function AreaChores({ area, onEdit, onAsk }: { area: Area; onEdit: (c: Chore) =>
   return (
     <>
       {chores.length > 0 && (
-        <ul className="divide-y divide-line rounded-card bg-card">
+        <CardList>
           {chores.map((c) => {
             const days = daysBetween(today, c.day)
             const done = c.doneAt && daysBetween(dayOf(new Date(c.doneAt)), today)
@@ -129,7 +130,7 @@ function AreaChores({ area, onEdit, onAsk }: { area: Area; onEdit: (c: Chore) =>
               </li>
             )
           })}
-        </ul>
+        </CardList>
       )}
       {allowed('chores') && (
         <form
@@ -180,14 +181,14 @@ export function AreaSheet({ area, onClose }: { area: Area; onClose: () => void }
     return chore!.asking ? <WhoDidIt chore={opened} onClose={back} /> : <ChoreForm chore={opened} onClose={back} />
   return (
     <Sheet title={area.name} onClose={onClose}>
-      {area.includes && <p className="rounded-card bg-card p-4">{area.includes}</p>}
+      {area.includes && <Card>{area.includes}</Card>}
       <AreaChores
         area={area}
         onEdit={(c) => setChore({ id: c.id, asking: false })}
         onAsk={(c) => setChore({ id: c.id, asking: true })}
       />
       <section className="flex flex-col gap-2">
-        <h3 className="text-sm font-medium text-soft">{t.heldBy}</h3>
+        <h3 className={`${labelClass}`}>{t.heldBy}</h3>
         <div className="flex min-h-14 items-center gap-3 rounded-card bg-card py-2 pl-4">
           {area.holderIds.length > 0 && (
             <span className="flex shrink-0 -space-x-1.5">

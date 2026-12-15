@@ -4,6 +4,7 @@ import { coming, type Coming } from '../household/dates'
 import type { HomeDate } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button } from '../ui/controls'
+import { CardList, Empty, Row as Line, Section, SectionAction } from '../ui/layout'
 import { useSession } from './context'
 
 const DateSheet = lazy(() => import('./DateSheet'))
@@ -31,19 +32,14 @@ function Row({
   const Icon = date.birthday ? Cake : date.yearly ? CalendarHeart : Star
   const below = [years > 0 && date.yearly && (date.birthday ? t.turns(years) : t.years(years)), full && t.dayMonth(on)]
   return (
-    <button
-      type="button"
-      aria-haspopup="dialog"
+    <Line
+      opens
       onClick={onOpen}
-      className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left"
-    >
-      <Icon aria-hidden className="size-5 shrink-0 text-soft" strokeWidth={1.75} />
-      <span className="min-w-0 flex-1">
-        <span className="block break-words">{name(date)}</span>
-        {below.some(Boolean) && <span className="block text-sm text-soft">{below.filter(Boolean).join(' · ')}</span>}
-      </span>
-      {!bare && <span className="shrink-0 font-medium">{left === 0 ? t.today : t.inDays(left)}</span>}
-    </button>
+      start={<Icon aria-hidden className="size-5 shrink-0 text-soft" strokeWidth={1.75} />}
+      title={name(date)}
+      detail={below.filter(Boolean).join(' · ')}
+      end={!bare && <span className="shrink-0 font-medium">{left === 0 ? t.today : t.inDays(left)}</span>}
+    />
   )
 }
 
@@ -59,21 +55,20 @@ export function NearDates({ soon }: { soon: boolean }) {
   const opened = household.dates.find((d) => d.id === open)
   if (!near.length && !opened) return null
   return (
-    <section aria-label={t.ahead} className="flex flex-col gap-2">
-      {!soon && <h2 className="px-1 text-sm font-medium text-soft">{t.ahead}</h2>}
-      <ul className="divide-y divide-line overflow-hidden rounded-card bg-card">
+    <Section aria-label={t.ahead} title={soon ? undefined : t.ahead}>
+      <CardList>
         {near.map((c) => (
           <li key={c.date.id}>
             <Row coming={c} onOpen={() => setOpen(c.date.id)} />
           </li>
         ))}
-      </ul>
+      </CardList>
       {opened && (
         <Suspense>
           <DateSheet date={opened} onClose={() => setOpen(undefined)} />
         </Suspense>
       )}
-    </section>
+    </Section>
   )
 }
 
@@ -105,34 +100,32 @@ export function Dates() {
   const opened = household.dates.find((d) => d.id === (open && store.idNow(open)))
   if (household.missing.includes('people')) return null
   return (
-    <section className="flex flex-col gap-2">
-      <div className="-my-2 flex min-h-11 items-center justify-between gap-3 px-1">
-        <h2 className="text-sm font-medium text-soft">{t.ahead}</h2>
-        {all.length > 0 && (
-          <Button kind="quiet" onClick={() => setOpen(null)} aria-label={t.newDate} className="-mr-4">
+    <Section
+      title={t.ahead}
+      action={
+        all.length > 0 && (
+          <SectionAction onClick={() => setOpen(null)} aria-label={t.newDate}>
             {t.add}
-          </Button>
-        )}
-      </div>
+          </SectionAction>
+        )
+      }
+    >
       {all.length > 0 ? (
-        <ul className="divide-y divide-line overflow-hidden rounded-card bg-card">
+        <CardList>
           {all.map((c) => (
             <li key={c.date.id}>
               <Row coming={c} onOpen={() => setOpen(c.date.id)} full />
             </li>
           ))}
-        </ul>
+        </CardList>
       ) : (
-        <div className="flex flex-col items-center gap-4 rounded-card bg-card p-6 text-center">
-          <p>{t.datesHow}</p>
-          <Button onClick={() => setOpen(null)}>{t.newDate}</Button>
-        </div>
+        <Empty action={<Button onClick={() => setOpen(null)}>{t.newDate}</Button>}>{t.datesHow}</Empty>
       )}
       {(opened || open === null) && (
         <Suspense>
           <DateSheet date={opened} onClose={() => setOpen(undefined)} />
         </Suspense>
       )}
-    </section>
+    </Section>
   )
 }

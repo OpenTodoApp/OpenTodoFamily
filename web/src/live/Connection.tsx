@@ -4,6 +4,7 @@ import { Away } from '../ui/Away'
 import { Button, Sheet, TextField } from '../ui/controls'
 import { call, type Connection } from './api'
 import { StepForm, useStep } from './form'
+import { Card } from '../ui/layout'
 
 /** Where OpenTodo is and whether it answers; `undefined` while asking, `null` when not even this server answers. */
 export function useConnection(shared: boolean) {
@@ -110,7 +111,7 @@ export function OpenTodo({
 }) {
   const t = useMessages()
   const [what, setWhat] = useState<'move' | 'end'>()
-  if (!now) return <p className="rounded-card bg-card p-4 text-soft">{now === null ? t.noAnswer : t.wait}</p>
+  if (!now) return <Card className="text-soft">{now === null ? t.noAnswer : t.wait}</Card>
   return (
     <div className="divide-y divide-line rounded-card bg-card">
       <div className="flex flex-col gap-0.5 p-4">

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from 'react'
-import { X } from 'lucide-react'
+import { X, type LucideIcon } from 'lucide-react'
 import { useMessages } from '../i18n'
+import { labelClass } from './layout'
 
 const kinds = {
   main: 'bg-act text-on-act',
@@ -22,6 +23,54 @@ export function Button({
   )
 }
 
+const rounds = {
+  /** A finger's size: in rows, beside headings, in the corner of a sheet. */
+  m: 'size-11',
+  /** The one main action of a screen, floating over it. */
+  l: 'size-16 shadow-lg',
+}
+const roundKinds = { quiet: 'text-soft', main: 'bg-act text-on-act' }
+const iconSizes = { s: 'size-4', m: 'size-5', l: 'size-6' }
+
+/** A round button that is only an icon. Its `label` is what a screen reader says, and is required. */
+export function IconButton({
+  icon: Icon,
+  label,
+  kind = 'quiet',
+  size = 'm',
+  iconSize = size === 'l' ? 'l' : 'm',
+  href,
+  className = '',
+  ...props
+}: {
+  icon: LucideIcon
+  label: string
+  kind?: keyof typeof roundKinds
+  size?: keyof typeof rounds
+  /** Larger at the top of a screen, beside a face; smaller for a cross that takes one thing off. */
+  iconSize?: keyof typeof iconSizes
+  /** Makes it a link. */
+  href?: string
+} & Omit<ComponentProps<'button'>, 'children'>) {
+  const classes = `grid shrink-0 place-items-center rounded-full active:opacity-80 disabled:opacity-30 ${rounds[size]} ${roundKinds[kind]} ${className}`
+  const icon = <Icon aria-hidden className={iconSizes[iconSize]} strokeWidth={1.75} />
+  if (href)
+    return (
+      <a href={href} aria-label={label} className={classes}>
+        {icon}
+      </a>
+    )
+  return (
+    <button type="button" aria-label={label} {...props} className={classes}>
+      {icon}
+    </button>
+  )
+}
+
+/** A choice among a few, or one of a row of places, such as the lists. Pressed or current, it is tinted. */
+export const chip =
+  'flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-4 py-2 aria-[current]:border-link aria-[current]:bg-tint aria-pressed:border-link aria-pressed:bg-tint disabled:text-soft'
+
 export function Chips<T extends string>({
   label,
   options,
@@ -41,7 +90,7 @@ export function Chips<T extends string>({
           type="button"
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
-          className="min-h-11 rounded-xl border border-line bg-card px-4 py-2 aria-pressed:border-link aria-pressed:bg-tint"
+          className={chip}
         >
           {o.label}
         </button>
@@ -62,7 +111,7 @@ export function TextField({
   const described = [note && noteId, error && id].filter(Boolean).join(' ')
   return (
     <label className="block">
-      <span className="mb-1.5 block text-sm font-medium text-soft">{label}</span>
+      <span className={`mb-1.5 block ${labelClass}`}>{label}</span>
       <input
         {...props}
         placeholder={hint}
@@ -87,7 +136,7 @@ export function TextField({
 export function TextArea({ label, hint, ...props }: ComponentProps<'textarea'> & { label: string; hint?: string }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-sm font-medium text-soft">{label}</span>
+      <span className={`mb-1.5 block ${labelClass}`}>{label}</span>
       <textarea
         {...props}
         placeholder={hint}

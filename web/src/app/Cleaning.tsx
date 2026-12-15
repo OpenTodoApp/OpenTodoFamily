@@ -4,6 +4,7 @@ import type { Chore } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button } from '../ui/controls'
 import { Face } from '../ui/Face'
+import { CardList, Empty, Row, Section, SectionAction } from '../ui/layout'
 import { RoomIcon } from '../ui/RoomIcon'
 import { AreaSheet } from './Area'
 import { Group, useChoreRows } from './chores'
@@ -32,45 +33,38 @@ export function Cleaning() {
         {due.length > 0 && (
           <Group title={t.today}>{due.map((c) => row(c, !shared && whose(c) === null ? taker(c) : face(c)))}</Group>
         )}
-        {household.areas.length > 0 && due.length === 0 && (
-          <p className="rounded-card bg-card p-6 text-center text-soft">{t.empty}</p>
-        )}
+        {household.areas.length > 0 && due.length === 0 && <Empty>{t.empty}</Empty>}
         {later.length > 0 && <Group title={t.later}>{later.map((c) => row(c, face(c), false))}</Group>}
       </div>
       <div className="flex flex-col gap-6">
         <Gone list="chores" />
-        <section className="flex flex-col gap-2">
-          {household.areas.length > 0 ? (
-            <>
-              <div className="-my-2 flex min-h-11 items-center justify-between gap-3 px-1 lg:-mt-3 lg:-mb-3">
-                <h2 className="text-sm font-medium text-soft">{t.areas}</h2>
-                {mayPlan && (
-                  <Button kind="quiet" onClick={() => setPlanning(true)} aria-label={t.newRooms} className="-mr-4">
-                    {t.add}
-                  </Button>
-                )}
-              </div>
-              <ul className="divide-y divide-line overflow-hidden rounded-card bg-card">
-                {household.areas.map((a) => {
-                  const chores = choresOf(household, a.id)
-                  return (
-                    <li key={a.id}>
-                      <button
-                        type="button"
-                        onClick={() => setOpen(a.id)}
-                        className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left"
-                      >
-                        <RoomIcon name={a.name} />
-                        <span className="min-w-0 flex-1">
-                          <span className="block break-words">{a.name}</span>
-                          {(a.passing || chores.length > 0) && (
-                            <span className="block text-sm text-soft">
-                              {a.passing
-                                ? t.passing(person(a.passing.to)!.name)
-                                : t.toDo(chores.filter((c) => c.day <= today).length)}
-                            </span>
-                          )}
-                        </span>
+        {household.areas.length > 0 ? (
+          <Section
+            title={t.areas}
+            action={
+              mayPlan && (
+                <SectionAction onClick={() => setPlanning(true)} aria-label={t.newRooms}>
+                  {t.add}
+                </SectionAction>
+              )
+            }
+          >
+            <CardList>
+              {household.areas.map((a) => {
+                const chores = choresOf(household, a.id)
+                return (
+                  <li key={a.id}>
+                    <Row
+                      opens
+                      onClick={() => setOpen(a.id)}
+                      start={<RoomIcon name={a.name} />}
+                      title={a.name}
+                      detail={
+                        a.passing
+                          ? t.passing(person(a.passing.to)!.name)
+                          : chores.length > 0 && t.toDo(chores.filter((c) => c.day <= today).length)
+                      }
+                      end={
                         <span className="flex shrink-0 -space-x-1.5">
                           {a.holderIds.length ? (
                             a.holderIds.slice(0, 4).map((id) => <Face key={id} person={person(id)!} />)
@@ -78,23 +72,26 @@ export function Cleaning() {
                             <span className="text-soft">{t.noOne}</span>
                           )}
                         </span>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            </>
-          ) : (
-            <div className="flex flex-col items-center gap-4 rounded-card bg-card p-6 text-center">
-              <p>{mayPlan ? t.planHow : t.noPlan}</p>
-              {mayPlan && (
+                      }
+                    />
+                  </li>
+                )
+              })}
+            </CardList>
+          </Section>
+        ) : (
+          <Empty
+            action={
+              mayPlan && (
                 <Button kind="main" onClick={() => setPlanning(true)}>
                   {t.makePlan}
                 </Button>
-              )}
-            </div>
-          )}
-        </section>
+              )
+            }
+          >
+            {mayPlan ? t.planHow : t.noPlan}
+          </Empty>
+        )}
       </div>
       {area && <AreaSheet area={area} onClose={() => setOpen(undefined)} />}
       {planning && (

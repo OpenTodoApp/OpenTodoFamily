@@ -7,7 +7,8 @@ import { useOneTap } from '../ui/useOneTap'
 import { useSession } from './context'
 import { Gone } from './Gone'
 import { AddField, ItemRow } from './items'
-import { ItemEnd, SectionOf, SectionsButton } from './sections'
+import { ItemEnd, SectionOf, SectionsButton, toolbar } from './sections'
+import { Empty, Section } from '../ui/layout'
 
 export function Shopping() {
   const t = useMessages()
@@ -53,15 +54,13 @@ export function Shopping() {
     <>
       <div ref={list} className="flex flex-col gap-6 pb-20">
         {!gone && (
-          <div className="-mt-3 -mb-4 flex min-h-11 items-center justify-between">
+          <div className={toolbar}>
             <p className="px-1 text-soft">{view.left > 0 && t.left(view.left)}</p>
             {!helper && <SectionsButton list="" />}
           </div>
         )}
         <Gone list="shopping" />
-        {view.left === 0 && !gone && (
-          <p className="rounded-card bg-card p-6 text-center text-soft">{t.shoppingEmpty}</p>
-        )}
+        {view.left === 0 && !gone && <Empty>{t.shoppingEmpty}</Empty>}
         <div className={shared ? 'gap-6 sm:columns-2' : 'flex flex-col gap-6 lg:block lg:columns-2'}>
           {view.sections.map(({ section, items }) => (
             <SectionOf
@@ -74,10 +73,9 @@ export function Shopping() {
           ))}
         </div>
         {view.ticked.length > 0 && (
-          <section className="flex flex-col gap-1">
-            <h2 className="px-1 text-sm font-medium text-soft">{t.inTrolley}</h2>
+          <Section title={t.inTrolley}>
             <ul>{view.ticked.map(row)}</ul>
-          </section>
+          </Section>
         )}
       </div>
       {!gone && <AddField label={t.shoppingField} onAdd={add} />}
