@@ -20,10 +20,13 @@ function ChoreRow({
   onOpen,
   dated,
   asks,
+  under,
   children,
 }: {
   chore: Chore
   dated: boolean
+  /** Under the whole row, such as a question with its answers. */
+  under?: React.ReactNode
   onTick?: () => void
   /** A tick asks who did it first. */
   asks: boolean
@@ -54,8 +57,8 @@ function ChoreRow({
   ]
     .filter(Boolean)
     .join(' · ')
-  return (
-    <li className="flex min-h-14 items-center pr-3">
+  const line = (
+    <div className="flex min-h-14 items-center pr-3">
       {onTick ? (
         <Tick label={t.tick(chore.title)} done={done} onClick={(e) => oneTap(e) && finish()} />
       ) : (
@@ -72,6 +75,12 @@ function ChoreRow({
         {below && <span className={`block text-soft ${shared ? 'text-xs' : 'text-sm'}`}>{below}</span>}
       </button>
       {children}
+    </div>
+  )
+  return (
+    <li>
+      {line}
+      {under}
     </li>
   )
 }
@@ -109,7 +118,7 @@ export function useChoreRows() {
   const asked = household.chores.find((c) => c.id === (asking && store.idNow(asking)) && !c.finished)
   return {
     /** `dated` says on which day it is, unless what is around it does. */
-    row: (c: Chore, end?: React.ReactNode, tickable = true, dated = true) => {
+    row: (c: Chore, end?: React.ReactNode, tickable = true, dated = true, under?: React.ReactNode) => {
       const owner = whose(c)
       const asks = shared && owner === null
       const onTick = () => (asks ? setAsking(c.id) : actions.tick(c, owner ?? personId))
@@ -121,6 +130,7 @@ export function useChoreRows() {
           asks={asks}
           onOpen={() => setOpen(c.id)}
           onTick={tickable ? onTick : undefined}
+          under={under}
         >
           {end}
         </ChoreRow>

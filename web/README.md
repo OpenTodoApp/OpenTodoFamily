@@ -17,7 +17,8 @@ npm run stories:check  # every story, built: no error, and the WCAG 2.2 AA rules
 - `src/live`: a real home: sign-in, setup, and the store that talks to the server.
 - `src/demo`: the sample households; left out of a home's build.
 - `src/ui`: the design system: the parts every screen is made of (`controls.tsx`, `layout.tsx`, faces, ticks, the
-  toast). A screen uses them instead of writing its own classes; each has its stories beside it.
+  toast; the text fields in `fields.tsx`, apart because only forms need them). A screen uses them instead of writing its
+  own classes; each has its stories beside it.
 - `src/stories`: the workbench's introduction, foundations and screens, and the home of the demo behind them.
 
 The workbench (Storybook) shows every part and screen with the toolbar's look, language, device and colour of the

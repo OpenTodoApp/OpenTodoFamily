@@ -7,6 +7,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 - Headings, rows, empty places and buttons look and behave the same on every screen: an action beside a heading,
   such as Add, has one size everywhere, and a place with nothing in it always says so the same way.
+- **From midday, a chore nobody took is offered to one person.** It goes to whoever did fewest chores in the last two
+  weeks, and only they see it, first in "Who can?", with "Can you take it?": "I'll take it" or "Not today". Nobody else
+  sees it, nobody sees a number, and the kitchen tablet shows nothing of it. A chore given back with "I can't today" is
+  never offered back to whoever gave it.
 
 ## 0.4.0 - 2026-12-15
 

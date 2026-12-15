@@ -1,5 +1,6 @@
 import { useMessages } from '../i18n'
-import { Button, TextField } from './controls'
+import { Button } from './controls'
+import { TextField } from './fields'
 
 /** The second factor, for signing in, for setup and for sharing a list. */
 export function CodeFields({

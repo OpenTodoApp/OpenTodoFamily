@@ -14,6 +14,8 @@ import { FirstChores } from './FirstChores'
 import { Gone } from './Gone'
 import { ItemRow } from './items'
 import { AreaRequests } from './Requests'
+import WhoCan from './WhoCan'
+import { FROZEN_ISO } from '../stories/clock'
 
 /** Larger parts of screens, with a home of the demo behind them. What is changed here is gone when it is shown again. */
 const meta = {
@@ -41,6 +43,24 @@ function Chores() {
  * the title opens it.
  */
 export const ChoreRows: Story = { name: 'Chore rows', render: () => <Chores /> }
+
+/** One o'clock of the frozen day: suggestions begin at midday. */
+const afternoon = new Date(FROZEN_ISO.replace(/T.*/, 'T13:00:00')).getTime()
+
+function Suggested() {
+  const { household, personId, today } = useSession()
+  const { row, taker, around } = useChoreRows()
+  return around(<WhoCan chores={dayFor(household, personId, today).anyones} now={afternoon} rows={{ row, taker }} />)
+}
+/**
+ * From midday, a chore nobody took is suggested to one person: whoever did fewest in two weeks. Only they see the
+ * question, first in "Who can?"; the others, and the shared screen, see the list as before. Nobody sees a count.
+ */
+export const SuggestedChore: Story = {
+  name: 'A chore suggested to me',
+  parameters: { home: { sample: 'flatmates' } },
+  render: () => <Suggested />,
+}
 
 function Items() {
   const oneTap = useOneTap()

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { problem, useMessages } from '../i18n'
 import { CodeFields } from '../ui/CodeFields'
-import { TextField } from '../ui/controls'
+import { TextField } from '../ui/fields'
 import type { Proof } from './context'
 
 /** What OpenTodo lets only a password do: asks for it, then for a second factor when the account has one. */

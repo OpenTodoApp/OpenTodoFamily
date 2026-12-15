@@ -1,6 +1,6 @@
 import type { Away, Change, Chore, Day, Household } from './types'
 
-const isAway = (h: Household, id: string, day: Day) => {
+export const isAway = (h: Household, id: string, day: Day) => {
   const away = h.people.find((p) => p.id === id)?.away
   return !!away && away.from <= day && day <= away.to
 }

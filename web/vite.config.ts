@@ -42,6 +42,14 @@ function version() {
 }
 
 export default defineConfig({
+  build: {
+    rolldownOptions: {
+      output: {
+        // The rules of a home are small files that Today needs nearly all of: one chunk, not thirty, is smaller compressed.
+        codeSplitting: { groups: [{ name: 'household', test: /src[\\/]household[\\/]/ }] },
+      },
+    },
+  },
   define: { __APP_VERSION__: JSON.stringify(version()) },
   plugins: [react(), tailwindcss(), offline()],
   // `npm run dev` talks to a server on its usual port; `npm run dev:demo` needs none.

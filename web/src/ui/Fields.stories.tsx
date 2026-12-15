@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { CheckField, TextArea, TextField } from './controls'
+import { CheckField, TextArea, TextField } from './fields'
 import { AddInput } from './AddInput'
 
 /**

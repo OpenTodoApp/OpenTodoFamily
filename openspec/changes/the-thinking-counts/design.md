@@ -1,0 +1,64 @@
+# Design
+
+**Seen by one, never by the room.** A suggestion is between Family and one person. It shows on that person's phone and
+nowhere else: not on the shared screen, not on the phones of the others, not in a sheet. Asked in front of everyone,
+"Can you?" becomes pressure; asked alone, it is an offer that costs nothing to refuse.
+
+**Who is asked.** At midday, local time of the device, each chore that is anyone's on that day and still free is
+suggested to one person: among the people of the home with an account (the others have no phone of their own to see it),
+who are not away, and who did not give that chore back today, the one with the fewest chores done in the last fourteen
+days. Equal counts go by the order of people on the kitchen tablet, then by name. When there are several free chores, the
+first goes to the first person, the next to the one after, so one person does not get them all. The count is never
+shown, anywhere: it only chooses.
+
+**Worked out, not stored.** Every phone has the chores, the completions of the last two weeks, who is away and who gave
+what back. So each works out the same suggestion by itself, with no server, no field in OpenTodo and nothing to sync.
+"Not today" is kept on that device only, until the end of the day: the chore stays anyone's, it is not suggested to
+anyone else that day, and nobody learns it was refused.
+
+**Where it shows.** On the suggested person's Today, the chore stays in "Who can?", first, with one line under it: "Can
+you take it?" and two buttons, "I'll take it" and "Not today". Taking it is the existing Take, with its Undo. The row is
+not tinted, not marked, not counted.
+
+**"I can't today."** It stays as it is: the chore is anyone's for that day, and nobody is asked why. What changes is that
+the suggestion skips whoever gave it back. A chore in turns goes back to its turn the next time, as today.
+
+**No notification.** The three notifications of `few-notifications` stay the only ones. A suggested chore is not "a chore
+of theirs", so the daily notice does not count it.
+
+**The words.** No screen says "help" for what a person of the home does: "your part", "can you take it?", "I'll take
+it". "Help" is used only for someone from outside who helps now and then, as in "Link for helping". A unit test reads
+both languages and fails on any other.
+
+**Rooms in turns.** A room's entry in "Who looks after what" gains a field "In turns" ("A turno") with the people in
+order. Every Monday the next one holds the room, and it is said once in their Today: "This week the kitchen is yours".
+Holding a room means its whole thought, as today. Passing a room by hand still works, and moves the turn.
+
+**The week, at a glance.** From Sunday 18:00 to Monday 23:59, a card at the top of Today on every phone with an account,
+never on the shared screen. Inside:
+- Two shapes side by side, "Doing" and "Thinking", each a bar of coloured parts, one per person, in their colour, as wide
+  as their share of the week. No numbers, no names written; a screen reader says the shares in words ("mostly Ari, some
+  Sam"), not in numbers.
+- One sentence about the home, never about a person: "The thinking was mostly in one place this week."; "The week was
+  shared well." It never says who did less.
+- "I'll take something": the room that weighed most, offered to this person with one tap, as a Pass to themselves that
+  its holder answers as any request.
+- "Thank you": choose one person, who gets "Ari says thank you" in their Today on their next opening. Not a notification.
+- A cross to close it; closed, it does not come back that week. If nobody touches it, it is gone on Monday night.
+- Off in Settings for the whole home by whoever may change the home; on at first, with a line saying it can be turned off.
+
+**Doing and thinking.** Doing is the chores done and the things bought. Thinking is what was added or decided: chores,
+things on the shopping list and the other lists, meals planned, requests made, rooms passed. Things done on the shared
+screen by someone without an account count for the home, and for nobody.
+
+**Open question: who added something.** Family knows who ticked a chore (OpenTodo's `completed_by`), but not who added a
+chore, an item or a meal: OpenTodo knows it, and does not send it. Two ways:
+1. OpenTodo sends `created_by` on a task, as it sends `completed_by`. Small, true also for things added in OpenTodo
+   itself, and needs a new OpenTodo version.
+2. Family writes who added an entry in a field of its own, on each entry it makes. Works with today's OpenTodo, misses
+   what is added elsewhere, and puts a name on every entry.
+Recommended: 1, asked of OpenTodo in its own change; the card waits for it. Until then the card is not built: half the
+picture would be the wrong picture.
+
+**The first load.** The suggestion is a few lines in Today's code. The card and its words are loaded only on the days it
+shows.

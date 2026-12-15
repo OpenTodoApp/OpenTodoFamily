@@ -77,6 +77,70 @@ test.describe('The day beside the chores', () => {
   })
 })
 
+test.describe('A free chore, suggested to one person', () => {
+  const at = async (page: Page, hour: number) => {
+    const t = new Date()
+    t.setHours(hour, 0, 0, 0)
+    await page.clock.setFixedTime(t)
+  }
+  const asked = (page: Page, chore: string) =>
+    group(page, 'Who can?').getByRole('listitem').filter({ hasText: chore }).getByText('Can you take it?')
+
+  test('from midday, each to one person, who alone sees it', async ({ page }) => {
+    await at(page, 13)
+    await open(page, 'sample=flatmates&as=ari')
+    await expect(asked(page, 'Take the glass down')).toBeVisible()
+    await expect(asked(page, 'Dishes')).toHaveCount(0)
+    await expect(group(page, 'Who can?').getByRole('listitem').first()).toContainText('Take the glass down')
+    await audit(page)
+    await open(page, 'sample=flatmates&as=sam')
+    await expect(asked(page, 'Dishes')).toBeVisible()
+    await expect(asked(page, 'Take the glass down')).toHaveCount(0)
+  })
+
+  test('not in the morning, and never on the shared screen', async ({ page }) => {
+    await at(page, 11)
+    await open(page, 'sample=flatmates&as=ari')
+    await expect(group(page, 'Who can?')).toContainText('Take the glass down')
+    await expect(page.getByText('Can you take it?')).toHaveCount(0)
+    await at(page, 13)
+    await page.setViewportSize(tablet)
+    await open(page, 'sample=flatmates&shared=1')
+    await expect(page.getByText('Take the glass down')).toBeVisible()
+    await expect(page.getByText('Can you take it?')).toHaveCount(0)
+  })
+
+  test('taken with one tap, and Undo', async ({ page }) => {
+    await at(page, 13)
+    await open(page, 'sample=flatmates&as=ari')
+    await page.getByRole('button', { name: 'I’ll take it: Take the glass down' }).click()
+    await expect(group(page, 'Yours')).toContainText('Take the glass down')
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(asked(page, 'Take the glass down')).toBeVisible()
+  })
+
+  test('"Not today" asks nothing, and stays until the next day', async ({ page }) => {
+    await at(page, 13)
+    await open(page, 'sample=flatmates&as=ari')
+    await page.getByRole('button', { name: 'Not today: Take the glass down' }).click()
+    await expect(page.getByText('Can you take it?')).toHaveCount(0)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(group(page, 'Who can?')).toContainText('Take the glass down')
+    await page.reload()
+    await expect(group(page, 'Who can?')).toContainText('Take the glass down')
+    await expect(page.getByText('Can you take it?')).toHaveCount(0)
+  })
+
+  test('given back, it is not suggested back', async ({ page }) => {
+    await at(page, 13)
+    await open(page, 'sample=flatmates&as=ari')
+    await page.getByRole('button', { name: /^Water the plants/ }).click()
+    await page.getByRole('button', { name: 'I can’t today' }).click()
+    await expect(group(page, 'Who can?')).toContainText('Water the plants')
+    await expect(asked(page, 'Water the plants')).toHaveCount(0)
+  })
+})
+
 test.describe('Today on a phone', () => {
   test('starts with what is mine, then what is anyone’s', async ({ page }) => {
     await open(page, 'sample=flatmates')

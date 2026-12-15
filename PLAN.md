@@ -167,13 +167,18 @@ Proposte dopo la 1, sulla stessa ricerca e su ciò che il piano aveva lasciato i
 
 | | Cosa | È fatta quando |
 | --- | --- | --- |
-| 6 | **I quindici minuti della settimana:** cosa ha fatto la casa insieme, cosa pesa, un ambito che passa di mano con un tocco, la settimana che viene | Una coppia lo fa in meno di quindici minuti, e un ambito cambia mano |
+| 6 | **La settimana, in un'occhiata** (change `the-thinking-counts`, fase C): la domenica sera e il lunedì una scheda in Oggi, sul telefono di ognuno, con due forme, «fare» e «pensare», senza numeri né nomi; una frase sulla casa; «Prendo io qualcosa» e «Grazie». Nessuna riunione, niente da fare; sparisce da sola, si spegne. Mai sul tablet | Chi portava il peso dice che è più leggero, e nessuno dice di essersi sentito giudicato |
 | 7 | **Domani, la sera:** dopo cena il tablet a riposo mostra domani: chi porta chi, cosa preparare, il primo impegno, la colazione | Nessuno chiede la sera «cosa c'è domani?» |
 | 8 | **Ad alta voce:** un tocco legge la faccenda, solo con le voci del dispositivo; lettere più grandi per dispositivo | Un bambino o un nonno finisce senza chiedere cosa c'è scritto |
 | 9 | **Stelle, insieme** (change `stars-together`): un solo barattolo che ogni faccenda fatta riempie, verso qualcosa scelto insieme; una spunta, una stella; nessun nome nel barattolo | Una casa lo accende e il barattolo si riempie in una settimana, senza che nessuno chieda chi ha messo di più |
 | 10 | **Subito, su un tablet economico:** meno codice al primo caricamento | Si apre in meno di un secondo su un tablet vecchio, il primo caricamento sotto i 105 KB |
 
 **Fatto il 15 dicembre, prima di «Anche pensare conta»:** Storybook in `web/` (`npm run storybook`) con introduzione e principi, fondamenta (colori, lettere, spazi, icone, movimento), componenti di `src/ui` e tutte le schermate; le schermate usano ora gli stessi pezzi (sezioni, righe, stati vuoti, pulsanti tondi). Ogni storia passa le regole WCAG 2.2 AA in chiaro e in scuro, anche in CI.
+
+**«Anche pensare conta»** (change `the-thinking-counts`): chi ha voluto l'app finisce spesso ad assegnare, ricordare e fare il resto. Tre fasi:
+- **A, fatta il 15 dicembre:** «aiuto» non si dice mai per la parte di una persona di casa (un test lo controlla); da mezzogiorno una faccenda di chiunque ancora libera è proposta a una sola persona, chi ne ha fatte meno nelle due settimane, con «Ci pensi tu?», «Lo faccio io» e «Oggi no», solo sul suo telefono; chi ha detto «Oggi non riesco» non se la vede riproporre.
+- **B:** un ambito a turno, che cambia mano da solo ogni lunedì.
+- **C:** la scheda della settimana (la 6). Prima serve sapere chi aggiunge le cose: OpenTodo dà a Family chi ha fatto una faccenda (`completed_by`), non chi l'ha creata. Proposta: chiedere a OpenTodo `created_by`, in un suo change.
 
 **Da decidere:** le stelle personali (sezione 4) contraddicono il «no» ai punti che comprano premi. La 9 costruisce solo quelle insieme.
 

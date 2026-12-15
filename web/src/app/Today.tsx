@@ -11,12 +11,16 @@ import { FirstChores } from './FirstChores'
 import { Gone } from './Gone'
 import { Group, useChoreRows } from './chores'
 import { useSession } from './context'
+import { useNow } from './useDayline'
+import { suggestFrom } from '../household/midday'
 
 /** Asked for rarely, so they come when they are. */
 const One = lazy(() => import('./One'))
 const Days = lazy(() => import('./Days'))
 /** Only where the home shares a screen. */
 const SharedToday = lazy(() => import('./SharedToday'))
+/** From midday on one's own phone, with the chores suggested to this person first. */
+const WhoCan = lazy(() => import('./WhoCan'))
 
 export function Today({ at }: { at?: string }) {
   return at === 'days' ? <Days /> : <ThisDay />
@@ -24,14 +28,16 @@ export function Today({ at }: { at?: string }) {
 
 function ThisDay() {
   const t = useMessages()
-  const { household, personId, person, today, shared, allowed } = useSession()
+  const { household, personId, person, today, shared, helper, allowed } = useSession()
   const { row, face, taker, around } = useChoreRows()
+  const now = useNow()
   const [starting] = useState(household.chores.length === 0 && !household.missing.includes('chores'))
   const [single, setSingle] = useState(false)
   const day = dayFor(household, personId, today)
   // Cleaning has those of the rooms.
   const later = day.later.filter((c) => !household.areas.some((a) => a.id === c.areaId))
   const due = [...day.mine, ...day.anyones, ...day.others]
+  const whoCan = <Group title={t.anyones}>{day.anyones.map((c) => row(c, taker(c)))}</Group>
   const done = day.done.length > 0 && (
     <Section title={t.done}>
       <ul className="px-1">
@@ -100,7 +106,14 @@ function ThisDay() {
               {day.mine.map((c) => row(c))}
             </Group>
           )}
-          {day.anyones.length > 0 && <Group title={t.anyones}>{day.anyones.map((c) => row(c, taker(c)))}</Group>}
+          {day.anyones.length > 0 &&
+            (!helper && new Date(now).getHours() >= suggestFrom ? (
+              <Suspense fallback={whoCan}>
+                <WhoCan chores={day.anyones} now={now} rows={{ row, taker }} />
+              </Suspense>
+            ) : (
+              whoCan
+            ))}
           {day.others.length > 0 && <Group title={t.others}>{day.others.map((c) => row(c, face(c)))}</Group>}
           {later.length > 0 && <Group title={t.later}>{later.map((c) => row(c, face(c), false))}</Group>}
         </>

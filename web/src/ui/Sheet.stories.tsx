@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { Button, Chips, Sheet, TextField } from './controls'
+import { Button, Chips, Sheet } from './controls'
+import { TextField } from './fields'
 import { SheetStatus } from './SheetStatus'
 
 /**
