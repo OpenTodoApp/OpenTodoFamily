@@ -12,8 +12,8 @@
   "hostPort": 8419,
   "user": "65532:65532",
   "digest": {
-    "version": "0.4.0",
-    "sha256": "5355f49b33914f0d062f28353a8eb2b8426c4924f4717e505cc098cc335425ea"
+    "version": "0.5.0",
+    "sha256": "46a4c0efd9e507d81c0e64043882f6688f8feae5ec313f0c030005eca5717a60"
   },
   "variables": {
     "OTF_SETUP_CODE": {
