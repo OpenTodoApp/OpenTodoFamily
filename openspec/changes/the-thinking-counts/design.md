@@ -55,14 +55,19 @@ never on the shared screen. Inside:
 things on the shopping list and the other lists, meals planned, requests made, rooms passed. Things done on the shared
 screen by someone without an account count for the home, and for nobody.
 
-**Open question: who added something.** Family knows who ticked a chore (OpenTodo's `completed_by`), but not who added a
-chore, an item or a meal: OpenTodo knows it, and does not send it. Two ways:
-1. OpenTodo sends `created_by` on a task, as it sends `completed_by`. Small, true also for things added in OpenTodo
-   itself, and needs a new OpenTodo version.
-2. Family writes who added an entry in a field of its own, on each entry it makes. Works with today's OpenTodo, misses
-   what is added elsewhere, and puts a name on every entry.
-Recommended: 1, asked of OpenTodo in its own change; the card waits for it. Until then the card is not built: half the
-picture would be the wrong picture.
+**Who added something.** Family knows who ticked a chore (OpenTodo's `completed_by`), but not who added a chore, an
+item or a meal. Decided: OpenTodo sends `created_by` on a task, stamped by its server, as it stamps `completed_by`; this
+is asked of OpenTodo in a change of its own. Family reads it when it is there. The server sends the week only when some
+task says who made it: with an older OpenTodo there is no week, and no card, rather than half a picture.
+
+**The counts.** The server counts, and sends them with the home as `load`: the chores each person did in the fourteen
+days before today (whom a free chore is offered to; the home it sends has only the last days of finished chores), and
+for the week looked back on, doing, thinking and the rooms by how much happened in them. A shared screen gets none of
+it. The app never shows them as numbers.
+
+**"I'll take something" and "Thank you".** The first is an offer: a request to hand the area over in the other
+direction, written "Ari ← Sam" in "Asked", that whoever holds the room answers as any request, and that is told as one.
+"Thank you" is kept by the server for eight days, and said once on the other person's phone; it is no notification.
 
 **The first load.** The suggestion is a few lines in Today's code. The card and its words are loaded only on the days it
 shows.

@@ -206,6 +206,12 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 		return h.Hold(ctx, by, a.Area, person, a.On)
 	case "pass":
 		return h.Pass(ctx, by, a.Area, person)
+	case "thank":
+		return h.Thank(ctx, by, a.ID, person)
+	case "setWeekCard":
+		return h.SetWeekCard(ctx, by, a.On)
+	case "offer":
+		return h.OfferToTake(ctx, by, a.Area)
 	case "setWeekly":
 		return h.SetWeekly(ctx, by, a.Area, a.Order)
 	case "takeBack":

@@ -90,6 +90,13 @@ var migrations = []string{
 	 ) STRICT;
 	 ALTER TABLE sign_ins ADD COLUMN helper TEXT NOT NULL DEFAULT ''; -- opened with the link of this person
 	 ALTER TABLE sign_ins ADD COLUMN until INTEGER NOT NULL DEFAULT 0; -- 0: until it is not used for long`,
+	`CREATE TABLE thanks ( -- "thank you", from one person of the home to another, kept for some days
+	   id TEXT PRIMARY KEY, -- the app's own, so that it is said once
+	   from_id TEXT NOT NULL,
+	   to_id TEXT NOT NULL,
+	   at INTEGER NOT NULL -- milliseconds
+	 ) STRICT;
+	 CREATE INDEX thanks_to ON thanks (to_id, at);`,
 }
 
 const (

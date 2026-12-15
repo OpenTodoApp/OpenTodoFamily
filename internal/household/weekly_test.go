@@ -103,3 +103,48 @@ func TestWeekly(t *testing.T) {
 		f.Error(a.Weekly)
 	}
 }
+
+func TestOffer(t *testing.T) {
+	f := setUp(t)
+	ari, sam := f.ari.ID, f.sam.ID
+	daily := &Repeat{Days: 1, From: "fixed"}
+	f.must(f.home.AddRooms(ctx, f.ari, f.key(), []Room{{Name: "Kitchen", HolderIDs: []string{ari}, Chores: []RoomChore{{"Dishes", day(0), daily}}}}))
+	kitchen := f.read().Areas[0].ID
+	var told []News
+	f.home.Tell = func(n News) { told = append(told, n) }
+
+	// Offered, kept in OpenTodo, and taken back by whoever offered.
+	f.must(f.home.OfferToTake(ctx, f.sam, kitchen))
+	if p := f.read().Areas[0].Passing; p == nil || *p != (Passing{From: ari, To: sam, Offered: true}) {
+		f.Errorf("%+v", p)
+	}
+	if len(told) != 1 || told[0].For() != ari {
+		f.Errorf("%+v", told)
+	}
+	if _, err := f.home.OfferToTake(ctx, f.sam, kitchen); err != errTaken {
+		f.Error("offered twice", err)
+	}
+	if _, err := f.home.TakeBack(ctx, f.ari, kitchen); err != errNotYours {
+		f.Error(err)
+	}
+	f.must(f.home.TakeBack(ctx, f.sam, kitchen))
+	if f.read().Areas[0].Passing != nil {
+		f.Error("still offered")
+	}
+
+	// Only whoever holds it answers; accepted, the room and its chores move.
+	f.must(f.home.OfferToTake(ctx, f.sam, kitchen))
+	if _, err := f.home.Answer(ctx, f.sam, kitchen, sam, true); err != errTaken {
+		f.Error(err)
+	}
+	undo := f.must(f.home.Answer(ctx, f.ari, kitchen, ari, true))
+	f.wantRooms("Kitchen (Sam) Dishes:Sam")
+	if last := told[len(told)-1]; last.Kind != Answered || last.For() != sam {
+		f.Errorf("%+v", last)
+	}
+	f.ok(undo(ctx, f.ari))
+	f.wantRooms("Kitchen (Ari) Dishes:Ari")
+	if _, err := f.home.OfferToTake(ctx, f.ari, kitchen); err != errTaken {
+		f.Error("offered to oneself", err)
+	}
+}

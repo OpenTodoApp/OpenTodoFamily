@@ -95,6 +95,11 @@ type Household struct {
 	Picture string `json:"picture,omitempty"`
 	// Missing names the lists that were deleted or archived in OpenTodo: "chores", "people", "shopping", "meals"; and "roles".
 	Missing []string `json:"missing"`
+	// Load is how the work was shared lately. A shared screen does not get it.
+	Load *Load `json:"load,omitempty"`
+	// Thanks are those for the person, of the last days; WeekCardOff says that the home turned the week at a glance off.
+	Thanks      []store.Thanks `json:"thanks,omitempty"`
+	WeekCardOff bool           `json:"weekCardOff,omitempty"`
 }
 
 // Outsider has an account in the workspace and is not in the home.
@@ -181,10 +186,12 @@ type Area struct {
 	position float64
 }
 
-// Passing is a request to hand an area over.
+// Passing is a request to hand an area over, from whoever holds it to someone else. Offered says that the other one
+// asked to take it, and whoever holds it answers.
 type Passing struct {
-	From string `json:"from"`
-	To   string `json:"to"`
+	From    string `json:"from"`
+	To      string `json:"to"`
+	Offered bool   `json:"offered,omitempty"`
 }
 
 // Section is a part of a list, such as an aisle of the shop. Key is OpenTodo's fixed word for an aisle, such as "produce".
@@ -213,8 +220,11 @@ type Bought struct {
 // Someone is written in "Who" when nobody says who did a chore.
 const Someone = "?"
 
-// Arrow stands between two names in "Asked".
-const Arrow = " → "
+// Arrow stands between two names in "Asked"; Offer when the second one asked to take it.
+const (
+	Arrow = " → "
+	Offer = " ← "
+)
 
 // recent is how long finished chores and ticked items are sent as such.
 const recent = 48 * time.Hour
@@ -355,6 +365,7 @@ func (s *source) household(l Lists, now time.Time) *Household {
 	s.addRecipes(h)
 	s.addCalendars(h)
 	s.addDates(h, l, now)
+	h.Load = s.load(h, l, now)
 	return h
 }
 
@@ -491,9 +502,15 @@ func (s *source) addAreas(h *Household, l Lists) {
 			if weekly := h.split(text(t, l.Turns)); len(weekly) > 1 {
 				a.Weekly = weekly
 			}
-			from, to, found := strings.Cut(text(t, l.Asked), strings.TrimSpace(Arrow))
+			asked := text(t, l.Asked)
+			from, to, found := strings.Cut(asked, strings.TrimSpace(Arrow))
+			offered := false
+			if !found {
+				from, to, found = strings.Cut(asked, strings.TrimSpace(Offer))
+				offered = found
+			}
 			if f, t := h.named(strings.TrimSpace(from)), h.named(strings.TrimSpace(to)); found && f != nil && t != nil && slices.Contains(a.HolderIDs, f.ID) {
-				a.Passing = &Passing{f.ID, t.ID}
+				a.Passing = &Passing{f.ID, t.ID, offered}
 			}
 			break
 		}

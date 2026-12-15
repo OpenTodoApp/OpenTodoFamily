@@ -103,7 +103,12 @@ export interface Area {
   includes?: string
   holderIds: string[]
   /** A request to hand the area over that waits for an answer. */
-  passing?: { from: string; to: string }
+  passing?: {
+    from: string
+    to: string
+    /** The other one asked to take it, and whoever holds it answers. */
+    offered?: boolean
+  }
   /** In turns week by week: its people in turn order, turned so that whose week it is follows from the date. */
   weekly?: string[]
 }
@@ -237,6 +242,31 @@ export interface Household {
   aisleMemory: Record<string, string>
   /** Lists that are gone from OpenTodo. */
   missing: ('chores' | 'people' | 'shopping' | 'meals' | 'roles')[]
+  /** How the work was shared lately, from the server; never shown as numbers. Missing on a shared screen. */
+  load?: Load
+  /** "Thank you" for this person, of the last days. In a home kept in the browser, also for others: `to` says whom. */
+  thanks?: { id: string; from: string; at: number; to?: string }[]
+  /** The home turned the week at a glance off. */
+  weekCardOff?: boolean
+}
+
+/** Counts by person, never shown as numbers: they choose whom a free chore is offered to, and draw the week. */
+export interface Load {
+  /** Chores each person did in the fourteen days before today; a home kept in the browser counts its own. */
+  lately?: Record<string, number>
+  /** The week looked back on; missing when OpenTodo does not say who adds things. */
+  week?: Week
+}
+
+/** Monday to Sunday: the one that ends this Sunday, or on a Monday the one before. */
+export interface Week {
+  from: Day
+  /** Chores done, things bought and ticked, meals cooked, by person. */
+  doing: Record<string, number>
+  /** What was added: chores, things to buy and on lists, meals planned, by person. */
+  thinking: Record<string, number>
+  /** How much was done and added in each room, by area. */
+  rooms: Record<string, number>
 }
 
 /** What an action gives back: the new household, and how to take only that action back. */

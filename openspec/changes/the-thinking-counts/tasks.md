@@ -18,8 +18,9 @@
 
 ## Stage C: the week, at a glance
 
-- [ ] 3.1 Who added something: the open question closed in design.md, with OpenTodo or without.
-- [ ] 3.2 The card, its sentence, "I'll take something", "Thank you", closed, off. Verify: browser tests for every scenario;
+- [ ] 3.1 Who added something: decided, `created_by` from OpenTodo (design.md); the OpenTodo change is a pull request
+  there, and the card shows with an OpenTodo that has it.
+- [x] 3.2 The card, its sentence, "I'll take something", "Thank you", closed, off. Verify: browser tests for every scenario;
   axe; a screen reader says the shares in words; the card's code loaded only on its days.
 - [ ] 3.3 Two or three homes use it for three weeks: whoever carried the load says it is lighter, and nobody says they felt
   judged. Needs people.

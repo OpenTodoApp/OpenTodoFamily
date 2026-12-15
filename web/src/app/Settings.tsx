@@ -6,6 +6,7 @@ import { Button, Chips } from '../ui/controls'
 import { CheckField } from '../ui/fields'
 import { Away } from '../ui/Away'
 import { Face } from '../ui/Face'
+import { useSay } from '../ui/Toast'
 import { Card, CardList, Row, Section } from '../ui/layout'
 import { showAtRest } from './AtRest'
 import { Calendars } from './Calendars'
@@ -116,6 +117,29 @@ function Meals() {
   )
 }
 
+/** The week at a glance, on or off for the whole home. */
+function WeekCardSetting() {
+  const t = useMessages()
+  const say = useSay()
+  const { act, household, shared, allowed } = useSession()
+  if (shared || !allowed('people')) return null
+  const it = t.lang === 'it'
+  return (
+    <Group title={it ? 'La settimana, in un’occhiata' : 'The week at a glance'}>
+      <CheckField
+        label={it ? 'Mostra la settimana' : 'Show the week'}
+        hint={
+          it
+            ? 'La domenica sera e il lunedì, in Oggi di ogni telefono: com’è stata divisa la settimana, fare e pensare, senza numeri. Mai sullo schermo condiviso.'
+            : 'On Sunday evening and Monday, in Today on each phone: how the week was shared, doing and thinking, without numbers. Never on the shared screen.'
+        }
+        on={!household.weekCardOff}
+        set={(on) => say(t.changed(it ? 'La settimana' : 'The week'), act({ type: 'setWeekCard', on }))}
+      />
+    </Group>
+  )
+}
+
 /** One column, the same in the demo and in a home, which fills in what only it has. */
 export function Settings({
   lang,
@@ -173,6 +197,7 @@ export function Settings({
       <Meals />
       <Calendars />
       {notifications}
+      <WeekCardSetting />
       <HomeLook />
       <Group title={t.look}>
         <Chips

@@ -23,7 +23,8 @@ func (m *Home) tell(n News) {
 
 // For is who should know.
 func (n News) For() string {
-	if n.Kind == Asked {
+	// An offer to take an area asks whoever holds it, and its answer is for whoever offered.
+	if (n.Kind == Asked) != n.Passing.Offered {
 		return n.Passing.To
 	}
 	return n.Passing.From

@@ -189,7 +189,9 @@ export function AreaSheet({ area, onClose }: { area: Area; onClose: () => void }
   const [chore, setChore] = useState<{ id: string; asking: boolean }>()
   const [back] = useState(() => () => setChore(undefined))
   const [holding, setHolding] = useState(false)
-  const to = person(area.passing?.to)
+  // Who is asked, and who may take the request back.
+  const to = person(area.passing && (area.passing.offered ? area.passing.from : area.passing.to))
+  const asker = area.passing && (area.passing.offered ? area.passing.to : area.passing.from)
   const turning = choresOf(household, area.id).some((c) => c.turns && goesWith(c, area.holderIds))
   const week = area.weekly && weekWords(t.lang).order(fromThisWeek(area.weekly, today).map((id) => person(id)!.name))
   const below = to ? t.passing(to.name) : (week ?? (turning && t.inTurns))
@@ -224,7 +226,7 @@ export function AreaSheet({ area, onClose }: { area: Area; onClose: () => void }
           </span>
           {!shared &&
             (to ? (
-              area.passing!.from === personId && (
+              asker === personId && (
                 <Button kind="quiet" onClick={() => act({ type: 'takeBack', area: area.id })}>
                   {t.takeBack}
                 </Button>

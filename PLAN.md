@@ -177,8 +177,8 @@ Proposte dopo la 1, sulla stessa ricerca e su ciò che il piano aveva lasciato i
 
 **«Anche pensare conta»** (change `the-thinking-counts`): chi ha voluto l'app finisce spesso ad assegnare, ricordare e fare il resto. Tre fasi:
 - **A, fatta il 15 dicembre:** «aiuto» non si dice mai per la parte di una persona di casa (un test lo controlla); da mezzogiorno una faccenda di chiunque ancora libera è proposta a una sola persona, chi ne ha fatte meno nelle due settimane, con «Ci pensi tu?», «Lo faccio io» e «Oggi no», solo sul suo telefono; chi ha detto «Oggi non riesco» non se la vede riproporre.
-- **B:** un ambito a turno, che cambia mano da solo ogni lunedì.
-- **C:** la scheda della settimana (la 6). Prima serve sapere chi aggiunge le cose: OpenTodo dà a Family chi ha fatto una faccenda (`completed_by`), non chi l'ha creata. Proposta: chiedere a OpenTodo `created_by`, in un suo change.
+- **B, fatta il 16 dicembre:** «Una settimana a testa»: un ambito passa da solo a un'altra persona ogni lunedì, anche con l'app chiusa.
+- **C, fatta il 16 dicembre:** la scheda della settimana (la 6), con «Prendo io qualcosa» (una proposta a chi tiene l'ambito) e «Grazie» (detto una volta nell'Oggi dell'altro). Per il «pensare» serve che OpenTodo dica chi ha creato un'attività (`created_by`): pull request in OpenTodo; con un OpenTodo più vecchio la scheda non compare.
 
 **Da decidere:** le stelle personali (sezione 4) contraddicono il «no» ai punti che comprano premi. La 9 costruisce solo quelle insieme.
 

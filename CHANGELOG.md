@@ -14,6 +14,14 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **A room can go a week each.** In the room's sheet, with two people or more, "A week each" gives all of it to one person
   each week, from noticing to doing, and it changes hands on Monday by itself, also with nobody's app open. Whoever has
   it is told once in Today. Handing it over by hand goes on from whoever took it.
+- **The week, at a glance.** On Sunday evening and Monday, a card at the top of Today on each phone shows how the week
+  was shared, as two shapes in the colours of the home's people: what was done, and what was thought of (chores, things
+  to buy and meals that someone added). No numbers, no names written, one sentence about the home, never about a person.
+  "I'll take something" offers to look after the room that weighed most, and whoever has it answers; "Thank you" is
+  said once in the other person's Today. It is never on the shared screen, and it can be turned off in Settings. It needs
+  an OpenTodo that says who added a task; with an older one it does not show.
+- The offer of a free chore now counts the last two weeks also in a home on a server, not only the last days.
+- The app loads less at first: no list of what each screen needs ahead, as a home keeps every file on the device.
 
 ## 0.4.0 - 2026-12-15
 

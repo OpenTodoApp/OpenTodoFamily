@@ -159,7 +159,12 @@ func (m *Home) view(ctx context.Context, by Actor) (*view, error) {
 	}
 
 	if h.CanInvite = !by.Shared && slices.Contains([]string{"owner", "admin"}, src.workspace.Role); by.Shared {
-		h.Outside = []Outsider{}
+		h.Outside, h.Load = []Outsider{}, nil
+	} else if h.Thanks, err = m.Store.ThanksTo(ctx, by.ID, m.Now()); err != nil {
+		return nil, err
+	}
+	if h.WeekCardOff, err = m.Store.WeekCardOff(ctx); err != nil {
+		return nil, err
 	}
 	for i, p := range h.Outside {
 		h.Outside[i].Ready = slices.Contains(members.Reached, p.ID)

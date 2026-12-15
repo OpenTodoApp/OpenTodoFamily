@@ -302,6 +302,8 @@ export const en = {
   takeBack: 'Never mind',
   asked: (p: string, a: string) => `${p} would like you to look after ${a}`,
   askedOther: (p: string, to: string, a: string) => `${to}, ${p} would like you to look after ${a}`,
+  offered: (p: string, a: string) => `${p} would like to look after ${a}`,
+  offeredOther: (p: string, to: string, a: string) => `${to}, ${p} would like to look after ${a}`,
   accept: 'I will',
   notNow: 'Not now',
   whoAreYou: 'Who are you?',

@@ -13,7 +13,7 @@ import { Group, useChoreRows } from './chores'
 import { useSession } from './context'
 import { useNow } from './useDayline'
 import ThisWeek from './ThisWeek'
-import { suggestFrom } from '../household/midday'
+import { suggestFrom, weekTime } from '../household/midday'
 
 /** Asked for rarely, so they come when they are. */
 const One = lazy(() => import('./One'))
@@ -22,6 +22,8 @@ const Days = lazy(() => import('./Days'))
 const SharedToday = lazy(() => import('./SharedToday'))
 /** From midday on one's own phone, with the chores suggested to this person first. */
 const WhoCan = lazy(() => import('./WhoCan'))
+/** On Sunday evening and Monday, on one's own phone. */
+const WeekCard = lazy(() => import('./WeekCard'))
 
 export function Today({ at }: { at?: string }) {
   return at === 'days' ? <Days /> : <ThisDay />
@@ -94,6 +96,11 @@ function ThisDay() {
         <DayCard />
       </div>
       <div className="flex flex-col gap-6 empty:hidden lg:col-start-1 lg:row-span-2 lg:row-start-1">
+        {!helper && household.load?.week && !household.weekCardOff && weekTime(now) && (
+          <Suspense>
+            <WeekCard week={household.load.week} />
+          </Suspense>
+        )}
         <AreaRequests />
         {!helper && <ThisWeek />}
         <Gone list="chores" />

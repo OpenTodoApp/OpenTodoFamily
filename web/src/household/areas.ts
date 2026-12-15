@@ -66,10 +66,20 @@ export function passArea(h: Household, areaId: string, from: string, to: string)
   }
 }
 
-/** The person who asked changes their mind. */
-export function takeBackArea(h: Household, areaId: string, from: string): Change {
+/** Asks whoever holds an area alone to give it to this person. Nothing moves until they accept. */
+export function offerArea(h: Household, areaId: string, personId: string): Change {
   const area = h.areas.find((a) => a.id === areaId)
-  if (area?.passing?.from !== from) return nothing(h)
+  if (!area || area.passing || area.holderIds.length !== 1 || area.holderIds[0] === personId) return nothing(h)
+  return {
+    household: swap(h, { ...area, passing: { from: area.holderIds[0], to: personId, offered: true } }),
+    undo: (now) => takeBackArea(now, areaId, personId).household,
+  }
+}
+
+/** The person who asked changes their mind: whoever asked to give it, or to take it. */
+export function takeBackArea(h: Household, areaId: string, asker: string): Change {
+  const area = h.areas.find((a) => a.id === areaId)
+  if (!area?.passing || (area.passing.offered ? area.passing.to : area.passing.from) !== asker) return nothing(h)
   return { household: swap(h, without(area)), undo: (now) => swap(now, area) }
 }
 
@@ -82,10 +92,12 @@ export function answerArea(
   today: Day = dayOf(new Date()),
 ): Change {
   const area = h.areas.find((a) => a.id === areaId)
-  if (!area?.passing || area.passing.to !== personId) return nothing(h)
+  // The one asked answers: whoever was asked to take it, or whoever holds it when someone offered.
+  if (!area?.passing || (area.passing.offered ? area.passing.from : area.passing.to) !== personId) return nothing(h)
   if (!accepts) return { household: swap(h, without(area)), undo: (now) => swap(now, area) }
 
-  const { from } = area.passing
+  const { from, to: taker } = area.passing
+  personId = taker
   const handed: Area = { ...without(area), holderIds: area.holderIds.map((p) => (p === from ? personId : p)) }
   const held = area.weekly ? tookWeekly(handed, from, personId, today) : handed
   const chores = h.chores.map((c) => {

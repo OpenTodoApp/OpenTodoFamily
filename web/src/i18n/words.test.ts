@@ -11,6 +11,8 @@ const files = [
   'src/app/WhoCan.tsx',
   'src/app/ThisWeek.tsx',
   'src/app/Area.tsx',
+  'src/app/WeekCard.tsx',
+  'src/app/Settings.tsx',
 ]
 
 /**

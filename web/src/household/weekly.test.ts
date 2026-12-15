@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { answerArea, hold, passArea } from './areas'
+import { answerArea, hold, offerArea, passArea, takeBackArea } from './areas'
 import { addDays } from './days'
 import type { Chore, Household, Person } from './types'
 import { anchored, fromThisWeek, setWeekly, thisWeek, turnWeeks, weekOf } from './weekly'
@@ -110,5 +110,33 @@ describe('a room in turns', () => {
     expect(holderOf(weekly.household, 'dishes')).toBe('ari')
     expect(weekly.household.chores[0].turns).toBeUndefined()
     expect(weekly.undo(weekly.household)).toEqual(h)
+  })
+})
+
+describe('an offer to take a room', () => {
+  it('asks whoever holds it, who alone answers; the room and its chores move', () => {
+    const offered = offerArea(home(), 'kitchen', 'sam').household
+    expect(kitchen(offered).passing).toEqual({ from: 'ari', to: 'sam', offered: true })
+    expect(answerArea(offered, 'kitchen', 'sam', true, monday).household).toBe(offered)
+    const taken = answerArea(offered, 'kitchen', 'ari', true, monday).household
+    expect(kitchen(taken).holderIds).toEqual(['sam'])
+    expect(kitchen(taken).passing).toBeUndefined()
+    expect(holderOf(taken, 'dishes')).toBe('sam')
+  })
+
+  it('taken back by whoever offered, and never to oneself or twice', () => {
+    const offered = offerArea(home(), 'kitchen', 'sam').household
+    expect(takeBackArea(offered, 'kitchen', 'ari').household).toBe(offered)
+    expect(kitchen(takeBackArea(offered, 'kitchen', 'sam').household).passing).toBeUndefined()
+    expect(offerArea(offered, 'kitchen', 'noor').household).toBe(offered)
+    const h = home()
+    expect(offerArea(h, 'kitchen', 'ari').household).toBe(h)
+  })
+
+  it('in a room in turns, the turns go on from who took it', () => {
+    const h = setWeekly(home(), 'kitchen', ['ari', 'sam', 'noor'], monday).household
+    const taken = answerArea(offerArea(h, 'kitchen', 'noor').household, 'kitchen', 'ari', true, monday).household
+    expect(kitchen(taken).holderIds).toEqual(['noor'])
+    expect(kitchen(turnWeeks(taken, addDays(monday, 7))).holderIds).toEqual(['ari'])
   })
 })

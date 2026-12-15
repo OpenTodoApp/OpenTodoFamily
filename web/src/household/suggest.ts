@@ -23,8 +23,11 @@ export function askedToday(h: Household, today: Day, now: number): Map<string, s
   const out = new Map<string, string>()
   if (new Date(now).getHours() < suggestFrom) return out
   const start = new Date(`${today}T00:00:00`).getTime()
+  // The server counts them, as it knows more than the last days; a home kept in the browser counts its own.
   const done = (id: string) =>
-    h.completions.filter((c) => c.personId === id && c.at >= start - fortnight && c.at < start).length
+    h.load?.lately
+      ? (h.load.lately[id] ?? 0)
+      : h.completions.filter((c) => c.personId === id && c.at >= start - fortnight && c.at < start).length
   const people = inSharedOrder(h.people.filter((p) => p.account && !isAway(h, p.id, today)))
   const ranked = people.map((p, i) => ({ id: p.id, n: done(p.id), i })).sort((a, b) => a.n - b.n || a.i - b.i)
   if (!ranked.length) return out

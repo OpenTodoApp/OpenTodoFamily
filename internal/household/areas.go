@@ -20,6 +20,9 @@ func (m *Home) writeArea(ctx context.Context, by Actor, v *view, a *Area) error 
 			return errMissing
 		}
 		asked = from.Name + Arrow + to.Name
+		if a.Passing.Offered {
+			asked = from.Name + Offer + to.Name
+		}
 	}
 	fields := map[string]any{v.lists.Who: orNull(v.names(a.HolderIDs)), v.lists.Asked: orNull(asked)}
 	if a.Weekly != nil {
@@ -180,11 +183,31 @@ func (m *Home) Pass(ctx context.Context, by Actor, areaID, to string) (Undo, err
 		if v.person(to) == nil || slices.Contains(a.HolderIDs, to) {
 			return errMissing
 		}
-		a.Passing = &Passing{by.ID, to}
+		a.Passing = &Passing{From: by.ID, To: to}
 		return nil
 	})
 	if err == nil {
-		m.tell(News{Asked, areaID, Passing{by.ID, to}})
+		m.tell(News{Asked, areaID, Passing{From: by.ID, To: to}})
+	}
+	return undo, err
+}
+
+// OfferToTake asks whoever holds an area alone to give it to the person asking. Nothing moves until they accept.
+func (m *Home) OfferToTake(ctx context.Context, by Actor, areaID string) (Undo, error) {
+	if by.Shared {
+		return nil, errNotYours
+	}
+	var p Passing
+	undo, err := m.onArea(ctx, by, areaID, func(_ *view, a *Area) error {
+		if len(a.HolderIDs) != 1 || a.HolderIDs[0] == by.ID || a.Passing != nil {
+			return errTaken
+		}
+		p = Passing{From: a.HolderIDs[0], To: by.ID, Offered: true}
+		a.Passing = &p
+		return nil
+	})
+	if err == nil {
+		m.tell(News{Asked, areaID, p})
 	}
 	return undo, err
 }
@@ -192,7 +215,7 @@ func (m *Home) Pass(ctx context.Context, by Actor, areaID, to string) (Undo, err
 // TakeBack withdraws what Pass asked.
 func (m *Home) TakeBack(ctx context.Context, by Actor, areaID string) (Undo, error) {
 	return m.onArea(ctx, by, areaID, func(_ *view, a *Area) error {
-		if a.Passing == nil || a.Passing.From != by.ID || by.Shared {
+		if a.Passing == nil || by.Shared || (a.Passing.Offered && a.Passing.To != by.ID) || (!a.Passing.Offered && a.Passing.From != by.ID) {
 			return errNotYours
 		}
 		a.Passing = nil
@@ -200,19 +223,20 @@ func (m *Home) TakeBack(ctx context.Context, by Actor, areaID string) (Undo, err
 	})
 }
 
-// Answer accepts an area, with its open chores, or declines it. personID is who answers.
+// Answer accepts an area, with its open chores, or declines it. personID is who answers: the one asked to take it, or
+// whoever holds it when someone offered to take it.
 func (m *Home) Answer(ctx context.Context, by Actor, areaID, personID string, accepts bool) (Undo, error) {
 	if personID != by.ID && !by.Shared {
 		// Someone without an account answers on the shared screen, or through whoever helps them.
 		return nil, errNotYours
 	}
 	var moved, inTurns []Chore
-	from := ""
+	from, to, offered := "", personID, false
 	undoArea, err := m.onArea(ctx, by, areaID, func(v *view, a *Area) error {
-		if a.Passing == nil || a.Passing.To != personID {
+		if a.Passing == nil || (a.Passing.Offered && a.Passing.From != personID) || (!a.Passing.Offered && a.Passing.To != personID) {
 			return errTaken
 		}
-		from = a.Passing.From
+		from, to, offered = a.Passing.From, a.Passing.To, a.Passing.Offered
 		a.Passing = nil
 		if !accepts {
 			return nil
@@ -222,10 +246,10 @@ func (m *Home) Answer(ctx context.Context, by Actor, areaID, personID string, ac
 				inTurns = append(inTurns, c)
 			}
 		}
-		a.HolderIDs = slices.DeleteFunc(a.HolderIDs, func(id string) bool { return id == personID })
-		a.HolderIDs[slices.Index(a.HolderIDs, from)] = personID
+		a.HolderIDs = slices.DeleteFunc(a.HolderIDs, func(id string) bool { return id == to })
+		a.HolderIDs[slices.Index(a.HolderIDs, from)] = to
 		if a.Weekly != nil {
-			tookWeekly(a, from, personID, m.today())
+			tookWeekly(a, from, to, m.today())
 		}
 		for _, c := range v.areaChores(areaID) {
 			if is(c.HolderID, &from) && c.Turns == nil {
@@ -237,17 +261,17 @@ func (m *Home) Answer(ctx context.Context, by Actor, areaID, personID string, ac
 	if err != nil {
 		return nil, err
 	}
-	m.tell(News{Answered, areaID, Passing{from, personID}})
-	if err := m.handOver(ctx, by, moved, &from, &personID); err != nil {
+	m.tell(News{Answered, areaID, Passing{From: from, To: to, Offered: offered}})
+	if err := m.handOver(ctx, by, moved, &from, &to); err != nil {
 		return nil, err
 	}
 	undo := func(ctx context.Context, by Actor) error {
-		return errors.Join(undoArea(ctx, by), m.handOver(ctx, by, moved, &personID, &from))
+		return errors.Join(undoArea(ctx, by), m.handOver(ctx, by, moved, &to, &from))
 	}
 	return m.follow(ctx, by, undo, inTurns, func(turns []string) []string {
-		turns = slices.DeleteFunc(slices.Clone(turns), func(id string) bool { return id == personID })
+		turns = slices.DeleteFunc(slices.Clone(turns), func(id string) bool { return id == to })
 		if i := slices.Index(turns, from); i >= 0 {
-			turns[i] = personID
+			turns[i] = to
 		}
 		return turns
 	})

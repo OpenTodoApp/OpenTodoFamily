@@ -297,6 +297,8 @@ export const it: Messages = {
   takeBack: 'Lascia stare',
   asked: (p, a) => `${p} ti chiede di occuparti di ${a}`,
   askedOther: (p, to, a) => `${to}, ${p} ti chiede di occuparti di ${a}`,
+  offered: (p, a) => `${p} vorrebbe occuparsi di ${a}`,
+  offeredOther: (p, to, a) => `${to}, ${p} vorrebbe occuparsi di ${a}`,
   accept: 'Ci penso io',
   notNow: 'Non ora',
   whoAreYou: 'Chi sei?',

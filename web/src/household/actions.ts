@@ -1,4 +1,4 @@
-import { answerArea, changeArea, hold, passArea, removeArea, takeBackArea } from './areas'
+import { answerArea, changeArea, hold, offerArea, passArea, removeArea, takeBackArea } from './areas'
 import { changeCalendar, removeCalendar, type CalendarInput } from './calendars'
 import { addDate, changeDate, removeDate, type DateInput } from './dates'
 import { dayOf } from './days'
@@ -41,6 +41,11 @@ type Doing =
   | { type: 'takeBack'; area: string }
   | { type: 'hold' | 'answer'; area: string; person: string; on: boolean }
   | { type: 'pass'; area: string; person: string }
+  /** "Thank you" to someone of the home; `id` keeps it once. */
+  | { type: 'thank'; person: string }
+  | { type: 'setWeekCard'; on: boolean }
+  /** Asks whoever holds an area to give it to me. */
+  | { type: 'offer'; area: string }
   /** Puts a room in turns week by week, whose week it is first; fewer than two take it out of turns. */
   | { type: 'setWeekly'; area: string; order: string[] }
   | { type: 'addShopping'; entries: Placed[] }
@@ -124,6 +129,20 @@ export function apply(h: Household, a: Action, { me, now }: By): Change {
       return hold(h, a.area, a.person, a.on, dayOf(new Date(now)))
     case 'pass':
       return passArea(h, a.area, me, a.person)
+    case 'thank': {
+      if (a.person === me || h.thanks?.some((t) => t.id === a.id)) return { household: h, undo: (now) => now }
+      const thanks = { id: a.id, from: me, at: now, to: a.person }
+      return {
+        household: { ...h, thanks: [...(h.thanks ?? []), thanks] },
+        undo: (x) => ({ ...x, thanks: x.thanks?.filter((t) => t !== thanks) }),
+      }
+    }
+    case 'setWeekCard': {
+      const was = h.weekCardOff
+      return { household: { ...h, weekCardOff: !a.on }, undo: (x) => ({ ...x, weekCardOff: was }) }
+    }
+    case 'offer':
+      return offerArea(h, a.area, me)
     case 'takeBack':
       return takeBackArea(h, a.area, me)
     case 'answer':

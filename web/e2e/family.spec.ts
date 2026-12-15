@@ -141,6 +141,90 @@ test.describe('A free chore, suggested to one person', () => {
   })
 })
 
+test.describe('The week at a glance', () => {
+  /** The next such weekday, at this hour: 0 is Sunday, 1 Monday. */
+  const on = async (page: Page, weekday: number, hour: number) => {
+    const t = new Date()
+    t.setDate(t.getDate() + ((weekday - t.getDay() + 7) % 7 || 7))
+    t.setHours(hour, 0, 0, 0)
+    await page.clock.setFixedTime(t)
+  }
+  const card = (page: Page) => page.getByRole('region', { name: 'The week' })
+
+  test('on Monday, at the top of Today: shapes without numbers, a sentence about the home, closed for the week', async ({
+    page,
+  }) => {
+    await on(page, 1, 10)
+    await open(page, 'sample=generations')
+    await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('The week')
+    await expect(page.getByRole('img', { name: /^Thinking:/ })).toHaveAccessibleName(
+      'Thinking: mostly Toni, a little Ari, and a little Noor',
+    )
+    await expect(card(page)).toContainText('the thinking was mostly in one place')
+    await expect(card(page)).not.toContainText(/\d/)
+    await audit(page)
+    await page.getByRole('button', { name: 'Close the week' }).click()
+    await expect(page.getByRole('heading', { name: 'The week' })).toHaveCount(0)
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Yours' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'The week' })).toHaveCount(0)
+  })
+
+  test('from Sunday at six, and not on Wednesday, nor on the shared screen', async ({ page }) => {
+    await on(page, 0, 17)
+    await open(page, 'sample=generations')
+    await expect(page.getByRole('heading', { name: 'Yours' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'The week' })).toHaveCount(0)
+    await on(page, 0, 19)
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'The week' })).toBeVisible()
+    await on(page, 3, 10)
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Yours' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'The week' })).toHaveCount(0)
+    await on(page, 1, 10)
+    await page.setViewportSize(tablet)
+    await open(page, 'sample=generations&shared=1')
+    await expect(page.getByText('Set the table').first()).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'The week' })).toHaveCount(0)
+  })
+
+  test('“I’ll take something” asks whoever looks after the room that weighed most', async ({ page }) => {
+    await on(page, 1, 10)
+    await open(page, 'sample=generations')
+    await page.getByRole('button', { name: 'I’ll take something' }).click()
+    await expect(page.getByRole('status')).toContainText('You offered to look after Pets')
+    await expect(card(page)).toHaveCount(0)
+    await page.getByRole('link', { name: 'Cleaning' }).click()
+    await page.getByRole('button', { name: /^Pets/ }).click()
+    await expect(page.getByRole('dialog')).toContainText('Waiting for Luce to answer')
+    await page.getByRole('button', { name: 'Never mind' }).click()
+    await expect(page.getByRole('dialog')).not.toContainText('Waiting')
+  })
+
+  test('“Thank you” is said once in Today of whoever it is for', async ({ page }) => {
+    await on(page, 1, 10)
+    await open(page, 'sample=generations')
+    await page.getByRole('button', { name: 'Thank you' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Noor' }).click()
+    await expect(page.getByRole('status')).toContainText('Said to Noor')
+    await open(page, 'sample=generations&as=noor')
+    await expect(page.getByText('Ari says thank you')).toBeVisible()
+    await page.reload()
+    await expect(card(page)).toBeVisible()
+    await expect(page.getByText('Ari says thank you')).toHaveCount(0)
+  })
+
+  test('turned off in Settings, for the whole home', async ({ page }) => {
+    await on(page, 1, 10)
+    await open(page, 'sample=generations', 'settings')
+    await page.getByLabel('Show the week').uncheck()
+    await page.getByRole('link', { name: 'Today' }).click()
+    await expect(page.getByRole('heading', { name: 'Yours' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'The week' })).toHaveCount(0)
+  })
+})
+
 test.describe('Today on a phone', () => {
   test('starts with what is mine, then what is anyone’s', async ({ page }) => {
     await open(page, 'sample=flatmates')

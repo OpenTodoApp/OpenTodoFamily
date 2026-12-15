@@ -43,6 +43,9 @@ function version() {
 
 export default defineConfig({
   build: {
+    // No list of what each screen needs, ahead: it weighed 3.8 KB on the first load. A home keeps every file on the
+    // device after the first visit, offline, and its server is on the home's own network.
+    modulePreload: false,
     rolldownOptions: {
       output: {
         // The rules of a home are small files that Today needs nearly all of: one chunk, not thirty, is smaller compressed.

@@ -15,6 +15,8 @@ import { Gone } from './Gone'
 import { ItemRow } from './items'
 import { AreaRequests } from './Requests'
 import WhoCan from './WhoCan'
+import WeekCard from './WeekCard'
+import type { Week } from '../household/types'
 import { FROZEN_ISO } from '../stories/clock'
 
 /** Larger parts of screens, with a home of the demo behind them. What is changed here is gone when it is shown again. */
@@ -60,6 +62,37 @@ export const SuggestedChore: Story = {
   name: 'A chore suggested to me',
   parameters: { home: { sample: 'flatmates' } },
   render: () => <Suggested />,
+}
+
+function TheWeek() {
+  const { household } = useSession()
+  return household.load?.week ? <WeekCard week={household.load.week} /> : null
+}
+const weekOf = (week: Partial<Week>) => ({
+  sample: 'generations' as const,
+  change: (h: Household) => ({ ...h, load: { week: { ...h.load!.week!, ...week } } }),
+})
+/**
+ * On Sunday evening and Monday, at the top of Today on each person's own phone: the week of the home as two shapes,
+ * doing and thinking, in the colours of its people, without numbers or names written; one sentence about the home; a
+ * way to take something on, and one to say thank you. Closed, it does not come back that week.
+ */
+export const TheWeekOneSided: Story = {
+  name: 'The week: the thinking in one place',
+  parameters: { home: { sample: 'generations' } },
+  render: () => <TheWeek />,
+}
+export const TheWeekShared: Story = {
+  name: 'The week: shared well',
+  parameters: {
+    home: weekOf({ doing: { toni: 6, ari: 5, noor: 5, kai: 4 }, thinking: { toni: 5, ari: 4, noor: 4, kai: 3 } }),
+  },
+  render: () => <TheWeek />,
+}
+export const TheWeekOther: Story = {
+  name: 'The week: done by few, thought by many',
+  parameters: { home: weekOf({ doing: { toni: 12, ari: 2 }, thinking: { toni: 5, ari: 4, noor: 3 } }) },
+  render: () => <TheWeek />,
 }
 
 function Items() {

@@ -78,7 +78,7 @@ func TestOddData(t *testing.T) {
 	if ari, bo := h.named("ari"), h.named("Bo"); ari.Icon != "dragon" || !slices.Contains(hues, ari.Hue) || bo.Icon != "turtle" || bo.Hue != "teal" {
 		t.Errorf("%+v %+v", ari, bo)
 	}
-	if len(h.Areas) != 2 || h.Areas[0].Name != "Kitchen" || !slices.Equal(h.Areas[0].HolderIDs, []string{"sam", "bo"}) || h.Areas[0].Passing == nil || *h.Areas[0].Passing != (Passing{"sam", "ari"}) {
+	if len(h.Areas) != 2 || h.Areas[0].Name != "Kitchen" || !slices.Equal(h.Areas[0].HolderIDs, []string{"sam", "bo"}) || h.Areas[0].Passing == nil || *h.Areas[0].Passing != (Passing{From: "sam", To: "ari"}) {
 		t.Errorf("areas: %+v", h.Areas)
 	}
 	if h.Areas[1].Passing != nil {

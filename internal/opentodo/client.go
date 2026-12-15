@@ -390,13 +390,16 @@ type Task struct {
 	Due         *Due   `json:"due"`
 	Recurrence  string `json:"recurrence"`
 	// Rotation are the accounts that take turns on a repeating task, in order.
-	Rotation    []string       `json:"rotation"`
-	CompletedAt *Millis        `json:"completed_at"`
-	CompletedBy string         `json:"completed_by"`
-	Skipped     bool           `json:"skipped"`
-	DeletedAt   *Millis        `json:"deleted_at"`
-	Position    float64        `json:"position"`
-	Fields      map[string]any `json:"fields"`
+	Rotation    []string `json:"rotation"`
+	CompletedAt *Millis  `json:"completed_at"`
+	CompletedBy string   `json:"completed_by"`
+	CreatedAt   *Millis  `json:"created_at"`
+	// CreatedBy is the account that made the task; empty when this OpenTodo does not say it, or for older tasks.
+	CreatedBy string         `json:"created_by"`
+	Skipped   bool           `json:"skipped"`
+	DeletedAt *Millis        `json:"deleted_at"`
+	Position  float64        `json:"position"`
+	Fields    map[string]any `json:"fields"`
 	// SeriesID and OccurrenceDate are set on the record of one finished day of a repeating task.
 	SeriesID       string `json:"series_id"`
 	OccurrenceDate string `json:"occurrence_date"`

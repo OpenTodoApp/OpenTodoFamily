@@ -1,4 +1,4 @@
-import { addDays } from '../household/days'
+import { addDays, mondayOf } from '../household/days'
 import { hues, type Chore, type Day, type HomeDate, type Household, type Person, type Repeat } from '../household/types'
 import type { Lang } from '../i18n'
 
@@ -218,6 +218,15 @@ const generations: Build = (today, lang) => {
     outside: [{ ...mia, ready: true }],
     roles: [{ id: 'small', name: s('Piccole mani', 'Small hands'), people: false, chores: false }],
     people: [noor, toni, ari, { ...luce, roleId: 'small' }, { ...bo, roleId: 'small' }, kai],
+    // The week the app looks back on: on a Monday the one before. Its thinking was mostly Toni's.
+    load: {
+      week: {
+        from: mondayOf(today) === today ? addDays(today, -7) : mondayOf(today),
+        doing: { toni: 9, ari: 7, noor: 4, luce: 3, kai: 2 },
+        thinking: { toni: 16, ari: 2, noor: 1 },
+        rooms: { kitchen: 14, pets: 6, laundry: 4 },
+      },
+    },
     areas: [
       {
         id: 'kitchen',

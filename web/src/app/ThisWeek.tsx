@@ -5,41 +5,66 @@ import { Card } from '../ui/layout'
 import { useSession } from './context'
 
 const key = 'family-week-said'
+const thanksKey = 'family-thanks-seen'
 
 /** Its words, apart: Today loads this only when a room in turns is this person's. */
 const words = (lang: 'en' | 'it') =>
   lang === 'it'
-    ? (rooms: string) => `Questa settimana tocca a te: ${rooms}`
-    : (rooms: string) => `This week it’s yours: ${rooms}`
+    ? {
+        yours: (rooms: string) => `Questa settimana tocca a te: ${rooms}`,
+        thanks: (p: string) => `${p} ti dice grazie`,
+      }
+    : { yours: (rooms: string) => `This week it’s yours: ${rooms}`, thanks: (p: string) => `${p} says thank you` }
 
-/** Says once, on the first Today of the week, which rooms in turns are this person's. Kept on this device only. */
-export default function ThisWeek() {
-  const t = useMessages()
-  const { household, personId, today } = useSession()
-  const week = weekOf(today)
-  const mine = household.areas.filter((a) => a.weekly && a.holderIds[0] === personId)
-  const [said] = useState<string[]>(() => {
+/** What was seen on this device, read once when Today opens. */
+function useSeen<T>(name: string, empty: T): T {
+  const [seen] = useState<T>(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as { week: number; ids: string[] } | null
-      return saved?.week === week ? saved.ids : []
+      return (JSON.parse(localStorage.getItem(name) ?? 'null') as T | null) ?? empty
     } catch {
-      return []
+      return empty
     }
   })
-  const fresh = mine.filter((a) => !said.includes(a.id))
-  const ids = fresh.map((a) => a.id).join()
+  return seen
+}
+
+const keep = (name: string, value: unknown) => {
+  try {
+    localStorage.setItem(name, JSON.stringify(value))
+  } catch {
+    /* said again next time */
+  }
+}
+
+/**
+ * Says once, on this device: which rooms in turns are this person's, on the first Today of the week; and who said thank
+ * you to them.
+ */
+export default function ThisWeek() {
+  const t = useMessages()
+  const w = words(t.lang)
+  const { household, personId, person, today } = useSession()
+  const week = weekOf(today)
+  const said = useSeen<{ week?: number; ids: string[] }>(key, { ids: [] })
+  const saidIds = said.week === week ? said.ids : []
+  const seenThanks = useSeen<string[]>(thanksKey, [])
+  const rooms = household.areas.filter((a) => a.weekly && a.holderIds[0] === personId && !saidIds.includes(a.id))
+  const thanks = (household.thanks ?? []).filter((x) => (x.to ?? personId) === personId && !seenThanks.includes(x.id))
+  const roomIds = rooms.map((a) => a.id).join()
+  const thanksIds = thanks.map((x) => x.id).join()
   useEffect(() => {
-    if (!ids) return
-    try {
-      localStorage.setItem(key, JSON.stringify({ week, ids: [...said, ...ids.split(',')] }))
-    } catch {
-      /* said again next time */
-    }
-  }, [ids, said, week])
-  if (!fresh.length) return null
+    if (roomIds) keep(key, { week, ids: [...(said.week === week ? said.ids : []), ...roomIds.split(',')] })
+    // Those older than a server keeps them need not be remembered either.
+    if (thanksIds) keep(thanksKey, [...seenThanks.slice(-50), ...thanksIds.split(',')])
+  }, [roomIds, thanksIds, said, seenThanks, week])
+  if (!rooms.length && !thanks.length) return null
+  const from = [...new Set(thanks.flatMap((x) => person(x.from)?.name ?? []))]
   return (
-    <Card>
-      <p role="status">{words(t.lang)(new Intl.ListFormat(t.lang).format(fresh.map((a) => a.name)))}</p>
+    <Card role="status" className="flex flex-col gap-1">
+      {rooms.length > 0 && <p>{w.yours(new Intl.ListFormat(t.lang).format(rooms.map((a) => a.name)))}</p>}
+      {from.map((name) => (
+        <p key={name}>{w.thanks(name)}</p>
+      ))}
     </Card>
   )
 }

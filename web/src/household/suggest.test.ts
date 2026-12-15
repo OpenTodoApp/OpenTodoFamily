@@ -57,6 +57,11 @@ describe('a free chore is suggested to one person', () => {
     expect(Object.fromEntries(askedToday(h, today, at(13)))).toEqual({ bins: 'ari' })
   })
 
+  it('the server’s counts, when it sends them, and not the last days it sends', () => {
+    const h = home({ load: { lately: { sam: 9, ari: 2, noor: 5 } } })
+    expect(askedToday(h, today, at(13)).get('bins')).toBe('ari')
+  })
+
   it('equal counts go by the order of the kitchen tablet', () => {
     const h = home({ people: [person('ari', { place: 2 }), person('sam', { place: 1 })], completions: [] })
     expect(askedToday(h, today, at(13)).get('bins')).toBe('sam')
