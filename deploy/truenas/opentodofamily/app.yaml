@@ -1,5 +1,5 @@
 # Written by scripts/deploy.mjs.
-app_version: 0.3.0
+app_version: 0.4.0
 capabilities: []
 categories:
 - productivity

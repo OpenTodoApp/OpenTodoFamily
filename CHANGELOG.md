@@ -3,7 +3,7 @@
 What changed for the people who use or run OpenTodoFamily. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0, a new 0.x may need a step, and it is written here.
 
-## Unreleased
+## 0.4.0 - 2026-12-15
 
 - **The kitchen tablet is for everyone, also those who do not read well yet.** Each person has a large column with their
   face, and each chore a picture and a row that is ticked with one touch. Someone who is done steps aside to a row of
@@ -14,6 +14,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Home → On the kitchen tablet** chooses the order of people there. Without one, those without an account come first.
 - On the shopping list, what you picked up is **In the cart**, no longer "Taken" as if it were a chore.
 - A birthday says, under its field, that it wants the day someone was born, and that Family counts down to the next one.
+
+Nothing to do when you update.
 
 ## 0.3.0 - 2026-12-15
 
