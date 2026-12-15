@@ -315,6 +315,37 @@ test.describe('Areas', () => {
     await expect(group(page, 'Yours')).toContainText('Clean the bathroom')
   })
 
+  test('a week each: whose week it is first, said once in their Today, and back to one', async ({ page }) => {
+    await open(page, 'sample=flatmates&as=ari', 'cleaning')
+    await page.getByRole('button', { name: /^Bathroom/ }).click()
+    await page.getByRole('button', { name: 'Change who looks after it' }).click()
+    await expect(page.getByLabel('A week each')).toHaveCount(0)
+    await page.getByRole('group', { name: 'Who looks after it' }).getByRole('button', { name: 'Ari' }).click()
+    await page.getByLabel('A week each').check()
+    await expect(page.getByRole('dialog')).toContainText('This week Sam, then Ari')
+    await audit(page)
+    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: /^Bathroom/ }).click()
+    await expect(page.getByRole('dialog')).toContainText('This week Sam, then Ari')
+    await page.getByRole('button', { name: 'Close' }).click()
+
+    await open(page, 'sample=flatmates&as=sam')
+    await expect(page.getByRole('status').filter({ hasText: 'This week it’s yours: Bathroom' })).toBeVisible()
+    await expect(group(page, 'Yours')).toContainText('Clean the bathroom')
+    await page.reload()
+    await expect(group(page, 'Yours')).toContainText('Clean the bathroom')
+    await expect(page.getByText('This week it’s yours')).toHaveCount(0)
+
+    await open(page, 'sample=flatmates&as=ari', 'cleaning')
+    await page.getByRole('button', { name: /^Bathroom/ }).click()
+    await page.getByRole('button', { name: 'Change who looks after it' }).click()
+    await page.getByLabel('A week each').uncheck()
+    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: /^Bathroom/ }).click()
+    await expect(page.getByRole('dialog')).not.toContainText('This week')
+    await expect(page.getByRole('dialog')).toContainText('Sam')
+  })
+
   test('a cleaning plan in three steps, and one Undo', async ({ page }) => {
     await open(page, 'sample=river', 'cleaning')
     await page.getByRole('button', { name: 'Make the cleaning plan' }).click()

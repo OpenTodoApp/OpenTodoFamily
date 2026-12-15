@@ -104,6 +104,8 @@ export interface Area {
   holderIds: string[]
   /** A request to hand the area over that waits for an answer. */
   passing?: { from: string; to: string }
+  /** In turns week by week: its people in turn order, turned so that whose week it is follows from the date. */
+  weekly?: string[]
 }
 
 /** A part of a list, such as an aisle of the store, or a mealtime. */

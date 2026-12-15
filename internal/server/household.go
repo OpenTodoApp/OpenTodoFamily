@@ -206,6 +206,8 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 		return h.Hold(ctx, by, a.Area, person, a.On)
 	case "pass":
 		return h.Pass(ctx, by, a.Area, person)
+	case "setWeekly":
+		return h.SetWeekly(ctx, by, a.Area, a.Order)
 	case "takeBack":
 		return h.TakeBack(ctx, by, a.Area)
 	case "answer":

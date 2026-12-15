@@ -816,6 +816,33 @@ test('a cleaning plan on two phones, done in turns', async ({ browser, home }) =
   await expect(aris.getByLabel('How often: Cooker hood')).toHaveValue('180')
 })
 
+test('a week each, set on one phone, kept by the server and seen on the other', async ({ browser, home }) => {
+  const sams = await enter(browser, home, home.sam)
+  const aris = await enter(browser, home, home.ari)
+  await aris.getByRole('link', { name: 'Cleaning' }).click()
+  await aris.getByRole('button', { name: 'Make the cleaning plan' }).click()
+  const sheet = aris.getByRole('dialog')
+  await sheet.getByRole('button', { name: 'Bathroom', exact: true }).click()
+  await sheet.getByRole('button', { name: 'Next' }).click()
+  await sheet.getByRole('button', { name: 'Next' }).click()
+  for (const name of ['Sam', 'Ari'])
+    await sheet.getByRole('group', { name: 'Bathroom' }).getByRole('button', { name }).click()
+  await sheet.getByRole('button', { name: /^Make the plan/ }).click()
+  await aris.getByRole('button', { name: /^Bathroom/ }).click()
+  await sheet.getByRole('button', { name: 'Change who looks after it' }).click()
+  await sheet.getByLabel('A week each').check()
+  await sheet.getByRole('button', { name: 'Save' }).click()
+
+  await sams.reload()
+  await expect(sams.getByRole('status').filter({ hasText: 'This week it’s yours: Bathroom' })).toBeVisible()
+  await sams.getByRole('link', { name: 'Cleaning' }).click()
+  await sams.getByRole('button', { name: /^Bathroom/ }).click()
+  await expect(sams.getByRole('dialog')).toContainText('This week Sam, then Ari')
+  await aris.reload()
+  await aris.getByRole('button', { name: /^Bathroom/ }).click()
+  await expect(aris.getByRole('dialog')).toContainText('This week Sam, then Ari')
+})
+
 test('a birthday on two phones and in the kitchen', async ({ browser, home }) => {
   const sams = await enter(browser, home, home.sam)
   const screen = await enter(browser, home, home.ari, tablet, true)

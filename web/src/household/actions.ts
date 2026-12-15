@@ -2,6 +2,7 @@ import { answerArea, changeArea, hold, passArea, removeArea, takeBackArea } from
 import { changeCalendar, removeCalendar, type CalendarInput } from './calendars'
 import { addDate, changeDate, removeDate, type DateInput } from './dates'
 import { dayOf } from './days'
+import { setWeekly } from './weekly'
 import { setAway } from './turns'
 import { addChore, changeChore, giveBack, removeChore, take, tick, type ChoreInput } from './chores'
 import {
@@ -40,6 +41,8 @@ type Doing =
   | { type: 'takeBack'; area: string }
   | { type: 'hold' | 'answer'; area: string; person: string; on: boolean }
   | { type: 'pass'; area: string; person: string }
+  /** Puts a room in turns week by week, whose week it is first; fewer than two take it out of turns. */
+  | { type: 'setWeekly'; area: string; order: string[] }
   | { type: 'addShopping'; entries: Placed[] }
   /** On Shopping or another list. */
   | { type: 'tickItem'; item: string; on: boolean }
@@ -118,13 +121,15 @@ export function apply(h: Household, a: Action, { me, now }: By): Change {
     case 'removeArea':
       return removeArea(h, a.area, a.chores)
     case 'hold':
-      return hold(h, a.area, a.person, a.on)
+      return hold(h, a.area, a.person, a.on, dayOf(new Date(now)))
     case 'pass':
       return passArea(h, a.area, me, a.person)
     case 'takeBack':
       return takeBackArea(h, a.area, me)
     case 'answer':
-      return answerArea(h, a.area, a.person, a.on)
+      return answerArea(h, a.area, a.person, a.on, dayOf(new Date(now)))
+    case 'setWeekly':
+      return setWeekly(h, a.area, a.order, dayOf(new Date(now)))
     case 'addShopping':
       return addShopping(h, a.id, a.entries)
     case 'tickItem':

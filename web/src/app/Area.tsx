@@ -6,7 +6,8 @@ import { every, givenTo, goesWith, intervals, moreOrLess } from '../household/ro
 import type { Area, Chore, Repeat } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button, Sheet } from '../ui/controls'
-import { TextField } from '../ui/fields'
+import { CheckField, TextField } from '../ui/fields'
+import { fromThisWeek } from '../household/weekly'
 import { Face, FaceButton } from '../ui/Face'
 import { useSay } from '../ui/Toast'
 import { Tick } from '../ui/Tick'
@@ -15,6 +16,22 @@ import { ChoreForm } from './ChoreForm'
 import { useSession } from './context'
 import { useChoreActions, WhoDidIt } from './ticking'
 import { Card, CardList, labelClass } from '../ui/layout'
+
+/** The words of a room in turns, apart: only this sheet needs them. */
+export const weekWords = (lang: 'en' | 'it') => {
+  const list = (names: string[]) => new Intl.ListFormat(lang).format(names)
+  return lang === 'it'
+    ? {
+        weekly: 'Una settimana a testa',
+        weeklyHint: 'Ogni settimana tutto a una persona: notarlo, ricordarlo, farlo. Cambia il lunedì.',
+        order: ([first, ...rest]: string[]) => `Questa settimana ${first}, poi ${list(rest)}`,
+      }
+    : {
+        weekly: 'A week each',
+        weeklyHint: 'Each week all of it is one person’s: noticing, remembering, doing. It changes on Monday.',
+        order: ([first, ...rest]: string[]) => `This week ${first}, then ${list(rest)}`,
+      }
+}
 
 /** Who looks after an area, and has its chores: nobody, one, or several in turns. */
 export function Holders({
@@ -167,14 +184,15 @@ function AreaChores({ area, onEdit, onAsk }: { area: Area; onEdit: (c: Chore) =>
 
 export function AreaSheet({ area, onClose }: { area: Area; onClose: () => void }) {
   const t = useMessages()
-  const { act, household, person, personId, shared, allowed, store } = useSession()
+  const { act, household, person, personId, shared, allowed, store, today } = useSession()
   const [editing, setEditing] = useState(false)
   const [chore, setChore] = useState<{ id: string; asking: boolean }>()
   const [back] = useState(() => () => setChore(undefined))
   const [holding, setHolding] = useState(false)
   const to = person(area.passing?.to)
   const turning = choresOf(household, area.id).some((c) => c.turns && goesWith(c, area.holderIds))
-  const below = to ? t.passing(to.name) : turning && t.inTurns
+  const week = area.weekly && weekWords(t.lang).order(fromThisWeek(area.weekly, today).map((id) => person(id)!.name))
+  const below = to ? t.passing(to.name) : (week ?? (turning && t.inTurns))
   const opened = household.chores.find((c) => c.id === (chore && store.idNow(chore.id)) && !c.finished)
   if (holding) return <WhoHolds area={area} onClose={() => setHolding(false)} onSaved={onClose} />
   if (editing) return <AreaForm area={area} onClose={onClose} />
@@ -231,14 +249,24 @@ export function AreaSheet({ area, onClose }: { area: Area; onClose: () => void }
 function WhoHolds({ area, onClose, onSaved }: { area: Area; onClose: () => void; onSaved: () => void }) {
   const t = useMessages()
   const say = useSay()
-  const { act, person, personId, allowed } = useSession()
-  const [ids, setIds] = useState(area.holderIds)
-  const added = ids.filter((id) => !area.holderIds.includes(id))
-  const removed = area.holderIds.filter((id) => !ids.includes(id))
+  const { act, person, personId, allowed, today } = useSession()
+  const w = weekWords(t.lang)
+  const [was] = useState(() => (area.weekly ? fromThisWeek(area.weekly, today) : area.holderIds))
+  const [ids, setIds] = useState(was)
+  const [weekly, setWeekly] = useState(!!area.weekly)
+  // Who may change the chores decides the turns; anyone else joins or leaves them, as they would hold a room.
+  const turnsByHand = allowed('chores') && (weekly || !!area.weekly)
+  const added = ids.filter((id) => !was.includes(id))
+  const removed = was.filter((id) => !ids.includes(id))
   const mineTo = added.length === 1 && removed.length === 1 && removed[0] === personId ? person(added[0]) : undefined
   const asked = mineTo && (mineTo.account || !allowed('chores')) ? mineTo : undefined
   const save = () => {
-    if (asked) {
+    if (turnsByHand) {
+      const undo = act({ type: 'setWeekly', area: area.id, order: weekly ? ids : [] })
+      if (undo) say(t.changed(area.name), undo)
+      return onSaved()
+    }
+    if (asked && !area.weekly) {
       act({ type: 'pass', area: area.id, person: asked.id })
       return onClose()
     }
@@ -251,7 +279,7 @@ function WhoHolds({ area, onClose, onSaved }: { area: Area; onClose: () => void;
     <Sheet title={area.name} onClose={onClose}>
       <Holders
         label={t.heldBy}
-        hint={ids.length > 1 ? t.inTurns : undefined}
+        hint={ids.length > 1 && !weekly ? t.inTurns : undefined}
         ids={ids}
         // Without a say over chores, only oneself, or one person in one's own place.
         disabled={(id) =>
@@ -261,12 +289,18 @@ function WhoHolds({ area, onClose, onSaved }: { area: Area; onClose: () => void;
           setIds((now) => {
             if (now.includes(id)) return now.filter((p) => p !== id)
             // Back in one's own place, nobody is asked to take it.
-            return id === personId && !allowed('chores') ? [...new Set([...area.holderIds, id])] : [...now, id]
+            return id === personId && !allowed('chores') ? [...new Set([...was, id])] : [...now, id]
           })
         }
       />
+      {allowed('chores') && (ids.length > 1 || weekly) && (
+        <CheckField label={w.weekly} hint={w.weeklyHint} on={weekly} set={setWeekly} />
+      )}
+      {weekly && ids.length > 1 && (
+        <p className="-mt-2 text-sm text-soft">{w.order(ids.map((id) => person(id)!.name))}</p>
+      )}
       <Button kind="main" onClick={save}>
-        {asked ? t.ask(asked.name) : t.save}
+        {asked && !area.weekly ? t.ask(asked.name) : t.save}
       </Button>
     </Sheet>
   )

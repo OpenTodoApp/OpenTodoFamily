@@ -1,6 +1,8 @@
 import { whose } from './chores'
 import { follow } from './rooms'
-import type { Area, Change, Household } from './types'
+import type { Area, Change, Day, Household } from './types'
+import { joinWeekly, tookWeekly } from './weekly'
+import { dayOf } from './days'
 
 const nothing = (household: Household): Change => ({ household, undo: (h) => h })
 
@@ -33,14 +35,23 @@ export function removeArea(h: Household, areaId: string, withChores: boolean): C
   return { household: { ...h, chores, areas: h.areas.filter((a) => a.id !== areaId) }, undo: () => h }
 }
 
-/** Makes a person one of an area's holders, or no longer one. The chores that go with the area follow. */
-export function hold(h: Household, areaId: string, personId: string, holds: boolean): Change {
+/**
+ * Makes a person one of an area's holders, or no longer one. The chores that go with the area follow. In a room in
+ * turns, it is the turns they join or leave.
+ */
+export function hold(
+  h: Household,
+  areaId: string,
+  personId: string,
+  holds: boolean,
+  today: Day = dayOf(new Date()),
+): Change {
   const area = h.areas.find((a) => a.id === areaId)
-  if (!area || area.holderIds.includes(personId) === holds) return nothing(h)
-  const next: Area = {
-    ...(!holds && area.passing?.from === personId ? without(area) : area),
-    holderIds: holds ? [...area.holderIds, personId] : area.holderIds.filter((p) => p !== personId),
-  }
+  if (!area || (area.weekly ?? area.holderIds).includes(personId) === holds) return nothing(h)
+  const left = !holds && area.passing?.from === personId ? without(area) : area
+  const next: Area = area.weekly
+    ? joinWeekly(left, personId, holds, today)
+    : { ...left, holderIds: holds ? [...area.holderIds, personId] : area.holderIds.filter((p) => p !== personId) }
   const after = follow(swap(h, next), areaId, area.holderIds, () => next.holderIds)
   return { household: after.household, undo: (now) => swap(after.undo(now), area) }
 }
@@ -63,13 +74,20 @@ export function takeBackArea(h: Household, areaId: string, from: string): Change
 }
 
 /** Accepting moves the area and its open chores; "not now" moves nothing. */
-export function answerArea(h: Household, areaId: string, personId: string, accepts: boolean): Change {
+export function answerArea(
+  h: Household,
+  areaId: string,
+  personId: string,
+  accepts: boolean,
+  today: Day = dayOf(new Date()),
+): Change {
   const area = h.areas.find((a) => a.id === areaId)
   if (!area?.passing || area.passing.to !== personId) return nothing(h)
   if (!accepts) return { household: swap(h, without(area)), undo: (now) => swap(now, area) }
 
   const { from } = area.passing
-  const held: Area = { ...without(area), holderIds: area.holderIds.map((p) => (p === from ? personId : p)) }
+  const handed: Area = { ...without(area), holderIds: area.holderIds.map((p) => (p === from ? personId : p)) }
+  const held = area.weekly ? tookWeekly(handed, from, personId, today) : handed
   const chores = h.chores.map((c) => {
     if (c.areaId !== areaId || c.finished || c.turns) return c
     return {

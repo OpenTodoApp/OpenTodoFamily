@@ -9,6 +9,8 @@ const files = [
   'src/app/pictureWords.ts',
   'src/live/copy.ts',
   'src/app/WhoCan.tsx',
+  'src/app/ThisWeek.tsx',
+  'src/app/Area.tsx',
 ]
 
 /**

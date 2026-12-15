@@ -12,6 +12,7 @@ import { Gone } from './Gone'
 import { Group, useChoreRows } from './chores'
 import { useSession } from './context'
 import { useNow } from './useDayline'
+import ThisWeek from './ThisWeek'
 import { suggestFrom } from '../household/midday'
 
 /** Asked for rarely, so they come when they are. */
@@ -94,6 +95,7 @@ function ThisDay() {
       </div>
       <div className="flex flex-col gap-6 empty:hidden lg:col-start-1 lg:row-span-2 lg:row-start-1">
         <AreaRequests />
+        {!helper && <ThisWeek />}
         <Gone list="chores" />
         {starting && allowed('chores') && <FirstChores />}
         {empty}

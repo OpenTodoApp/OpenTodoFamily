@@ -30,9 +30,13 @@ of theirs", so the daily notice does not count it.
 it". "Help" is used only for someone from outside who helps now and then, as in "Link for helping". A unit test reads
 both languages and fails on any other.
 
-**Rooms in turns.** A room's entry in "Who looks after what" gains a field "In turns" ("A turno") with the people in
-order. Every Monday the next one holds the room, and it is said once in their Today: "This week the kitchen is yours".
-Holding a room means its whole thought, as today. Passing a room by hand still works, and moves the turn.
+**Rooms in turns.** "A week each" ("Una settimana a testa") in a room's sheet. Its people are written, in turn order, in
+the field "Turns" of the room's entry in "Who looks after what", turned so that whose week it is follows from the date
+alone: the one at the place of the week, counted in Mondays since 5 January 1970. Nothing else is remembered, and the
+app and the server work it out the same. The server's regular settling gives the room, with its chores, to whose week it
+is, so it changes on Monday also with nobody's app open; a room someone was asked to take waits for the answer. Joining
+or leaving the room joins or leaves the turns; passing it by hand goes on from whoever took it. Today says it once a week,
+on that device: "This week it's yours: Kitchen".
 
 **The week, at a glance.** From Sunday 18:00 to Monday 23:59, a card at the top of Today on every phone with an account,
 never on the shared screen. Inside:

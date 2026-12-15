@@ -199,6 +199,13 @@ func (m *Home) settleAll(ctx context.Context, by Actor) error {
 	if err != nil {
 		return err
 	}
+	if turned, err := m.turnWeeks(ctx, by, v); err != nil {
+		return err
+	} else if turned {
+		if v, err = m.view(ctx, by); err != nil {
+			return err
+		}
+	}
 	ids := []string{}
 	for _, c := range v.Chores {
 		if !c.arranged.settled {

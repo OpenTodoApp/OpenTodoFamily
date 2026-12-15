@@ -21,10 +21,16 @@ func (m *Home) writeArea(ctx context.Context, by Actor, v *view, a *Area) error 
 		}
 		asked = from.Name + Arrow + to.Name
 	}
-	p := map[string]any{
-		"title": a.Name, "description": a.Includes,
-		"fields": map[string]any{v.lists.Who: orNull(v.names(a.HolderIDs)), v.lists.Asked: orNull(asked)},
+	fields := map[string]any{v.lists.Who: orNull(v.names(a.HolderIDs)), v.lists.Asked: orNull(asked)}
+	if a.Weekly != nil {
+		if err := m.field(ctx, by, v, &v.lists.Turns, v.lists.Chores, say(v.lists.Lang).turns); err != nil {
+			return err
+		}
 	}
+	if v.lists.Turns != "" {
+		fields[v.lists.Turns] = orNull(v.names(a.Weekly))
+	}
+	p := map[string]any{"title": a.Name, "description": a.Includes, "fields": fields}
 	if a.entry != "" {
 		_, err := by.Caller.PatchTask(ctx, a.entry, p)
 		return gone(err)
@@ -49,7 +55,7 @@ func (m *Home) onArea(ctx context.Context, by Actor, areaID string, change func(
 		return nil, errMissing
 	}
 	was := *a
-	was.HolderIDs = slices.Clone(a.HolderIDs)
+	was.HolderIDs, was.Weekly = slices.Clone(a.HolderIDs), slices.Clone(a.Weekly)
 	if err := change(v, a); err != nil {
 		return nil, err
 	}
@@ -145,11 +151,13 @@ func (m *Home) Hold(ctx context.Context, by Actor, areaID, personID string, hold
 			return errNotYours
 		}
 		was := slices.Clone(a.HolderIDs)
-		a.HolderIDs = slices.DeleteFunc(a.HolderIDs, func(id string) bool { return id == personID })
-		if holds {
-			a.HolderIDs = append(a.HolderIDs, personID)
-		} else if a.Passing != nil && a.Passing.From == personID {
+		if !holds && a.Passing != nil && a.Passing.From == personID {
 			a.Passing = nil
+		}
+		if a.Weekly != nil { // in a room in turns, it is the turns they join or leave
+			joinWeekly(a, personID, holds, m.today())
+		} else if a.HolderIDs = slices.DeleteFunc(a.HolderIDs, func(id string) bool { return id == personID }); holds {
+			a.HolderIDs = append(a.HolderIDs, personID)
 		}
 		following, now = v.following(areaID, was), a.HolderIDs
 		return nil
@@ -216,6 +224,9 @@ func (m *Home) Answer(ctx context.Context, by Actor, areaID, personID string, ac
 		}
 		a.HolderIDs = slices.DeleteFunc(a.HolderIDs, func(id string) bool { return id == personID })
 		a.HolderIDs[slices.Index(a.HolderIDs, from)] = personID
+		if a.Weekly != nil {
+			tookWeekly(a, from, personID, m.today())
+		}
 		for _, c := range v.areaChores(areaID) {
 			if is(c.HolderID, &from) && c.Turns == nil {
 				moved = append(moved, c)

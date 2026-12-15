@@ -13,7 +13,7 @@
 
 ## Stage B: rooms in turns
 
-- [ ] 2.1 The field "In turns" on a room's entry, the turn on Monday, passing by hand. Verify: Go tests against a real
+- [x] 2.1 The field "In turns" on a room's entry, the turn on Monday, passing by hand. Verify: Go tests against a real
   OpenTodo; browser tests for Monday and passed by hand.
 
 ## Stage C: the week, at a glance

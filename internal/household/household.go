@@ -174,8 +174,11 @@ type Area struct {
 	Includes  string   `json:"includes,omitempty"`
 	HolderIDs []string `json:"holderIds"`
 	Passing   *Passing `json:"passing,omitempty"`
-	entry     string
-	position  float64
+	// Weekly, for a room in turns week by week, is its people in turn order, turned so that whose week it is follows
+	// from the date. It is in the field "Turns" of the room's entry.
+	Weekly   []string `json:"weekly,omitempty"`
+	entry    string
+	position float64
 }
 
 // Passing is a request to hand an area over.
@@ -485,6 +488,9 @@ func (s *source) addAreas(h *Household, l Lists) {
 				continue
 			}
 			a.entry, a.Includes, a.HolderIDs = t.ID, t.Description, h.split(text(t, l.Who))
+			if weekly := h.split(text(t, l.Turns)); len(weekly) > 1 {
+				a.Weekly = weekly
+			}
 			from, to, found := strings.Cut(text(t, l.Asked), strings.TrimSpace(Arrow))
 			if f, t := h.named(strings.TrimSpace(from)), h.named(strings.TrimSpace(to)); found && f != nil && t != nil && slices.Contains(a.HolderIDs, f.ID) {
 				a.Passing = &Passing{f.ID, t.ID}

@@ -11,6 +11,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
   weeks, and only they see it, first in "Who can?", with "Can you take it?": "I'll take it" or "Not today". Nobody else
   sees it, nobody sees a number, and the kitchen tablet shows nothing of it. A chore given back with "I can't today" is
   never offered back to whoever gave it.
+- **A room can go a week each.** In the room's sheet, with two people or more, "A week each" gives all of it to one person
+  each week, from noticing to doing, and it changes hands on Monday by itself, also with nobody's app open. Whoever has
+  it is told once in Today. Handing it over by hand goes on from whoever took it.
 
 ## 0.4.0 - 2026-12-15
 
