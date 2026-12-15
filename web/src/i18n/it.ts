@@ -469,6 +469,7 @@ export const it: Messages = {
     setupIntro: 'OpenTodoFamily lavora sopra uno spazio di OpenTodo. Collega il tuo una volta, per chiunque ci vive.',
     setupPassword:
       'Il tuo account OpenTodo, quello a cui appartiene lo spazio. La password serve adesso e non viene conservata.',
+    setupToken: 'Il tuo account OpenTodo, quello a cui appartiene lo spazio.',
     whichHome: 'Quale spazio è la tua casa?',
     noHome: 'Non hai ancora uno spazio tuo. Creane uno in OpenTodo, invita chi vive con te e torna qui.',
     willMake: 'Riceve queste liste in OpenTodo, per chi vive qui:',

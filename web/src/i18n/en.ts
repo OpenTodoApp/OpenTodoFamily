@@ -473,6 +473,7 @@ export const en = {
     setupCodeHint: 'In the log of this server, unless you chose one when you installed it',
     setupIntro: 'OpenTodoFamily works on top of one OpenTodo workspace. Connect yours once, for everyone.',
     setupPassword: 'Your OpenTodo account, the one that owns the workspace. The password is used now and not kept.',
+    setupToken: 'Your OpenTodo account, the one that owns the workspace.',
     whichHome: 'Which workspace is your home?',
     noHome: 'You do not own a workspace yet. Create one in OpenTodo, invite who lives with you, and come back.',
     willMake: 'It gets these lists in OpenTodo, for whoever lives here:',

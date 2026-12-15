@@ -116,7 +116,7 @@ export default function Setup({
 
   if (!opened) {
     return (
-      <Page title={again ? t.repair : t.door.signIn} text={t.door.setupPassword}>
+      <Page title={again ? t.repair : t.door.signIn} text={way === 'token' ? t.door.setupToken : t.door.setupPassword}>
         <StepForm
           step={step}
           go={t.door.next}
