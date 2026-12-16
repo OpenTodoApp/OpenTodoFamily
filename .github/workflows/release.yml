@@ -46,6 +46,8 @@ jobs:
       packages: write
       id-token: write
       attestations: write
+      # The attestation also records the image as an artifact of the repository.
+      artifact-metadata: write
     env:
       VERSION: ${{ needs.version.outputs.version }}
       GH_TOKEN: ${{ github.token }}
