@@ -1,15 +1,19 @@
 import { useState } from 'react'
 import { askedOf } from '../household/suggest'
 import type { Chore, Day } from '../household/types'
-import { useMessages } from '../i18n'
+import { type Lang, useMessages } from '../i18n'
 import { Button } from '../ui/controls'
 import { Group, useChoreRows } from './chores'
 import { useSession } from './context'
 import { useChoreActions } from './ticking'
 
 /** Its words, apart from the rest: before midday and on a shared screen they are not loaded. */
-const words = (lang: 'en' | 'it') =>
-  lang === 'it' ? { ask: 'Ci pensi tu?', notToday: 'Oggi no' } : { ask: 'Can you take it?', notToday: 'Not today' }
+const words = (lang: Lang) =>
+  ({
+    it: { ask: 'Ci pensi tu?', notToday: 'Oggi no' },
+    de: { ask: 'Übernimmst du das?', notToday: 'Heute nicht' },
+    en: { ask: 'Can you take it?', notToday: 'Not today' },
+  })[lang]
 
 const key = 'family-not-today'
 

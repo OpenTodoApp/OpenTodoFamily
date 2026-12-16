@@ -4,7 +4,7 @@ import { dayOf, daysBetween } from '../household/days'
 import { nameProblem } from '../household/people'
 import { every, givenTo, goesWith, intervals, moreOrLess } from '../household/rooms'
 import type { Area, Chore, Repeat } from '../household/types'
-import { useMessages } from '../i18n'
+import { type Lang, useMessages } from '../i18n'
 import { Button, Sheet } from '../ui/controls'
 import { CheckField, TextField } from '../ui/fields'
 import { fromThisWeek } from '../household/weekly'
@@ -18,8 +18,14 @@ import { useChoreActions, WhoDidIt } from './ticking'
 import { Card, CardList, labelClass } from '../ui/layout'
 
 /** The words of a room in turns, apart: only this sheet needs them. */
-export const weekWords = (lang: 'en' | 'it') => {
+export const weekWords = (lang: Lang) => {
   const list = (names: string[]) => new Intl.ListFormat(lang).format(names)
+  if (lang === 'de')
+    return {
+      weekly: 'Eine Woche pro Person',
+      weeklyHint: 'Jede Woche gehört alles einer Person: bemerken, daran denken, machen. Wechsel ist am Montag.',
+      order: ([first, ...rest]: string[]) => `Diese Woche ${first}, dann ${list(rest)}`,
+    }
   return lang === 'it'
     ? {
         weekly: 'Una settimana a testa',

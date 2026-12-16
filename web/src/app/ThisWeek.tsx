@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { weekOf } from '../household/weekly'
-import { useMessages } from '../i18n'
+import { type Lang, useMessages } from '../i18n'
 import { Card } from '../ui/layout'
 import { useSession } from './context'
 
@@ -8,13 +8,18 @@ const key = 'family-week-said'
 const thanksKey = 'family-thanks-seen'
 
 /** Its words, apart: Today loads this only when a room in turns is this person's. */
-const words = (lang: 'en' | 'it') =>
-  lang === 'it'
+const words = (lang: Lang) =>
+  lang === 'de'
     ? {
-        yours: (rooms: string) => `Questa settimana tocca a te: ${rooms}`,
-        thanks: (p: string) => `${p} ti dice grazie`,
+        yours: (rooms: string) => `Diese Woche bist du dran: ${rooms}`,
+        thanks: (p: string) => `${p} sagt danke`,
       }
-    : { yours: (rooms: string) => `This week it’s yours: ${rooms}`, thanks: (p: string) => `${p} says thank you` }
+    : lang === 'it'
+      ? {
+          yours: (rooms: string) => `Questa settimana tocca a te: ${rooms}`,
+          thanks: (p: string) => `${p} ti dice grazie`,
+        }
+      : { yours: (rooms: string) => `This week it’s yours: ${rooms}`, thanks: (p: string) => `${p} says thank you` }
 
 /** What was seen on this device, read once when Today opens. */
 function useSeen<T>(name: string, empty: T): T {

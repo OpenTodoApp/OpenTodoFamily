@@ -49,6 +49,13 @@ var titles = map[string]map[string]string{
 		daily:              "Oggi c’è qualcosa per te.",
 		birthday:           "Tra una settimana c’è un compleanno.",
 	},
+	"de": {
+		hello:              "Mitteilungen kommen hier an.",
+		household.Asked:    "Jemand zu Hause fragt dich etwas.",
+		household.Answered: "Es gibt eine Antwort für dich.",
+		daily:              "Heute gibt es etwas für dich.",
+		birthday:           "In einer Woche ist ein Geburtstag.",
+	},
 }
 
 func noticeOf(kind, lang string) notice {

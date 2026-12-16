@@ -1,6 +1,23 @@
+import type { Lang } from '../i18n'
+
 /** The words of the shared screen and of its order, apart from the rest: a phone does not need them. */
-const words = (lang: 'en' | 'it') => {
+const words = (lang: Lang) => {
   const list = (names: string[]) => new Intl.ListFormat(lang).format(names)
+  if (lang === 'de')
+    return {
+      choresLeft: (n: number) => `noch ${n}`,
+      allDoneToday: 'Heute alles erledigt',
+      oneAtATimeOf: (name: string) => `${name}: eins nach dem anderen`,
+      allDoneName: (name: string) => `Alles erledigt, ${name}`,
+      backSoon: 'In ein paar Sekunden zurück zu allen',
+      backNow: 'Jetzt zurück',
+      requests: 'Anfragen',
+      requestsFor: (n: number, names: string[]) => `${n === 1 ? '1 Anfrage' : `${n} Anfragen`} für ${list(names)}`,
+      onTheTabletHow: 'Die Reihenfolge der Personen auf dem gemeinsamen Bildschirm.',
+      moveEarlier: (name: string) => `${name} nach vorne`,
+      moveLater: (name: string) => `${name} nach hinten`,
+      ordered: 'Das Küchentablet folgt der neuen Reihenfolge',
+    }
   return lang === 'it'
     ? {
         choresLeft: (n: number) => `${n} da fare`,
@@ -32,4 +49,4 @@ const words = (lang: 'en' | 'it') => {
       }
 }
 
-export const kitchenWords = (lang: 'en' | 'it') => words(lang)
+export const kitchenWords = (lang: Lang) => words(lang)

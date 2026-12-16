@@ -5,6 +5,7 @@ import { colours } from './household/home'
 import { hues } from './household/types'
 import { en } from './i18n/en'
 import { it as italian } from './i18n/it'
+import { de as german } from './i18n/de'
 
 const css = readFileSync('src/index.css', 'utf8')
 const [lightCss, darkCss] = css.split('@variant night {')
@@ -101,12 +102,14 @@ describe('words', () => {
   it.each([
     ['en', en, /\b(mum|mom|dad|mother|father|parents?|kids?|child(ren)?|wife|husband|son|daughter)\b/i],
     ['it', italian, /\b(mamma|papà|madre|padre|genitor[ei]|figli[oa]?|bambin[oiae]|moglie|marito)\b/i],
+    ['de', german, /\b(mama|papa|mutter|vater|eltern|kind(er)?|sohn|tochter|ehefrau|ehemann)\b/i],
   ])('%s names no family role, except in the ready-made roles', (_, { rolePresets: ___, ...messages }, banned) => {
     expect(text(messages)).not.toMatch(banned)
   })
   it.each([
     ['en', en, /\b(project|workspace|field|token|task)\b/i],
     ['it', italian, /\b(progetto|workspace|campo|token)\b/i],
+    ['de', german, /\b(projekt|workspace|arbeitsbereich|feld|token|aufgaben?)\b/i],
   ])('%s has no OpenTodo word once inside', (_, messages, banned) => {
     expect(text(inside(messages))).not.toMatch(banned)
   })
