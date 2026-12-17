@@ -148,3 +148,19 @@ func TestOnlyKnownPushServices(t *testing.T) {
 		}
 	}
 }
+
+func TestIsInbox(t *testing.T) {
+	for endpoint, want := range map[string]bool{
+		"inbox:0123456789abcdef":                    true,
+		"inbox:" + strings.Repeat("a", 64):          true,
+		"inbox:" + strings.Repeat("a", 65):          false,
+		"inbox:short":                               false,
+		"inbox:0123456789abcde/":                    false,
+		"https://fcm.googleapis.com/inbox:01234567": false,
+		"": false,
+	} {
+		if got := IsInbox(Target{Endpoint: endpoint}); got != want {
+			t.Errorf("%q: %v", endpoint, got)
+		}
+	}
+}

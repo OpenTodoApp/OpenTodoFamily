@@ -97,6 +97,12 @@ var migrations = []string{
 	   at INTEGER NOT NULL -- milliseconds
 	 ) STRICT;
 	 CREATE INDEX thanks_to ON thanks (to_id, at);`,
+	`CREATE TABLE inbox ( -- what an app on a phone will read, instead of being sent it: a kind of notice, never its words
+	   sign_in_id INTEGER NOT NULL REFERENCES sign_ins(id) ON DELETE CASCADE,
+	   kind TEXT NOT NULL,
+	   at INTEGER NOT NULL, -- seconds
+	   PRIMARY KEY (sign_in_id, kind)
+	 ) STRICT;`,
 }
 
 const (
