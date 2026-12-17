@@ -21,6 +21,13 @@ const test = base.extend<{ house: House; home: House }>({
 
 const group = (page: Page, name: string) =>
   page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true }) })
+/** Opens the whole day on a phone, where it is a line of pills, and keeps trying until `check` passes. */
+const inTheDay = (page: Page, check: () => Promise<void>) =>
+  expect(async () => {
+    const unfold = page.getByRole('button', { name: 'The day', expanded: false })
+    if (await unfold.isVisible()) await unfold.click()
+    await check()
+  }).toPass({ timeout: 15_000 })
 const audit = async (page: Page) =>
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0].html}`)).toEqual([])
 
@@ -140,7 +147,7 @@ test('someone without an account, and changing a chore', async ({ browser, home 
   await expect(page.getByRole('button', { name: 'Without an account Bo', exact: true })).toBeVisible()
   await page.getByRole('link', { name: 'Today' }).click()
   await addChore(page, 'Set the table', 'Bo')
-  await expect(group(page, 'Everyone else').getByRole('img', { name: 'Bo' })).toBeVisible()
+  await expect(group(page, 'Everyone else').getByRole('button', { name: 'Bo' })).toBeVisible()
   await page
     .getByRole('listitem')
     .getByRole('button', { name: /^Set the table/ })
@@ -357,12 +364,8 @@ test('meals: chosen in the kitchen, cooked from a recipe written in OpenTodo', a
   await sheet.getByRole('button', { name: 'Put on the shopping list' }).click()
   await sheet.getByRole('button', { name: 'Put on the shopping list' }).click()
   await sams.getByRole('link', { name: 'Today' }).click()
-  // The day is one line, or stays open when the dinner comes while it is being looked at.
-  const theDay = sams.getByRole('region', { name: 'The day' })
-  await expect(theDay).toContainText('Baked pasta')
-  const unfold = theDay.getByRole('button', { expanded: false }).first()
-  if (await unfold.isVisible()) await unfold.click()
-  await expect(tonight(sams)).toContainText('Baked pasta')
+  // The day is a line of pills, or stays open when the dinner comes while it is being looked at.
+  await inTheDay(sams, () => expect(tonight(sams)).toContainText('Baked pasta', { timeout: 1000 }))
   await expect(tonight(sams).getByRole('img', { name: 'Sam' })).toBeVisible()
   await sams.getByRole('link', { name: 'Lists' }).click()
   await expect(sams.getByRole('checkbox', { name: /pasta/ })).toContainText('400 g')
@@ -458,7 +461,9 @@ test('calendars: added on a phone, seen in the kitchen', async ({ browser, home 
   await expect(events(kitchen).getByRole('img', { name: 'Bo' })).toBeVisible()
   await audit(kitchen)
   await aris.getByRole('link', { name: 'Today' }).click()
-  await expect(aris.getByRole('region', { name: 'The day' })).toContainText('Dentist')
+  await inTheDay(aris, () =>
+    expect(aris.getByRole('region', { name: 'The day' })).toContainText('Dentist', { timeout: 1000 }),
+  )
 
   // Who takes Bo there is said in the kitchen, and is a chore on that person's phone.
   await events(kitchen)
@@ -1208,8 +1213,8 @@ test('a link for Nonna, who has no account: she takes a chore, and the link is s
   await audit(nonna)
 
   await aris.getByRole('link', { name: 'Today' }).click()
-  const plants = aris.getByRole('listitem').filter({ hasText: 'Water the plants' })
-  await expect(plants.getByRole('img', { name: 'Nonna' })).toBeVisible({ timeout: 15_000 })
+  await group(aris, 'Everyone else').getByRole('button', { name: 'Nonna' }).click({ timeout: 15_000 })
+  await expect(aris.getByRole('list', { name: 'Nonna' })).toContainText('Water the plants', { timeout: 15_000 })
   await aris.getByRole('link', { name: 'Home' }).click()
   await aris.getByRole('button', { name: /Nonna$/ }).click()
   await expect(sheet).toContainText('Nonna’s link works until')
