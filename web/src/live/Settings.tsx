@@ -18,6 +18,7 @@ import {
   type Hour,
   type Notifications,
 } from './notifications'
+import { has, shell } from './shell'
 
 function NotificationSettings({ lang }: { lang: Lang }) {
   const t = useMessages()
@@ -52,6 +53,7 @@ function NotificationSettings({ lang }: { lang: Lang }) {
       )}
       {possible === 'yes' && set?.on && (
         <>
+          {has('notify') && <p>{t.notifyInApp}</p>}
           <p>{t.notifyDaily}</p>
           <Chips
             label={t.notifyDaily}
@@ -214,10 +216,11 @@ export default function LiveSettings({
       notifications={!shared && <NotificationSettings lang={lang} />}
       devices={!shared && <Devices failed={failed} />}
       signOut={
-        <>
+        <div className="flex flex-col gap-2">
           {error && <p role="alert">{error}</p>}
           <Button onClick={() => void signOut().catch(failed)}>{t.signOut}</Button>
-        </>
+          {has('server') && <Button onClick={() => shell()!.changeServer()}>{t.otherHome}</Button>}
+        </div>
       }
     />
   )

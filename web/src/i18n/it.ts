@@ -544,6 +544,9 @@ export const it: Messages = {
   never: 'Mai',
   turnOn: 'Attiva',
   turnOff: 'Disattiva',
+  dailyNotice: 'Oggi c’è qualcosa per te.',
+  notifyInApp: 'Quella del giorno arriva puntuale. Le altre possono metterci fino a un’ora.',
+  otherHome: 'Apri un’altra casa',
 
   errors: {
     internal: 'Qualcosa è andato storto. Riprova.',

@@ -548,6 +548,9 @@ export const en = {
   never: 'Never',
   turnOn: 'Turn on',
   turnOff: 'Turn off',
+  dailyNotice: 'There is something for you today.',
+  notifyInApp: 'The daily one arrives on time. The others can take up to an hour.',
+  otherHome: 'Open another home',
 
   errors: {
     internal: 'Something went wrong. Try again.',

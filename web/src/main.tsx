@@ -2,8 +2,10 @@ import { StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { readColour, showColour } from './app/colour'
 import { readLook, showLook } from './app/look'
+import { lendWakeLock } from './live/shell'
 import './index.css'
 
+lendWakeLock() // inside the app on a phone or tablet
 showLook(readLook())
 showColour(readColour())
 
