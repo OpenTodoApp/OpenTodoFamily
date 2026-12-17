@@ -3,6 +3,21 @@
 What changed for the people who use or run OpenTodoFamily. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0, a new 0.x may need a step, and it is written here.
 
+## 0.6.0 - 2026-12-17
+
+Nothing to do when you update: keep the `compose.yaml` you have. The new one is for new homes.
+
+- **Installed in one step.** The `compose.yaml` of this release needs nothing set: `docker compose up -d`, then open
+  Family from home and choose **Create the home**. Your name, email and password make the account in Family and in
+  OpenTodo, and the home's workspace, with no code to look up. Family hands OpenTodo its first setup token in a folder
+  the two share, and removes it once the home has its owner.
+- From the home network the setup asks for no code. From outside, or through a proxy, it still does.
+- **Use OpenTodo too**, in Settings, opens the OpenTodo of the home, with the same account.
+- **Scan the code from OpenTodo** on the setup's address step, where the browser can read one with the camera. OpenTodo
+  shows the code from its version after 1.23, in Settings, Security, Connect an app.
+- Templates that start OpenTodo beside Family, for CasaOS, ZimaOS, Runtipi, Synology and Dokploy, in
+  `deploy/with-opentodo/`.
+
 ## 0.5.0 - 2026-12-16
 
 Nothing to do when you update.

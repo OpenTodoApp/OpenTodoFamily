@@ -1,7 +1,7 @@
 # Written by scripts/deploy.mjs.
 services:
   family:
-    image: ghcr.io/opentodoapp/opentodofamily:0.5.0
+    image: ghcr.io/opentodoapp/opentodofamily:0.6.0
     restart: unless-stopped
     expose:
       - 8080
