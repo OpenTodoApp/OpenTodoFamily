@@ -1117,9 +1117,11 @@ test('settings on the shared screen, and when the address is set on the server',
     'Meals',
     'Light or dark',
     'Language',
+    'Add a phone',
     'About',
     'Support OpenTodo',
   ])
+  await expect(screen.getByRole('img', { name: /^QR code of / })).toBeVisible() // the code that adds a phone
   await expect(screen.getByText(home.sam.email)).toHaveCount(0)
   await audit(screen)
 
