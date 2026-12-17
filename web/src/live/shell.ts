@@ -2,7 +2,7 @@
 // does nothing and the web app behaves as in a browser.
 import { whose } from '../household/chores'
 import { addDays } from '../household/days'
-import type { Day, Household } from '../household/types'
+import { hues, type Day, type Household } from '../household/types'
 import type { Intent, Surface } from '../app/surface'
 
 export type Capability = 'screen' | 'notify' | 'background' | 'server' | 'bar' | 'shopping'
@@ -49,7 +49,18 @@ export interface Places {
 
 /** What the app is told: the places, and the page's colours as `#rrggbb`, so that its bar looks like the page. */
 export interface Bar extends Places {
-  colours: { bar: string; well: string; ink: string; soft: string; line: string; page: string; brand: string }
+  colours: {
+    bar: string
+    well: string
+    ink: string
+    soft: string
+    line: string
+    page: string
+    brand: string
+    link: string
+  }
+  /** Each of the page's hues, as the ground and the ink on it, for faces and pictures. */
+  hues: Record<string, readonly [string, string]>
   /** The page is dark: the system's bars take light icons. */
   dark: boolean
 }
@@ -143,7 +154,7 @@ function read(name: string, probe: HTMLElement, paint: CanvasRenderingContext2D)
   }
 }
 
-function colours(): Pick<Bar, 'colours' | 'dark'> {
+function colours(): Pick<Bar, 'colours' | 'hues' | 'dark'> {
   const paint = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', {
     willReadFrequently: true,
   })
@@ -151,7 +162,7 @@ function colours(): Pick<Bar, 'colours' | 'dark'> {
   document.body.append(probe)
   try {
     const of = (name: string) => (paint ? read(name, probe, paint) : { hex: '', light: 255 })
-    const [bar, well, ink, soft, line, page, brand] = [
+    const [bar, well, ink, soft, line, page, brand, link] = [
       '--card',
       '--well',
       '--ink',
@@ -159,6 +170,7 @@ function colours(): Pick<Bar, 'colours' | 'dark'> {
       '--line',
       '--page',
       '--act',
+      '--link',
     ].map(of)
     const colours = {
       bar: bar.hex,
@@ -168,8 +180,10 @@ function colours(): Pick<Bar, 'colours' | 'dark'> {
       line: line.hex,
       page: page.hex,
       brand: brand.hex,
+      link: link.hex,
     }
-    return { colours, dark: bar.light < 128 }
+    const pairs = hues.map((hue) => [hue, [of(`--${hue}`).hex, of(`--on-${hue}`).hex]] as const)
+    return { colours, hues: Object.fromEntries(pairs), dark: bar.light < 128 }
   } finally {
     probe.remove()
   }

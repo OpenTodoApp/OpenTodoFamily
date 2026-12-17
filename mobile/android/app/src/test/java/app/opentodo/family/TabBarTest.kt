@@ -42,6 +42,13 @@ class TabBarTest {
         assertNull(state.add)
     }
 
+    @Test fun theHuesAreGroundAndInk() {
+        val state = TabBar.parse(
+            """{"places":[],"hues":{"orange":["#ffe9e1","#8b3104"],"x');":["#000000","#ffffff"],"blue":["red","#ffffff"]}}""",
+        )!!
+        assertEquals(mapOf("orange" to (0xFFFFE9E1.toInt() to 0xFF8B3104.toInt())), state.hues)
+    }
+
     @Test fun notJsonIsNothing() {
         assertNull(TabBar.parse("<html>"))
     }

@@ -23,6 +23,18 @@ class ShoppingScreenTest {
         assertEquals("Annulla", shown.words["undo"])
     }
 
+    @Test fun theHomeItsFacesAndTheAislePictures() {
+        val shown = ShoppingScreen.parse(
+            """{"title":"Spesa","home":"Casa Rossi","faces":[{"name":"Ari","letter":"A","hue":"orange"},{"name":"x","letter":""}],
+               "sections":[{"name":"Frutta","picture":{"key":"produce","hue":"green"},"items":[]},
+               {"name":"Mio","picture":{"key":"../x","hue":"green"},"items":[]}]}""",
+        )!!
+        assertEquals("Casa Rossi", shown.home)
+        assertEquals(listOf(ShoppingScreen.Face("Ari", "A", "orange")), shown.faces)
+        assertEquals("produce" to "green", shown.sections[0].picture)
+        assertNull(shown.sections[1].picture)
+    }
+
     @Test fun whatIsNotAViewIsNothing() {
         assertNull(ShoppingScreen.parse("<html>"))
         assertNull(ShoppingScreen.parse("""{"sections":[]}"""))

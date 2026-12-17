@@ -9,7 +9,8 @@ same app as in the browser, with what only an app can do.
   `http` works only for an address on your home's network. A phone's camera opens the same code in the browser.
 - **On a phone:** the places are in a floating bar at the bottom, as in OpenTodo's app, with + for a new chore beside it on Today. On a
   tablet they stay in the rail on the left, as in the browser.
-- **Shopping on a phone** is drawn by the app: big rows for one hand, the field at the bottom, Undo for the last tap.
+- **Shopping on a phone** is drawn by the app, in the home's colours with its name and faces at the top and a picture for each
+  ready-made aisle: big rows for one hand, the field at the bottom, Undo for the last tap.
   **Aisles** opens the page's own Shopping, to make and change aisles.
 - **Notifications:** Settings → Notifications, on each phone. The daily one is kept on the phone and arrives on time; the
   other two arrive when the app looks at your server: about every half hour on Android, when iOS allows on an iPhone.

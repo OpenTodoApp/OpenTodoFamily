@@ -113,6 +113,12 @@ final class BridgeTests: XCTestCase {
 }
 
 final class PlacesTests: XCTestCase {
+    func testTheHuesAreGroundAndInk() {
+        let places = Places.parse(##"{"places":[],"hues":{"orange":["#ffe9e1","#8b3104"],"x');":["#000000","#ffffff"],"blue":["red","#ffffff"]}}"##)!
+        XCTAssertEqual(Array(places.hues.keys), ["orange"])
+        XCTAssertEqual(places.hues["orange"]?.ground, Places.colour("#ffe9e1"))
+    }
+
     func testThePageSaysItsPlacesInItsLanguage() {
         let places = Places.parse(##"{"places":[{"id":"today","label":"Oggi"},{"id":"lists","label":"Liste"}],"current":"lists","add":"Nuova faccenda","colours":{"bar":"#ffffff","ink":"#17191c"},"dark":true}"##)!
         XCTAssertEqual(places.places.map(\.id), ["today", "lists"])
@@ -142,6 +148,20 @@ final class PlacesTests: XCTestCase {
 }
 
 final class ShoppingTests: XCTestCase {
+    func testTheHomeItsFacesAndTheAislePictures() {
+        let shown = ShoppingShown.parse(##"{"title":"Spesa","home":"Casa Rossi","faces":[{"name":"Ari","letter":"A","hue":"orange"},{"name":"x","letter":""}],"sections":[{"name":"Frutta","picture":{"key":"produce","hue":"green"},"items":[]},{"name":"Mio","picture":{"key":"../x","hue":"green"},"items":[]}]}"##)!
+        XCTAssertEqual(shown.home, "Casa Rossi")
+        XCTAssertEqual(shown.faces, [ShoppingShown.Face(name: "Ari", letter: "A", hue: "orange")])
+        XCTAssertEqual(shown.sections[0].picture, ShoppingShown.Picture(key: "produce", hue: "green"))
+        XCTAssertNil(shown.sections[1].picture)
+    }
+
+    func testEachAisleHasASymbol() {
+        for (key, symbol) in ShoppingShown.aisles {
+            XCTAssertNotNil(UIImage(systemName: symbol), key)
+        }
+    }
+
     func testThePageSaysWhatToShowInItsWords() {
         let shown = ShoppingShown.parse(##"{"title":"Spesa","left":"3 cose","sections":[{"name":"Frigo","items":[{"id":"a","name":"latte","detail":"2"}]},{"items":[{"id":"b","name":"pane"}]}],"ticked":[{"id":"c","name":"uova"}],"lists":[{"id":"l1","name":"Farmacia"}],"notice":{"text":"latte: nel carrello","undo":true,"n":4},"words":{"undo":"Annulla"}}"##)!
         XCTAssertEqual(shown.title, "Spesa")

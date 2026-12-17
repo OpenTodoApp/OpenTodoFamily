@@ -5,7 +5,15 @@
 export interface ShoppingSurface {
   title: string
   left: string
-  sections: { name?: string; items: { id: string; name: string; detail?: string }[] }[]
+  /** The home's name, and the faces of who lives there: a letter in their colour, a name of the page's hues. */
+  home: string
+  faces: { name: string; letter: string; hue: string }[]
+  /** `picture`: a ready-made aisle's key, such as "produce", which the app draws in its hue. */
+  sections: {
+    name?: string
+    picture?: { key: string; hue: string }
+    items: { id: string; name: string; detail?: string }[]
+  }[]
   ticked: { id: string; name: string }[]
   /** The other lists, which open in the page. */
   lists: { id: string; name: string }[]

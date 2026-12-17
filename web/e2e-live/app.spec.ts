@@ -123,6 +123,11 @@ test('in the app on a phone, Shopping is the app’s', async ({ browser }) => {
 
   await page.evaluate(() => (location.hash = '#/lists'))
   await expect.poll(last).toMatchObject({ title: 'Shopping', words: { add: 'What do we need?', undo: 'Undo' } })
+  // Family's own: the home's name and the faces of who lives there.
+  const view = (await last()) as { home: string; faces: { letter: string; hue: string }[] }
+  expect(view.home).not.toBe('')
+  expect(view.faces.length).toBeGreaterThan(0)
+  expect(view.faces[0]).toMatchObject({ letter: expect.stringMatching(/^.$/u), hue: expect.stringMatching(/^[a-z]+$/) })
 
   await intent({ kind: 'add', line: 'milk, 6 eggs' })
   await expect.poll(names).toEqual(expect.arrayContaining(['milk', 'eggs']))

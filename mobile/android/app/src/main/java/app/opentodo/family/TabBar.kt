@@ -2,12 +2,10 @@ package app.opentodo.family
 
 import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.TextView
 import org.json.JSONObject
 
 /**
@@ -22,6 +20,8 @@ class TabBar(private val bar: LinearLayout, private val open: (String) -> Unit, 
         val colours: Map<String, Int>,
         val dark: Boolean?,
         val add: String? = null,
+        /** Each of the page's hues: its ground and the ink on it. */
+        val hues: Map<String, Pair<Int, Int>> = emptyMap(),
     )
 
     private val capsule = LinearLayout(bar.context).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(4), dp(4), dp(4), dp(4)) }
@@ -62,31 +62,19 @@ class TabBar(private val bar: LinearLayout, private val open: (String) -> Unit, 
         capsule.removeAllViews()
         bar.visibility = if (places.isEmpty()) View.GONE else View.VISIBLE
         for ((id, label) in places) {
+            // As OpenTodo's bar: icons only, the label read out.
             val icon = ImageView(bar.context).apply {
-                setImageResource(ICONS[id] ?: R.drawable.ic_place_today)
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                scaleType = ImageView.ScaleType.CENTER
-            }
-            val text = TextView(bar.context).apply {
-                this.text = label
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
-                gravity = Gravity.CENTER
-                maxLines = 1
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }
-            val tab = LinearLayout(bar.context).apply {
                 tag = id
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
+                setImageResource(ICONS[id] ?: R.drawable.ic_place_today)
+                scaleType = ImageView.ScaleType.CENTER
                 isClickable = true
                 isFocusable = true
                 contentDescription = label
+                tooltipText = label
                 accessibilityDelegate = Tab
                 setOnClickListener { open(id) }
-                addView(icon, LinearLayout.LayoutParams(dp(24), dp(24)))
-                addView(text, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(2) })
             }
-            capsule.addView(tab, LinearLayout.LayoutParams(0, dp(56), 1f).apply { marginEnd = dp(2) })
+            capsule.addView(icon, LinearLayout.LayoutParams(0, dp(56), 1f).apply { marginEnd = dp(2) })
         }
     }
 
@@ -106,20 +94,17 @@ class TabBar(private val bar: LinearLayout, private val open: (String) -> Unit, 
         plus.contentDescription = state.add
         plus.visibility = if (state.add != null) View.VISIBLE else View.GONE
         for (i in 0 until capsule.childCount) {
-            val tab = capsule.getChildAt(i) as LinearLayout
+            val tab = capsule.getChildAt(i) as ImageView
             val on = tab.tag == state.current
             tab.isSelected = on
-            val icon = tab.getChildAt(0) as ImageView
-            val text = tab.getChildAt(1) as TextView
-            icon.imageTintList = ColorStateList.valueOf(if (on) brand else soft)
-            text.setTextColor(if (on) brand else soft)
-            text.paint.isFakeBoldText = on
-            text.invalidate()
+            tab.imageTintList = ColorStateList.valueOf(if (on) colour("link", R.color.brand) else soft)
+            // The open place on a raised pill, as in OpenTodo.
             tab.background = if (on) GradientDrawable().apply {
                 cornerRadius = dp(28).toFloat()
-                setColor(colour(if (dark) "well" else "page", R.color.page))
+                setColor(colour(if (dark) "well" else "bar", R.color.field))
             } else null
-            tab.elevation = if (on) dp(1).toFloat() else 0f
+            tab.elevation = if (on) dp(2).toFloat() else 0f
+            tab.outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
         }
     }
 
@@ -158,16 +143,28 @@ class TabBar(private val bar: LinearLayout, private val open: (String) -> Unit, 
             val current = o.optString("current").takeIf { o.has("current") && !o.isNull("current") && ID.matches(it) }
             val c = o.optJSONObject("colours")
             val colours = buildMap {
-                for (name in listOf("bar", "well", "ink", "soft", "line", "page", "brand")) {
+                for (name in listOf("bar", "well", "ink", "soft", "line", "page", "brand", "link")) {
                     val value = c?.optString(name).orEmpty()
-                    if (HEX.matches(value)) put(name, (0xFF000000 or value.substring(1).toLong(16)).toInt())
+                    colourOf(value)?.let { put(name, it) }
+                }
+            }
+            val h = o.optJSONObject("hues")
+            val hues = buildMap {
+                for (name in h?.keys()?.asSequence().orEmpty().take(30)) {
+                    val pair = h!!.optJSONArray(name) ?: continue
+                    val ground = colourOf(pair.optString(0))
+                    val ink = colourOf(pair.optString(1))
+                    if (ID.matches(name) && ground != null && ink != null) put(name, ground to ink)
                 }
             }
             val add = o.optString("add").take(40).takeIf { o.has("add") && !o.isNull("add") && it.isNotBlank() }
-            State(places, current, colours, if (o.has("dark")) o.optBoolean("dark") else null, add)
+            State(places, current, colours, if (o.has("dark")) o.optBoolean("dark") else null, add, hues)
         } catch (e: Exception) {
             null
         }
+
+        /** `#rrggbb` as a colour; anything else is nothing. */
+        fun colourOf(value: String): Int? = if (HEX.matches(value)) (0xFF000000 or value.substring(1).toLong(16)).toInt() else null
 
         /** The one that opens a place: only one of the bar's, as the page named it. */
         fun script(id: String) = "location.hash = ${JSONObject.quote("#/$id")}"

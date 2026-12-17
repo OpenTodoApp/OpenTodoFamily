@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Intent, ShoppingSurface } from './surface'
 import { itemKey, placed, shoppingView } from '../household/shopping'
-import type { ShoppingItem } from '../household/types'
+import type { Hue, ShoppingItem } from '../household/types'
 import { useMessages } from '../i18n'
 import { useSay } from '../ui/Toast'
 import { useOneTap } from '../ui/useOneTap'
@@ -10,6 +10,19 @@ import { Gone } from './Gone'
 import { AddField, ItemRow } from './items'
 import { ItemEnd, SectionOf, SectionsButton, toolbar } from './sections'
 import { Empty, Section } from '../ui/layout'
+
+/** The colour each ready-made aisle has on the app's screen. */
+const aisleHues: Record<string, Hue> = {
+  produce: 'green',
+  bakery: 'yellow',
+  dairy: 'blue',
+  meat: 'red',
+  pantry: 'orange',
+  frozen: 'cyan',
+  drinks: 'teal',
+  household: 'violet',
+  personal: 'pink',
+}
 
 export function Shopping() {
   const t = useMessages()
@@ -65,8 +78,11 @@ export function Shopping() {
     ? {
         title: t.shopping,
         left: view.left > 0 ? t.left(view.left) : '',
+        home: household.name,
+        faces: household.people.slice(0, 6).map((p) => ({ name: p.name, letter: [...p.name][0] ?? '', hue: p.hue })),
         sections: view.sections.map(({ section, items }) => ({
           name: section?.name ?? (household.aisles.length ? t.noSection : undefined),
+          picture: section && aisleHues[section.key] ? { key: section.key, hue: aisleHues[section.key] } : undefined,
           items: items.map((i) => ({ id: i.id, name: i.name, detail: i.quantity })),
         })),
         ticked: view.ticked.map((i) => ({ id: i.id, name: i.name })),

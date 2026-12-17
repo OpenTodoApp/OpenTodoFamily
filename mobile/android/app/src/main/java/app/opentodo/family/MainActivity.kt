@@ -219,12 +219,14 @@ class MainActivity : AppCompatActivity(), Bridge.Host {
             bar.show(json)
             bar.state?.dark?.let { Insets.look(root, window, it) }
             root.requestApplyInsets()
+            // New colours: the app's own screen takes them too.
+            shop.recolour(bar.state?.colours ?: emptyMap(), bar.state?.hues ?: emptyMap())
         }
     }
 
     override fun shopping(json: String) {
         main.post {
-            shop.show(json, bar.state?.colours ?: emptyMap())
+            shop.show(json, bar.state?.colours ?: emptyMap(), bar.state?.hues ?: emptyMap())
             // The page under it is not read out while the app's screen is on top.
             web.importantForAccessibility =
                 if (shop.showing) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO

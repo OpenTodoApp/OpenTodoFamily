@@ -15,6 +15,13 @@ struct Places: Equatable {
     var add: String?
     var colours: [String: UIColor]
     var dark: Bool?
+    /// Each of the page's hues: its ground and the ink on it, for faces and pictures.
+    var hues: [String: Hue] = [:]
+
+    struct Hue: Equatable {
+        var ground: UIColor
+        var ink: UIColor
+    }
 
     static let symbols = ["today": "sun.max", "lists": "checklist", "cleaning": "bubbles.and.sparkles", "meals": "frying.pan",
                           "home": "house"]
@@ -36,7 +43,13 @@ struct Places: Equatable {
             if let hex = value as? String, let colour = colour(hex) { colours[name] = colour }
         }
         let add = (o["add"] as? String).map { String($0.prefix(40)) }.flatMap { $0.isEmpty ? nil : $0 }
-        return Places(places: places, current: current, add: add, colours: colours, dark: o["dark"] as? Bool)
+        var hues: [String: Hue] = [:]
+        for (name, value) in ((o["hues"] as? [String: Any]) ?? [:]).prefix(30) {
+            guard isId(name), let pair = value as? [String], pair.count == 2, let ground = colour(pair[0]), let ink = colour(pair[1])
+            else { continue }
+            hues[name] = Hue(ground: ground, ink: ink)
+        }
+        return Places(places: places, current: current, add: add, colours: colours, dark: o["dark"] as? Bool, hues: hues)
     }
 
     static func isId(_ s: String) -> Bool { s.range(of: "^[a-z]{1,20}$", options: .regularExpression) != nil }
@@ -97,15 +110,12 @@ struct TabBar: View {
 
     private func tab(_ place: Places.Place) -> some View {
         let on = place.id == places.current
-        return VStack(spacing: 2) {
-            Image(systemName: Places.symbols[place.id] ?? "circle")
-                .font(.system(size: 19, weight: .regular))
-                .frame(height: 24)
-            Text(place.label).font(.system(size: 10.5, weight: on ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.8)
-        }
-        .foregroundColor(on ? colour("brand", "Brand") : colour("soft", "Line"))
-        .frame(maxWidth: .infinity, minHeight: 56, maxHeight: 56)
-        .background(on ? Capsule().fill(colour(places.dark == true ? "well" : "page", "Field"))
+        // As OpenTodo's bar: icons only, the label read out.
+        return Image(systemName: Places.symbols[place.id] ?? "circle")
+            .font(.system(size: 20, weight: .regular))
+            .foregroundColor(on ? colour("link", "Brand") : colour("soft", "Line"))
+            .frame(maxWidth: .infinity, minHeight: 56, maxHeight: 56)
+            .background(on ? Capsule().fill(colour(places.dark == true ? "well" : "bar", "Field"))
             .shadow(color: .black.opacity(places.dark == true ? 0.3 : 0.1), radius: 2, y: 1) : nil)
         .contentShape(Capsule())
         .onTapGesture { open(place.id) }

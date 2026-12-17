@@ -20,7 +20,7 @@ struct ShellView: View {
                 ZStack {
                     WebViewBox(web: shell.web).ignoresSafeArea(.keyboard, edges: .bottom).accessibilityHidden(shell.shopping != nil)
                     if let shown = shell.shopping {
-                        ShoppingScreen(shown: shown, colours: shell.places?.colours ?? [:]) { shell.tell($0) }
+                        ShoppingScreen(shown: shown, colours: shell.places?.colours ?? [:], hues: shell.places?.hues ?? [:]) { shell.tell($0) }
                     }
                 }
                 if let places = shell.places, !places.places.isEmpty, !shell.keyboard {

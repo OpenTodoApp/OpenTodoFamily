@@ -63,9 +63,11 @@ On a phone the app draws the places as OpenTodo's apps draw theirs (`OpenTodo/Fr
 floating capsule 12 points in from the sides and 8 above the system's bar, the open place in the home's colour on a raised
 pill, and on Today the round + (64 points) beside it. The owner asked for the apps to look like OpenTodo's; this replaces
 prototype B (the system's tab bar) of the canvas "App Family: barra e schermate native". Icons are SF Symbols on iOS and
-the web app's Lucide icons on Android, each with its name below, as the page's bar has. The page draws no bar: it lists
+the web app's Lucide icons on Android, icons only as in OpenTodo, each read out by its name; the open one is in the
+page's `link` colour. The page draws no bar: it lists
 `bar` in the capabilities, and the page sends `places(json)` with the places, their labels in its language, the open one,
-the name of + where there is one, and its colours as `#rrggbb`, again whenever any of them changes and with no places
+the name of + where there is one, its colours as `#rrggbb` and each of its hues as a ground and an ink (for faces and
+pictures on the app's screens), again whenever any of them changes and with no places
 when it leaves the home. A tap sets `location.hash` to `#/<id>`, only for an id the page sent, only on the home's origin;
 + is the intent `newChore`. The bar steps aside for the keyboard and follows the page's look, also when it differs from
 the system's. Tablets keep the page's floating rail with + below it: no `bar` there, nothing changes.
