@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { whose } from '../household/chores'
-import { daysBetween } from '../household/days'
+import { dayOf, daysBetween } from '../household/days'
 import { inOrder } from '../household/turns'
 import type { Chore } from '../household/types'
 import { useMessages } from '../i18n'
@@ -9,7 +9,7 @@ import { Face } from '../ui/Face'
 import { ChoreForm } from './ChoreForm'
 import { useSession } from './context'
 import { useChoreActions } from './ticking'
-import { Card, labelClass } from '../ui/layout'
+import { Card, labelClass, Section } from '../ui/layout'
 
 /** A chore, and what can be done with it. */
 export default function ChoreSheet({ chore, onClose }: { chore: Chore; onClose: () => void }) {
@@ -20,6 +20,11 @@ export default function ChoreSheet({ chore, onClose }: { chore: Chore; onClose: 
   const owner = person(whose(chore))
   const area = household.areas.find((a) => a.id === chore.areaId)
   const days = daysBetween(today, chore.day)
+  /** Who did it, the last three times: how the home learns how it goes, never a score. */
+  const lately = household.completions
+    .filter((c) => c.choreId === chore.id)
+    .sort((a, b) => b.at - a.at)
+    .slice(0, 3)
   if (editing) return <ChoreForm chore={chore} onClose={onClose} />
   return (
     <Sheet title={chore.title} onClose={onClose}>
@@ -32,13 +37,32 @@ export default function ChoreSheet({ chore, onClose }: { chore: Chore; onClose: 
         </p>
       </div>
       {chore.turns && (
-        <p className="-mt-3 text-soft">
-          {t.nextTurns(
-            inOrder(chore)
-              .slice(1)
-              .flatMap((id) => person(id)?.name ?? []),
-          )}
-        </p>
+        <Section title={t.inTurns} level={3}>
+          <ol aria-label={t.inTurns} className="flex flex-wrap gap-x-4 gap-y-2">
+            {inOrder(chore).map((id, i) => (
+              <li
+                key={id}
+                aria-current={i === 0 || undefined}
+                className="flex items-center gap-2 aria-current:font-semibold"
+              >
+                <Face person={person(id)!} hidden />
+                {person(id)?.name}
+              </li>
+            ))}
+          </ol>
+        </Section>
+      )}
+      {lately.length > 0 && (
+        <Section title={t.lately} level={3}>
+          <ol aria-label={t.lately} className="flex flex-col gap-2">
+            {lately.map((c) => (
+              <li key={c.at} className="flex items-center gap-2">
+                {person(c.personId) && <Face person={person(c.personId)!} hidden />}
+                {person(c.personId)?.name ?? t.anyone} · {t.doneAgo(daysBetween(dayOf(new Date(c.at)), today))}
+              </li>
+            ))}
+          </ol>
+        </Section>
       )}
       {chore.doneMeans && (
         <Card>

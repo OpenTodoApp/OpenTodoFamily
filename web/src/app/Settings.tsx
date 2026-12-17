@@ -130,8 +130,8 @@ function WeekCardSetting() {
         label={it ? 'Mostra la settimana' : 'Show the week'}
         hint={
           it
-            ? 'La domenica sera e il lunedì, in Oggi di ogni telefono: com’è stata divisa la settimana, fare e pensare, senza numeri. Mai sullo schermo condiviso.'
-            : 'On Sunday evening and Monday, in Today on each phone: how the week was shared, doing and thinking, without numbers. Never on the shared screen.'
+            ? 'Domenica sera e lunedì, in Oggi: com’è stata divisa, senza numeri.'
+            : 'On Sunday evening and Monday, in Today: how it was shared, without numbers.'
         }
         on={!household.weekCardOff}
         set={(on) => say(t.changed(it ? 'La settimana' : 'The week'), act({ type: 'setWeekCard', on }))}
@@ -193,15 +193,9 @@ export function Settings({
     )
   return (
     <div className="flex max-w-2xl flex-col gap-8">
+      {/* You, then this device, then the home, then about: each person finds their own things first. */}
       {!shared && <Me email={email} />}
-      {deviceFor}
-      {shared && <Resting />}
-      {!shared && openTodo && <Group title="OpenTodo">{openTodo}</Group>}
-      <Meals />
-      <Calendars />
-      {notifications}
-      <WeekCardSetting />
-      <HomeLook />
+      {language}
       <Group title={t.look}>
         <Chips
           label={t.look}
@@ -213,9 +207,16 @@ export function Settings({
           }}
         />
       </Group>
-      {language}
-      {join}
+      {deviceFor}
+      {shared && <Resting />}
+      {notifications}
       {devices}
+      {join}
+      <HomeLook />
+      <Meals />
+      <Calendars />
+      <WeekCardSetting />
+      {!shared && openTodo && <Group title="OpenTodo">{openTodo}</Group>}
       <Group title={t.about}>
         <CardList>
           <li>
