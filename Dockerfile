@@ -19,11 +19,13 @@ COPY web/embed.go web/
 COPY --from=web /web/dist web/dist
 ARG TARGETOS TARGETARCH
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags='-s -w' -o /opentodofamily ./cmd/opentodofamily
-RUN mkdir /data
+RUN mkdir /data /shared
 
 FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
 COPY --from=server /opentodofamily /opentodofamily
 COPY --from=server --chown=65532:65532 /data /data
+# Where Family hands OpenTodo its setup token, in compose.yaml: a new volume takes this folder's owner.
+COPY --from=server --chown=65532:65532 /shared /shared
 VOLUME /data
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s CMD ["/opentodofamily", "healthcheck"]

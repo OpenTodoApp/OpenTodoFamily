@@ -1,35 +1,41 @@
 # Install
 
-You need a computer that stays on, with Docker, and ten minutes. Using Unraid, Home Assistant, CasaOS,
+You need a computer that stays on, with Docker, and five minutes. Using Unraid, Home Assistant, CasaOS,
 Synology or the like? [Here is how](platforms.md). Coolify has [its own guide](coolify.md).
 
-## 1. Start both servers
+## 1. Start it
 
-Make a folder and download the Compose file of the latest release into it:
+Make a folder, download the Compose file of the latest release into it, and start it. There is nothing to set first:
 
 ```sh
 mkdir opentodofamily && cd opentodofamily
 curl -LO https://github.com/OpenTodoApp/OpenTodoFamily/releases/latest/download/compose.yaml
-```
-
-Write a file called `.env` there. Replace `192.168.1.10` with your computer's address on the home network, and the
-password with one of your own, of 16 characters or more:
-
-```sh
-OPENTODO_ADDRESS=http://192.168.1.10:8080
-FAMILY_ADDRESS=http://192.168.1.10:8081
-OPENTODO_SETUP_TOKEN=choose-a-long-password
-```
-
-```sh
 docker compose up -d
 ```
 
-Is one of those ports taken? Change it in the address, and add `OPENTODO_PORT` or `FAMILY_PORT` with the same number.
+It starts OpenTodoFamily on port 8081 and the OpenTodo it works on, on port 8080. Is one of those ports taken? Write
+`FAMILY_PORT=8091` or `OPENTODO_PORT=8090` in a file called `.env` there, and start it again.
+
+## 2. Create the home
+
+On a phone or a computer at home, open `http://` and your computer's address on the home network with `:8081`, such as
+`http://192.168.1.10:8081`. Choose **Create the home**: your name, email and password make your account, the same one in
+OpenTodoFamily and in OpenTodo, and you own both. Then look at the lists it is going to make, and that is all.
+
+Everyone else opens the same address. Invite them from **People**; people without an account, such as small children, are
+added there too. OpenTodo itself is in **Settings**, under **Use OpenTodo too**, with the same account.
+
+Opening it from outside the home, or through a proxy? Then it first asks for a code that only the server's log has:
+
+```sh
+docker compose logs family | grep code=
+```
+
+No access to the log? Set `OTF_SETUP_CODE` to a code of your own, of 12 characters or more.
 
 ### Already have OpenTodo?
 
-Version 1.18 or later will do. Start only this one, and go on with step 3:
+Version 1.18 or later will do. Start only this one, and [connect it](#with-an-opentodo-you-already-have):
 
 ```sh
 docker run -d --name family --restart unless-stopped -p 8081:8080 \
@@ -66,28 +72,19 @@ Keep the volume as it is. If you use a folder such as `/DATA/AppData/opentodofam
 first: `sudo chown -R 65532:65532 /DATA/AppData/opentodofamily`.
 
 Commands go in the terminal of ZimaOS, or over SSH, with `sudo` in front: `sudo docker logs family 2>&1 | grep code=` shows
-the code for step 3.
+the code to connect it.
 
-## 2. Prepare OpenTodo
+## With an OpenTodo you already have
 
-Open the OpenTodo address and create your account; it asks for the setup token you chose. Then create a workspace for
-your home. You can invite whoever lives with you there, or later from OpenTodoFamily. People without an account, such as
-small children, are added in OpenTodoFamily.
+Open the OpenTodoFamily address. It asks for the setup code (from the home network it does not), then where your
+OpenTodo is: its address as this server reaches it. Sign in with the account that owns the workspace of your home, choose
+it, say which of its members live with you, and look at the lists it is going to make there.
 
-## 3. Connect the home
-
-Open the OpenTodoFamily address. It asks for a code that only the server's log has:
+The code is in the log:
 
 ```sh
-docker compose logs family | grep code=   # or: docker logs family 2>&1 | grep code=
+docker logs family 2>&1 | grep code=
 ```
-
-No access to the log? Set `OTF_SETUP_CODE` to a code of your own, of 12 characters or more.
-
-Then it asks where your OpenTodo is: give the address you opened in step 2. Sign in with your OpenTodo account, choose the
-workspace, say which of its members live with you, and look at the lists it is going to make there. That is all.
-
-Everyone else opens the same address and signs in with their own account.
 
 ## Next
 

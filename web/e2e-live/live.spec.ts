@@ -1069,7 +1069,7 @@ test('OpenTodo is connected, moved and disconnected from the app', async ({ brow
     await sheet.getByRole('button', { name: 'Next' }).click()
     await sheet.getByLabel('Setup code').fill(await house.code())
     await sheet.getByRole('button', { name: 'Disconnect' }).click()
-    await expect(page.getByRole('heading', { name: 'Welcome home' })).toBeVisible()
+    // Back to the start, which asks no code on this computer.
     await connect()
     await expect(page.getByLabel('Address of OpenTodo')).toHaveValue(moved)
   } finally {

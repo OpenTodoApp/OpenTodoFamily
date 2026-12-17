@@ -17,8 +17,19 @@ OpenTodo has an owner; Family deletes the file then.
 
 ### D2. Who may run the guided setup
 
-Family accepts the first setup without a code when the request comes from a private or loopback address and no home is
-connected, the same rule OpenTodo uses. From a public address the code is still required. `OTF_SETUP_CODE` keeps working.
+Family accepts the first setup without a code when no home is connected and the request comes from a private or loopback
+address, the same rule OpenTodo uses, with three more conditions:
+- no `Forwarded` or `X-Forwarded-For` header: behind a proxy every request looks local;
+- the address it was made to is a home one (a private or loopback number, `localhost`, a name without a dot, or one ending
+  in `.local`, `.lan`, `.home`, `.home.arpa`, `.internal`): Docker's port proxy can make a visit from the internet, over
+  IPv6, look local, and such a visit uses a public name or number;
+- an `Origin`, when there is one, is the page's own address, so another page cannot run the setup from a browser at home,
+  also by giving its own name a home number.
+
+Otherwise the code is required. `OTF_SETUP_CODE` keeps working.
+
+An OpenTodo too old to read `OPENTODO_SETUP_TOKEN_FILE` accepts its first account from Family all the same, because Family
+reaches it from a private address; the token then guards nothing until OpenTodo is updated, as before this change.
 
 ### D3. One setup, two shapes
 

@@ -5,13 +5,13 @@ import (
 	"net/http"
 )
 
-// Empty says whether the OpenTodo server has no account yet, and whether its first one needs a setup token.
-func (c *Client) Empty(ctx context.Context) (empty, needsToken bool, err error) {
-	var got struct{ SetupRequired, SetupTokenRequired bool }
+// Empty says whether the OpenTodo server has no account yet.
+func (c *Client) Empty(ctx context.Context) (bool, error) {
+	var got struct{ SetupRequired bool }
 	if _, err := (&Caller{client: c}).do(ctx, http.MethodGet, "/auth/status", nil, nil, &got); err != nil {
-		return false, false, err
+		return false, err
 	}
-	return got.SetupRequired, got.SetupTokenRequired, nil
+	return got.SetupRequired, nil
 }
 
 // Register makes the first account of an empty OpenTodo server, its owner, with the server's setup token.

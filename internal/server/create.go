@@ -60,20 +60,20 @@ func (s *Server) dropSetupToken() {
 	}
 }
 
-// canCreate says whether the first person may create OpenTodo's first account here.
+// canCreate says whether the first person may create OpenTodo's first account here: Family holds a setup token and
+// OpenTodo has no accounts. An OpenTodo too old to read the token's file takes the account from this server all the same.
 func (s *Server) canCreate(ctx context.Context) bool {
-	token := s.setupToken()
-	if token == "" {
+	if s.setupToken() == "" {
 		return false
 	}
-	empty, needsToken, err := s.openTodo.Empty(ctx)
+	empty, err := s.openTodo.Empty(ctx)
 	if err != nil {
 		return false
 	}
 	if !empty {
 		s.dropSetupToken()
 	}
-	return empty && needsToken
+	return empty
 }
 
 // fromHome says whether a request comes straight from the home network or this machine, to a home address, from this

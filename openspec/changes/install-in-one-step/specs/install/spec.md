@@ -34,12 +34,16 @@ lists, and sign the person in, without opening OpenTodo.
 
 ### Requirement: The code is for strangers only
 
-A first setup from a private or loopback address SHALL need no code; from a public address it SHALL need the code from the
-log or `OTF_SETUP_CODE`.
+A first setup from a private or loopback address, made to a home address, from the app's own page and not through a proxy,
+SHALL need no code; any other SHALL need the code from the log or `OTF_SETUP_CODE`.
 
 #### Scenario: From the internet
 - **WHEN** a request from a public address starts the setup without the code
 - **THEN** Family refuses and says where the code is
+
+#### Scenario: Another page at home
+- **WHEN** a page of another site, opened at home, starts the setup, also under a name that leads home
+- **THEN** Family asks for the code
 
 #### Scenario: Signed out once connected
 - **WHEN** the home is connected and a signed-out request calls a setup route
