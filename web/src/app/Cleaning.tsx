@@ -4,7 +4,7 @@ import type { Chore } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button } from '../ui/controls'
 import { Face } from '../ui/Face'
-import { CardList, Empty, Row, Section, SectionAction } from '../ui/layout'
+import { Empty, Section, SectionAction } from '../ui/layout'
 import { RoomIcon } from '../ui/RoomIcon'
 import { AreaSheet } from './Area'
 import { Group, useChoreRows } from './chores'
@@ -14,7 +14,7 @@ import { Gone } from './Gone'
 /** Rarely needed, so it comes when it is first opened. */
 const Plan = lazy(() => import('./Plan'))
 
-/** What the rooms need now and soon, and the rooms themselves. Today has the same chores, among the others. */
+/** The rooms first, as tiles, then what they need now and soon. Today has the same chores, among the others. */
 export function Cleaning() {
   const t = useMessages()
   const { household, person, personId, shared, allowed, store, today } = useSession()
@@ -30,13 +30,6 @@ export function Cleaning() {
   return around(
     <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8 lg:*:min-w-0 lg:*:flex-1 *:empty:hidden">
       <div className="flex flex-col gap-6">
-        {due.length > 0 && (
-          <Group title={t.today}>{due.map((c) => row(c, !shared && whose(c) === null ? taker(c) : face(c)))}</Group>
-        )}
-        {household.areas.length > 0 && due.length === 0 && <Empty>{t.empty}</Empty>}
-        {later.length > 0 && <Group title={t.later}>{later.map((c) => row(c, face(c), false))}</Group>}
-      </div>
-      <div className="flex flex-col gap-6">
         <Gone list="chores" />
         {household.areas.length > 0 ? (
           <Section
@@ -49,35 +42,39 @@ export function Cleaning() {
               )
             }
           >
-            <CardList>
+            <ul aria-label={t.areas} className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3">
               {household.areas.map((a) => {
                 const chores = choresOf(household, a.id)
+                const detail = a.passing
+                  ? t.passing(person(a.passing.to)!.name)
+                  : chores.length > 0 && t.toDo(chores.filter((c) => c.day <= today).length)
                 return (
                   <li key={a.id}>
-                    <Row
-                      opens
+                    <button
+                      type="button"
+                      aria-haspopup="dialog"
                       onClick={() => setOpen(a.id)}
-                      start={<RoomIcon name={a.name} />}
-                      title={a.name}
-                      detail={
-                        a.passing
-                          ? t.passing(person(a.passing.to)!.name)
-                          : chores.length > 0 && t.toDo(chores.filter((c) => c.day <= today).length)
-                      }
-                      end={
-                        <span className="flex shrink-0 -space-x-1.5">
-                          {a.holderIds.length ? (
-                            a.holderIds.slice(0, 4).map((id) => <Face key={id} person={person(id)!} />)
-                          ) : (
-                            <span className="text-soft">{t.noOne}</span>
-                          )}
-                        </span>
-                      }
-                    />
+                      className="relative flex size-full min-h-32 flex-col gap-3 rounded-card bg-card p-3 text-left active:opacity-80"
+                    >
+                      <span className="grid size-11 place-items-center rounded-xl bg-well">
+                        <RoomIcon name={a.name} className="size-6 text-ink" />
+                      </span>
+                      <span className="min-w-0 px-1">
+                        <span className="block font-semibold break-words">{a.name}</span>
+                        <span className="block text-sm text-soft">{detail || t.toDo(0)}</span>
+                      </span>
+                      <span className="absolute top-3 right-3 flex -space-x-1.5">
+                        {a.holderIds.length ? (
+                          a.holderIds.slice(0, 3).map((id) => <Face key={id} person={person(id)!} />)
+                        ) : (
+                          <span className="py-1 text-sm text-soft">{t.noOne}</span>
+                        )}
+                      </span>
+                    </button>
                   </li>
                 )
               })}
-            </CardList>
+            </ul>
           </Section>
         ) : (
           <Empty
@@ -92,6 +89,13 @@ export function Cleaning() {
             {mayPlan ? t.planHow : t.noPlan}
           </Empty>
         )}
+      </div>
+      <div className="flex flex-col gap-6">
+        {due.length > 0 && (
+          <Group title={t.today}>{due.map((c) => row(c, !shared && whose(c) === null ? taker(c) : face(c)))}</Group>
+        )}
+        {household.areas.length > 0 && due.length === 0 && <Empty>{t.empty}</Empty>}
+        {later.length > 0 && <Group title={t.later}>{later.map((c) => row(c, face(c), false))}</Group>}
       </div>
       {area && <AreaSheet area={area} onClose={() => setOpen(undefined)} />}
       {planning && (

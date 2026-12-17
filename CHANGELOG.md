@@ -18,6 +18,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
   home (its look, meals, calendars, the week, OpenTodo), then about. The week's setting says itself in one line.
 - **A chore says how it goes.** Its sheet shows the turns as faces, whose turn first, and who did it the last three
   times, never as a count.
+- **Cleaning starts from the rooms**, as tiles with their picture, who looks after them and what they need; today's and
+  the coming days' chores follow.
 
 ## 0.5.0 - 2026-12-16
 
