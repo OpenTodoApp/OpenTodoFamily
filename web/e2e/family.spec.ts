@@ -758,11 +758,22 @@ test.describe('Turns and being away', () => {
     await audit(page)
     await sheet.getByRole('button', { name: 'Add', exact: true }).click()
     await page.getByRole('button', { name: 'Bins', exact: true }).click()
-    await expect(sheet).toContainText('Then Sam')
+    await expect(sheet.getByRole('list', { name: 'In turns' }).getByRole('listitem')).toHaveText(['Ari', 'Sam'])
     await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'Done: Bins' }).click()
     const next = group(page, 'Coming up').getByRole('listitem').filter({ hasText: 'Bins' })
     await expect(next.getByRole('img', { name: 'Sam' })).toBeVisible()
+  })
+
+  test('a chore says who did it lately', async ({ page }) => {
+    await open(page, 'sample=generations', 'cleaning')
+    await page.getByRole('button', { name: 'Done: Feed the cat' }).click()
+    await page.getByRole('button', { name: /^Feed the cat/ }).click()
+    const lately = page.getByRole('dialog').getByRole('list', { name: 'Lately' })
+    await expect(lately.getByRole('listitem')).toHaveCount(1)
+    await expect(lately).toContainText('Luce')
+    await expect(lately).toContainText('Done today')
+    await audit(page)
   })
 
   test('what is yours is anyone’s while you are away', async ({ page }) => {
