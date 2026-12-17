@@ -22,6 +22,40 @@ export interface ShoppingSurface {
   words: { add: string; ticked: string; empty: string; undo: string; edit: string; shopping: string }
 }
 
+/** A face as the app draws it: a letter on a hue of the page. */
+export interface FaceSurface {
+  name: string
+  letter: string
+  hue: string
+}
+
+/** Today, as the app shows it on a phone (OpenSpec change native-today): the chores of the day, in words. */
+export interface TodaySurface {
+  title: string
+  lead: string
+  home: string
+  faces: FaceSurface[]
+  /** What else the day has (the next event, tonight's meal), above in small; tapped, the page's Today opens. */
+  day: { above: string; text: string }[]
+  groups: {
+    name: string
+    /** Its rows can be taken, as those that are anyone's. */
+    take: boolean
+    rows: {
+      id: string
+      name: string
+      below?: string
+      /** A chore picture's name and the hue of whose it is. */
+      picture?: { key: string; hue: string }
+      face?: FaceSurface
+      tick: boolean
+    }[]
+  }[]
+  done: { name: string; face?: FaceSurface }[]
+  notice?: { text: string; undo: boolean; n: number }
+  words: { take: string; done: string; empty: string; undo: string; day: string }
+}
+
 /** What the person did on the app's screen. */
 export type Intent =
   | { kind: 'tick'; id: string; on: boolean }
@@ -32,10 +66,15 @@ export type Intent =
   | { kind: 'page' }
   /** The + beside the app's bar, on Today. */
   | { kind: 'newChore' }
+  /** Today: a chore taken by this person, or opened in the page. */
+  | { kind: 'take'; id: string }
+  | { kind: 'chore'; id: string }
 
 export interface Surface {
   /** `null`: the page's own screen again. */
   shopping(view: ShoppingSurface | null): void
+  /** Only where the app draws Today; `null`: the page's own again. */
+  today?: (view: TodaySurface | null) => void
   /** Gives back how to stop listening. */
   listen(on: (intent: Intent) => void): () => void
 }

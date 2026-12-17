@@ -5,7 +5,7 @@ import { addDays } from '../household/days'
 import { hues, type Day, type Household } from '../household/types'
 import type { Intent, Surface } from '../app/surface'
 
-export type Capability = 'screen' | 'notify' | 'background' | 'server' | 'bar' | 'shopping'
+export type Capability = 'screen' | 'notify' | 'background' | 'server' | 'bar' | 'shopping' | 'today'
 
 /** What the app puts on `window.familyShell`, bridge version 1. A method is called only when its capability is listed. */
 export interface Shell {
@@ -37,6 +37,8 @@ export interface Shell {
    * does there comes back as a `family-intent` event on `window`, with an `Intent` as its detail.
    */
   shopping(json: string): void
+  /** `today`: a JSON `TodaySurface`, as `shopping`. */
+  today(json: string): void
 }
 
 /** The places of the bar, in their order and the person's language; `current` is none on the settings. */
@@ -217,6 +219,7 @@ export function intentOf(detail: unknown): Intent | undefined {
     return { kind: 'tick', id: d.id as string, on: d.on }
   if (d.kind === 'add' && text(d.line)) return { kind: 'add', line: d.line as string }
   if (d.kind === 'open' && text(d.list)) return { kind: 'open', list: d.list as string }
+  if ((d.kind === 'take' || d.kind === 'chore') && text(d.id)) return { kind: d.kind, id: d.id as string }
   if (d.kind === 'undo' || d.kind === 'page' || d.kind === 'newChore') return { kind: d.kind }
 }
 
@@ -234,5 +237,11 @@ const surface: Surface = {
   },
 }
 
-/** Shopping drawn by the app: on a phone, in the app. */
-export const surfaceOfApp = () => (has('shopping') ? surface : undefined)
+/** Shopping, and Today where it can, drawn by the app: on a phone, in the app. */
+export const surfaceOfApp = (): Surface | undefined =>
+  has('shopping')
+    ? {
+        ...surface,
+        today: has('today') ? (view) => shell()?.today(view ? JSON.stringify(view) : '') : undefined,
+      }
+    : undefined

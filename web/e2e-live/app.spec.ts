@@ -152,3 +152,76 @@ test('in the app on a phone, Shopping is the app’s', async ({ browser }) => {
   await expect.poll(last).toBe('')
   await context.close()
 })
+
+// Today drawn by the app: the chores of the day in words, ticked and taken there through the page's own actions.
+test('in the app on a phone, Today is the app’s', async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    locale: 'en-GB',
+    reducedMotion: 'reduce',
+  })
+  await context.addInitScript(() => {
+    const shown: string[] = []
+    Object.assign(window, { shown })
+    window.familyShell = {
+      bridge: 1,
+      platform: 'ios',
+      app: '1.0.0',
+      capabilities: ['screen', 'notify', 'server', 'bar', 'shopping', 'today'],
+      painted: () => {},
+      keepScreenOn: () => {},
+      allowNotifications: async () => 'denied',
+      scheduleDaily: () => {},
+      notify: () => {},
+      clearNotifications: () => {},
+      backgroundDone: () => {},
+      changeServer: () => {},
+      places: () => {},
+      shopping: () => {},
+      today: (json) => void shown.push(json),
+    }
+  })
+  const page = await context.newPage()
+  await page.goto(house.url)
+  await page.getByLabel('Email').fill(house.ari.email)
+  await page.getByLabel('Password').fill(password)
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
+  type View = {
+    title: string
+    groups: { take: boolean; rows: { id: string; name: string }[] }[]
+    done: { name: string }[]
+  }
+  const last = () =>
+    page.evaluate(() => {
+      const all = (window as unknown as { shown: string[] }).shown
+      return all.length ? (all.at(-1) ? (JSON.parse(all.at(-1)!) as unknown) : '') : undefined
+    }) as Promise<View | '' | undefined>
+  const intent = (detail: object) =>
+    page.evaluate((d) => dispatchEvent(new CustomEvent('family-intent', { detail: d })), detail)
+  const rows = async () => {
+    const view = await last()
+    return view ? view.groups.flatMap((g) => g.rows) : []
+  }
+
+  await expect.poll(last).toMatchObject({ title: 'Today', words: { take: 'I’ll take it', undo: 'Undo' } })
+  await intent({ kind: 'newChore' })
+  await page.getByLabel('What?').fill('Water the basil')
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect.poll(async () => (await rows()).map((r) => r.name)).toContain('Water the basil')
+
+  // A tap on the name opens its sheet in the page; closed, the app's Today again.
+  const basil = async () => (await rows()).find((r) => r.name === 'Water the basil')!
+  await intent({ kind: 'chore', id: (await basil()).id })
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await expect.poll(last).toBe('')
+  await page.keyboard.press('Escape')
+  await expect.poll(async () => (await rows()).map((r) => r.name)).toContain('Water the basil')
+
+  await intent({ kind: 'tick', id: (await basil()).id, on: true })
+  await expect.poll(async () => ((await last()) as View).done.map((d) => d.name)).toContain('Water the basil')
+  await expect.poll(last).toMatchObject({ notice: { undo: true } })
+  await intent({ kind: 'undo' })
+  await expect.poll(async () => (await rows()).map((r) => r.name)).toContain('Water the basil')
+  await context.close()
+})
