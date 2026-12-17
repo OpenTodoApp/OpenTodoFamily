@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -75,8 +76,10 @@ func (s *Server) canCreate(ctx context.Context) bool {
 	return empty && needsToken
 }
 
-// fromHome says whether a request comes straight from the home network or this machine. Forwarded headers are not
-// believed: behind a proxy every request looks local, so a server behind one sets OTF_SETUP_CODE or reads the log.
+// fromHome says whether a request comes straight from the home network or this machine, to a home address, from this
+// app's own page. Forwarded headers are not believed: behind a proxy every request looks local, so a server behind one
+// sets OTF_SETUP_CODE or reads the log. The address must be one only a home uses, because Docker can make a request
+// from the internet look local, and a page elsewhere can give its own name a home address.
 func fromHome(r *http.Request) bool {
 	if r.Header.Get("Forwarded") != "" || r.Header.Get("X-Forwarded-For") != "" {
 		return false
@@ -86,11 +89,52 @@ func fromHome(r *http.Request) bool {
 		return false
 	}
 	ip, err := netip.ParseAddr(host)
-	if err != nil {
+	if err != nil || !homeIP(ip) {
 		return false
 	}
+	if !homeName(hostOnly(r.Host)) {
+		return false
+	}
+	if origin := r.Header.Get("Origin"); origin != "" {
+		u, err := url.Parse(origin)
+		if err != nil || !strings.EqualFold(u.Host, r.Host) {
+			return false
+		}
+	}
+	return true
+}
+
+func homeIP(ip netip.Addr) bool {
 	ip = ip.Unmap()
 	return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast()
+}
+
+func hostOnly(hostport string) string {
+	if h, _, err := net.SplitHostPort(hostport); err == nil {
+		return h
+	}
+	return strings.Trim(hostport, "[]")
+}
+
+// homeName is an address that only the home network answers: one of its own numbers, this machine, or a name that the
+// internet does not have.
+func homeName(host string) bool {
+	host = strings.TrimSuffix(strings.ToLower(host), ".")
+	if ip, err := netip.ParseAddr(host); err == nil {
+		return homeIP(ip)
+	}
+	if host == "" {
+		return false
+	}
+	if !strings.Contains(host, ".") {
+		return true
+	}
+	for _, suffix := range []string{".local", ".lan", ".home", ".home.arpa", ".internal", ".localhost"} {
+		if strings.HasSuffix(host, suffix) {
+			return true
+		}
+	}
+	return false
 }
 
 // setupCreate makes the owner of an empty OpenTodo, signs them in and gives them a workspace for the home; from there the
@@ -144,7 +188,7 @@ func (s *Server) setupCreate(w http.ResponseWriter, r *http.Request, _ *visitor)
 			return err
 		}
 		if len(list) == 0 {
-			if _, err := got.Session.CreateWorkspace(ctx, homeName(in.Lang)); err != nil {
+			if _, err := got.Session.CreateWorkspace(ctx, homeTitle(in.Lang)); err != nil {
 				s.closeSession(ctx, got.Session)
 				return refused(err, errSetupOver)
 			}
@@ -165,7 +209,7 @@ func (s *Server) madeHere(_ context.Context, email string) bool {
 	return false
 }
 
-func homeName(lang string) string {
+func homeTitle(lang string) string {
 	if strings.HasPrefix(lang, "it") {
 		return "Casa"
 	}

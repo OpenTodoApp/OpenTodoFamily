@@ -13,23 +13,41 @@ import (
 )
 
 func TestOnlyTheHomeNetworkSkipsTheCode(t *testing.T) {
-	for addr, want := range map[string]bool{
+	ask := func(remote, host string, header ...string) bool {
+		r := httptest.NewRequest("POST", "/api/setup/start", nil)
+		r.RemoteAddr, r.Host = remote, host
+		for i := 0; i+1 < len(header); i += 2 {
+			r.Header.Set(header[i], header[i+1])
+		}
+		return fromHome(r)
+	}
+	for remote, want := range map[string]bool{
 		"127.0.0.1:5000": true, "[::1]:5000": true, "192.168.1.20:5000": true, "10.0.0.3:5000": true, "172.18.0.1:5000": true,
 		"[fe80::1]:5000": true, "203.0.113.9:5000": false, "[2001:db8::1]:5000": false, "nonsense": false,
 	} {
-		r := httptest.NewRequest("POST", "/api/setup/start", nil)
-		r.RemoteAddr = addr
-		if got := fromHome(r); got != want {
-			t.Errorf("%s: %v", addr, got)
+		if got := ask(remote, "192.168.1.5:3000"); got != want {
+			t.Errorf("from %s: %v", remote, got)
 		}
 	}
-	for _, header := range []string{"Forwarded", "X-Forwarded-For"} {
-		r := httptest.NewRequest("POST", "/api/setup/start", nil)
-		r.RemoteAddr = "127.0.0.1:5000"
-		r.Header.Set(header, "203.0.113.9")
-		if fromHome(r) {
+	// Docker can make a visit from the internet look local: the address it was made to tells.
+	for host, want := range map[string]bool{
+		"192.168.1.5:3000": true, "localhost:3000": true, "family:3000": true, "family.local": true, "nas.lan:3000": true,
+		"[fd00::5]:3000": true, "family.example.com": false, "203.0.113.5:3000": false, "[2001:db8::5]:3000": false, "": false,
+	} {
+		if got := ask("172.17.0.1:5000", host); got != want {
+			t.Errorf("to %q: %v", host, got)
+		}
+	}
+	for _, header := range [][]string{
+		{"Forwarded", "for=203.0.113.9"}, {"X-Forwarded-For", "203.0.113.9"}, {"Origin", "https://evil.example"},
+		{"Origin", "http://192.168.1.5:3001"}, {"Origin", "%"},
+	} {
+		if ask("127.0.0.1:5000", "192.168.1.5:3000", header...) {
 			t.Error("believed", header)
 		}
+	}
+	if !ask("127.0.0.1:5000", "192.168.1.5:3000", "Origin", "http://192.168.1.5:3000") {
+		t.Error("refused its own page")
 	}
 }
 

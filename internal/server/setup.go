@@ -69,7 +69,7 @@ func (s *Server) LogSetupCode(ctx context.Context) error {
 		s.Log.Info("this home is not connected yet: open the address and enter the code you set in OTF_SETUP_CODE")
 		return nil
 	}
-	s.Log.Info("this home is not connected yet: open the address and enter this code", "code", code)
+	s.Log.Info("this home is not connected yet: open the address from the home network, or enter this code", "code", code)
 	return nil
 }
 
