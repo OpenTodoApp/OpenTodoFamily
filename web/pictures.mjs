@@ -47,7 +47,7 @@ async function screen(scheme, size, place, then, shared = false) {
   await page.clock.setFixedTime(new Date().setHours(9, 30, 0, 0))
   await page.goto(`${demo}/?sample=generations&lang=en&shared=${shared ? 1 : 0}#/${place}`)
   await page.getByRole('heading', { level: 1 }).waitFor()
-  await page.getByText('A demo of your own').evaluate((line) => line.parentElement.style.setProperty('display', 'none'))
+  await page.getByText('A demo home').evaluate((line) => line.parentElement.style.setProperty('display', 'none'))
   await then?.(page)
   await page.waitForTimeout(300)
   const png = await page.screenshot()

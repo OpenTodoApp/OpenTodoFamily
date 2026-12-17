@@ -41,7 +41,7 @@ export function Lists({ at }: { at?: string }) {
       <nav
         ref={nav}
         aria-label={t.lists}
-        className="relative -mx-5 mb-6 flex gap-2 overflow-x-auto px-5 py-1 [scrollbar-width:none]"
+        className="relative -mx-5 mb-6 flex gap-2 overflow-x-auto px-5 py-1 [scrollbar-width:none] [mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)]"
       >
         <a href="#/lists" aria-current={list ? undefined : 'page'} className={place}>
           {t.shopping}

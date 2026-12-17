@@ -24,7 +24,6 @@ export function TabletOrder({ onClose }: { onClose: () => void }) {
   }
   return (
     <Sheet title={t.onTheTablet} onClose={onClose}>
-      <p className="text-soft">{t.onTheTabletHow}</p>
       <CardList ordered>
         {people.map((p, i) => (
           <li key={p.id} className="flex min-h-16 items-center gap-3 pr-2 pl-4">

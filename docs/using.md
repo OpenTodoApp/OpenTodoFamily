@@ -9,8 +9,8 @@ On a phone the first line is the day: what comes next, and dinner. Tap it for al
 computer the day is beside the chores. The next dates are at the end, or at the top when they are today or tomorrow.
 
 - **Yours** is what you look after. **I can't today** makes it anyone's, for that day only.
-- **Who can?** is what nobody has. **I'll take it** makes it yours, for that day only.
-- **Next days** has what belongs to no room. The rest is in Cleaning.
+- **Up for grabs** is what nobody has. **I'll take it** makes it yours, for that day only.
+- **Coming up** has what belongs to no room. The rest is in Cleaning.
 - **One at a time** goes through yours with nothing else on the screen: done, later, or not today.
 - The **calendar** at the top shows the next seven days: dates, appointments, meals and chores.
 - **+** adds a chore, once or again and again, also in turns. Under **More** it gets a room, and says what "done" means.
@@ -130,7 +130,7 @@ one at a time, with large pictures, and comes back to everyone when they are don
 under the columns. To change a chore from the tablet, open it in **Cleaning**.
 
 Each chore has a picture, guessed from its title, or from its room. To choose another, open the chore, **Change**, and
-under **More** pick one; **Guess it from the title** goes back to the guess. **Home → On the kitchen tablet** sets the
+under **More** pick one; **Guess it from the title** goes back to the guess. **Home → Order on the kitchen tablet** sets the
 order of the columns: without one, people without an account come first, then the others by name.
 
 After three minutes without a touch it shows the time, the next appointment, dinner and who has what, to be read from the door.

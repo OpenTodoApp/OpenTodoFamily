@@ -63,11 +63,11 @@ test.describe('The day beside the chores', () => {
 
   test('the next days of rooms are only in Cleaning', async ({ page }) => {
     await open(page, 'sample=generations')
-    await expect(group(page, 'Next days').getByRole('listitem')).toHaveCount(1)
-    await expect(group(page, 'Next days')).toContainText('Vacuum the hall')
+    await expect(group(page, 'Coming up').getByRole('listitem')).toHaveCount(1)
+    await expect(group(page, 'Coming up')).toContainText('Vacuum the hall')
     await page.getByRole('link', { name: 'Cleaning' }).click()
-    await expect(group(page, 'Next days')).toContainText('Shower')
-    await expect(group(page, 'Next days')).not.toContainText('Vacuum the hall')
+    await expect(group(page, 'Coming up')).toContainText('Shower')
+    await expect(group(page, 'Coming up')).not.toContainText('Vacuum the hall')
   })
 })
 
@@ -226,7 +226,7 @@ test.describe('Today on a phone', () => {
       'Yours today',
       'Up for grabs',
       'Everyone else',
-      'Next days',
+      'Coming up',
     ])
     await expect(group(page, 'Yours today').getByRole('listitem')).toHaveCount(1)
   })
@@ -369,7 +369,7 @@ test.describe('Shopping', () => {
     await expect(page.getByRole('checkbox', { name: 'a secret' })).toBeVisible()
     const other = await (await browser.newContext()).newPage()
     await open(other, 'sample=river', 'lists')
-    await expect(other.getByText('A demo of your own')).toBeVisible()
+    await expect(other.getByText('A demo home')).toBeVisible()
     await expect(other.getByLabel('What do we need?')).toBeVisible()
     await expect(other.getByText('a secret')).toHaveCount(0)
     await other.context().close()
@@ -453,7 +453,8 @@ test.describe('Areas', () => {
     await expect(page.getByRole('status')).toContainText('The plan is ready.')
     const rooms = group(page, 'Rooms and areas')
     await expect(rooms.getByRole('listitem')).toHaveCount(3)
-    await rooms.getByRole('button', { name: /^Bathroom/ }).click()
+    // The Undo line sits over the rooms for a few seconds: a keyboard opens the room without waiting for it.
+    await rooms.getByRole('button', { name: /^Bathroom/ }).press('Enter')
     await expect(sheet.getByRole('listitem')).toHaveCount(4)
     await expect(sheet.getByLabel('How often: Shower')).toHaveValue('3')
     await sheet.getByRole('button', { name: 'Close' }).click()
@@ -757,11 +758,22 @@ test.describe('Turns and being away', () => {
     await audit(page)
     await sheet.getByRole('button', { name: 'Add', exact: true }).click()
     await page.getByRole('button', { name: 'Bins', exact: true }).click()
-    await expect(sheet).toContainText('Then Sam')
+    await expect(sheet.getByRole('list', { name: 'In turns' }).getByRole('listitem')).toHaveText(['Ari', 'Sam'])
     await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'Done: Bins' }).click()
-    const next = group(page, 'Next days').getByRole('listitem').filter({ hasText: 'Bins' })
+    const next = group(page, 'Coming up').getByRole('listitem').filter({ hasText: 'Bins' })
     await expect(next.getByRole('img', { name: 'Sam' })).toBeVisible()
+  })
+
+  test('a chore says who did it lately', async ({ page }) => {
+    await open(page, 'sample=generations', 'cleaning')
+    await page.getByRole('button', { name: 'Done: Feed the cat' }).click()
+    await page.getByRole('button', { name: /^Feed the cat/ }).click()
+    const lately = page.getByRole('dialog').getByRole('list', { name: 'Lately' })
+    await expect(lately.getByRole('listitem')).toHaveCount(1)
+    await expect(lately).toContainText('Luce')
+    await expect(lately).toContainText('Done today')
+    await audit(page)
   })
 
   test('what is yours is anyone’s while you are away', async ({ page }) => {

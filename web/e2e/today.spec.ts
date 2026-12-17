@@ -96,7 +96,7 @@ test.describe('The next days', () => {
       test(`${sample} at ${viewport.width}: seven days with all they have`, async ({ page }) => {
         await page.setViewportSize(viewport)
         await open(page, `sample=${sample}&shared=${shared}`)
-        await page.getByRole('link', { name: 'Next days' }).click()
+        await page.getByRole('link', { name: 'Coming up' }).click()
         await expect(days(page)).toHaveCount(7)
         await fine(page)
         if (sample !== 'generations') return
@@ -286,8 +286,8 @@ test.describe('The kitchen tablet, for everyone', () => {
   test('the home chooses the order, with Undo', async ({ page }) => {
     await page.setViewportSize(phone)
     await open(page, 'sample=generations&shared=0', 'home')
-    await page.getByRole('button', { name: 'On the kitchen tablet' }).click()
-    const sheet = page.getByRole('dialog', { name: 'On the kitchen tablet' })
+    await page.getByRole('button', { name: 'Order on the kitchen tablet' }).click()
+    const sheet = page.getByRole('dialog', { name: 'Order on the kitchen tablet' })
     await expect(sheet.getByRole('listitem').first()).toContainText('Bo')
     await sheet.getByRole('button', { name: 'Move Bo later' }).click()
     await expect(sheet.getByRole('listitem').first()).toContainText('Luce')

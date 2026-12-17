@@ -158,14 +158,14 @@ test('someone without an account, and changing a chore', async ({ browser, home 
   await audit(page)
   await page.getByRole('button', { name: 'Save' }).click()
   await page.getByRole('button', { name: 'Done: Set the table' }).click()
-  await expect(group(page, 'Next days')).toContainText('tomorrow')
+  await expect(group(page, 'Coming up')).toContainText('tomorrow')
   // It is shown before the server has it, and only lists are kept on the device until then.
   await expect(async () => {
     const { chores } = await page.evaluate(() => fetch('/api/household').then((r) => r.json()))
     expect(chores.find((c: { title: string }) => c.title === 'Set the table').doneAt).toBeTruthy()
   }).toPass()
   await page.reload()
-  await expect(group(page, 'Next days')).toContainText('Set the table')
+  await expect(group(page, 'Coming up')).toContainText('Set the table')
   await page
     .getByRole('listitem')
     .getByRole('button', { name: /^Set the table/ })
@@ -488,7 +488,7 @@ test('calendars: added on a phone, seen in the kitchen', async ({ browser, home 
   await home.ari.call('POST', `/calendar-feeds/subscriptions/${subscriptions[0].id}/refresh`, {})
   await expect(async () => {
     await aris.reload()
-    await expect(group(aris, 'Next days')).toContainText('Drop off Bo', { timeout: 1000 })
+    await expect(group(aris, 'Coming up')).toContainText('Drop off Bo', { timeout: 1000 })
     await expect(group(aris, 'Yours today')).toHaveCount(0, { timeout: 1000 })
   }).toPass({ timeout: 40_000 })
   day = new Date().toLocaleDateString('sv').replaceAll('-', '')
@@ -1156,11 +1156,11 @@ test('settings on the shared screen, and when the address is set on the server',
   await screen.getByRole('link', { name: 'Settings', exact: true }).click()
   await expect(screen.getByRole('button', { name: 'Sign out' })).toBeVisible()
   await expect(screen.getByRole('heading', { level: 2 })).toHaveText([
+    'Language',
+    'Light or dark',
     'This device is for',
     'When nobody touches it',
     'Meals',
-    'Light or dark',
-    'Language',
     'About',
     'Support OpenTodo',
   ])

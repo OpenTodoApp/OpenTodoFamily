@@ -25,7 +25,7 @@ const known: [RegExp, LucideIcon][] = [
   [/piant|giardin|orto|balcon|plant|garden/, Sprout],
 ]
 
-export function RoomIcon({ name }: { name: string }) {
+export function RoomIcon({ name, className = 'size-5 text-soft' }: { name: string; className?: string }) {
   const Icon = known.find(([words]) => words.test(name.toLowerCase()))?.[1] ?? House
-  return <Icon aria-hidden className="size-5 shrink-0 text-soft" strokeWidth={1.75} />
+  return <Icon aria-hidden className={`shrink-0 ${className}`} strokeWidth={1.75} />
 }
