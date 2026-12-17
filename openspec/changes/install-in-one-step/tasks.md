@@ -14,10 +14,10 @@
 
 ## 3. App
 
-- [ ] 3.1 Setup screen "Create the home" (done) and the scan (waits for OpenTodo's code, companion-setup 2.1). Verify: browser test; looked at on phone and tablet, light and dark.
+- [x] 3.1 Setup screen "Create the home" and the scan of OpenTodo's code (companion-setup 2.1). Verify: browser test; looked at on phone and tablet, light and dark.
 - [x] 3.2 "Use OpenTodo too" in Settings. Verify: browser test; absent on the shared screen.
 
 ## 4. Bundle and guide
 
-- [ ] 4.1 `compose.yaml` (done, tried with Docker: stable OpenTodo and one with the token file) and `deploy/` with no variables. Verify: CI starts the bundle from an empty folder and finishes setup.
+- [x] 4.1 `compose.yaml` and the bundles in `deploy/with-opentodo/`, with no variables. Verify: CI starts `compose.yaml` from an empty folder and creates the home (`scripts/try-compose.sh`), and starts each bundle (`scripts/try-deploy.sh`).
 - [ ] 4.2 `docs/install.md` and the README. Verify: a person who has not installed Family before follows it, with the owner.

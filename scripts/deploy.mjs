@@ -675,6 +675,250 @@ tags:
 `,
 }
 
+// Family with the OpenTodo it works on, for platforms that start a Compose file (install-in-one-step): nothing to set.
+// Family makes OpenTodo's setup token in a shared folder and creates the home's owner in both; the code from the log is
+// only asked from outside the home. They live beside the templates above, which run Family alone, so that an install
+// connected to its own OpenTodo is never moved to a new one by an update.
+const both = `${id}-with-opentodo`
+const todoImage = 'ghcr.io/opentodoapp/opentodo:stable'
+const todoPort = hostPort + 1
+const shared = '/shared/opentodo-setup-token'
+/** Family first, so the folder it hands the token through is its own. */
+const familyEnv = (style) => {
+  const e = { OTF_OPENTODO_URL: 'http://opentodo:8080', OTF_OPENTODO_SETUP_TOKEN_FILE: shared, OTF_OPENTODO_PORT: String(todoPort), TZ: style === 'casaos' ? '$TZ' : '${TZ:-UTC}' }
+  return Object.entries(e).map(([k, x]) => `      ${k}: ${q(x)}`).join('\n')
+}
+const todoEnv = (style) => {
+  const e = { OPENTODO_SETUP_TOKEN_FILE: shared, OPENTODO_CALENDAR_FEEDS: 'true' }
+  return style === 'list' ? Object.entries(e).map(([k, x]) => `      - ${k}=${x}`).join('\n') : Object.entries(e).map(([k, x]) => `      ${k}: ${q(x)}`).join('\n')
+}
+const todoHealth = `    healthcheck:
+      test: ["CMD", "/opentodo", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+`
+/** The first container gives the three folders to the apps' user: neither image has root or a shell. */
+const giveFolders = (base) => `  init:
+    image: busybox:1.37.0
+    user: "0:0"
+    command: ["chown", "-R", "${d.user}", "/family", "/opentodo", "/shared"]
+    network_mode: none
+    restart: "no"
+    volumes:
+      - ${base}/family:/family
+      - ${base}/opentodo:/opentodo
+      - ${base}/shared:/shared
+`
+const afterInit = `    depends_on:
+      init:
+        condition: service_completed_successfully
+`
+const bundles = {
+  [`with-opentodo/casaos/docker-compose.yml`]: `${note}name: ${both}
+services:
+${giveFolders('/DATA/AppData/$AppID')}  family:
+    image: ${fixed}
+    container_name: ${both}
+${afterInit}    restart: unless-stopped
+    ports:
+      - target: ${port}
+        published: "${hostPort}"
+        protocol: tcp
+    environment:
+${familyEnv('casaos')}
+    volumes:
+      - /DATA/AppData/$AppID/family:/data
+      - /DATA/AppData/$AppID/shared:/shared
+${hard}${healthcheck}  opentodo:
+    image: ${todoImage}
+    container_name: ${both}-opentodo
+    depends_on:
+      family:
+        condition: service_started
+    restart: unless-stopped
+    ports:
+      - target: 8080
+        published: "${todoPort}"
+        protocol: tcp
+    environment:
+${todoEnv('map')}
+    volumes:
+      - /DATA/AppData/$AppID/opentodo:/data
+      - /DATA/AppData/$AppID/shared:/shared:ro
+${todoHealth}x-casaos:
+  id: app.open-todo.${both}
+  main: family
+  index: /
+  port_map: "${hostPort}"
+  scheme: http
+  icon: ${d.icon}
+  title:
+    en_US: ${d.name} with OpenTodo
+  tagline:
+    en_US: ${q(d.tagline)}
+  description:
+    en_US: ${q(`${d.description.replace(/ It needs an OpenTodo.*$/, '')} This one brings its own OpenTodo, on port ${todoPort}.`)}
+  tips:
+    before_install:
+      en_US: ${q('Nothing to set. Open it from home and choose Create the home: one account for both apps.')}
+  author: OpenTodo
+  developer: OpenTodo
+  category: Productivity
+  architectures:
+    - amd64
+    - arm64
+  version: "${version}"
+  website: ${repo}
+  repo: ${repo}
+  support: ${repo}/issues
+  docs: ${guide('casaos-and-zimaos')}
+`,
+  [`with-opentodo/runtipi/docker-compose.yml`]: `${note}services:
+${giveFolders('${APP_DATA_DIR}')}  family:
+    image: ${fixed}
+    restart: unless-stopped
+${afterInit}    environment:
+${familyEnv('map')}
+    volumes:
+      - \${APP_DATA_DIR}/family:/data
+      - \${APP_DATA_DIR}/shared:/shared
+${hard}${healthcheck}    x-runtipi:
+      is_main: true
+      internal_port: ${port}
+  opentodo:
+    image: ${todoImage}
+    restart: unless-stopped
+    depends_on:
+      family:
+        condition: service_started
+    ports:
+      - "${todoPort}:8080"
+    environment:
+${todoEnv('map')}
+    volumes:
+      - \${APP_DATA_DIR}/opentodo:/data
+      - \${APP_DATA_DIR}/shared:/shared:ro
+${todoHealth}x-runtipi:
+  schema_version: 2
+`,
+  [`with-opentodo/runtipi/config.json`]: json({
+    name: `${d.name} with OpenTodo`,
+    id: both,
+    available: true,
+    exposable: true,
+    dynamic_config: true,
+    port: hostPort,
+    tipi_version: 1,
+    version,
+    categories: ['utilities'],
+    short_desc: d.tagline,
+    description: `${d.description.replace(/ It needs an OpenTodo.*$/, '')} This one brings its own OpenTodo, on port ${todoPort}. Open it from home and choose Create the home.`,
+    author: 'OpenTodo',
+    source: repo,
+    website: repo,
+    form_fields: [],
+    supported_architectures: ['arm64', 'amd64'],
+    min_tipi_version: '4.7.0',
+  }),
+  [`with-opentodo/synology/docker-compose.yml`]: `${note}# Synology DSM 7.2 or later, Container Manager: Project, path /volume1/docker/${both}. Before you build, create the
+# folders family, opentodo and shared in that path. user is the uid:gid of the DSM account they belong to: 1026:100 is
+# the first account that DSM makes. ${guide('synology')}
+services:
+  family:
+    image: ${moving}
+    container_name: ${both}
+    pull_policy: always
+    user: "1026:100"
+    restart: unless-stopped
+    ports:
+      - "${hostPort}:${port}"
+    environment:
+${familyEnv('map')}
+    volumes:
+      - ./family:/data
+      - ./shared:/shared
+${hard}${healthcheck}  opentodo:
+    image: ${todoImage}
+    container_name: ${both}-opentodo
+    pull_policy: always
+    user: "1026:100"
+    depends_on: [family]
+    restart: unless-stopped
+    ports:
+      - "${todoPort}:8080"
+    environment:
+${todoEnv('map')}
+    volumes:
+      - ./opentodo:/data
+      - ./shared:/shared:ro
+${todoHealth}`,
+  [`with-opentodo/dokploy/docker-compose.yml`]: `${note}services:
+  family:
+    image: ${fixed}
+    restart: unless-stopped
+    expose:
+      - ${port}
+    environment:
+      - OTF_OPENTODO_URL=http://opentodo:8080
+      - OTF_OPENTODO_SETUP_TOKEN_FILE=${shared}
+      # Phones open OpenTodo at its own domain.
+      - OTF_OPENTODO_LINK=\${OPENTODO_BASE_URL}
+      - TZ=\${TZ:-UTC}
+    volumes:
+      - family-data:/data
+      - shared:/shared
+${hard}${healthcheck}  opentodo:
+    image: ${todoImage}
+    restart: unless-stopped
+    depends_on: [family]
+    expose:
+      - 8080
+    environment:
+${todoEnv('list')}
+      - OPENTODO_BASE_URL=\${OPENTODO_BASE_URL}
+    volumes:
+      - opentodo-data:/data
+      - shared:/shared:ro
+${todoHealth}
+volumes:
+  family-data:
+  opentodo-data:
+  shared:
+`,
+  [`with-opentodo/dokploy/template.toml`]: `${note}[variables]
+main_domain = "\${domain}"
+todo_domain = "\${domain}"
+
+[config]
+mounts = []
+
+[[config.domains]]
+serviceName = "family"
+port = ${port}
+host = "\${main_domain}"
+
+[[config.domains]]
+serviceName = "opentodo"
+port = 8080
+host = "\${todo_domain}"
+
+[config.env]
+OPENTODO_BASE_URL = "https://\${todo_domain}"
+`,
+  [`with-opentodo/dokploy/meta.json`]: json({
+    id: both,
+    name: `${d.name} with OpenTodo`,
+    version,
+    description: `${d.summary} Brings its own OpenTodo.`,
+    logo: 'opentodofamily.svg',
+    links: { github: repo, website: repo, docs: guide('dokploy') },
+    tags: ['productivity', 'self-hosted'],
+  }),
+}
+Object.assign(files, bundles)
+
 if (option !== '--check') {
   for (const [name, text] of Object.entries(files)) {
     const file = join(root, 'deploy', name)
@@ -693,14 +937,17 @@ if (option !== '--check') {
     }
     if (now !== text) wrong.push(`deploy/${name} is not what scripts/deploy.mjs writes: run it`)
   }
-  const known = [...names, 'OTF_ADDR', 'OTF_DATA_DIR', 'OTF_OPENTODO_URL', 'OTF_OPENTODO_LINK', 'OTF_SECRET_KEY_FILE']
+  const known = [...names, 'OTF_ADDR', 'OTF_DATA_DIR', 'OTF_OPENTODO_URL', 'OTF_OPENTODO_LINK', 'OTF_SECRET_KEY_FILE', 'OTF_OPENTODO_SETUP_TOKEN_FILE', 'OTF_OPENTODO_PORT']
   for (const entry of readdirSync(join(root, 'deploy'), { recursive: true, withFileTypes: true })) {
     const file = join(entry.parentPath, entry.name)
     if (!entry.isFile() || /\.(png|svg|jpg)$/.test(file)) continue
     const text = readFileSync(file, 'utf8')
     for (const [name] of text.matchAll(/OTF_[A-Z_]+/g))
       if (!known.includes(name)) wrong.push(`${file}: the server does not know ${name}`)
-    if (/OPENTODO_[A-Z]/.test(text.replace(/OTF_OPENTODO_/g, ''))) wrong.push(`${file}: has a variable of OpenTodo`)
+    // Only the templates that bring OpenTodo along set its variables, and only these.
+    const todo = [...text.replace(/OTF_OPENTODO_/g, '').matchAll(/OPENTODO_[A-Z_]+/g)].map((m) => m[0])
+    const allowed = file.includes('/with-opentodo/') ? ['OPENTODO_SETUP_TOKEN_FILE', 'OPENTODO_CALENDAR_FEEDS', 'OPENTODO_BASE_URL'] : []
+    for (const name of todo) if (!allowed.includes(name)) wrong.push(`${file}: has a variable of OpenTodo, ${name}`)
   }
   if (wrong.length) {
     console.error(wrong.join('\n'))

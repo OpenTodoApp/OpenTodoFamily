@@ -482,6 +482,10 @@ export const it: Messages = {
     connect: 'Collega',
 
     address: 'Indirizzo di OpenTodo',
+    scan: 'Inquadra il codice di OpenTodo',
+    scanTitle: 'Il codice di OpenTodo',
+    scanWhere: 'In OpenTodo: Impostazioni, Sicurezza, Collega un’app.',
+    scanFailed: 'Qui la fotocamera non si può usare. Scrivi l’indirizzo.',
     addressIntro: 'Dov’è il tuo OpenTodo?',
     answers: (version) => (version ? `Collegato, versione ${version}` : 'Collegato'),
     silent: 'Non risponde',

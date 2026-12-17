@@ -1,0 +1,20 @@
+# Written by scripts/deploy.mjs.
+[variables]
+main_domain = "${domain}"
+todo_domain = "${domain}"
+
+[config]
+mounts = []
+
+[[config.domains]]
+serviceName = "family"
+port = 8080
+host = "${main_domain}"
+
+[[config.domains]]
+serviceName = "opentodo"
+port = 8080
+host = "${todo_domain}"
+
+[config.env]
+OPENTODO_BASE_URL = "https://${todo_domain}"
