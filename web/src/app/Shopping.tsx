@@ -14,7 +14,7 @@ import { Empty, Section } from '../ui/layout'
 export function Shopping() {
   const t = useMessages()
   const sayHere = useSay()
-  const { act, household, shared, helper, surface, lists } = useSession()
+  const { act, household, shared, helper, surface, lists, store } = useSession()
   /** The app shows Shopping itself until the person asks for the page's (`page`). */
   const [page, setPage] = useState(false)
   const [notice, setNotice] = useState<{ text: string; undo?: () => void; n: number }>()
@@ -101,7 +101,9 @@ export function Shopping() {
       surface?.listen((intent: Intent) => {
         const now = latest.current
         if (intent.kind === 'tick') {
-          const item = now.household.shopping.find((i) => i.id === intent.id)
+          // An item added a moment ago may have its server's id by now.
+          const id = store.idNow(intent.id)
+          const item = now.household.shopping.find((i) => i.id === id)
           if (item) now.tick(item, intent.on)
         } else if (intent.kind === 'add') now.add(intent.line)
         else if (intent.kind === 'undo') {
@@ -110,7 +112,7 @@ export function Shopping() {
         } else if (intent.kind === 'open') location.hash = `#/lists/${encodeURIComponent(intent.list)}`
         else if (intent.kind === 'page') setPage(true)
       }),
-    [surface],
+    [surface, store],
   )
 
   return (
