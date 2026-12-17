@@ -14,14 +14,11 @@ store pipelines.
 
 ## What Changes
 
-- **The server is OpenTodo.** Decided on 2026-12-17: Family's server moves into OpenTodo as a module (OpenTodo change
-  `family-in-opentodo`). The apps connect to the home's OpenTodo. Their first start asks "Do you already have OpenTodo?":
-  yes, scan the tablet's code or type the address and sign in; no, a link to the install guide, which starts OpenTodo with
-  Family on.
-
-This is an umbrella change. It holds the architecture, the rules every step follows and the order. Each step is its own
-change, proposed, applied and archived on its own.
-
+- **Two servers, two repositories, one install.** Decided on 2026-12-17: Family keeps its own server and repository, so
+  its releases do not wait on OpenTodo's CI. "Install Family" starts OpenTodo and Family together (the `compose.yaml` of
+  today, and the Umbrel and PikaPods templates); a home that already has OpenTodo starts only Family beside it. The apps'
+  first start asks "Do you already have OpenTodoFamily?": yes, scan the tablet's code or type the address; no, a link to
+  the install guide, which starts both.
 - **A new capability, `native-apps`.** An app for iPhone, iPad and Android phones and tablets. The web app stays the engine:
   it computes what a screen shows and applies every change. A native screen draws a view the web app computed and sends
   intents; it never calls the server and never holds a token. Every native screen has a web equivalent.
@@ -39,7 +36,7 @@ change, proposed, applied and archived on its own.
   clickable prototypes, then recorded in Family's Storybook under "Native", then built for web and native together.
 
 Not **BREAKING**: no change to how data is laid out in OpenTodo, no new minimum OpenTodo version, no new environment
-variable. The apps need an OpenTodo with the `family` module.
+variable. The server gains only what notifications need (step 1).
 
 Advances stage 0.4 of `PLAN.md` ("si installa ovunque") on phones and tablets.
 
