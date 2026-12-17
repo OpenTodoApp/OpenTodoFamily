@@ -240,11 +240,28 @@ func TestTheLinkIsOneAPhoneCanOpen(t *testing.T) {
 	} {
 		u, _ := url.Parse(address)
 		s.openTodo.Move(u)
-		if got := s.link(); got != want {
+		if got := s.link(nil); got != want {
 			t.Errorf("%s: %q", address, got)
 		}
 		if got := ask(s, "GET", "/api/status", "").Body.String(); strings.Contains(got, "openTodo") {
 			t.Error("said before the home is set up:", got)
 		}
+	}
+}
+
+func TestTheLinkToAnOpenTodoBesideFamilyUsesFamilysHost(t *testing.T) {
+	s, _ := newServer(t)
+	s.OpenTodoPort = "8080"
+	u, _ := url.Parse("http://opentodo:8080")
+	s.openTodo.Move(u)
+	for host, want := range map[string]string{"192.168.1.5:3000": "http://192.168.1.5:8080", "family.local": "http://family.local:8080", "[fd00::5]:3000": "http://[fd00::5]:8080"} {
+		r := httptest.NewRequest("GET", "/api/connection", nil)
+		r.Host = host
+		if got := s.link(r); got != want {
+			t.Errorf("%s: %q", host, got)
+		}
+	}
+	if got := s.link(nil); got != "" {
+		t.Error("made a link without a request:", got)
 	}
 }

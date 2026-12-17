@@ -16,6 +16,21 @@ Not in the list, or something is wrong? [Tell us](https://github.com/OpenTodoApp
 starts in our tests as far as that can be done without the platform; [the table](../deploy/README.md) says which were tried
 on a real one.
 
+## Family and OpenTodo together
+
+No OpenTodo yet? On CasaOS, ZimaOS, Runtipi, Synology and Dokploy, the files in
+[`deploy/with-opentodo/`](../deploy/with-opentodo) start both. Family opens on port 8419 and OpenTodo on 8420. Open Family from
+home and choose **Create the home**: it makes your OpenTodo account too, with no code. On Dokploy, which is reached from the
+internet, the code is in the log of `family`.
+
+- **CasaOS, ZimaOS:** import [`casaos/docker-compose.yml`](../deploy/with-opentodo/casaos/docker-compose.yml) as below, with
+  `opentodofamily-with-opentodo` for `$AppID`.
+- **Runtipi:** the folder `runtipi` goes to `apps/opentodofamily-with-opentodo` of your app store.
+- **Synology:** as below, with the folders `family`, `opentodo` and `shared` in place of `data`, and
+  [`synology/docker-compose.yml`](../deploy/with-opentodo/synology/docker-compose.yml).
+- **Dokploy:** paste [`dokploy/docker-compose.yml`](../deploy/with-opentodo/dokploy/docker-compose.yml), add a domain for
+  each of `family` and `opentodo`, port 8080, and set `OPENTODO_BASE_URL` to the one of OpenTodo.
+
 ## Unraid
 
 1. In the terminal of Unraid:

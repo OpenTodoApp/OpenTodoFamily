@@ -38,6 +38,7 @@ func (s *Server) setupRoutes() {
 	const why = "there is no household to protect yet, and it needs the code from the log or the owner's password"
 	s.handle("POST /api/setup/start", public(why), s.setupStart)
 	s.handle("POST /api/setup/code", public(why), s.setupCode)
+	s.handle("POST /api/setup/create", public("an empty OpenTodo has no account to protect, and only this server has its token"), s.setupCreate)
 	s.handle("POST /api/setup/address", public("there is no household yet, and it needs the code from the log"), s.setupAddress)
 	s.handle("POST /api/setup/plan", public("needs the secret that start gave"), s.setupPlan)
 	s.handle("POST /api/setup/finish", public("needs the secret that start gave"), s.setupFinish)
@@ -68,7 +69,7 @@ func (s *Server) LogSetupCode(ctx context.Context) error {
 		s.Log.Info("this home is not connected yet: open the address and enter the code you set in OTF_SETUP_CODE")
 		return nil
 	}
-	s.Log.Info("this home is not connected yet: open the address and enter this code", "code", code)
+	s.Log.Info("this home is not connected yet: open the address from the home network, or enter this code", "code", code)
 	return nil
 }
 
@@ -90,13 +91,14 @@ func (s *Server) connected(ctx context.Context) (bool, error) {
 	return workspace != "", err
 }
 
-// checkCode lets in whoever has the code, or anyone once the home is connected: then only its owner gets further.
-func (s *Server) checkCode(ctx context.Context, code string) error {
-	want, err := s.SetupCode(ctx)
+// checkCode lets in whoever has the code, anyone on the home network, or anyone once the home is connected: then only its
+// owner gets further.
+func (s *Server) checkCode(r *http.Request, code string) error {
+	want, err := s.SetupCode(r.Context())
 	if err != nil {
 		return err
 	}
-	if want != "" && !sameCode(code, want) {
+	if want != "" && !fromHome(r) && !sameCode(code, want) {
 		return errSetupCode
 	}
 	return nil
@@ -112,7 +114,7 @@ func (s *Server) setupStart(w http.ResponseWriter, r *http.Request, _ *visitor) 
 		return err
 	}
 	return s.limited(w, r, func() error {
-		if err := s.checkCode(r.Context(), in.SetupCode); err != nil {
+		if err := s.checkCode(r, in.SetupCode); err != nil {
 			return err
 		}
 		if in.Email == "" { // asks about the code alone
@@ -121,6 +123,7 @@ func (s *Server) setupStart(w http.ResponseWriter, r *http.Request, _ *visitor) 
 				return err
 			} else if !connected { // a stranger learns nothing about a home that is there
 				answer["fixed"], answer["address"] = s.AddressFixed, s.address()
+				answer["create"] = s.canCreate(r.Context())
 			}
 			s.answer(w, http.StatusOK, answer)
 			return nil
@@ -148,7 +151,7 @@ func (s *Server) setupCode(w http.ResponseWriter, r *http.Request, _ *visitor) e
 		return err
 	}
 	return s.limited(w, r, func() error {
-		if err := s.checkCode(r.Context(), in.SetupCode); err != nil {
+		if err := s.checkCode(r, in.SetupCode); err != nil {
 			return err
 		}
 		got, err := s.openTodo.SecondFactor(r.Context(), in.Challenge, strings.TrimSpace(in.Code), in.Recovery)
@@ -174,7 +177,7 @@ func (s *Server) setupAddress(w http.ResponseWriter, r *http.Request, _ *visitor
 		} else if connected {
 			return errSetupOver
 		}
-		if err := s.checkCode(r.Context(), in.SetupCode); err != nil {
+		if err := s.checkCode(r, in.SetupCode); err != nil {
 			return err
 		}
 		found, err := s.lookAt(r.Context(), in.Address)

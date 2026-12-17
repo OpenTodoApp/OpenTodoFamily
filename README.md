@@ -80,9 +80,9 @@ English and Italian, light and dark.
 
 **Just looking?** The [demo](https://demo-family.open-todo.app) needs no account, and what you do there stays in your browser.
 
-**For your home** you need Docker on a computer that stays on, such as a small server or a Raspberry Pi, and about ten
-minutes. One `docker compose up` starts OpenTodo and OpenTodoFamily together. Already have OpenTodo 1.18 or later? Start
-only this one beside it:
+**For your home** you need Docker on a computer that stays on, such as a small server or a Raspberry Pi, and about five
+minutes. One `docker compose up` starts OpenTodo and OpenTodoFamily together, with nothing to set: open it and choose
+**Create the home**. Already have OpenTodo 1.18 or later? Start only this one beside it:
 
 ```sh
 docker run -d --name family --restart unless-stopped -p 8081:8080 \

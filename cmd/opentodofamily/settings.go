@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
@@ -13,6 +14,10 @@ import (
 type settings struct {
 	openTodoURL, openTodoLink, publicURL *url.URL
 	dataDir, keyPath, addr, setupCode    string
+	// tokenFile is where this server puts the setup token of the OpenTodo it was started with (install-in-one-step D1).
+	tokenFile string
+	// openTodoPort is the port people open OpenTodo at, on the host they opened this app at.
+	openTodoPort string
 }
 
 // readSettings reads the OTF_ variables through getenv and names every one that is wrong.
@@ -39,7 +44,8 @@ func readSettings(getenv func(string) string) (settings, error) {
 	s := settings{
 		openTodoURL: openTodo, openTodoLink: link, publicURL: public,
 		dataDir: or(getenv("OTF_DATA_DIR"), "/data"), keyPath: getenv("OTF_SECRET_KEY_FILE"), addr: or(getenv("OTF_ADDR"), ":8080"),
-		setupCode: strings.TrimSpace(getenv("OTF_SETUP_CODE")),
+		setupCode: strings.TrimSpace(getenv("OTF_SETUP_CODE")), tokenFile: strings.TrimSpace(getenv("OTF_OPENTODO_SETUP_TOKEN_FILE")),
+		openTodoPort: strings.TrimSpace(getenv("OTF_OPENTODO_PORT")),
 	}
 	var err3 error
 	if _, _, err := net.SplitHostPort(s.addr); err != nil {
@@ -49,5 +55,11 @@ func readSettings(getenv func(string) string) (settings, error) {
 	if n := len(strings.NewReplacer("-", "", " ", "").Replace(s.setupCode)); n > 0 && n < 12 {
 		err5 = errors.New("OTF_SETUP_CODE must have 12 characters or more, besides - and spaces; leave it out to get one in the log")
 	}
-	return s, errors.Join(err1, err2, err3, err4, err5)
+	var err6 error
+	if p := s.openTodoPort; p != "" {
+		if n, err := strconv.Atoi(p); err != nil || n < 1 || n > 65535 {
+			err6 = fmt.Errorf("OTF_OPENTODO_PORT must be a port number, not %q", p)
+		}
+	}
+	return s, errors.Join(err1, err2, err3, err4, err5, err6)
 }

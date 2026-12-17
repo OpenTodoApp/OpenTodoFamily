@@ -61,7 +61,7 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request, v *visitor) erro
 	answer := map[string]any{"setUp": workspace != "" && lists.Complete()}
 	if v == nil && answer["setUp"] == true {
 		// Anyone who opens the page reads this, so it is never a name that only this server's network knows.
-		if u, err := url.Parse(s.link()); err == nil && u.Host != "" {
+		if u, err := url.Parse(s.link(r)); err == nil && u.Host != "" {
 			answer["openTodo"] = u.Host
 		}
 	}

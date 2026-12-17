@@ -18,7 +18,7 @@ trap clean EXIT
 healthy() { # <container> <platform>
   for _ in $(seq 30); do
     if docker exec "$1" "${3:-/opentodofamily}" healthcheck 2>/dev/null; then
-      docker logs "$1" 2>&1 | grep -q 'OTF_SETUP_CODE' || { echo "$2: does not know its setup code"; docker logs "$1"; exit 1; }
+      docker logs "$1" 2>&1 | grep -Eq 'OTF_SETUP_CODE|code=' || { echo "$2: does not know its setup code"; docker logs "$1"; exit 1; }
       echo "$2: starts"
       return
     fi
@@ -52,6 +52,35 @@ compose runtipi 0:0
 compose umbrel 1000:1000
 compose synology 1026:100
 compose dokploy 0:0
+
+# The templates that bring OpenTodo along: both start, and Family has handed OpenTodo a setup token.
+# <platform> <who owns the folders that the platform makes>
+bundle() {
+  project=with-$1
+  local dir=$work/$project
+  mkdir -p "$dir/family" "$dir/opentodo" "$dir/shared"
+  as_root "chown $2 /work/$project/family /work/$project/opentodo /work/$project/shared"
+  sed -E -e "s#ghcr.io/opentodoapp/opentodofamily:[^ ]+#$image#" -e 's#pull_policy: always#pull_policy: missing#' \
+    -e "s#/DATA/AppData/\\\$AppID#$dir#" -e 's#^( +)container_name: (.*)#\1container_name: try-\2#' \
+    -e "s#\./(family|opentodo|shared):#$dir/\1:#" "$deploy/with-opentodo/$1/docker-compose.yml" >"$dir/docker-compose.yml"
+  APP_DATA_DIR="$dir" TZ=Europe/Rome docker compose -p "$project" -f "$dir/docker-compose.yml" up -d --quiet-pull
+  healthy "$(docker compose -p "$project" -f "$dir/docker-compose.yml" ps -q family)" "$1 with OpenTodo"
+  for _ in $(seq 30); do
+    docker exec "$(docker compose -p "$project" -f "$dir/docker-compose.yml" ps -q opentodo)" /opentodo healthcheck 2>/dev/null && break
+    sleep 1
+  done
+  local has="as_root 'test -s /work/$project/shared/opentodo-setup-token'"
+  # Dokploy keeps the folders in volumes of its own.
+  [ "$1" != dokploy ] || has="docker run --rm -v ${project}_shared:/s busybox:1.37.0 test -s /s/opentodo-setup-token"
+  eval "$has" || { echo "$1 with OpenTodo: no setup token for OpenTodo"; exit 1; }
+  echo "$1 with OpenTodo: both start, the token is handed over"
+  docker compose -p "$project" -f "$dir/docker-compose.yml" down -v >/dev/null 2>&1
+  project=
+}
+bundle casaos 0:0
+bundle runtipi 0:0
+bundle synology 1026:100
+bundle dokploy 0:0
 
 # Unraid makes the folder for nobody:users and adds the template's own parameters.
 mkdir "$work/unraid" && as_root 'chown 99:100 /work/unraid'

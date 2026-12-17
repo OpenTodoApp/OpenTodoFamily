@@ -80,7 +80,10 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	if u := cmp.Or(set.publicURL, learned); u != nil {
 		people = u.String()
 	}
-	app := server.New(server.Config{PublicURL: set.publicURL, LearnedURL: learned, SetupCode: set.setupCode, OpenTodoURL: set.openTodoURL, AddressFixed: fixed, OpenTodoLink: set.openTodoLink, Store: st, App: web.App(), Log: log, Now: time.Now})
+	if err := server.EnsureSetupToken(set.tokenFile); err != nil {
+		return fmt.Errorf("setup token file: %w", err)
+	}
+	app := server.New(server.Config{PublicURL: set.publicURL, LearnedURL: learned, SetupCode: set.setupCode, OpenTodoURL: set.openTodoURL, AddressFixed: fixed, OpenTodoLink: set.openTodoLink, OpenTodoPort: set.openTodoPort, SetupTokenFile: set.tokenFile, Store: st, App: web.App(), Log: log, Now: time.Now})
 	srv := &http.Server{
 		Handler:           app,
 		ReadHeaderTimeout: 10 * time.Second,

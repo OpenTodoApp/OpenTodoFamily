@@ -71,15 +71,14 @@ async function addChore(page: Page, name: string, who?: string) {
 test('from an empty server to Today, on a phone', async ({ browser, house }) => {
   const guest = await house.invite('Guest')
   const page = await (await browser.newContext(phone)).newPage()
+  // Through a proxy the setup code is asked; from the home network it is not.
+  const behind = { Origin: house.url, 'X-Forwarded-For': '203.0.113.9' }
+  const start = (setupCode: string) => page.request.post(`${house.url}/api/setup/start`, { headers: behind, data: { setupCode } }) // prettier-ignore
+  expect((await start('AAAA-BBBB-CCCC')).status()).toBe(401)
+  expect((await start(await house.code())).status()).toBe(200)
   await page.goto(house.url)
-  await expect(page.getByRole('heading', { name: 'Welcome home' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
   await audit(page)
-  const code = page.getByLabel('Setup code')
-  await code.fill('AAAA-BBBB-CCCC')
-  await page.getByRole('button', { name: 'Next' }).click()
-  await expect(page.getByRole('alert')).toContainText('not the code')
-  await code.fill(await house.code())
-  await page.getByRole('button', { name: 'Next' }).click()
   await page.getByLabel('Email').fill(house.ari.email)
   await page.getByLabel('Password').fill('wrong')
   await page.getByRole('button', { name: 'Next' }).click()
@@ -964,6 +963,34 @@ test('what is typed on a new list stays when a slow server names it', async ({ b
   await expect(page.getByRole('checkbox', { name: 'tent' })).toBeVisible()
 })
 
+test('the first person creates the home and OpenTodo’s owner, then uses OpenTodo too', async ({ browser }) => {
+  const house = await startHouse({ empty: true })
+  try {
+    const page = await (await browser.newContext(phone)).newPage()
+    await page.goto(house.url)
+    await expect(page.getByRole('heading', { name: 'Create the home' })).toBeVisible()
+    await audit(page)
+    await page.getByLabel('Your name').fill('Ari')
+    await page.getByLabel('Email').fill('ari@example.com')
+    await page.getByLabel('Password').fill(password)
+    await page.getByRole('button', { name: 'Create the home' }).click()
+    await expect(page.getByRole('listitem')).toHaveText(['Chores', 'People', 'Shopping', 'Meals'])
+    await page.getByRole('button', { name: 'Connect' }).click()
+    await expect(page.getByRole('heading', { name: 'Where shall we start?' })).toBeVisible()
+
+    // The same account in OpenTodo, which now has its owner and asks nobody else for the token.
+    const status = await (await fetch(`${house.openTodo}/api/v1/auth/status`)).json()
+    expect(status.setupRequired).toBe(false)
+    await page.goto(house.url)
+    await page.getByRole('link', { name: 'Ari: settings' }).click()
+    await expect(group(page, 'OpenTodo').getByRole('link', { name: 'Use OpenTodo too' })).toBeVisible()
+    expect(house.log()).not.toContain(password)
+    expect(house.log()).not.toContain('house-setup-token')
+  } finally {
+    await house.stop()
+  }
+})
+
 test('installed without an address and with a code of one’s own', async ({ browser }) => {
   const house = await startHouse({ settings: { OTF_PUBLIC_URL: '', OTF_SETUP_CODE: 'our house, our code' } })
   try {
@@ -976,9 +1003,9 @@ test('installed without an address and with a code of one’s own', async ({ bro
     expect((await from('https://evil.example', 'setup/start', { setupCode: 'AAAA-AAAA-AAAA' })).status()).toBe(401)
     expect(house.log()).not.toContain('our house')
 
+    const behind = { Origin: house.url, 'X-Forwarded-For': '203.0.113.9' }
+    expect((await page.request.post(`${house.url}/api/setup/start`, { headers: behind, data: { setupCode: 'our house, our code' } })).status()).toBe(200) // prettier-ignore
     await page.goto(house.url)
-    await page.getByLabel('Setup code').fill('our house, our code')
-    await page.getByRole('button', { name: 'Next' }).click()
     await page.getByLabel('Email').fill(house.ari.email)
     await page.getByLabel('Password').fill(password)
     await page.getByRole('button', { name: 'Next' }).click()
@@ -1004,9 +1031,19 @@ test('OpenTodo is connected, moved and disconnected from the app', async ({ brow
   const moved = `http://localhost:${port}`
   try {
     const page = await (await browser.newContext(phone)).newPage()
+    await page.addInitScript((code) => {
+      const canvas = Object.assign(document.createElement('canvas'), { width: 64, height: 64 })
+      setInterval(() => canvas.getContext('2d')!.fillRect(0, 0, Math.random() * 64, 64), 50)
+      navigator.mediaDevices.getUserMedia = async () => canvas.captureStream()
+      window.BarcodeDetector = class {
+        async detect() {
+          return [{ rawValue: code }]
+        }
+      }
+    }, house.openTodo)
+    // From this computer the setup code is not asked: the one in the log is left for the sheets below.
+    await house.code()
     const connect = async () => {
-      await page.getByLabel('Setup code').fill(await house.code())
-      await page.getByRole('button', { name: 'Next' }).click()
       await expect(page.getByRole('heading', { name: 'Where is your OpenTodo?' })).toBeVisible()
     }
     await page.goto(house.url)
@@ -1015,7 +1052,9 @@ test('OpenTodo is connected, moved and disconnected from the app', async ({ brow
     await page.getByLabel('Address of OpenTodo').fill('http://127.0.0.1:1')
     await page.getByRole('button', { name: 'Next' }).click()
     await expect(page.getByRole('alert')).toContainText('There is no OpenTodo at this address')
-    await page.getByLabel('Address of OpenTodo').fill(house.openTodo)
+    // The code OpenTodo shows in Settings, read by a camera that sees it at once.
+    await page.getByRole('button', { name: 'Scan the code from OpenTodo' }).click()
+    await expect(page.getByLabel('Address of OpenTodo')).toHaveValue(house.openTodo)
     await page.getByRole('button', { name: 'Next' }).click()
     await page.getByLabel('Email').fill(house.ari.email)
     await page.getByLabel('Password').fill(password)
@@ -1047,7 +1086,7 @@ test('OpenTodo is connected, moved and disconnected from the app', async ({ brow
     await sheet.getByRole('button', { name: 'Next' }).click()
     await sheet.getByLabel('Setup code').fill(await house.code())
     await sheet.getByRole('button', { name: 'Disconnect' }).click()
-    await expect(page.getByRole('heading', { name: 'Welcome home' })).toBeVisible()
+    // Back to the start, which asks no code on this computer.
     await connect()
     await expect(page.getByLabel('Address of OpenTodo')).toHaveValue(moved)
   } finally {
