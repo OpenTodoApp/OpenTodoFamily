@@ -9,6 +9,6 @@
     <color name="field">#ffffff</color>
     <color name="line">#cbd5e1</color>
     <color name="icon_background">#f8fafc</color>
-    <!-- The web app's --well: behind the open place. -->
+    <!-- The web app's well colour: behind the open place. -->
     <color name="well">#e7e9ec</color>
 </resources>
