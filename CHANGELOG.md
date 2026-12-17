@@ -14,6 +14,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
   does ("Order on the kitchen tablet"), and the demo says plainly that it is a demo home. Chores for the coming days show
   their picture too, so Today and Cleaning read the same. In Meals, days already gone are quieter. Up for grabs tiles fill
   the row, and the list names in Lists fade at the edge when there are more to the right.
+- **Settings, in the order you need them:** you first (your face, language, light or dark), then this device, then the
+  home (its look, meals, calendars, the week, OpenTodo), then about. The week's setting says itself in one line.
+- **A chore says how it goes.** Its sheet shows the turns as faces, whose turn first, and who did it the last three
+  times, never as a count.
 
 ## 0.5.0 - 2026-12-16
 
