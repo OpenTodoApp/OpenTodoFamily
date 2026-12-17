@@ -11,8 +11,8 @@ everything else, so the first app is a frame around it.
 - `mobile/android` (Kotlin, AndroidX only, no third-party code) and `mobile/ios` (Swift and SwiftUI, no third-party code):
   each opens the home's own Family server in a web view. The web app is never bundled; a new version of Family reaches the
   apps without a store release.
-- **First start:** "Do you already have OpenTodoFamily?". Yes: type the address, or (iPhone and iPad) scan the code on the
-  tablet; the app checks that the address answers as Family before it keeps it. No: a link to the install guide.
+- **First start:** the home's address, checked to answer as Family before it is kept, and "I don't have it yet", a link
+  to the install guide. Scanning a code comes once the tablet shows one.
 - **The bridge, version 1** (`window.familyShell`), small and versioned: `painted`, `keepScreenOn`, `allowNotifications`,
   `scheduleDaily`, `notify`, `clearNotifications`, `backgroundDone`, `changeServer`. Without it the web app behaves as in a
   browser.
@@ -32,8 +32,10 @@ Advances stage 0.4 of `PLAN.md` ("si installa ovunque") on phones and tablets.
 
 ## Out of scope
 
-- Native screens (steps 3 to 7 of `native-apps`), widgets, share sheet, QR code on the tablet's screen (the web app does
-  not draw one yet; the scanner reads any code with the address).
+- Native screens (steps 3 to 7 of `native-apps`), widgets, the share sheet, and the QR code on the tablet with a scanner
+  in the apps.
+- Opening without a network on iOS: WebKit offers the service worker only to app-bound domains, which a store app cannot
+  list for every home. The Android app opens from the service worker as the browser does.
 - UnifiedPush and Apple's push service (design D2).
 
 ## Capabilities

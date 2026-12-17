@@ -1,0 +1,53 @@
+# The apps
+
+OpenTodoFamily for Android phones and tablets, iPhone and iPad. Each app opens your home's own server: what you see is the
+same app as in the browser, with what only an app can do.
+
+- **First start:** type your home's address, as in the browser (for example `family.example.com`). The app checks that it
+  is OpenTodoFamily before it keeps it. Plain `http` works only for an address on your home's network.
+- **Notifications:** Settings → Notifications, on each phone. The daily one is kept on the phone and arrives on time; the
+  other two arrive when the app looks at your server: about every half hour on Android, when iOS allows on an iPhone.
+  Nothing goes through Google's or Apple's push services, or anyone else's.
+- **The kitchen tablet:** Settings → This device is for → The whole home. The screen stays on from 6 to 22. To keep the
+  tablet in the app, use the system's own lock: Guided Access on an iPad (Settings → Accessibility), App pinning on
+  Android (Settings → Security).
+- **Another home:** Settings → Open another home. Everything of the first home leaves the device.
+
+## Where they come from
+
+| | Store | Without a store |
+| --- | --- | --- |
+| Android | Google Play | the APK attached to each [release](https://github.com/OpenTodoApp/OpenTodoFamily/releases) |
+| iPhone, iPad | App Store (TestFlight first) | build it with Xcode, below |
+
+## Building them
+
+The code is in `mobile/`: `mobile/android` (Kotlin, AndroidX only) and `mobile/ios` (Swift and SwiftUI, no third-party
+code). CI builds and tests both on every change (`.github/workflows/mobile.yml`).
+
+```sh
+# Android: JDK 21 and the Android SDK (platform 36, build tools 36.0.0)
+cd mobile/android && ./gradlew :app:testDebugUnitTest :app:assembleDebug
+adb install app/build/outputs/apk/debug/app-debug.apk   # "Family", beside the store app
+
+# iOS: a Mac with Xcode 16 and XcodeGen (brew install xcodegen)
+cd mobile/ios && xcodegen generate && open Family.xcodeproj   # pick your team, then Run
+```
+
+## Releasing (the owner)
+
+A tag `v*` builds signed apps and sends them to testers, once these repository secrets exist (Settings → Secrets and
+variables → Actions). Without them the tag still builds and tests, and the workflow says what is missing.
+
+| Secret | What |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | the upload key, `base64 -w0 release.jks` |
+| `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | its passwords and alias |
+| `PLAY_SERVICE_ACCOUNT_JSON` | a Play Console service account with release rights on `app.opentodo.family` |
+| `APP_STORE_CONNECT_KEY_P8_BASE64`, `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID` | an App Store Connect API key (App Manager) |
+| `APPLE_TEAM_ID` | the team that owns `app.open-todo.family` |
+
+Once, by hand: register the identifiers (`app.open-todo.family` at Apple, `app.opentodo.family` at Google), create the two
+apps in App Store Connect and Play Console, upload the first Android bundle by hand (Play needs one before the API can
+upload), and fill in the listings from `mobile/android/store` and `mobile/ios/store`, the data-safety form
+(`data-safety.md`) and a test home for the reviewers.

@@ -100,7 +100,7 @@ export async function turnOff() {
 
 /** On this side only, when the server no longer knows the device anyway. */
 export const forget = async () => {
-  scheduleDaily({ hour: -1, title: '', open: '', days: [] })
+  scheduleDaily({ hour: -1, title: '', open: '', days: [], inbox: false })
   await (await subscription())?.unsubscribe().catch(() => {})
 }
 

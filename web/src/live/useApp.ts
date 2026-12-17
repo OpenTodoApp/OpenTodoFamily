@@ -8,7 +8,7 @@ import type { RemoteStore } from './store'
 
 export const notificationsChanged = 'family-notifications'
 
-const nothing = { hour: -1, title: '', open: '', days: [] }
+const nothing = { hour: -1, title: '', open: '', days: [], inbox: false }
 
 /**
  * Inside the app: says when the page has drawn, keeps the daily notification in step with the chores, shows what waits
@@ -31,9 +31,10 @@ export function useApp(drawn: boolean, store: RemoteStore | undefined, me: Me | 
     let over = false
     const plan = () => {
       if (!set || over) return
-      if (!set.on || set.hour === undefined || set.hour < 0) return scheduleDaily(nothing)
-      const days = choreDays(store.get(), person, dayOf(new Date()))
-      scheduleDaily({ hour: set.hour, title: t.dailyNotice, open: '/#/today', days })
+      if (!set.on) return scheduleDaily(nothing)
+      const hour = set.hour ?? -1
+      const days = hour < 0 ? [] : choreDays(store.get(), person, dayOf(new Date()))
+      scheduleDaily({ hour, title: t.dailyNotice, open: '/#/today', days, inbox: true })
     }
     const read = async () => {
       if (inBackground()) await store.refresh().catch(() => {})

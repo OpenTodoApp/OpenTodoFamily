@@ -1,0 +1,199 @@
+name: Apps
+# The Android and iOS apps (OpenSpec change app-shells, design D5): built and tested on every change to them; on a tag,
+# signed and sent to Google Play's internal testing and to TestFlight, once the owner has added the secrets that
+# docs/apps.md lists. Without them a tag builds, tests and attaches the unsigned APK to nothing, and says so.
+on:
+  pull_request:
+    paths: ['mobile/**', '.github/workflows/mobile.yml']
+  push:
+    branches: [main]
+    paths: ['mobile/**', '.github/workflows/mobile.yml']
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: apps-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+jobs:
+  android:
+    name: Android (test, lint, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: mobile/android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21.0.13+9
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: "platforms;android-36 build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Version
+        run: |
+          if [[ $GITHUB_REF == refs/tags/v* ]]; then echo "FAMILY_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"; fi
+      - name: Unit tests, lint, checks, debug and release builds
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:checkDependencies :app:checkStoreMetadata :app:assembleDebug :app:assembleRelease
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: family-android-debug
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: android-reports
+          path: |
+            mobile/android/app/build/reports/
+          retention-days: 7
+
+  ios:
+    name: iOS (build and test)
+    runs-on: macos-15
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: mobile/ios
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The Xcode project, from project.yml
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -version
+      - name: A simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | test("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
+          [ -n "$udid" ] && [ "$udid" != null ] || { xcrun simctl list devices available; exit 1; }
+          echo "SIM_ID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$udid" -b > /dev/null
+      - name: Unit tests
+        run: xcodebuild -project Family.xcodeproj -scheme Family -destination "id=$SIM_ID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO test
+      - name: An unsigned build for a device
+        run: xcodebuild -project Family.xcodeproj -scheme Family -destination generic/platform=iOS -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: ios-test-results
+          path: mobile/ios/build/Logs/Test/*.xcresult
+          if-no-files-found: ignore
+          retention-days: 7
+
+  play:
+    name: Google Play (internal testing)
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write # the APK on the GitHub release
+    env:
+      KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+    defaults:
+      run:
+        working-directory: mobile/android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Signing keys
+        id: keys
+        run: |
+          if [ -z "$KEYSTORE" ]; then
+            echo "::warning::ANDROID_KEYSTORE_BASE64 is not set: no signed Android build (docs/apps.md)"
+            echo "ready=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "$KEYSTORE" | base64 -d > release.jks
+          {
+            echo "storeFile=release.jks"
+            echo "storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}"
+            echo "keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}"
+            echo "keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}"
+          } > keystore.properties
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.keys.outputs.ready == 'true'
+        with:
+          distribution: temurin
+          java-version: 21.0.13+9
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        if: steps.keys.outputs.ready == 'true'
+        with:
+          packages: "platforms;android-36 build-tools;36.0.0"
+      - name: Signed bundle and APK
+        if: steps.keys.outputs.ready == 'true'
+        run: |
+          export FAMILY_VERSION=${GITHUB_REF_NAME#v}
+          ./gradlew --no-daemon :app:bundleRelease :app:assembleRelease
+          mkdir -p ../../dist
+          cp app/build/outputs/bundle/release/app-release.aab "../../dist/opentodofamily-android-$FAMILY_VERSION.aab"
+          cp app/build/outputs/apk/release/app-release.apk "../../dist/opentodofamily-android-$FAMILY_VERSION.apk"
+      - name: The APK on the GitHub release
+        if: steps.keys.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in 1 2 3 4 5 6; do gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1 && break; sleep 60; done
+          gh release upload "$GITHUB_REF_NAME" ../../dist/*.apk -R "$GITHUB_REPOSITORY" --clobber
+      - name: To Google Play, internal testing
+        if: steps.keys.outputs.ready == 'true' && env.PLAY_JSON != ''
+        run: |
+          echo "$PLAY_JSON" > play.json
+          gem install fastlane --no-document -v 2.229.0
+          fastlane supply --aab ../../dist/*.aab --package_name app.opentodo.family --track internal \
+            --json_key play.json --metadata_path store/listings --skip_upload_images --skip_upload_screenshots \
+            --release_status draft
+
+  testflight:
+    name: TestFlight
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: ios
+    runs-on: macos-15
+    timeout-minutes: 40
+    env:
+      ASC_KEY: ${{ secrets.APP_STORE_CONNECT_KEY_P8_BASE64 }}
+      ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ASC_ISSUER: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      TEAM: ${{ secrets.APPLE_TEAM_ID }}
+    defaults:
+      run:
+        working-directory: mobile/ios
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Archive, sign and upload
+        run: |
+          if [ -z "$ASC_KEY" ] || [ -z "$TEAM" ]; then
+            echo "::warning::The App Store Connect key or the team is not set: no TestFlight build (docs/apps.md)"; exit 0
+          fi
+          brew install xcodegen
+          xcodegen generate
+          version=${GITHUB_REF_NAME#v}
+          IFS=. read -r a b c <<< "$version"
+          build=$((a * 10000 + b * 100 + c))
+          echo "$ASC_KEY" | base64 -d > "$RUNNER_TEMP/key.p8"
+          auth=(-allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER")
+          xcodebuild -project Family.xcodeproj -scheme Family -configuration Release -destination generic/platform=iOS \
+            -archivePath build/Family.xcarchive DEVELOPMENT_TEAM="$TEAM" FAMILY_VERSION="$version" CURRENT_PROJECT_VERSION="$build" \
+            "${auth[@]}" archive
+          cat > build/export.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>signingStyle</key><string>automatic</string>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath build/Family.xcarchive -exportOptionsPlist build/export.plist -exportPath build/export "${auth[@]}"

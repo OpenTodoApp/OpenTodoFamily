@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/page">
+
+    <WebView
+        android:id="@+id/web"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/page" />
+
+    <!-- What is shown until the page has drawn its first screen. -->
+    <FrameLayout
+        android:id="@+id/cover"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/page"
+        android:clickable="true"
+        android:focusable="false"
+        android:importantForAccessibility="noHideDescendants">
+
+        <ImageView
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_logo" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:id="@+id/trouble"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/page"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="24dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/trouble_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:accessibilityHeading="true"
+            android:accessibilityLiveRegion="polite"
+            android:gravity="center"
+            android:maxWidth="420dp"
+            android:textColor="@color/ink"
+            android:textSize="20sp" />
+
+        <Button
+            android:id="@+id/again"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="24dp"
+            android:maxWidth="420dp"
+            android:background="@drawable/button_main"
+            android:text="@string/try_again"
+            android:textAllCaps="false"
+            android:textColor="@color/on_brand"
+            android:textSize="17sp" />
+
+        <Button
+            android:id="@+id/other"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp"
+            android:text="@string/other_home"
+            android:textAllCaps="false"
+            android:textColor="@color/brand"
+            android:textSize="15sp" />
+    </LinearLayout>
+</FrameLayout>

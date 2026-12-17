@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The system's and the user's own certificate authorities (a home server with a private one), nothing else.
+     Plain http is meant only for addresses on the home's network, which a domain-config cannot list, so the first
+     screen enforces it (ServerAddress); the app talks only to the server chosen there. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

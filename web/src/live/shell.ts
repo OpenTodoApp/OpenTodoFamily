@@ -38,12 +38,13 @@ export interface Notice {
   open: string
 }
 
-/** The daily one, on each of `days` at `hour` there, unless it has passed. */
+/** The daily one, on each of `days` at `hour` there, unless it has passed; `inbox`: read the inbox in the background. */
 export interface Daily {
   hour: number
   title: string
   open: string
   days: Day[]
+  inbox: boolean
 }
 
 declare global {

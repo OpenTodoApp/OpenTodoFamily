@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed icons (Android 13): one colour, the system's. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="2452" android:viewportHeight="2452">
+    <group android:translateX="260" android:translateY="260">
+        <path android:pathData="M645,362h763a162,162 0,0 1,162 162v762" android:strokeColor="#000000" android:strokeWidth="161" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M362,645v763a162,162 0,0 0,162 162h762" android:strokeColor="#000000" android:strokeWidth="161" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="m641,948 l194,194 l415,-415" android:strokeColor="#000000" android:strokeWidth="145" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
+</vector>

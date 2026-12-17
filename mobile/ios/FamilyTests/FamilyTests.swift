@@ -1,0 +1,106 @@
+import XCTest
+@testable import Family
+
+final class ServerAddressTests: XCTestCase {
+    /// The rules both apps share: mobile/shared/server-address/cases.json, which the Android app's tests read too.
+    private func fixture() throws -> [String: Any] {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("shared/server-address/cases.json")
+        return try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+    }
+
+    func testSharedCases() throws {
+        let cases = try XCTUnwrap(try fixture()["parse"] as? [[String: Any]])
+        XCTAssertFalse(cases.isEmpty)
+        for (i, c) in cases.enumerated() {
+            let input = try XCTUnwrap(c["input"] as? String, "case \(i + 1)")
+            let expected: ServerAddress
+            if let origin = c["ok"] as? String {
+                expected = .ok(origin: origin, insecure: try XCTUnwrap(c["insecure"] as? Bool, input))
+            } else if let suggestion = c["needsHttps"] as? String {
+                expected = .needsHttps(suggestion: suggestion)
+            } else {
+                expected = .invalid
+            }
+            XCTAssertEqual(ServerAddress.parse(input), expected, "\"\(input)\"")
+        }
+    }
+
+    func testLocalHosts() throws {
+        let doc = try fixture()
+        for host in try XCTUnwrap(doc["local"] as? [String]) { XCTAssertTrue(ServerAddress.isLocal(host), host) }
+        for host in try XCTUnwrap(doc["notLocal"] as? [String]) { XCTAssertFalse(ServerAddress.isLocal(host), host) }
+    }
+}
+
+final class DailyPlanTests: XCTestCase {
+    private var calendar: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "Europe/Rome")!
+        return c
+    }
+
+    private func at(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
+    }
+
+    func testTodayAndTomorrowAtTheHour() {
+        let plan = DailyPlan.parse(#"{"hour":8,"title":"Oggi c’è qualcosa per te.","open":"/#/today","days":["2026-12-17","2026-12-18"],"inbox":true}"#)
+        XCTAssertTrue(plan.inbox)
+        XCTAssertEqual(plan.moments(after: at(17, 7), calendar: calendar), [at(17, 8), at(18, 8)])
+    }
+
+    func testNotWhenTheHourHasPassed() {
+        let plan = DailyPlan.parse(#"{"hour":8,"title":"t","days":["2026-12-17","2026-12-18"]}"#)
+        XCTAssertEqual(plan.moments(after: at(17, 8, 1), calendar: calendar), [at(18, 8)])
+        XCTAssertFalse(plan.inbox)
+    }
+
+    func testNothingWithoutAnHourOrDays() {
+        for json in [#"{"hour":-1,"title":"t","days":["2026-12-17"]}"#, #"{"hour":8,"title":"t","days":[]}"#, "{}", "nope"] {
+            XCTAssertTrue(DailyPlan.parse(json).moments(after: at(17, 1), calendar: calendar).isEmpty, json)
+        }
+        XCTAssertEqual(DailyPlan.parse(nil), .none)
+    }
+
+    func testAtMostTwoAndBadDaysSkipped() {
+        let plan = DailyPlan.parse(#"{"hour":9,"title":"t","days":["2026-12-19","nope","2026-12-17","2026-12-18","2026-12-17"]}"#)
+        XCTAssertEqual(plan.moments(after: at(17, 1), calendar: calendar), [at(17, 9), at(18, 9)])
+    }
+
+    func testOnlyPathsOfTheHome() {
+        XCTAssertEqual(DailyPlan.safePath("/#/today"), "/#/today")
+        XCTAssertEqual(DailyPlan.safePath("//evil.example"), "/")
+        XCTAssertEqual(DailyPlan.safePath("https://evil.example"), "/")
+        XCTAssertEqual(DailyPlan.safePath(nil), "/")
+    }
+}
+
+final class BridgeTests: XCTestCase {
+    func testTheScriptIsForTheHomeOnly() {
+        let script = Bridge.script(origin: "https://family.example", version: "0.6.0", capabilities: Bridge.visible)
+        XCTAssertTrue(script.contains(#"location.origin !== "https:\/\/family.example""#) || script.contains(#"location.origin !== "https://family.example""#))
+        XCTAssertTrue(script.contains(#"app: "0.6.0""#))
+        XCTAssertTrue(script.contains("bridge: 1"))
+    }
+
+    func testAHiddenRunCannotLeaveTheHome() {
+        XCTAssertTrue(Bridge.hidden.contains("background"))
+        XCTAssertFalse(Bridge.hidden.contains("server"))
+        XCTAssertFalse(Bridge.visible.contains("background"))
+    }
+
+    func testOrigins() {
+        XCTAssertTrue(ShellView.sameOrigin(URL(string: "https://family.example/#/today")!, "https://family.example"))
+        XCTAssertTrue(ShellView.sameOrigin(URL(string: "https://FAMILY.example:443/x")!, "https://family.example"))
+        XCTAssertFalse(ShellView.sameOrigin(URL(string: "https://family.example.evil/x")!, "https://family.example"))
+        XCTAssertFalse(ShellView.sameOrigin(URL(string: "http://family.example/x")!, "https://family.example"))
+        XCTAssertTrue(ShellView.sameOrigin(URL(string: "http://192.168.1.4:8080/")!, "http://192.168.1.4:8080"))
+    }
+
+    func testFamilyIsKnownByItsManifest() {
+        XCTAssertTrue(FamilyCheck.isFamily(Data(#"{"name":"OpenTodoFamily"}"#.utf8)))
+        XCTAssertFalse(FamilyCheck.isFamily(Data(#"{"name":"OpenTodo"}"#.utf8)))
+        XCTAssertFalse(FamilyCheck.isFamily(Data("<html>".utf8)))
+    }
+}

@@ -7,7 +7,7 @@
 The app SHALL open the home's own Family server, chosen at the first start, and SHALL keep every other address out of it.
 
 #### Scenario: First start
-- **WHEN** Ari opens the app for the first time, taps "Yes", and types the home's address
+- **WHEN** Ari opens the app for the first time and types the home's address
 - **THEN** the app checks that the address is a Family server and opens its sign-in
 
 #### Scenario: Not Family

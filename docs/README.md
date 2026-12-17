@@ -5,6 +5,7 @@
 - [Install with Docker](install.md): both servers, in ten minutes.
 - [Install on a platform](platforms.md): Unraid, Home Assistant, CasaOS, Umbrel, Synology and more.
 - [Install with Coolify](coolify.md)
+- [The apps](apps.md): Android, iPhone and iPad.
 
 **Live with it**
 
