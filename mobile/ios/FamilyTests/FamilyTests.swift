@@ -1,0 +1,216 @@
+import XCTest
+@testable import Family
+
+final class ServerAddressTests: XCTestCase {
+    /// The rules both apps share: mobile/shared/server-address/cases.json, which the Android app's tests read too.
+    private func fixture() throws -> [String: Any] {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("shared/server-address/cases.json")
+        return try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+    }
+
+    func testSharedCases() throws {
+        let cases = try XCTUnwrap(try fixture()["parse"] as? [[String: Any]])
+        XCTAssertFalse(cases.isEmpty)
+        for (i, c) in cases.enumerated() {
+            let input = try XCTUnwrap(c["input"] as? String, "case \(i + 1)")
+            let expected: ServerAddress
+            if let origin = c["ok"] as? String {
+                expected = .ok(origin: origin, insecure: try XCTUnwrap(c["insecure"] as? Bool, input))
+            } else if let suggestion = c["needsHttps"] as? String {
+                expected = .needsHttps(suggestion: suggestion)
+            } else {
+                expected = .invalid
+            }
+            XCTAssertEqual(ServerAddress.parse(input), expected, "\"\(input)\"")
+        }
+    }
+
+    func testAWholeLinkGivesItsOrigin() {
+        XCTAssertEqual(ServerAddress.originOf("https://family.example/#/today"), "https://family.example")
+        XCTAssertEqual(ServerAddress.originOf(" http://192.168.1.4:8080/ "), "http://192.168.1.4:8080")
+        XCTAssertEqual(ServerAddress.originOf("family.example"), "family.example")
+        XCTAssertEqual(ServerAddress.originOf("https://family.example"), "https://family.example")
+    }
+
+    func testLocalHosts() throws {
+        let doc = try fixture()
+        for host in try XCTUnwrap(doc["local"] as? [String]) { XCTAssertTrue(ServerAddress.isLocal(host), host) }
+        for host in try XCTUnwrap(doc["notLocal"] as? [String]) { XCTAssertFalse(ServerAddress.isLocal(host), host) }
+    }
+}
+
+final class DailyPlanTests: XCTestCase {
+    private var calendar: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "Europe/Rome")!
+        return c
+    }
+
+    private func at(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
+    }
+
+    func testTodayAndTomorrowAtTheHour() {
+        let plan = DailyPlan.parse(#"{"hour":8,"title":"Oggi c’è qualcosa per te.","open":"/#/today","days":["2026-12-17","2026-12-18"],"inbox":true}"#)
+        XCTAssertTrue(plan.inbox)
+        XCTAssertEqual(plan.moments(after: at(17, 7), calendar: calendar), [at(17, 8), at(18, 8)])
+    }
+
+    func testNotWhenTheHourHasPassed() {
+        let plan = DailyPlan.parse(#"{"hour":8,"title":"t","days":["2026-12-17","2026-12-18"]}"#)
+        XCTAssertEqual(plan.moments(after: at(17, 8, 1), calendar: calendar), [at(18, 8)])
+        XCTAssertFalse(plan.inbox)
+    }
+
+    func testNothingWithoutAnHourOrDays() {
+        for json in [#"{"hour":-1,"title":"t","days":["2026-12-17"]}"#, #"{"hour":8,"title":"t","days":[]}"#, "{}", "nope"] {
+            XCTAssertTrue(DailyPlan.parse(json).moments(after: at(17, 1), calendar: calendar).isEmpty, json)
+        }
+        XCTAssertEqual(DailyPlan.parse(nil), .none)
+    }
+
+    func testAtMostTwoAndBadDaysSkipped() {
+        let plan = DailyPlan.parse(#"{"hour":9,"title":"t","days":["2026-12-19","nope","2026-12-17","2026-12-18","2026-12-17"]}"#)
+        XCTAssertEqual(plan.moments(after: at(17, 1), calendar: calendar), [at(17, 9), at(18, 9)])
+    }
+
+    func testOnlyPathsOfTheHome() {
+        XCTAssertEqual(DailyPlan.safePath("/#/today"), "/#/today")
+        XCTAssertEqual(DailyPlan.safePath("//evil.example"), "/")
+        XCTAssertEqual(DailyPlan.safePath("https://evil.example"), "/")
+        XCTAssertEqual(DailyPlan.safePath(nil), "/")
+    }
+}
+
+final class BridgeTests: XCTestCase {
+    func testTheScriptIsForTheHomeOnly() {
+        let script = Bridge.script(origin: "https://family.example", version: "0.6.0", capabilities: Bridge.visible(phone: true))
+        XCTAssertTrue(script.contains(#"location.origin !== "https:\/\/family.example""#) || script.contains(#"location.origin !== "https://family.example""#))
+        XCTAssertTrue(script.contains(#"app: "0.6.0""#))
+        XCTAssertTrue(script.contains("bridge: 1"))
+    }
+
+    func testAHiddenRunCannotLeaveTheHome() {
+        XCTAssertTrue(Bridge.hidden.contains("background"))
+        XCTAssertFalse(Bridge.hidden.contains("server"))
+        XCTAssertFalse(Bridge.visible(phone: true).contains("background"))
+    }
+
+    func testOrigins() {
+        XCTAssertTrue(ShellView.sameOrigin(URL(string: "https://family.example/#/today")!, "https://family.example"))
+        XCTAssertTrue(ShellView.sameOrigin(URL(string: "https://FAMILY.example:443/x")!, "https://family.example"))
+        XCTAssertFalse(ShellView.sameOrigin(URL(string: "https://family.example.evil/x")!, "https://family.example"))
+        XCTAssertFalse(ShellView.sameOrigin(URL(string: "http://family.example/x")!, "https://family.example"))
+        XCTAssertTrue(ShellView.sameOrigin(URL(string: "http://192.168.1.4:8080/")!, "http://192.168.1.4:8080"))
+    }
+
+    func testFamilyIsKnownByItsManifest() {
+        XCTAssertTrue(FamilyCheck.isFamily(Data(#"{"name":"OpenTodoFamily"}"#.utf8)))
+        XCTAssertFalse(FamilyCheck.isFamily(Data(#"{"name":"OpenTodo"}"#.utf8)))
+        XCTAssertFalse(FamilyCheck.isFamily(Data("<html>".utf8)))
+    }
+}
+
+final class PlacesTests: XCTestCase {
+    func testTheHuesAreGroundAndInk() {
+        let places = Places.parse(##"{"places":[],"hues":{"orange":["#ffe9e1","#8b3104"],"x');":["#000000","#ffffff"],"blue":["red","#ffffff"]}}"##)!
+        XCTAssertEqual(Array(places.hues.keys), ["orange"])
+        XCTAssertEqual(places.hues["orange"]?.ground, Places.colour("#ffe9e1"))
+    }
+
+    func testThePageSaysItsPlacesInItsLanguage() {
+        let places = Places.parse(##"{"places":[{"id":"today","label":"Oggi"},{"id":"lists","label":"Liste"}],"current":"lists","add":"Nuova faccenda","colours":{"bar":"#ffffff","ink":"#17191c"},"dark":true}"##)!
+        XCTAssertEqual(places.places.map(\.id), ["today", "lists"])
+        XCTAssertEqual(places.places.map(\.label), ["Oggi", "Liste"])
+        XCTAssertEqual(places.current, "lists")
+        XCTAssertNotNil(places.colours["bar"])
+        XCTAssertEqual(places.dark, true)
+        XCTAssertEqual(places.add, "Nuova faccenda")
+    }
+
+    func testWhatIsNotAPlaceIsLeftOut() {
+        let places = Places.parse(#"{"places":[{"id":"x');alert(1)//","label":"Bad"},{"id":"meals","label":" "},{"id":"home","label":"Home"}],"current":"../x","colours":{"bar":"red"}}"#)!
+        XCTAssertEqual(places.places.map(\.id), ["home"])
+        XCTAssertNil(places.current)
+        XCTAssertTrue(places.colours.isEmpty)
+        XCTAssertNil(places.dark)
+        XCTAssertNil(places.add)
+        XCTAssertNil(Places.parse("<html>"))
+    }
+
+    func testEveryPlaceHasASymbol() {
+        for id in ["today", "lists", "cleaning", "meals", "home"] {
+            XCTAssertNotNil(UIImage(systemName: Places.symbols[id]!), id)
+        }
+        XCTAssertEqual(Places.script("lists"), ##"location.hash = "#/lists""##)
+    }
+}
+
+final class ShoppingTests: XCTestCase {
+    func testTheHomeItsFacesAndTheAislePictures() {
+        let shown = ShoppingShown.parse(##"{"title":"Spesa","home":"Casa Rossi","faces":[{"name":"Ari","letter":"A","hue":"orange"},{"name":"x","letter":""}],"sections":[{"name":"Frutta","aisle":"produce","items":[]},{"name":"Mio","aisle":"../x","items":[]}]}"##)!
+        XCTAssertEqual(shown.home, "Casa Rossi")
+        XCTAssertEqual(shown.faces, [ShoppingShown.Face(name: "Ari", letter: "A", hue: "orange")])
+        XCTAssertEqual(shown.sections[0].picture, ShoppingShown.Picture(key: "produce", hue: "green"))
+        XCTAssertNil(shown.sections[1].picture)
+    }
+
+    func testEachAisleHasASymbol() {
+        for (key, symbol) in ShoppingShown.aisles {
+            XCTAssertNotNil(UIImage(systemName: symbol), key)
+        }
+    }
+
+    func testThePageSaysWhatToShowInItsWords() {
+        let shown = ShoppingShown.parse(##"{"title":"Spesa","left":"3 cose","sections":[{"name":"Frigo","items":[{"id":"a","name":"latte","detail":"2"}]},{"items":[{"id":"b","name":"pane"}]}],"ticked":[{"id":"c","name":"uova"}],"lists":[{"id":"l1","name":"Farmacia"}],"notice":{"text":"latte: nel carrello","undo":true,"n":4},"words":{"undo":"Annulla"}}"##)!
+        XCTAssertEqual(shown.title, "Spesa")
+        XCTAssertEqual(shown.sections.map(\.name), ["Frigo", nil])
+        XCTAssertEqual(shown.sections[0].items[0], ShoppingShown.Item(id: "a", name: "latte", detail: "2"))
+        XCTAssertNil(shown.sections[1].items[0].detail)
+        XCTAssertEqual(shown.ticked.map(\.name), ["uova"])
+        XCTAssertEqual(shown.lists.map(\.id), ["l1"])
+        XCTAssertEqual(shown.notice, ShoppingShown.Notice(text: "latte: nel carrello", undo: true, n: 4))
+        XCTAssertEqual(shown.words["undo"], "Annulla")
+    }
+
+    func testWhatIsNotAViewIsNothing() {
+        XCTAssertNil(ShoppingShown.parse("<html>"))
+        XCTAssertNil(ShoppingShown.parse(#"{"sections":[]}"#))
+        XCTAssertEqual(ShoppingShown.parse(#"{"title":"S","sections":[{"items":[{"id":"","name":"x"},{"id":"a","name":" "}]}]}"#)!.sections[0].items, [])
+    }
+
+    func testAnIntentIsDataInTheScript() {
+        let script = ShoppingShown.script(["kind": "add", "line": "'); alert(1); ('"])!
+        XCTAssertTrue(script.hasPrefix("dispatchEvent(new CustomEvent('family-intent', { detail: {"))
+        XCTAssertTrue(script.contains(#""line":"'); alert(1); ('""#))
+    }
+}
+
+final class TodayTests: XCTestCase {
+    func testThePageSaysTheDayInItsWords() {
+        let shown = TodayShown.parse(##"{"title":"Oggi","lead":"giovedì","home":"Casa Rossi","faces":[{"name":"Ari","letter":"A","hue":"orange"}],"day":[{"above":["Cena",null,"Sam"],"text":"Pasta al forno"},{"above":["x"],"text":" "}],"groups":[{"name":"Tue","take":false,"rows":[{"id":"c1","name":"Lavastoviglie","below":"Cucina","picture":{"key":"utensils-crossed","hue":"orange"},"tick":true}]},{"name":"Chi può?","take":true,"rows":[{"id":"c2","name":"Vetro","picture":{"key":"../x","hue":"teal"},"face":{"name":"Sam","letter":"S","hue":"blue"},"tick":true}]},{"name":"Vuoto","rows":[]}],"done":[{"name":"Letto","face":{"name":"Lia","letter":"L","hue":"pink"}}],"words":{"take":"Prendo io"}}"##)!
+        XCTAssertEqual(shown.home, "Casa Rossi")
+        XCTAssertEqual(shown.day.map(\.text), ["Pasta al forno"])
+        XCTAssertEqual(shown.day.map(\.above), ["Cena · Sam"])
+        XCTAssertEqual(shown.groups.map(\.name), ["Tue", "Chi può?"])
+        XCTAssertEqual(shown.groups[0].rows[0].picture, ShoppingShown.Picture(key: "utensils-crossed", hue: "orange"))
+        XCTAssertNil(shown.groups[1].rows[0].picture)
+        XCTAssertEqual(shown.groups[1].rows[0].face?.name, "Sam")
+        XCTAssertTrue(shown.groups[1].take)
+        XCTAssertEqual(shown.done.map(\.name), ["Letto"])
+        XCTAssertEqual(shown.words["take"], "Prendo io")
+        XCTAssertNil(TodayShown.parse("<html>"))
+    }
+
+    func testEachPictureHasASymbol() {
+        for (key, symbol) in TodayShown.pictures {
+            XCTAssertNotNil(UIImage(systemName: symbol), key)
+        }
+    }
+
+    func testAPhoneDrawsToday() {
+        XCTAssertTrue(Bridge.visible(phone: true).contains("today"))
+        XCTAssertFalse(Bridge.visible(phone: false).contains("today"))
+    }
+}

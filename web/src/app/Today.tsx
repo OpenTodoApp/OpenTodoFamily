@@ -20,6 +20,8 @@ import { suggestFrom, weekTime } from '../household/midday'
 const DayCard = lazy(() => import('./Day').then((m) => ({ default: m.DayCard })))
 /** Asked for rarely, so they come when they are. */
 const One = lazy(() => import('./One'))
+/** Only in the app on a phone, which draws Today itself. */
+const AppToday = lazy(() => import('./AppToday'))
 const Days = lazy(() => import('./Days'))
 /** Only where the home shares a screen. */
 const SharedToday = lazy(() => import('./SharedToday'))
@@ -34,16 +36,32 @@ export function Today({ at }: { at?: string }) {
 
 function ThisDay() {
   const t = useMessages()
-  const { household, personId, person, today, shared, helper, allowed } = useSession()
+  const { household, personId, person, today, shared, helper, allowed, surface } = useSession()
   const rows = useChoreRows()
   const { row, face, around } = rows
   const now = useNow()
+  /** The page's own Today, asked for on the app's (the day, a chore's sheet), until it is left. */
+  const [page, setPage] = useState(false)
+  const [sheet, setSheet] = useState(false)
   const [starting] = useState(household.chores.length === 0 && !household.missing.includes('chores'))
   const [single, setSingle] = useState(false)
   const day = dayFor(household, personId, today)
   // Cleaning has those of the rooms.
   const later = day.later.filter((c) => !household.areas.some((a) => a.id === c.areaId))
   const due = [...day.mine, ...day.anyones, ...day.others]
+  // The sheet opened from the app's Today: closed, the app's Today again.
+  if (sheet && !rows.sheetOpen) setSheet(false)
+  const app = surface?.today && (
+    <Suspense>
+      <AppToday
+        shown={!shared && !page && !sheet}
+        day={{ ...day, later }}
+        rows={rows}
+        onPage={() => setPage(true)}
+        onSheet={() => setSheet(true)}
+      />
+    </Suspense>
+  )
   const grabs = <UpForGrabs chores={day.anyones} rows={rows} />
   const pills = useHasPills(now)
   // A day that had nothing to show as pills stays open when it gets its first meal, whose sheet is still in use.
@@ -100,6 +118,7 @@ function ThisDay() {
   return around(
     // One column with the day first, or the chores on the left and the rest on the right.
     <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_36%] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
+      {app}
       {pills && <DayPills now={now} open={dayOpen} onOpen={() => setDayOpen(!dayOpen)} className="-mb-2 lg:hidden" />}
       <div className="flex flex-col gap-6 empty:hidden lg:col-start-2">
         <NearDates soon />

@@ -319,6 +319,57 @@ func TestNotifications(t *testing.T) {
 		b.expect()
 	})
 
+	t.Run("an app reads its inbox", func(t *testing.T) {
+		app := enter(ot.Sam, false)
+		inbox := func(who ...func(*http.Request)) []string {
+			t.Helper()
+			var got struct{ Notices []notice }
+			decode(t, ask(s, "GET", "/api/notifications/inbox", "", who...), &got)
+			var kinds []string
+			for _, n := range got.Notices {
+				if n.Title == "" || n.Open == "" {
+					t.Errorf("%+v", n)
+				}
+				kinds = append(kinds, n.Kind)
+			}
+			return kinds
+		}
+		if got := ask(s, "GET", "/api/notifications/inbox", ""); got.Code != http.StatusUnauthorized {
+			t.Error("signed out:", got.Code)
+		}
+		if got := ask(s, "GET", "/api/notifications/inbox", "", tablet); code(t, got) != "not_here" {
+			t.Error(got.Body)
+		}
+		if got := inbox(sams); len(got) != 0 {
+			t.Error("a browser has an inbox:", got)
+		}
+		box := push.Target{Endpoint: "inbox:planted-0123456789"}
+		var on struct{ On bool }
+		decode(t, ask(s, "PUT", "/api/notifications", choice(box, "UTC", 8), app), &on)
+		b.expect() // nothing went through a push service
+		if got := strings.Join(inbox(app), " "); got != "hello" {
+			t.Errorf("%q", got)
+		}
+		if got := inbox(app); len(got) != 0 {
+			t.Error("read twice:", got)
+		}
+		pass(ot.Ari.ID)
+		b.expect("ari: asked")
+		act(aris, map[string]any{"type": "answer", "area": kitchen, "person": ot.Ari.ID, "on": false})
+		b.expect("sam: answered")
+		var got []string
+		for range 40 {
+			if got = inbox(app); len(got) > 0 {
+				break
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+		if strings.Join(got, " ") != "answered" {
+			t.Errorf("%q", got)
+		}
+		decode(t, ask(s, "DELETE", "/api/notifications", "", app), &on)
+	})
+
 	t.Run("over when turned off, ended by the browser or signed out", func(t *testing.T) {
 		b.status.Store(http.StatusGone)
 		pass(ot.Ari.ID)

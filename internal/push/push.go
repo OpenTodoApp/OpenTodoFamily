@@ -33,6 +33,22 @@ type Target struct {
 	Auth     string `json:"auth"`
 }
 
+// inboxPrefix starts the endpoint of an app on a phone or tablet, which reads its notices from the home's server
+// instead of being sent them (OpenSpec change app-shells, design D2).
+const inboxPrefix = "inbox:"
+
+// IsInbox says whether a target is an app's inbox rather than a browser's push service. Its id is the app's own random
+// text, 16 to 64 letters, digits, "-" or "_".
+func IsInbox(t Target) bool {
+	id, ok := strings.CutPrefix(t.Endpoint, inboxPrefix)
+	if !ok || len(id) < 16 || len(id) > 64 {
+		return false
+	}
+	return !strings.ContainsFunc(id, func(r rune) bool {
+		return !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-' || r == '_')
+	})
+}
+
 // Message is what to send. Topic replaces an older one of the same kind that has not arrived yet.
 type Message struct {
 	Body  []byte

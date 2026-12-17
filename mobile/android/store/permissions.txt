@@ -1,0 +1,7 @@
+# Each permission of the app and why; checkStoreMetadata keeps this list equal to the manifest's.
+# The home's own server, and nothing else.
+INTERNET
+# The three notifications of OpenTodoFamily, only after the person turns them on.
+POST_NOTIFICATIONS
+# The daily notification is scheduled again after the phone restarts.
+RECEIVE_BOOT_COMPLETED

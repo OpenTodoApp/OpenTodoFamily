@@ -5,6 +5,9 @@ import { problem, useMessages } from '../i18n'
 type Say = (text: string, undo?: () => void) => void
 const SayContext = createContext<Say>(() => {})
 export const useSay = () => useContext(SayContext)
+/** What was said last, while it shows: for a screen the app draws, which shows it itself. */
+const SaidContext = createContext<{ text: string; undo?: () => void; n: number } | undefined>(undefined)
+export const useSaid = () => useContext(SaidContext)
 
 /** One line above the navigation that says what happened and can take it back. */
 export function ToastArea({ onRefusal, children }: { onRefusal: HouseholdStore['onRefusal']; children: ReactNode }) {
@@ -20,10 +23,10 @@ export function ToastArea({ onRefusal, children }: { onRefusal: HouseholdStore['
   }, [line])
   return (
     <SayContext value={say}>
-      {children}
+      <SaidContext value={line}>{children}</SaidContext>
       <div
         role="status"
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(9rem+env(safe-area-inset-bottom))] z-10 wide:bottom-20 flex justify-center px-4"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(9rem+env(safe-area-inset-bottom))] z-10 wide:bottom-20 barred:bottom-[calc(5rem+env(safe-area-inset-bottom))] flex justify-center px-4"
       >
         {line && (
           <div

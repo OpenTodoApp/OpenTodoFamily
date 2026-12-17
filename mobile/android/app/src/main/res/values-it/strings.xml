@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Family</string>
+    <string name="setup_title">OpenTodoFamily</string>
+    <string name="setup_address">L’indirizzo della tua casa</string>
+    <string name="setup_open">Apri</string>
+    <string name="setup_install">Non ce l’ho ancora</string>
+    <string name="setup_checking">Controllo…</string>
+    <string name="setup_invalid">Non è un indirizzo.</string>
+    <string name="setup_needs_https">Fuori dalla rete di casa funzionano solo gli indirizzi cifrati: %1$s</string>
+    <string name="setup_no_answer">A questo indirizzo non risponde niente.</string>
+    <string name="setup_not_family">Questo indirizzo non è OpenTodoFamily.</string>
+    <string name="setup_untrusted">Il certificato di questo indirizzo non è affidabile.</string>
+    <string name="trouble_no_answer">La tua casa non risponde.</string>
+    <string name="try_again">Riprova</string>
+    <string name="other_home">Apri un’altra casa</string>
+    <string name="channel">OpenTodoFamily</string>
+</resources>

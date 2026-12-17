@@ -176,6 +176,9 @@ export function useChoreRows() {
     ),
     /** Opens a chore's sheet, for what shows a chore other than as a row. */
     open: (c: Chore) => setOpen(c.id),
+    /** A sheet is open. */
+    sheetOpen: !!opened,
+    take: actions.take,
     /** Ticks a chore as a row would. */
     tick: (c: Chore) => (shared && whose(c) === null ? setAsking(c.id) : actions.tick(c, whose(c) ?? personId)),
     /** Goes around everything that has such rows. */

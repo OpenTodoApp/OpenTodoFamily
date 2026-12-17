@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import type { Intent, ShoppingSurface } from './surface'
 import { itemKey, placed, shoppingView } from '../household/shopping'
 import type { ShoppingItem } from '../household/types'
 import { useMessages } from '../i18n'
-import { useSay } from '../ui/Toast'
+import { useSaid, useSay } from '../ui/Toast'
 import { useOneTap } from '../ui/useOneTap'
 import { useSession } from './context'
 import { Gone } from './Gone'
@@ -13,13 +14,18 @@ import { Empty, Section } from '../ui/layout'
 export function Shopping() {
   const t = useMessages()
   const say = useSay()
-  const { act, household, shared, helper } = useSession()
+  /** What was said last, which the app's screen shows with its Undo. */
+  const notice = useSaid()
+  const { act, household, shared, helper, surface, lists, store } = useSession()
+  /** The app shows Shopping itself until the person asks for the page's (`page`). */
+  const [page, setPage] = useState(false)
   /** The names just added: an item gets another id when the server answers. */
   const [pointed, setPointed] = useState<string[]>([])
   const oneTap = useOneTap()
   const list = useRef<HTMLDivElement>(null)
   const gone = household.missing.includes('shopping')
   const view = shoppingView(household)
+  const native = !!surface && !page && !gone
 
   useEffect(() => {
     if (!pointed.length) return
@@ -44,10 +50,68 @@ export function Shopping() {
       tickedAt={i.tickedAt}
       lit={pointed.includes(itemKey(i.name))}
       oneTap={oneTap}
-      onTick={(on) => say(on ? t.got(i.name) : t.back(i.name), act({ type: 'tickItem', item: i.id, on }))}
+      onTick={(on) => tick(i, on)}
     >
       {i.tickedAt === undefined && <ItemEnd item={i} sections={household.aisles} />}
     </ItemRow>
+  )
+
+  const tick = (i: ShoppingItem, on: boolean) =>
+    say(on ? t.got(i.name) : t.back(i.name), act({ type: 'tickItem', item: i.id, on }))
+  const shown: ShoppingSurface | null = native
+    ? {
+        title: t.shopping,
+        left: view.left > 0 ? t.left(view.left) : '',
+        home: household.name,
+        faces: household.people.map((p) => ({ name: p.name, letter: [...p.name][0] ?? '', hue: p.hue })),
+        sections: view.sections.map(({ section, items }) => ({
+          name: section?.name ?? (household.aisles.length ? t.noSection : undefined),
+          aisle: section?.key,
+          items: items.map((i) => ({ id: i.id, name: i.name, detail: i.quantity })),
+        })),
+        ticked: view.ticked.map((i) => ({ id: i.id, name: i.name })),
+        lists: lists.map((l) => ({ id: l.id, name: l.name })),
+        notice: notice && { text: notice.text, undo: !!notice.undo, n: notice.n },
+        words: {
+          add: t.shoppingField,
+          ticked: t.inTrolley,
+          empty: t.shoppingEmpty,
+          undo: t.undo,
+          edit: t.aisles,
+          shopping: t.shopping,
+        },
+      }
+    : null
+  const json = JSON.stringify(shown)
+  useEffect(() => {
+    surface?.shopping(JSON.parse(json) as ShoppingSurface | null)
+  }, [surface, json])
+  useEffect(
+    () => () => {
+      surface?.shopping(null)
+    },
+    [surface],
+  )
+  const latest = useRef({ household, add, tick, notice })
+  useEffect(() => {
+    latest.current = { household, add, tick, notice }
+  })
+  useEffect(
+    () =>
+      surface?.listen((intent: Intent) => {
+        const now = latest.current
+        if (intent.kind === 'tick') {
+          // An item added a moment ago may have its server's id by now.
+          const id = store.idNow(intent.id)
+          const item = now.household.shopping.find((i) => i.id === id)
+          if (item) now.tick(item, intent.on)
+        } else if (intent.kind === 'add') now.add(intent.line)
+        else if (intent.kind === 'undo') {
+          now.notice?.undo?.()
+        } else if (intent.kind === 'open') location.hash = `#/lists/${encodeURIComponent(intent.list)}`
+        else if (intent.kind === 'page') setPage(true)
+      }),
+    [surface, store],
   )
 
   return (

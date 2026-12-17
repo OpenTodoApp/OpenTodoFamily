@@ -44,10 +44,50 @@ func (s *Store) SetNotice(ctx context.Context, n Notice) error {
 	})
 }
 
-// EndNotice forgets that a device wants notifications.
+// EndNotice forgets that a device wants notifications, and what was waiting for it.
 func (s *Store) EndNotice(ctx context.Context, signInID int64) error {
-	_, err := s.db.ExecContext(ctx, "DELETE FROM notices WHERE sign_in_id = ?", signInID)
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, "DELETE FROM notices WHERE sign_in_id = ?", signInID); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, "DELETE FROM inbox WHERE sign_in_id = ?", signInID)
+		return err
+	})
+}
+
+// InboxKeeps is how long a notice waits for an app that does not look.
+const InboxKeeps = 7 * 24 * time.Hour
+
+// Keep puts a notice in a device's inbox. A newer one of the same kind replaces the older, as a push service's topic
+// does.
+func (s *Store) Keep(ctx context.Context, signInID int64, kind string, at time.Time) error {
+	_, err := s.db.ExecContext(ctx, `INSERT INTO inbox (sign_in_id, kind, at) VALUES (?, ?, ?)
+		ON CONFLICT (sign_in_id, kind) DO UPDATE SET at = excluded.at`, signInID, kind, at.Unix())
 	return err
+}
+
+// Take returns the kinds waiting for a device, oldest first, and empties its inbox. What waited too long is dropped.
+func (s *Store) Take(ctx context.Context, signInID int64, now time.Time) (kinds []string, err error) {
+	err = s.inTx(ctx, func(tx *sql.Tx) error {
+		rows, err := tx.QueryContext(ctx, "SELECT kind FROM inbox WHERE sign_in_id = ? AND at > ? ORDER BY at, kind",
+			signInID, now.Add(-InboxKeeps).Unix())
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var kind string
+			if err := rows.Scan(&kind); err != nil {
+				return errors.Join(err, rows.Close())
+			}
+			kinds = append(kinds, kind)
+		}
+		if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, "DELETE FROM inbox WHERE sign_in_id = ?", signInID)
+		return err
+	})
+	return kinds, err
 }
 
 // Told writes down that a device had its daily notice on day. It says false when it had it already.

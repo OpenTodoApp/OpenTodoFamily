@@ -1,0 +1,73 @@
+# The OpenTodoFamily iOS app (OpenSpec change app-shells). The Xcode project is generated from this file in CI
+# (`xcodegen generate`) and not committed; docs/apps.md says how to build it on a Mac.
+name: Family
+options:
+  bundleIdPrefix: app.open-todo.family
+  deploymentTarget:
+    iOS: "16.4"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    SWIFT_STRICT_CONCURRENCY: minimal
+    DEVELOPMENT_LANGUAGE: en
+    FAMILY_VERSION: 0.0.0
+    MARKETING_VERSION: $(FAMILY_VERSION)
+    CURRENT_PROJECT_VERSION: 1
+
+targets:
+  Family:
+    type: application
+    platform: iOS
+    sources:
+      - path: Family
+    info:
+      path: Family/Info.plist
+      properties:
+        CFBundleDisplayName: Family
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, it]
+        # The web app's page colour, light and dark, so nothing flashes before the page draws.
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        ITSAppUsesNonExemptEncryption: false
+        NSLocalNetworkUsageDescription: Family opens your home's server on this network.
+        # A photo for a person's face, through the web app's file field.
+        NSCameraUsageDescription: Take a photo for a face in your home.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        # The inbox is read in the background (app-shells D2).
+        BGTaskSchedulerPermittedIdentifiers: [app.open-todo.family.inbox]
+        UIBackgroundModes: [fetch]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.open-todo.family
+        INFOPLIST_FILE: Family/Info.plist
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    scheme:
+      testTargets:
+        - FamilyTests
+      gatherCoverageData: false
+
+  FamilyTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: FamilyTests
+    dependencies:
+      - target: Family
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.open-todo.family.tests
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Family.app/Family
+        BUNDLE_LOADER: $(TEST_HOST)
+        GENERATE_INFOPLIST_FILE: YES

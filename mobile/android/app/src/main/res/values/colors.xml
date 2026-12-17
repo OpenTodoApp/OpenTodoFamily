@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The web app's page colour (index.html theme-color), so nothing flashes between the frame and the page. -->
+    <color name="page">#eef0f2</color>
+    <color name="ink">#0f172a</color>
+    <color name="soft">#475569</color>
+    <color name="brand">#0f7a5f</color>
+    <color name="on_brand">#ffffff</color>
+    <color name="field">#ffffff</color>
+    <color name="line">#cbd5e1</color>
+    <color name="icon_background">#f8fafc</color>
+    <!-- The web app's well colour: behind the open place. -->
+    <color name="well">#e7e9ec</color>
+</resources>

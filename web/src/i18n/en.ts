@@ -507,6 +507,8 @@ export const en = {
   },
 
   settings: 'Settings',
+  join: 'Add a phone',
+  joinCode: (host: string) => `QR code of ${host}, for the app or the camera`,
   deviceFor: 'This device is for',
   forMe: 'Me',
   forHome: 'The whole home',
@@ -559,6 +561,9 @@ export const en = {
   never: 'Never',
   turnOn: 'Turn on',
   turnOff: 'Turn off',
+  dailyNotice: 'There is something for you today.',
+  notifyInApp: 'The daily one arrives on time. The others can take up to an hour.',
+  otherHome: 'Open another home',
 
   errors: {
     internal: 'Something went wrong. Try again.',

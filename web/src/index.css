@@ -12,6 +12,9 @@
   }
 }
 
+/* The app on a phone draws the bar itself (web/src/live/shell.ts): no bar below in the page. */
+@custom-variant barred ([data-bar] &);
+
 /* A computer, or a tablet that the home shares: the places are in a rail on the left, not in a bar below. */
 @custom-variant wide {
   @media (min-width: 37.5rem) {
@@ -188,6 +191,20 @@
   body {
     min-height: 100dvh;
   }
+  /* The kitchen tablet in OpenTodo's shape with Family's colours, as the apps' own screens (native-today D3): a glow of
+     the home's colour and a warm one at the top, cards that lift a little off the page, a firmer title. */
+  html[data-shared] body {
+    background:
+      radial-gradient(70% 22rem at 12% 0%, color-mix(in srgb, var(--act) 22%, transparent), transparent 70%),
+      radial-gradient(60% 18rem at 95% 2rem, color-mix(in srgb, var(--on-orange) 13%, transparent), transparent 70%),
+      var(--page);
+    background-repeat: no-repeat;
+  }
+  html[data-shared] .rounded-card.bg-card {
+    box-shadow:
+      0 1px 2px rgb(14 17 22 / 0.04),
+      0 6px 20px rgb(14 17 22 / 0.07);
+  }
   button,
   label,
   summary {
@@ -207,6 +224,11 @@
   dialog::backdrop {
     background: rgb(0 0 0 / 0.35);
   }
+}
+/* Outside the layers, to be firmer than the title's own weight. */
+html[data-shared] h1 {
+  font-weight: 700;
+  letter-spacing: -0.025em;
 }
 @media (prefers-reduced-motion: no-preference) {
   dialog[open],

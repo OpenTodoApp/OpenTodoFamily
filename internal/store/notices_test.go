@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -106,5 +107,55 @@ func TestNotices(t *testing.T) {
 	defer func() { _ = s.Close() }()
 	if again, err := s.PushKey(ctx); again != key || err != nil {
 		t.Error("another key after a restart", err)
+	}
+}
+
+func TestInbox(t *testing.T) {
+	ctx, now := context.Background(), time.Unix(1_800_000_000, 0)
+	s, _, err := Open(ctx, t.TempDir(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	secret, _, err := s.Create(ctx, Person{ID: "ari", Name: "Ari", Token: "otw_x", TokenID: "ari"}, "Phone", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	in, _, err := s.Find(ctx, secret, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	take := func(at time.Time) string {
+		t.Helper()
+		kinds, err := s.Take(ctx, in.ID, at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.Join(kinds, " ")
+	}
+	keep := func(kind string, at time.Time) {
+		t.Helper()
+		if err := s.Keep(ctx, in.ID, kind, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	keep("asked", now)
+	keep("hello", now.Add(-time.Minute))
+	keep("asked", now.Add(time.Minute)) // the newer one stands for both
+	if got := take(now.Add(time.Hour)); got != "hello asked" {
+		t.Errorf("%q", got)
+	}
+	if got := take(now.Add(time.Hour)); got != "" {
+		t.Errorf("read twice: %q", got)
+	}
+	keep("answered", now)
+	if got := take(now.Add(InboxKeeps + time.Second)); got != "" {
+		t.Errorf("too old: %q", got)
+	}
+	keep("answered", now)
+	if err := s.EndNotice(ctx, in.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got := take(now); got != "" {
+		t.Errorf("after the end: %q", got)
 	}
 }

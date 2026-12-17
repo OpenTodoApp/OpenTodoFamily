@@ -503,6 +503,8 @@ export const it: Messages = {
   },
 
   settings: 'Impostazioni',
+  join: 'Aggiungi un telefono',
+  joinCode: (host: string) => `Codice QR di ${host}, per l’app o la fotocamera`,
   deviceFor: 'Questo dispositivo è per',
   forMe: 'Me',
   forHome: 'Tutta la casa',
@@ -555,6 +557,9 @@ export const it: Messages = {
   never: 'Mai',
   turnOn: 'Attiva',
   turnOff: 'Disattiva',
+  dailyNotice: 'Oggi c’è qualcosa per te.',
+  notifyInApp: 'Quella del giorno arriva puntuale. Le altre possono metterci fino a un’ora.',
+  otherHome: 'Apri un’altra casa',
 
   errors: {
     internal: 'Qualcosa è andato storto. Riprova.',

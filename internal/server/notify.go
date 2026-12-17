@@ -68,6 +68,33 @@ func (s *Server) notifyRoutes() {
 	s.handle("GET /api/notifications", signedIn, s.notifications)
 	s.handle("PUT /api/notifications", signedIn, s.setNotifications)
 	s.handle("DELETE /api/notifications", signedIn, s.endNotifications)
+	s.handle("GET /api/notifications/inbox", signedIn, s.inbox)
+}
+
+// inbox gives an app what it would have been sent since it last looked, in its language, and empties it.
+func (s *Server) inbox(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	if v.signIn.Shared {
+		return errNotHere
+	}
+	n, err := s.Store.Notice(r.Context(), v.signIn.ID)
+	if errors.Is(err, store.ErrNotFound) || err == nil && !push.IsInbox(n.Target) {
+		s.answer(w, http.StatusOK, map[string]any{"notices": []notice{}})
+		return nil
+	} else if err != nil {
+		return err
+	}
+	kinds, err := s.Store.Take(r.Context(), v.signIn.ID, s.Now())
+	if err != nil {
+		return err
+	}
+	all := make([]notice, 0, len(kinds))
+	for _, kind := range kinds {
+		if titles[n.Lang][kind] != "" {
+			all = append(all, noticeOf(kind, n.Lang))
+		}
+	}
+	s.answer(w, http.StatusOK, map[string]any{"notices": all})
+	return nil
 }
 
 // pushes gives the sender, with the key made at the first use.
@@ -158,6 +185,12 @@ func (s *Server) endNotifications(w http.ResponseWriter, r *http.Request, v *vis
 }
 
 func (s *Server) send(ctx context.Context, n store.Notice, kind string, keep time.Duration) error {
+	if push.IsInbox(n.Target) {
+		if kind == daily {
+			return nil // the app has it scheduled on the phone, on time and without a network (app-shells D2)
+		}
+		return s.Store.Keep(ctx, n.SignInID, kind, s.Now())
+	}
 	sender, err := s.pushes(ctx)
 	if err != nil {
 		return err

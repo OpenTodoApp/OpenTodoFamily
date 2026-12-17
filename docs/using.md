@@ -160,6 +160,10 @@ icon asks you to sign in once.
 Screen first. You are told when someone asks you something or answers you, once a day at an hour you choose if you have
 chores, and a week before a birthday. They never say whose or what, because they show on a locked screen.
 
+In the **app** for Android, iPhone and iPad ([Apps](apps.md)) nothing needs the Home Screen. The daily one is kept on
+the phone and arrives on time, even without a network; the others reach the app when it looks at your server, about every
+half hour on Android and when iOS allows on an iPhone, so they can come later than in a browser.
+
 ## Calendars
 
 They need OpenTodo 1.21.1 or later; with an older one, Settings does not mention them. The owner of OpenTodo turns them on
