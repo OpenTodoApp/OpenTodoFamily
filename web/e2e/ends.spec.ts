@@ -73,7 +73,7 @@ test.describe('A good end', () => {
     await tick.dblclick()
     await expect(group(page, 'Done today').getByRole('listitem')).toHaveCount(1)
     await expect(page.locator('body')).toHaveAttribute('data-popped', 'yes')
-    await expect(group(page, 'Yours')).toContainText('Pick up the parcel')
+    await expect(group(page, 'Yours today')).toContainText('Pick up the parcel')
   })
 
   for (const [kind, viewport, shared] of [

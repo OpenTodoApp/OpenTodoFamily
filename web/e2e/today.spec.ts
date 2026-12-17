@@ -45,7 +45,7 @@ test.describe('One at a time', () => {
       await fine(page)
       await one.getByRole('button', { name: 'Back to Today' }).click()
       await expect(group(page, 'Done today')).toContainText('Hang the washing')
-      await expect(page.getByRole('heading', { name: 'Yours' })).toHaveCount(0)
+      await expect(page.getByRole('heading', { name: 'Yours today' })).toHaveCount(0)
     })
 
   test('a double tap does one', async ({ page }) => {
@@ -73,8 +73,8 @@ test.describe('One at a time', () => {
     await one.getByRole('button', { name: 'I can’t today' }).click()
     await expect(one.getByRole('heading')).toHaveText('Hang the washing')
     await page.keyboard.press('Escape')
-    await expect(group(page, 'Who can?')).toContainText('Pick up the parcel')
-    await expect(group(page, 'Yours')).toContainText('Hang the washing')
+    await expect(group(page, 'Up for grabs')).toContainText('Pick up the parcel')
+    await expect(group(page, 'Yours today')).toContainText('Hang the washing')
   })
 
   test('is not for one chore of one’s own', async ({ page }) => {
@@ -147,7 +147,7 @@ test.describe('The tablet at rest', () => {
       '11:00',
       'Appointment',
       'Baked pasta',
-      'Who can?Empty the dishwasherand 1 more',
+      'Up for grabsEmpty the dishwasherand 1 more',
       'Feed the cat',
     ])
       await expect(rest(page)).toContainText(what)

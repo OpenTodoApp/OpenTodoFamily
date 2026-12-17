@@ -2,10 +2,9 @@ import { useState } from 'react'
 import { askedOf } from '../household/suggest'
 import type { Chore, Day } from '../household/types'
 import { useMessages } from '../i18n'
-import { Button } from '../ui/controls'
-import { Group, useChoreRows } from './chores'
+import type { useChoreRows } from './chores'
 import { useSession } from './context'
-import { useChoreActions } from './ticking'
+import { UpForGrabs } from './TodayParts'
 
 /** Its words, apart from the rest: before midday and on a shared screen they are not loaded. */
 const words = (lang: 'en' | 'it') =>
@@ -36,8 +35,8 @@ function useNotToday(today: Day): [string[], (id: string) => void] {
 }
 
 /**
- * "Who can?", with the chores suggested to this person first: each with "Can you take it?", and a way to take it or to
- * say not today. The others in it, and everyone else, see nothing of it.
+ * "Up for grabs", with the chores suggested to this person first: each with "Can you take it?", and a way to take it
+ * or to say not today. The others in it, and everyone else, see nothing of it.
  */
 export default function WhoCan({
   chores,
@@ -47,46 +46,16 @@ export default function WhoCan({
   /** Anyone's today, in their order. */
   chores: Chore[]
   now: number
-  rows: Pick<ReturnType<typeof useChoreRows>, 'row' | 'taker'>
+  rows: ReturnType<typeof useChoreRows>
 }) {
   const t = useMessages()
   const w = words(t.lang)
   const { household, personId, today } = useSession()
-  const actions = useChoreActions()
   const [refused, refuse] = useNotToday(today)
-  const asked = new Set(
+  const ids = new Set(
     askedOf(household, personId, today, now)
       .map((c) => c.id)
       .filter((id) => !refused.includes(id)),
   )
-  const first = chores.filter((c) => asked.has(c.id))
-  return (
-    <Group title={t.anyones}>
-      {first.map((c) =>
-        rows.row(
-          c,
-          undefined,
-          true,
-          true,
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pr-3 pb-3 pl-14">
-            <p className="mr-auto">{w.ask}</p>
-            <div className="flex gap-2">
-              <Button aria-label={t.takeNamed(c.title)} onClick={() => actions.take(c)}>
-                {t.take}
-              </Button>
-              <Button
-                kind="quiet"
-                aria-label={`${w.notToday}: ${c.title}`}
-                onClick={() => refuse(c.id)}
-                className="-mr-3"
-              >
-                {w.notToday}
-              </Button>
-            </div>
-          </div>,
-        ),
-      )}
-      {chores.filter((c) => !asked.has(c.id)).map((c) => rows.row(c, rows.taker(c)))}
-    </Group>
-  )
+  return <UpForGrabs chores={chores} rows={rows} asking={{ ids, ask: w.ask, notToday: w.notToday, refuse }} />
 }
