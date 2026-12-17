@@ -3,7 +3,6 @@
     <string name="app_name">Family</string>
     <string name="setup_title">OpenTodoFamily</string>
     <string name="setup_address">L’indirizzo della tua casa</string>
-    <string name="setup_hint">family.example.com</string>
     <string name="setup_open">Apri</string>
     <string name="setup_install">Non ce l’ho ancora</string>
     <string name="setup_checking">Controllo…</string>
