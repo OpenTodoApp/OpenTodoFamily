@@ -10,7 +10,8 @@ import { CheckField, TextField } from '../ui/fields'
 import { fromThisWeek } from '../household/weekly'
 import { Face, FaceButton } from '../ui/Face'
 import { useSay } from '../ui/Toast'
-import { Tick } from '../ui/Tick'
+import { PictureTick } from '../ui/Tick'
+import { pictureOf } from '../household/pictures'
 import { useOneTap } from '../ui/useOneTap'
 import { ChoreForm } from './ChoreForm'
 import { useSession } from './context'
@@ -120,8 +121,10 @@ function AreaChores({ area, onEdit, onAsk }: { area: Area; onEdit: (c: Chore) =>
             const done = c.doneAt && daysBetween(dayOf(new Date(c.doneAt)), today)
             return (
               <li key={c.id} className="flex min-h-14 items-center pr-3">
-                <Tick
+                <PictureTick
                   label={t.tick(c.title)}
+                  picture={pictureOf(c, area.name)}
+                  hue={household.people.find((p) => p.id === whose(c))?.hue}
                   onClick={(e) => {
                     if (!oneTap(e)) return
                     if (shared && whose(c) === null) onAsk(c)

@@ -3,6 +3,14 @@
 What changed for the people who use or run OpenTodoFamily. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0, a new 0.x may need a step, and it is written here.
 
+## Unreleased
+
+- **Today puts you first.** On your phone, your chores come first, in your colour, with how many are left. The picture
+  of a chore is its tick. The day (appointments, meals, rides) is a line of pills at the top that opens into the whole
+  day. Chores nobody took are "Up for grabs", as tiles you can take with one tap, and everyone else's chores are behind
+  their faces. On the kitchen tablet each person is a column with their colour at the top, and the columns wrap instead
+  of scrolling sideways.
+
 ## 0.5.0 - 2026-12-16
 
 Nothing to do when you update.

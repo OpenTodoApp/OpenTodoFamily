@@ -2,14 +2,14 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { pictures } from '../household/pictures'
 import { hues } from '../household/types'
 import { ChorePicture } from './ChorePicture'
-import { Tick } from './Tick'
+import { PictureTick } from './Tick'
 
-/** The round button that says something is done: a 56 pixel target around a 24 pixel circle, filled for a moment. */
+/** A chore's picture that is its tick: a 56 pixel target around a 40 pixel picture, filled with a check for a moment. */
 const meta = {
   title: 'Components/Tick',
-  component: Tick,
-  args: { label: 'Feed the cat is done', onClick: () => {} },
-} satisfies Meta<typeof Tick>
+  component: PictureTick,
+  args: { label: 'Feed the cat is done', picture: 'paw-print', hue: 'orange', onClick: () => {} },
+} satisfies Meta<typeof PictureTick>
 export default meta
 type Story = StoryObj<typeof meta>
 
@@ -17,7 +17,7 @@ export const Open: Story = {}
 export const Done: Story = { args: { done: true } }
 
 /**
- * On the kitchen tablet, each chore has a picture in the colour of whose it is, so that someone who does not read yet
+ * Each chore has a picture in the colour of whose it is, so that someone who does not read yet
  * finds theirs; a tick once done; an empty frame when nothing fits.
  */
 export const Pictures: Story = {

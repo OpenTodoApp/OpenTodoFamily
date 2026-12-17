@@ -3,18 +3,21 @@ import { lazy, Suspense, useState } from 'react'
 import { dayFor, doers } from '../household/chores'
 import { useMessages } from '../i18n'
 import { Face } from '../ui/Face'
-import { Empty, Section, SectionAction } from '../ui/layout'
-import { DayCard } from './Day'
+import { Empty, Section } from '../ui/layout'
 import { NearDates } from './Dates'
 import { AreaRequests } from './Requests'
 import { FirstChores } from './FirstChores'
 import { Gone } from './Gone'
 import { Group, useChoreRows } from './chores'
+import { DayPills, EveryoneElse, UpForGrabs, useHasPills, YoursCard } from './TodayParts'
+import { ListChecks } from 'lucide-react'
 import { useSession } from './context'
 import { useNow } from './useDayline'
 import ThisWeek from './ThisWeek'
 import { suggestFrom, weekTime } from '../household/midday'
 
+/** The whole day: beside the chores on a wide screen, on a phone only when it is opened. */
+const DayCard = lazy(() => import('./Day').then((m) => ({ default: m.DayCard })))
 /** Asked for rarely, so they come when they are. */
 const One = lazy(() => import('./One'))
 const Days = lazy(() => import('./Days'))
@@ -32,7 +35,8 @@ export function Today({ at }: { at?: string }) {
 function ThisDay() {
   const t = useMessages()
   const { household, personId, person, today, shared, helper, allowed } = useSession()
-  const { row, face, taker, around } = useChoreRows()
+  const rows = useChoreRows()
+  const { row, face, around } = rows
   const now = useNow()
   const [starting] = useState(household.chores.length === 0 && !household.missing.includes('chores'))
   const [single, setSingle] = useState(false)
@@ -40,7 +44,10 @@ function ThisDay() {
   // Cleaning has those of the rooms.
   const later = day.later.filter((c) => !household.areas.some((a) => a.id === c.areaId))
   const due = [...day.mine, ...day.anyones, ...day.others]
-  const whoCan = <Group title={t.anyones}>{day.anyones.map((c) => row(c, taker(c)))}</Group>
+  const grabs = <UpForGrabs chores={day.anyones} rows={rows} />
+  const pills = useHasPills(now)
+  // A day that had nothing to show as pills stays open when it gets its first meal, whose sheet is still in use.
+  const [dayOpen, setDayOpen] = useState(!pills)
   const done = day.done.length > 0 && (
     <Section title={t.done}>
       <ul className="px-1">
@@ -76,7 +83,9 @@ function ThisDay() {
     // The day as one line on top, then a column for each person, wide enough to be read from afar.
     return around(
       <div className="flex min-w-0 flex-col gap-5">
-        <DayCard strip />
+        <Suspense>
+          <DayCard strip />
+        </Suspense>
         <Gone list="chores" />
         {starting && allowed('chores') && <FirstChores />}
         {empty}
@@ -91,9 +100,14 @@ function ThisDay() {
   return around(
     // One column with the day first, or the chores on the left and the rest on the right.
     <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_36%] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
+      {pills && <DayPills now={now} open={dayOpen} onOpen={() => setDayOpen(!dayOpen)} className="-mb-2 lg:hidden" />}
       <div className="flex flex-col gap-6 empty:hidden lg:col-start-2">
         <NearDates soon />
-        <DayCard />
+        <div className={pills && !dayOpen ? 'hidden lg:block' : ''}>
+          <Suspense>
+            <DayCard bare={pills} />
+          </Suspense>
+        </div>
       </div>
       <div className="flex flex-col gap-6 empty:hidden lg:col-start-1 lg:row-span-2 lg:row-start-1">
         {!helper && household.load?.week && !household.weekCardOff && weekTime(now) && (
@@ -106,26 +120,31 @@ function ThisDay() {
         <Gone list="chores" />
         {starting && allowed('chores') && <FirstChores />}
         {empty}
-        <>
-          {day.mine.length > 0 && (
-            <Group
-              title={t.mine}
-              end={day.mine.length > 1 && <SectionAction onClick={() => setSingle(true)}>{t.oneAtATime}</SectionAction>}
-            >
-              {day.mine.map((c) => row(c))}
-            </Group>
-          )}
-          {day.anyones.length > 0 &&
-            (!helper && new Date(now).getHours() >= suggestFrom ? (
-              <Suspense fallback={whoCan}>
-                <WhoCan chores={day.anyones} now={now} rows={{ row, taker }} />
-              </Suspense>
-            ) : (
-              whoCan
-            ))}
-          {day.others.length > 0 && <Group title={t.others}>{day.others.map((c) => row(c, face(c)))}</Group>}
-          {later.length > 0 && <Group title={t.later}>{later.map((c) => row(c, face(c), false))}</Group>}
-        </>
+        <YoursCard
+          rows={rows}
+          end={
+            day.mine.length > 1 && (
+              <button
+                type="button"
+                onClick={() => setSingle(true)}
+                aria-label={t.oneAtATime}
+                className="-mr-2 grid size-11 shrink-0 place-items-center rounded-full"
+              >
+                <ListChecks aria-hidden className="size-5" strokeWidth={1.75} />
+              </button>
+            )
+          }
+        />
+        {day.anyones.length > 0 &&
+          (!helper && new Date(now).getHours() >= suggestFrom ? (
+            <Suspense fallback={grabs}>
+              <WhoCan chores={day.anyones} now={now} rows={rows} />
+            </Suspense>
+          ) : (
+            grabs
+          ))}
+        {day.others.length > 0 && <EveryoneElse chores={day.others} rows={rows} />}
+        {later.length > 0 && <Group title={t.later}>{later.map((c) => row(c, face(c), false))}</Group>}
       </div>
       <div className="flex flex-col gap-6 empty:hidden lg:col-start-2">
         {done}

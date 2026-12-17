@@ -51,8 +51,8 @@ const afternoon = new Date(FROZEN_ISO.replace(/T.*/, 'T13:00:00')).getTime()
 
 function Suggested() {
   const { household, personId, today } = useSession()
-  const { row, taker, around } = useChoreRows()
-  return around(<WhoCan chores={dayFor(household, personId, today).anyones} now={afternoon} rows={{ row, taker }} />)
+  const rows = useChoreRows()
+  return rows.around(<WhoCan chores={dayFor(household, personId, today).anyones} now={afternoon} rows={rows} />)
 }
 /**
  * From midday, a chore nobody took is suggested to one person: whoever did fewest in two weeks. Only they see the

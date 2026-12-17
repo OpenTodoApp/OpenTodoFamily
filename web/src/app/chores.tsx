@@ -7,7 +7,8 @@ import { useMessages } from '../i18n'
 import { Button } from '../ui/controls'
 import { Face } from '../ui/Face'
 import { CardList, Section } from '../ui/layout'
-import { Tick } from '../ui/Tick'
+import { pictureOf } from '../household/pictures'
+import { PictureTick } from '../ui/Tick'
 import { useOneTap } from '../ui/useOneTap'
 import { useSession } from './context'
 import { useChoreActions, WhoDidIt } from './ticking'
@@ -34,7 +35,7 @@ function ChoreRow({
   children?: React.ReactNode
 }) {
   const t = useMessages()
-  const { household, today, shared } = useSession()
+  const { household, shared, person } = useSession()
   const oneTap = useOneTapOfList()
   const [done, setDone] = useState(false)
   /** The filled circle is seen for a moment before the row goes. */
@@ -45,22 +46,20 @@ function ChoreRow({
     setTimeout(() => {
       onTick!()
       setDone(false) // a chore that stays, as when the server refuses
-    }, 200)
+    }, 260)
   }
-  const days = daysBetween(chore.day, today)
-  const when = !dated ? undefined : days > 0 ? t.since(days, chore.day) : days < 0 ? t.on(-days, chore.day) : undefined
-  const event = chore.ride && household.events.find((e) => e.id === chore.ride!.eventId)
-  const below = [
-    event && rideAt(event, chore.ride!.way).time,
-    household.areas.find((a) => a.id === chore.areaId)?.name,
-    when,
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  const room = household.areas.find((a) => a.id === chore.areaId)?.name
+  const below = useBelow()(chore, dated)
   const line = (
     <div className="flex min-h-14 items-center pr-3">
       {onTick ? (
-        <Tick label={t.tick(chore.title)} done={done} onClick={(e) => oneTap(e) && finish()} />
+        <PictureTick
+          label={t.tick(chore.title)}
+          picture={pictureOf(chore, room)}
+          hue={person(whose(chore))?.hue}
+          done={done}
+          onClick={(e) => oneTap(e) && finish()}
+        />
       ) : (
         <span className="w-4 shrink-0" />
       )}
@@ -83,6 +82,25 @@ function ChoreRow({
       {under}
     </li>
   )
+}
+
+/** What tells a chore apart besides its title: when a ride is, its room, and on which day when it is not today. */
+export function useBelow() {
+  const t = useMessages()
+  const { household, today } = useSession()
+  return (chore: Chore, dated = true) => {
+    const days = daysBetween(chore.day, today)
+    const when = !dated
+      ? undefined
+      : days > 0
+        ? t.since(days, chore.day)
+        : days < 0
+          ? t.on(-days, chore.day)
+          : undefined
+    const event = chore.ride && household.events.find((e) => e.id === chore.ride!.eventId)
+    const room = household.areas.find((a) => a.id === chore.areaId)?.name
+    return [event && rideAt(event, chore.ride!.way).time, room, when].filter(Boolean).join(' · ')
+  }
 }
 
 const OneTapContext = createContext<ReturnType<typeof useOneTap>>(() => true)
@@ -150,6 +168,10 @@ export function useChoreRows() {
         {t.take}
       </Button>
     ),
+    /** Opens a chore's sheet, for what shows a chore other than as a row. */
+    open: (c: Chore) => setOpen(c.id),
+    /** Ticks a chore as a row would. */
+    tick: (c: Chore) => (shared && whose(c) === null ? setAsking(c.id) : actions.tick(c, whose(c) ?? personId)),
     /** Goes around everything that has such rows. */
     around: (children: React.ReactNode) => (
       <OneTapContext value={oneTap}>

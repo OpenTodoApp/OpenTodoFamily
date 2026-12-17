@@ -89,7 +89,7 @@ test('from an empty server to Today, on a phone', async ({ browser, house }) => 
   await expect(page.getByRole('heading', { name: 'Where shall we start?' })).toBeVisible()
   await page.getByRole('button', { name: 'Dishes', exact: true }).click()
   await page.getByRole('button', { name: 'Vacuum' }).click()
-  await expect(group(page, 'Who can?').getByRole('listitem')).toHaveCount(2)
+  await expect(group(page, 'Up for grabs').getByRole('listitem')).toHaveCount(2)
   await audit(page)
 
   const { projects } = await house.sam.call<{ projects: { name: string; workspace_id: string }[] }>('GET', '/projects')
@@ -108,10 +108,10 @@ test('the thread: taken on a phone, ticked in OpenTodo, done on the tablet', asy
   const sams = await enter(browser, home, home.sam)
   await addChore(sams, 'Dishes')
   const began = Date.now()
-  await expect(group(kitchen, 'Who can?')).toContainText('Dishes')
+  await expect(group(kitchen, 'Up for grabs')).toContainText('Dishes')
   expect(Date.now() - began).toBeLessThan(2000)
   await sams.getByRole('button', { name: 'I’ll take it: Dishes' }).click()
-  await expect(group(sams, 'Yours')).toContainText('Dishes')
+  await expect(group(sams, 'Yours today')).toContainText('Dishes')
 
   type Task = { id: string; title: string; assignee_id?: string }
   let task: Task | undefined
@@ -140,7 +140,7 @@ test('someone without an account, and changing a chore', async ({ browser, home 
   await expect(page.getByRole('button', { name: 'Without an account Bo', exact: true })).toBeVisible()
   await page.getByRole('link', { name: 'Today' }).click()
   await addChore(page, 'Set the table', 'Bo')
-  await expect(group(page, 'Also today').getByRole('img', { name: 'Bo' })).toBeVisible()
+  await expect(group(page, 'Everyone else').getByRole('img', { name: 'Bo' })).toBeVisible()
   await page
     .getByRole('listitem')
     .getByRole('button', { name: /^Set the table/ })
@@ -208,7 +208,7 @@ test('people: invited, added with the password, connected to a name, and moved o
   await expect(sheet).toHaveCount(0)
   await expect(page.getByRole('button', { name: /Bo$/ })).toHaveCount(0)
   const mias = await enter(browser, home, mia)
-  await expect(group(mias, 'Yours')).toContainText('Set the table')
+  await expect(group(mias, 'Yours today')).toContainText('Set the table')
 
   // Moved out: the phone says so by itself, and nobody gets back in alone.
   await page.getByRole('button', { name: 'Mia', exact: true }).click()
@@ -470,8 +470,8 @@ test('calendars: added on a phone, seen in the kitchen', async ({ browser, home 
   await audit(kitchen)
   await ride.getByRole('button', { name: 'Save' }).click()
   await expect(events(kitchen)).toContainText('Ari drops off')
-  await expect(group(aris, 'Yours')).toContainText('Drop off Bo: Dentist15:30', { timeout: 15_000 })
-  await expect(group(aris, 'Who can?')).toContainText('Pick up Bo: Dentist16:00')
+  await expect(group(aris, 'Yours today')).toContainText('Drop off Bo: Dentist15:30', { timeout: 15_000 })
+  await expect(group(aris, 'Up for grabs')).toContainText('Pick up Bo: Dentist16:00')
 
   // The appointment is moved to tomorrow, and the chores go along.
   const tomorrow = new Date()
@@ -485,13 +485,13 @@ test('calendars: added on a phone, seen in the kitchen', async ({ browser, home 
   await expect(async () => {
     await aris.reload()
     await expect(group(aris, 'Next days')).toContainText('Drop off Bo', { timeout: 1000 })
-    await expect(group(aris, 'Yours')).toHaveCount(0, { timeout: 1000 })
+    await expect(group(aris, 'Yours today')).toHaveCount(0, { timeout: 1000 })
   }).toPass({ timeout: 40_000 })
   day = new Date().toLocaleDateString('sv').replaceAll('-', '')
   await home.ari.call('POST', `/calendar-feeds/subscriptions/${subscriptions[0].id}/refresh`, {})
   await expect(async () => {
     await aris.reload()
-    await expect(group(aris, 'Yours')).toContainText('Drop off Bo', { timeout: 1000 })
+    await expect(group(aris, 'Yours today')).toContainText('Drop off Bo', { timeout: 1000 })
   }).toPass({ timeout: 40_000 })
 
   // Sam may say whose it is, and nothing else; nobody is told the address.
@@ -551,7 +551,7 @@ test('OpenTodo goes away and comes back', async ({ browser, home }) => {
   await page.getByRole('button', { name: 'I’ll take it: Dishes' }).click()
   await expect(page.getByText('Not saved: OpenTodo does not answer.')).toBeVisible()
   await expect(page.getByText('No connection. This may be out of date.')).toBeVisible()
-  await expect(group(page, 'Who can?')).toContainText('Dishes')
+  await expect(group(page, 'Up for grabs')).toContainText('Dishes')
   await page.getByRole('button', { name: 'Done: Dishes' }).click()
   await expect(page.getByText('No connection. This will be saved later.')).toBeVisible()
   await home.startOpenTodo()
@@ -581,7 +581,7 @@ test('a shopping list deleted in OpenTodo is made again, and nothing else stops'
   await expect(page.getByText('The shopping list is no longer in OpenTodo.')).toBeVisible({ timeout: 15_000 })
   await page.getByRole('link', { name: 'Today' }).click()
   await addChore(page, 'Dishes')
-  await expect(group(page, 'Who can?')).toContainText('Dishes')
+  await expect(group(page, 'Up for grabs')).toContainText('Dishes')
   await page.getByRole('link', { name: 'Lists' }).click()
   await page.getByRole('button', { name: 'Make it' }).click()
   await page.getByLabel('Email').fill(home.ari.email)
@@ -766,7 +766,7 @@ test('a role made for one person limits them and the tablet, and nobody else', a
   await sams.getByRole('button', { name: 'Dishes', exact: true }).click()
   await expect(sams.getByRole('button', { name: 'Change', exact: true })).toHaveCount(0)
   await sams.getByRole('button', { name: 'I’ll take it', exact: true }).click()
-  await expect(group(sams, 'Yours').getByText('Dishes')).toBeVisible()
+  await expect(group(sams, 'Yours today').getByText('Dishes')).toBeVisible()
   await sams.getByRole('link', { name: 'Home' }).click()
   await expect(sams.getByRole('button', { name: 'Add', exact: true })).toHaveCount(0)
   await sams.getByRole('link', { name: 'Cleaning' }).click()
@@ -1193,7 +1193,7 @@ test('a link for Nonna, who has no account: she takes a chore, and the link is s
   await expect(nonna.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['Today', 'Lists'])
   await expect(nonna.getByRole('button', { name: 'New chore' })).toHaveCount(0)
   await nonna.getByRole('button', { name: 'I’ll take it: Water the plants' }).click()
-  await expect(group(nonna, 'Yours')).toContainText('Water the plants')
+  await expect(group(nonna, 'Yours today')).toContainText('Water the plants')
   await audit(nonna)
   await nonna.getByRole('link', { name: 'Lists' }).click()
   await nonna.getByLabel('What do we need?').fill('Milk')
