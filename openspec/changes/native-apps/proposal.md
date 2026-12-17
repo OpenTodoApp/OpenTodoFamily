@@ -18,7 +18,8 @@ store pipelines.
   its releases do not wait on OpenTodo's CI. "Install Family" starts OpenTodo and Family together (the `compose.yaml` of
   today, and the Umbrel and PikaPods templates); a home that already has OpenTodo starts only Family beside it. The apps'
   first start asks "Do you already have OpenTodoFamily?": yes, scan the tablet's code or type the address; no, a link to
-  the install guide, which starts both.
+  the install guide, which starts both. The app's settings offer "Use OpenTodo too": the address of the home's OpenTodo,
+  with a link and a QR code, where the same account signs in.
 - **A new capability, `native-apps`.** An app for iPhone, iPad and Android phones and tablets. The web app stays the engine:
   it computes what a screen shows and applies every change. A native screen draws a view the web app computed and sends
   intents; it never calls the server and never holds a token. Every native screen has a web equivalent.
