@@ -138,3 +138,29 @@ final class PlacesTests: XCTestCase {
         XCTAssertEqual(Places.script("lists"), ##"location.hash = "#/lists""##)
     }
 }
+
+final class ShoppingTests: XCTestCase {
+    func testThePageSaysWhatToShowInItsWords() {
+        let shown = ShoppingShown.parse(##"{"title":"Spesa","left":"3 cose","sections":[{"name":"Frigo","items":[{"id":"a","name":"latte","detail":"2"}]},{"items":[{"id":"b","name":"pane"}]}],"ticked":[{"id":"c","name":"uova"}],"lists":[{"id":"l1","name":"Farmacia"}],"notice":{"text":"latte: nel carrello","undo":true,"n":4},"words":{"undo":"Annulla"}}"##)!
+        XCTAssertEqual(shown.title, "Spesa")
+        XCTAssertEqual(shown.sections.map(\.name), ["Frigo", nil])
+        XCTAssertEqual(shown.sections[0].items[0], ShoppingShown.Item(id: "a", name: "latte", detail: "2"))
+        XCTAssertNil(shown.sections[1].items[0].detail)
+        XCTAssertEqual(shown.ticked.map(\.name), ["uova"])
+        XCTAssertEqual(shown.lists.map(\.id), ["l1"])
+        XCTAssertEqual(shown.notice, ShoppingShown.Notice(text: "latte: nel carrello", undo: true, n: 4))
+        XCTAssertEqual(shown.words["undo"], "Annulla")
+    }
+
+    func testWhatIsNotAViewIsNothing() {
+        XCTAssertNil(ShoppingShown.parse("<html>"))
+        XCTAssertNil(ShoppingShown.parse(#"{"sections":[]}"#))
+        XCTAssertEqual(ShoppingShown.parse(#"{"title":"S","sections":[{"items":[{"id":"","name":"x"},{"id":"a","name":" "}]}]}"#)!.sections[0].items, [])
+    }
+
+    func testAnIntentIsDataInTheScript() {
+        let script = ShoppingShown.script(["kind": "add", "line": "'); alert(1); ('"])!
+        XCTAssertTrue(script.hasPrefix("dispatchEvent(new CustomEvent('family-intent', { detail: {"))
+        XCTAssertTrue(script.contains(#""line":"'); alert(1); ('""#))
+    }
+}

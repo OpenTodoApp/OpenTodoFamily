@@ -17,12 +17,13 @@ test('in the app on a phone, the bar is the app’s', async ({ browser }) => {
   })
   await context.addInitScript(() => {
     const told: string[] = []
-    Object.assign(window, { told })
+    const shown: string[] = []
+    Object.assign(window, { told, shown })
     window.familyShell = {
       bridge: 1,
       platform: 'ios',
       app: '1.0.0',
-      capabilities: ['screen', 'notify', 'server', 'bar'],
+      capabilities: ['screen', 'notify', 'server', 'bar', 'shopping'],
       painted: () => {},
       keepScreenOn: () => {},
       allowNotifications: async () => 'denied',
@@ -32,6 +33,7 @@ test('in the app on a phone, the bar is the app’s', async ({ browser }) => {
       backgroundDone: () => {},
       changeServer: () => {},
       places: (json) => void told.push(json),
+      shopping: (json) => void shown.push(json),
     }
   })
   const page = await context.newPage()
@@ -67,5 +69,75 @@ test('in the app on a phone, the bar is the app’s', async ({ browser }) => {
   // The bar follows the page's look.
   await page.evaluate(() => (document.documentElement.dataset.look = 'dark'))
   await expect.poll(async () => (await last()).dark).toBe(true)
+  await context.close()
+})
+
+// Shopping drawn by the app: the page sends what to show and does what the person asks there.
+test('in the app on a phone, Shopping is the app’s', async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    locale: 'en-GB',
+    reducedMotion: 'reduce',
+  })
+  await context.addInitScript(() => {
+    const shown: string[] = []
+    Object.assign(window, { shown })
+    window.familyShell = {
+      bridge: 1,
+      platform: 'android',
+      app: '1.0.0',
+      capabilities: ['screen', 'notify', 'server', 'bar', 'shopping'],
+      painted: () => {},
+      keepScreenOn: () => {},
+      allowNotifications: async () => 'denied',
+      scheduleDaily: () => {},
+      notify: () => {},
+      clearNotifications: () => {},
+      backgroundDone: () => {},
+      changeServer: () => {},
+      places: () => {},
+      shopping: (json) => void shown.push(json),
+    }
+  })
+  const page = await context.newPage()
+  await page.goto(house.url)
+  await page.getByLabel('Email').fill(house.ari.email)
+  await page.getByLabel('Password').fill(password)
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
+  const last = () =>
+    page.evaluate(() => {
+      const all = (window as unknown as { shown: string[] }).shown
+      return all.length ? (all.at(-1) ? JSON.parse(all.at(-1)!) : '') : undefined
+    })
+  const intent = (detail: object) =>
+    page.evaluate((d) => dispatchEvent(new CustomEvent('family-intent', { detail: d })), detail)
+  const names = async () =>
+    ((await last()).sections as { items: { name: string }[] }[]).flatMap((s) => s.items.map((i) => i.name))
+
+  await page.evaluate(() => (location.hash = '#/lists'))
+  await expect.poll(last).toMatchObject({ title: 'Shopping', words: { add: 'What do we need?', undo: 'Undo' } })
+
+  await intent({ kind: 'add', line: 'milk, 6 eggs' })
+  await expect.poll(names).toEqual(expect.arrayContaining(['milk', 'eggs']))
+  const milk = ((await last()).sections as { items: { id: string; name: string }[] }[])
+    .flatMap((s) => s.items)
+    .find((i) => i.name === 'milk')!
+  await intent({ kind: 'tick', id: milk.id, on: true })
+  await expect.poll(async () => (await last()).ticked.map((i: { name: string }) => i.name)).toEqual(['milk'])
+  await expect.poll(async () => (await last()).notice).toMatchObject({ text: 'milk: in the cart', undo: true })
+  await intent({ kind: 'undo' })
+  await expect.poll(async () => (await last()).ticked).toEqual([])
+  await intent({ kind: 'nonsense' }) // dropped
+
+  // The page's own screen, for the aisles; and a list opens in the page.
+  await intent({ kind: 'page' })
+  await expect.poll(last).toBe('')
+  await expect(page.getByLabel('What do we need?')).toBeVisible()
+  await page.evaluate(() => (location.hash = '#/today'))
+  await page.evaluate(() => (location.hash = '#/lists'))
+  await expect.poll(async () => (await last())?.title).toBe('Shopping')
+  await page.evaluate(() => (location.hash = '#/today'))
+  await expect.poll(last).toBe('')
   await context.close()
 })

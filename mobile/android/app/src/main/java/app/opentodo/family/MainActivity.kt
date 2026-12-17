@@ -40,6 +40,7 @@ class MainActivity : AppCompatActivity(), Bridge.Host {
     private lateinit var trouble: View
     private lateinit var root: View
     private lateinit var bar: TabBar
+    private lateinit var shop: ShoppingScreen
     private val main = Handler(Looper.getMainLooper())
     private var files: ValueCallback<Array<Uri>>? = null
     private var permissionAnswer: ((Boolean) -> Unit)? = null
@@ -65,6 +66,7 @@ class MainActivity : AppCompatActivity(), Bridge.Host {
         setContentView(R.layout.main)
         root = findViewById(R.id.root)
         bar = TabBar(findViewById(R.id.bar)) { id -> openPlace(id) }
+        shop = ShoppingScreen(findViewById(R.id.shopping)) { intent -> tell(intent) }
         Insets.pad(root, window, findViewById(R.id.bar)) { bar.wanted }
         web = findViewById(R.id.web)
         cover = findViewById(R.id.cover)
@@ -123,6 +125,7 @@ class MainActivity : AppCompatActivity(), Bridge.Host {
 
     private fun load(url: String) {
         places("""{"places":[]}""") // the page says its places again once it has drawn
+        shopping("")
         trouble.visibility = View.GONE
         web.visibility = View.VISIBLE
         web.loadUrl(url)
@@ -133,6 +136,7 @@ class MainActivity : AppCompatActivity(), Bridge.Host {
         trouble.visibility = View.VISIBLE
         web.visibility = View.INVISIBLE
         places("""{"places":[]}""")
+        shopping("")
         painted()
     }
 
@@ -216,6 +220,21 @@ class MainActivity : AppCompatActivity(), Bridge.Host {
             bar.state?.dark?.let { Insets.look(root, window, it) }
             root.requestApplyInsets()
         }
+    }
+
+    override fun shopping(json: String) {
+        main.post {
+            shop.show(json, bar.state?.colours ?: emptyMap())
+            // The page under it is not read out while the app's screen is on top.
+            web.importantForAccessibility =
+                if (shop.showing) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        }
+    }
+
+    /** What the person did on the app's screen, told to the page if it is still the home's. */
+    private fun tell(intent: org.json.JSONObject) {
+        val here = web.url?.let(Uri::parse) ?: return
+        if (sameOrigin(here)) web.evaluateJavascript(ShoppingScreen.script(intent), null)
     }
 
     /** A tap on the bar: the page opens the place, if it is still the home's page. */

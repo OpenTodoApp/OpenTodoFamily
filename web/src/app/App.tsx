@@ -24,6 +24,7 @@ import {
 import { dayOf } from '../household/days'
 import type { HouseholdStore } from '../household/store'
 import type { Places } from '../live/shell'
+import type { Surface } from './surface'
 import { useMessages } from '../i18n'
 import { IconButton } from '../ui/controls'
 import { Face } from '../ui/Face'
@@ -171,6 +172,7 @@ export interface AppProps extends WithServer {
   repair?: () => void
   /** The app on a phone draws the bar itself: it is told the places, and the + moves to the top of Today. */
   onPlaces?: (places: Places | null) => void
+  surface?: Surface
 }
 
 export function App({
@@ -188,13 +190,28 @@ export function App({
   addCalendar,
   weekOfMeals,
   onPlaces,
+  surface,
 }: AppProps) {
   const t = useMessages()
   const { screen, at } = useScreen()
   const today = useToday()
   const session = useMemo(
-    () => ({ store, personId, shared, helper, today, repair, helpers, share, admit, invite, addCalendar, weekOfMeals }),
-    [store, personId, shared, helper, today, repair, helpers, share, admit, invite, addCalendar, weekOfMeals],
+    () => ({
+      store,
+      personId,
+      shared,
+      helper,
+      today,
+      repair,
+      helpers,
+      share,
+      admit,
+      invite,
+      addCalendar,
+      weekOfMeals,
+      surface,
+    }),
+    [store, personId, shared, helper, today, repair, helpers, share, admit, invite, addCalendar, weekOfMeals, surface],
   )
   const fresh = useSyncExternalStore(store.subscribe, store.fresh)
   const waits = useSyncExternalStore(store.subscribe, store.waits)

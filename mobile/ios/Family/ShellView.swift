@@ -17,14 +17,18 @@ struct ShellView: View {
         ZStack {
             Color("LaunchBackground").ignoresSafeArea()
             VStack(spacing: 0) {
-                WebViewBox(web: shell.web)
+                ZStack {
+                    WebViewBox(web: shell.web).ignoresSafeArea(.keyboard, edges: .bottom).accessibilityHidden(shell.shopping != nil)
+                    if let shown = shell.shopping {
+                        ShoppingScreen(shown: shown, colours: shell.places?.colours ?? [:]) { shell.tell($0) }
+                    }
+                }
                 if let places = shell.places, !places.places.isEmpty, !shell.keyboard {
                     TabBar(places: places) { shell.open(place: $0) }
                         .fixedSize(horizontal: false, vertical: true)
                         .background((places.colours["bar"].map { Color(uiColor: $0) } ?? Color("Field")).ignoresSafeArea(edges: .bottom))
                 }
             }
-            .ignoresSafeArea(.keyboard, edges: .bottom)
             .opacity(shell.trouble == nil ? 1 : 0)
             if !shell.painted {
                 Color("LaunchBackground").ignoresSafeArea()
@@ -79,6 +83,8 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
     /// What the page last said about its places; none until it has drawn the home.
     @Published var places: Places?
     @Published var keyboard = false
+    /// Shopping as the app draws it; none for the page's own screen.
+    @Published var shopping: ShoppingShown?
     let web: WKWebView
     private let origin: String
     private let bridge: Bridge
@@ -100,6 +106,7 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
         weak var me: Shell?
         host.painted = { me?.painted = true }
         host.places = { json in if let places = Places.parse(json) { me?.places = places } }
+        host.shopping = { json in me?.shopping = json.isEmpty ? nil : ShoppingShown.parse(json) }
         bridge = Bridge(origin: origin, capabilities: Bridge.visible(phone: UIDevice.current.userInterfaceIdiom == .phone), host: host)
         bridge.attach(to: configuration)
         web = WKWebView(frame: .zero, configuration: configuration)
@@ -126,6 +133,7 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
     func load(_ address: String?) {
         trouble = nil
         places = nil // the page says its places again once it has drawn
+        shopping = nil
         let url = address.flatMap(URL.init(string:)) ?? web.url ?? URL(string: origin)!
         web.load(URLRequest(url: url))
     }
@@ -134,6 +142,12 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
     func open(place id: String) {
         guard let url = web.url, ShellView.sameOrigin(url, origin), places?.places.contains(where: { $0.id == id }) == true else { return }
         web.evaluateJavaScript(Places.script(id), completionHandler: nil)
+    }
+
+    /// What the person did on the app's screen, told to the page if it is still the home's.
+    func tell(_ intent: [String: Any]) {
+        guard let url = web.url, ShellView.sameOrigin(url, origin), let script = ShoppingShown.script(intent) else { return }
+        web.evaluateJavaScript(script, completionHandler: nil)
     }
 
     deinit {
@@ -177,6 +191,7 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
                                           .serverCertificateHasUnknownRoot, .secureConnectionFailed]
         trouble = code.map { untrusted.contains($0) } == true ? "setup_untrusted" : "trouble_no_answer"
         places = nil
+        shopping = nil
         painted = true
     }
 

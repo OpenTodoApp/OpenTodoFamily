@@ -3,8 +3,9 @@
 import { whose } from '../household/chores'
 import { addDays } from '../household/days'
 import type { Day, Household } from '../household/types'
+import type { Intent, Surface } from '../app/surface'
 
-export type Capability = 'screen' | 'notify' | 'background' | 'server' | 'bar'
+export type Capability = 'screen' | 'notify' | 'background' | 'server' | 'bar' | 'shopping'
 
 /** What the app puts on `window.familyShell`, bridge version 1. A method is called only when its capability is listed. */
 export interface Shell {
@@ -31,6 +32,11 @@ export interface Shell {
   changeServer(): void
   /** `bar`: a JSON `Bar`, none in `places` for no bar; the app draws its own bar of them and opens one by setting `location.hash` to `#/<id>`. */
   places(json: string): void
+  /**
+   * `shopping`: a JSON `ShoppingSurface` that the app shows over the page, or `''` for the page again. What the person
+   * does there comes back as a `family-intent` event on `window`, with an `Intent` as its detail.
+   */
+  shopping(json: string): void
 }
 
 /** The places of the bar, in their order and the person's language; `current` is none on the settings. */
@@ -41,7 +47,7 @@ export interface Places {
 
 /** What the app is told: the places, and the page's colours as `#rrggbb`, so that its bar looks like the page. */
 export interface Bar extends Places {
-  colours: { bar: string; well: string; ink: string; soft: string; line: string }
+  colours: { bar: string; well: string; ink: string; soft: string; line: string; page: string; brand: string }
   /** The page is dark: the system's bars take light icons. */
   dark: boolean
 }
@@ -143,11 +149,25 @@ function colours(): Pick<Bar, 'colours' | 'dark'> {
   document.body.append(probe)
   try {
     const of = (name: string) => (paint ? read(name, probe, paint) : { hex: '', light: 255 })
-    const [bar, well, ink, soft, line] = ['--card', '--well', '--ink', '--soft', '--line'].map(of)
-    return {
-      colours: { bar: bar.hex, well: well.hex, ink: ink.hex, soft: soft.hex, line: line.hex },
-      dark: bar.light < 128,
+    const [bar, well, ink, soft, line, page, brand] = [
+      '--card',
+      '--well',
+      '--ink',
+      '--soft',
+      '--line',
+      '--page',
+      '--act',
+    ].map(of)
+    const colours = {
+      bar: bar.hex,
+      well: well.hex,
+      ink: ink.hex,
+      soft: soft.hex,
+      line: line.hex,
+      page: page.hex,
+      brand: brand.hex,
     }
+    return { colours, dark: bar.light < 128 }
   } finally {
     probe.remove()
   }
@@ -171,3 +191,32 @@ const tellPlaces = (places: Places | null) => {
 
 /** What the page gives the app that draws the bar: nothing in a browser or on a tablet, which keep the page's own. */
 export const barOfApp = () => (has('bar') ? tellPlaces : undefined)
+
+/** What the app may say the person did; anything else is dropped. */
+export function intentOf(detail: unknown): Intent | undefined {
+  if (!detail || typeof detail !== 'object') return
+  const d = detail as Record<string, unknown>
+  const text = (v: unknown) => typeof v === 'string' && v.length > 0 && v.length <= 2000
+  if (d.kind === 'tick' && text(d.id) && typeof d.on === 'boolean')
+    return { kind: 'tick', id: d.id as string, on: d.on }
+  if (d.kind === 'add' && text(d.line)) return { kind: 'add', line: d.line as string }
+  if (d.kind === 'open' && text(d.list)) return { kind: 'open', list: d.list as string }
+  if (d.kind === 'undo' || d.kind === 'page') return { kind: d.kind }
+}
+
+const surface: Surface = {
+  shopping(view) {
+    shell()?.shopping(view ? JSON.stringify(view) : '')
+  },
+  listen(on) {
+    const hear = (e: Event) => {
+      const intent = intentOf((e as CustomEvent).detail)
+      if (intent) on(intent)
+    }
+    addEventListener('family-intent', hear)
+    return () => removeEventListener('family-intent', hear)
+  },
+}
+
+/** Shopping drawn by the app: on a phone, in the app. */
+export const surfaceOfApp = () => (has('shopping') ? surface : undefined)

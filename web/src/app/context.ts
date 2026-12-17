@@ -5,6 +5,7 @@ import type { CalendarInput } from '../household/calendars'
 import type { HouseholdStore } from '../household/store'
 import { sees } from '../household/lists'
 import type { Day, Meal, Seers } from '../household/types'
+import type { Surface } from './surface'
 
 /** A password, or what follows it when the account has a second factor. */
 export interface Proof {
@@ -64,6 +65,8 @@ export interface Session extends WithServer {
   today: Day
   /** Makes the lists that are gone from OpenTodo again. */
   repair?: () => void
+  /** The app on a phone draws Shopping itself. */
+  surface?: Surface
 }
 
 export const SessionContext = createContext<Session | null>(null)

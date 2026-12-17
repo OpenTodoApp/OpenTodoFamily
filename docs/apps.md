@@ -9,6 +9,8 @@ same app as in the browser, with what only an app can do.
   `http` works only for an address on your home's network. A phone's camera opens the same code in the browser.
 - **On a phone:** the places are in the phone's own bar at the bottom, and + for a new chore is at the top of Today. On a
   tablet they stay in the rail on the left, as in the browser.
+- **Shopping on a phone** is drawn by the app: big rows for one hand, the field at the bottom, Undo for the last tap.
+  **Aisles** opens the page's own Shopping, to make and change aisles.
 - **Notifications:** Settings → Notifications, on each phone. The daily one is kept on the phone and arrives on time; the
   other two arrive when the app looks at your server: about every half hour on Android, when iOS allows on an iPhone.
   Nothing goes through Google's or Apple's push services, or anyone else's.

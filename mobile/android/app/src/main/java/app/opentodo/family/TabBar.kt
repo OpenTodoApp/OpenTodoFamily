@@ -120,7 +120,7 @@ class TabBar(private val bar: LinearLayout, private val open: (String) -> Unit) 
             val current = o.optString("current").takeIf { o.has("current") && !o.isNull("current") && ID.matches(it) }
             val c = o.optJSONObject("colours")
             val colours = buildMap {
-                for (name in listOf("bar", "well", "ink", "soft", "line")) {
+                for (name in listOf("bar", "well", "ink", "soft", "line", "page", "brand")) {
                     val value = c?.optString(name).orEmpty()
                     if (HEX.matches(value)) put(name, (0xFF000000 or value.substring(1).toLong(16)).toInt())
                 }

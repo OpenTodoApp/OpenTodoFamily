@@ -14,7 +14,7 @@ import { SignIn } from './SignIn'
 import { deviceName } from './device'
 import { helperLinks } from './helpers'
 import { follow, remoteStore, type RemoteStore } from './store'
-import { barOfApp } from './shell'
+import { barOfApp, surfaceOfApp } from './shell'
 import { useApp } from './useApp'
 
 const loadSettings = () => import('./Settings')
@@ -192,6 +192,7 @@ export function Live() {
           shared={view.me.shared}
           helper={view.me.helper}
           onPlaces={barOfApp()}
+          surface={surfaceOfApp()}
           settings={
             view.me.helper ? (
               <HelperSettings

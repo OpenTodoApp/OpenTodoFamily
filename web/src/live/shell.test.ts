@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Household } from '../household/types'
-import { choreDays, has, inboxId, inBackground, lendWakeLock, type Shell } from './shell'
+import { choreDays, has, inboxId, inBackground, intentOf, lendWakeLock, type Shell } from './shell'
 
 const app = (capabilities: Shell['capabilities']) =>
   ({ bridge: 1, platform: 'android', app: '0.6.0', capabilities, keepScreenOn: vi.fn() }) as unknown as Shell
@@ -81,5 +81,17 @@ describe('the daily one', () => {
     ]
     expect(choreDays(home(chores), 'ari', '2026-12-17')).toEqual([])
     expect(choreDays(home([chore('e', '2026-12-17', 'sam', { standIn: { personId: 'ari' } })]), 'ari', '2026-12-17')).toHaveLength(2) // prettier-ignore
+  })
+})
+
+describe('what the app says the person did', () => {
+  it('is taken only in its own shapes', () => {
+    expect(intentOf({ kind: 'tick', id: 'a', on: true })).toEqual({ kind: 'tick', id: 'a', on: true })
+    expect(intentOf({ kind: 'add', line: 'milk' })).toEqual({ kind: 'add', line: 'milk' })
+    expect(intentOf({ kind: 'undo', extra: 1 })).toEqual({ kind: 'undo' })
+    expect(intentOf({ kind: 'tick', id: 'a', on: 'yes' })).toBeUndefined()
+    expect(intentOf({ kind: 'add', line: '' })).toBeUndefined()
+    expect(intentOf({ kind: 'eval' })).toBeUndefined()
+    expect(intentOf('undo')).toBeUndefined()
   })
 })
