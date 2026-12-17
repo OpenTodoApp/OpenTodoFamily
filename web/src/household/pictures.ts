@@ -42,7 +42,7 @@ const known: [RegExp, Picture][] = [
   [/bagn|docci|lavandin|wc|water|toilet|bath|shower|sink/, 'bath'],
   [/pulis|spazz|scop|aspir|polver|pavimen|mocio|clean|sweep|mop|vacuum|hoover|dust|floor/, 'brush-cleaning'],
   [/frigo|fridge/, 'refrigerator'],
-  [/cucin|cena|pranzo|colazion|cook|dinner|lunch|breakfast|bake/, 'chef-hat'],
+  [/cucin|fornell|forno|cena|pranzo|colazion|kitchen|hob|oven|stove|cook|dinner|lunch|breakfast|bake/, 'chef-hat'],
   [/spesa|compr|supermerc|shop|buy|groceries/, 'shopping-cart'],
   [/pacc|posta|parcel|post office|package/, 'package'],
   [/accompagn|riprend|porta |macchin|auto\b|drive|pick up|drop off|car\b/, 'car'],

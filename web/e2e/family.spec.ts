@@ -63,11 +63,11 @@ test.describe('The day beside the chores', () => {
 
   test('the next days of rooms are only in Cleaning', async ({ page }) => {
     await open(page, 'sample=generations')
-    await expect(group(page, 'Next days').getByRole('listitem')).toHaveCount(1)
-    await expect(group(page, 'Next days')).toContainText('Vacuum the hall')
+    await expect(group(page, 'Coming up').getByRole('listitem')).toHaveCount(1)
+    await expect(group(page, 'Coming up')).toContainText('Vacuum the hall')
     await page.getByRole('link', { name: 'Cleaning' }).click()
-    await expect(group(page, 'Next days')).toContainText('Shower')
-    await expect(group(page, 'Next days')).not.toContainText('Vacuum the hall')
+    await expect(group(page, 'Coming up')).toContainText('Shower')
+    await expect(group(page, 'Coming up')).not.toContainText('Vacuum the hall')
   })
 })
 
@@ -226,7 +226,7 @@ test.describe('Today on a phone', () => {
       'Yours today',
       'Up for grabs',
       'Everyone else',
-      'Next days',
+      'Coming up',
     ])
     await expect(group(page, 'Yours today').getByRole('listitem')).toHaveCount(1)
   })
@@ -369,7 +369,7 @@ test.describe('Shopping', () => {
     await expect(page.getByRole('checkbox', { name: 'a secret' })).toBeVisible()
     const other = await (await browser.newContext()).newPage()
     await open(other, 'sample=river', 'lists')
-    await expect(other.getByText('A demo of your own')).toBeVisible()
+    await expect(other.getByText('A demo home')).toBeVisible()
     await expect(other.getByLabel('What do we need?')).toBeVisible()
     await expect(other.getByText('a secret')).toHaveCount(0)
     await other.context().close()
@@ -761,7 +761,7 @@ test.describe('Turns and being away', () => {
     await expect(sheet).toContainText('Then Sam')
     await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'Done: Bins' }).click()
-    const next = group(page, 'Next days').getByRole('listitem').filter({ hasText: 'Bins' })
+    const next = group(page, 'Coming up').getByRole('listitem').filter({ hasText: 'Bins' })
     await expect(next.getByRole('img', { name: 'Sam' })).toBeVisible()
   })
 

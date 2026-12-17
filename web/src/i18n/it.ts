@@ -64,7 +64,7 @@ export const it: Messages = {
   afterwards: 'Dopo',
   allYours: 'Per oggi hai finito.',
   backToToday: 'Torna a Oggi',
-  onTheTablet: 'Sul tablet in cucina',
+  onTheTablet: 'Ordine sul tablet in cucina',
   atRest: 'Quando nessuno lo tocca',
   staysOn: 'Lo schermo resta acceso dalle 6 alle 22',
   showNow: 'Mostra ora',
@@ -490,7 +490,7 @@ export const it: Messages = {
     disconnectWhat:
       'Per collegare un altro spazio o un altro OpenTodo. Qui tutti dovranno rifare l’accesso; in OpenTodo resta tutto.',
     fixed: 'Impostato sul server, in OTF_OPENTODO_URL.',
-    inDemo: 'La demo non ne ha uno. A casa tua qui trovi l’indirizzo del tuo OpenTodo, e puoi cambiarlo.',
+    inDemo: 'A casa tua qui c’è l’indirizzo del tuo OpenTodo.',
   },
 
   settings: 'Impostazioni',
@@ -599,7 +599,7 @@ export const it: Messages = {
     signed_out: 'L’accesso è terminato.',
   },
 
-  demoLine: 'Una demo solo tua, nuova ogni giorno.',
+  demoLine: 'Una casa di prova, nuova ogni giorno.',
   demoOpen: 'Cambia',
   demoTitle: 'Demo',
   demoHome: 'Casa',

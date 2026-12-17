@@ -58,7 +58,7 @@ export const en = {
   others: 'Everyone else',
   yoursLeft: (n: number) => (n === 1 ? 'One thing left' : `${n} things left`),
   partDone: 'Your part is done',
-  later: 'Next days',
+  later: 'Coming up',
   theDay: 'The day',
   nothing: 'Nothing planned',
   oneAtATime: 'One at a time',
@@ -67,7 +67,7 @@ export const en = {
   afterwards: 'Later',
   allYours: 'That was all of yours for today.',
   backToToday: 'Back to Today',
-  onTheTablet: 'On the kitchen tablet',
+  onTheTablet: 'Order on the kitchen tablet',
   atRest: 'When nobody touches it',
   staysOn: 'The screen stays on from 6 to 22',
   showNow: 'Show it now',
@@ -494,7 +494,7 @@ export const en = {
     disconnectWhat:
       'To connect another workspace or another OpenTodo. Everyone is signed out here; everything stays in OpenTodo.',
     fixed: 'Set on the server, in OTF_OPENTODO_URL.',
-    inDemo: 'The demo has none. In your home, the address of your OpenTodo is here, and you can change it.',
+    inDemo: 'In your home, the address of your OpenTodo is here.',
   },
 
   settings: 'Settings',
@@ -603,7 +603,7 @@ export const en = {
     signed_out: 'You have been signed out.',
   },
 
-  demoLine: 'A demo of your own, new every day.',
+  demoLine: 'A demo home, new every day.',
   demoOpen: 'Change',
   demoTitle: 'Demo',
   demoHome: 'Household',

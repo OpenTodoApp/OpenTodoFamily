@@ -10,6 +10,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
   day. Chores nobody took are "Up for grabs", as tiles you can take with one tap, and everyone else's chores are behind
   their faces. On the kitchen tablet each person is a column with their colour at the top, and the columns wrap instead
   of scrolling sideways.
+- **Clearer words and calmer details.** "Next days" is now "Coming up", the Home link to the tablet's order says what it
+  does ("Order on the kitchen tablet"), and the demo says plainly that it is a demo home. Chores for the coming days show
+  their picture too, so Today and Cleaning read the same. In Meals, days already gone are quieter. Up for grabs tiles fill
+  the row, and the list names in Lists fade at the edge when there are more to the right.
 
 ## 0.5.0 - 2026-12-16
 

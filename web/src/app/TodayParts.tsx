@@ -146,11 +146,11 @@ export function UpForGrabs({ chores, rows, asking }: { chores: Chore[]; rows: Ro
   const room = (c: Chore) => household.areas.find((a) => a.id === c.areaId)?.name
   return (
     <Section title={t.anyones}>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <ul className="flex flex-wrap gap-3">
         {[...chores.filter(asked), ...chores.filter((c) => !asked(c))].map((c) => (
           <li
             key={c.id}
-            className={`flex flex-col gap-2 rounded-card bg-card p-3 ${asked(c) ? 'col-span-2 sm:col-span-3' : ''}`}
+            className={`flex flex-col gap-2 rounded-card bg-card p-3 ${asked(c) ? 'basis-full' : 'flex-[1_1_10rem]'}`}
           >
             <span className="-mt-1 -ml-1">
               <PictureTick

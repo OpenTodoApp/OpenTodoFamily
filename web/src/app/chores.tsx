@@ -8,6 +8,7 @@ import { Button } from '../ui/controls'
 import { Face } from '../ui/Face'
 import { CardList, Section } from '../ui/layout'
 import { pictureOf } from '../household/pictures'
+import { ChorePicture } from '../ui/ChorePicture'
 import { PictureTick } from '../ui/Tick'
 import { useOneTap } from '../ui/useOneTap'
 import { useSession } from './context'
@@ -50,16 +51,21 @@ function ChoreRow({
   }
   const room = household.areas.find((a) => a.id === chore.areaId)?.name
   const below = useBelow()(chore, dated)
+  const picture = pictureOf(chore, room)
   const line = (
     <div className="flex min-h-14 items-center pr-3">
       {onTick ? (
         <PictureTick
           label={t.tick(chore.title)}
-          picture={pictureOf(chore, room)}
+          picture={picture}
           hue={person(whose(chore))?.hue}
           done={done}
           onClick={(e) => oneTap(e) && finish()}
         />
+      ) : picture ? (
+        <span aria-hidden className="grid size-14 shrink-0 place-items-center">
+          <ChorePicture picture={picture} hue={person(whose(chore))?.hue} />
+        </span>
       ) : (
         <span className="w-4 shrink-0" />
       )}

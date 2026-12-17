@@ -240,7 +240,9 @@ function DayRow({
         className={`w-11 shrink-0 pt-1.5 text-sm leading-tight font-normal ${isToday ? 'text-link' : 'text-soft'} ${table ? '@2xl:flex @2xl:w-auto @2xl:items-center @2xl:gap-2 @2xl:p-0 @2xl:pl-4' : ''}`}
       >
         <span className="block first-letter:uppercase">{short}</span>
-        <span className={`block text-lg leading-tight font-semibold ${isToday ? '' : 'text-ink'}`}>{number}</span>
+        <span className={`block text-lg leading-tight font-semibold ${isToday || past ? '' : 'text-ink'}`}>
+          {number}
+        </span>
       </h3>
       <div className={`min-w-0 flex-1 ${table ? '@2xl:contents' : ''}`}>
         {columns.map((m) => {
@@ -264,7 +266,7 @@ function DayRow({
             )
           const inside = (
             <>
-              <span className="min-w-0 flex-1 break-words">
+              <span className={`min-w-0 flex-1 break-words ${past ? 'text-soft' : ''}`}>
                 {columns.length > 1 && (
                   <span className={`block text-sm leading-tight text-soft ${table ? '@2xl:sr-only' : ''}`}>
                     {m.name}{' '}
