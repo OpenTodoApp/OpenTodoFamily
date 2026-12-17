@@ -453,7 +453,8 @@ test.describe('Areas', () => {
     await expect(page.getByRole('status')).toContainText('The plan is ready.')
     const rooms = group(page, 'Rooms and areas')
     await expect(rooms.getByRole('listitem')).toHaveCount(3)
-    await rooms.getByRole('button', { name: /^Bathroom/ }).click()
+    // The Undo line sits over the rooms for a few seconds: a keyboard opens the room without waiting for it.
+    await rooms.getByRole('button', { name: /^Bathroom/ }).press('Enter')
     await expect(sheet.getByRole('listitem')).toHaveCount(4)
     await expect(sheet.getByLabel('How often: Shower')).toHaveValue('3')
     await sheet.getByRole('button', { name: 'Close' }).click()
