@@ -26,8 +26,8 @@ class ShoppingScreenTest {
     @Test fun theHomeItsFacesAndTheAislePictures() {
         val shown = ShoppingScreen.parse(
             """{"title":"Spesa","home":"Casa Rossi","faces":[{"name":"Ari","letter":"A","hue":"orange"},{"name":"x","letter":""}],
-               "sections":[{"name":"Frutta","picture":{"key":"produce","hue":"green"},"items":[]},
-               {"name":"Mio","picture":{"key":"../x","hue":"green"},"items":[]}]}""",
+               "sections":[{"name":"Frutta","aisle":"produce","items":[]},
+               {"name":"Mio","aisle":"../x","items":[]}]}""",
         )!!
         assertEquals("Casa Rossi", shown.home)
         assertEquals(listOf(ShoppingScreen.Face("Ari", "A", "orange")), shown.faces)

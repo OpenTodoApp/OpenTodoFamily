@@ -29,7 +29,7 @@ export function todayView({
   }
   /** The small line under a chore, as the page's row has it. */
   below: (c: Chore) => string
-  brief: { above: string; text: string }[]
+  brief: TodaySurface['day']
   said?: { text: string; undo?: () => void; n: number }
 }): TodaySurface {
   const person = (id: string | null | undefined) => household.people.find((p) => p.id === id)
@@ -41,7 +41,7 @@ export function todayView({
       return {
         id: c.id,
         name: c.title,
-        below: below(c) || undefined,
+        below: below(c),
         picture: picture && { key: picture, hue: owner?.hue ?? 'teal' },
         face: face && owner ? faceOf(owner) : undefined,
         tick,
@@ -52,19 +52,18 @@ export function todayView({
     { name: t.anyones, take: true, rows: rows(day.anyones) },
     { name: t.others, take: false, rows: rows(day.others, true, true) },
     { name: t.later, take: false, rows: rows(day.later, false, true) },
-  ].filter((g) => g.rows.length > 0)
-  const by = (id: string | null | undefined) => {
-    const p = person(id)
-    return p && faceOf(p)
-  }
+  ]
   return {
     title: t.today,
     lead: t.date(today),
     home: household.name,
-    faces: household.people.slice(0, 6).map(faceOf),
+    faces: household.people.map(faceOf),
     day: brief,
     groups,
-    done: day.done.map((c) => ({ name: c.title, face: by(c.personId) })),
+    done: day.done.map((c) => {
+      const p = person(c.personId)
+      return { name: c.title, face: p && faceOf(p) }
+    }),
     notice: said && { text: said.text, undo: !!said.undo, n: said.n },
     words: { take: t.take, done: t.done, empty: t.empty, undo: t.undo, day: t.theDay },
   }

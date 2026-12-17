@@ -58,8 +58,8 @@ function ThisDay() {
       day: { ...day, later },
       below: (c) => belowOf(t, household, today, c),
       brief: [
-        next && { above: [next.from, next.who?.name].filter(Boolean).join(' · '), text: next.title },
-        meal && { above: [meal.name, meal.cook?.name].filter(Boolean).join(' · '), text: meal.dish },
+        next && { above: [next.from, next.who?.name], text: next.title },
+        meal && { above: [meal.name, meal.cook?.name], text: meal.dish },
       ].filter((b) => !!b),
       said,
     })
@@ -75,30 +75,20 @@ function ThisDay() {
   )
   // The sheet opened from the app's Today: closed, the app's Today again.
   if (sheet && !sheetOpen) setSheet(false)
-  const latest = useRef({ household, take, tick, said, openChore })
+  const latest = useRef<(intent: Intent) => void>(() => {})
   useEffect(() => {
-    latest.current = { household, take, tick, said, openChore }
+    latest.current = (intent) => {
+      const chore = household.chores.find((c) => c.id === ('id' in intent && intent.id) && !c.finished)
+      if (intent.kind === 'tick' && chore) tick(chore)
+      else if (intent.kind === 'take' && chore) take(chore)
+      else if (intent.kind === 'chore') {
+        setSheet(true)
+        openChore(intent.id)
+      } else if (intent.kind === 'page') setPage(true)
+      else if (intent.kind === 'undo') said?.undo?.()
+    }
   })
-  useEffect(
-    () =>
-      surface?.today &&
-      surface.listen((intent: Intent) => {
-        const { household, take, tick, said, openChore } = latest.current
-        const chore = (id: string) => household.chores.find((c) => c.id === id && !c.finished)
-        if (intent.kind === 'tick') {
-          const c = chore(intent.id)
-          if (c && intent.on) tick(c)
-        } else if (intent.kind === 'take') {
-          const c = chore(intent.id)
-          if (c) take(c)
-        } else if (intent.kind === 'chore') {
-          setSheet(true)
-          openChore(intent.id)
-        } else if (intent.kind === 'page') setPage(true)
-        else if (intent.kind === 'undo') said?.undo?.()
-      }),
-    [surface],
-  )
+  useEffect(() => surface?.today && surface.listen((intent) => latest.current(intent)), [surface])
   const whoCan = <Group title={t.anyones}>{day.anyones.map((c) => row(c, taker(c)))}</Group>
   const done = day.done.length > 0 && (
     <Section title={t.done}>

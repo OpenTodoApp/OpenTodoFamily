@@ -149,7 +149,7 @@ final class PlacesTests: XCTestCase {
 
 final class ShoppingTests: XCTestCase {
     func testTheHomeItsFacesAndTheAislePictures() {
-        let shown = ShoppingShown.parse(##"{"title":"Spesa","home":"Casa Rossi","faces":[{"name":"Ari","letter":"A","hue":"orange"},{"name":"x","letter":""}],"sections":[{"name":"Frutta","picture":{"key":"produce","hue":"green"},"items":[]},{"name":"Mio","picture":{"key":"../x","hue":"green"},"items":[]}]}"##)!
+        let shown = ShoppingShown.parse(##"{"title":"Spesa","home":"Casa Rossi","faces":[{"name":"Ari","letter":"A","hue":"orange"},{"name":"x","letter":""}],"sections":[{"name":"Frutta","aisle":"produce","items":[]},{"name":"Mio","aisle":"../x","items":[]}]}"##)!
         XCTAssertEqual(shown.home, "Casa Rossi")
         XCTAssertEqual(shown.faces, [ShoppingShown.Face(name: "Ari", letter: "A", hue: "orange")])
         XCTAssertEqual(shown.sections[0].picture, ShoppingShown.Picture(key: "produce", hue: "green"))
@@ -189,9 +189,10 @@ final class ShoppingTests: XCTestCase {
 
 final class TodayTests: XCTestCase {
     func testThePageSaysTheDayInItsWords() {
-        let shown = TodayShown.parse(##"{"title":"Oggi","lead":"giovedì","home":"Casa Rossi","faces":[{"name":"Ari","letter":"A","hue":"orange"}],"day":[{"above":"Cena · Sam","text":"Pasta al forno"},{"above":"x","text":" "}],"groups":[{"name":"Tue","take":false,"rows":[{"id":"c1","name":"Lavastoviglie","below":"Cucina","picture":{"key":"utensils-crossed","hue":"orange"},"tick":true}]},{"name":"Chi può?","take":true,"rows":[{"id":"c2","name":"Vetro","picture":{"key":"../x","hue":"teal"},"face":{"name":"Sam","letter":"S","hue":"blue"},"tick":true}]},{"name":"Vuoto","rows":[]}],"done":[{"name":"Letto","face":{"name":"Lia","letter":"L","hue":"pink"}}],"words":{"take":"Prendo io"}}"##)!
+        let shown = TodayShown.parse(##"{"title":"Oggi","lead":"giovedì","home":"Casa Rossi","faces":[{"name":"Ari","letter":"A","hue":"orange"}],"day":[{"above":["Cena",null,"Sam"],"text":"Pasta al forno"},{"above":["x"],"text":" "}],"groups":[{"name":"Tue","take":false,"rows":[{"id":"c1","name":"Lavastoviglie","below":"Cucina","picture":{"key":"utensils-crossed","hue":"orange"},"tick":true}]},{"name":"Chi può?","take":true,"rows":[{"id":"c2","name":"Vetro","picture":{"key":"../x","hue":"teal"},"face":{"name":"Sam","letter":"S","hue":"blue"},"tick":true}]},{"name":"Vuoto","rows":[]}],"done":[{"name":"Letto","face":{"name":"Lia","letter":"L","hue":"pink"}}],"words":{"take":"Prendo io"}}"##)!
         XCTAssertEqual(shown.home, "Casa Rossi")
         XCTAssertEqual(shown.day.map(\.text), ["Pasta al forno"])
+        XCTAssertEqual(shown.day.map(\.above), ["Cena · Sam"])
         XCTAssertEqual(shown.groups.map(\.name), ["Tue", "Chi può?"])
         XCTAssertEqual(shown.groups[0].rows[0].picture, ShoppingShown.Picture(key: "utensils-crossed", hue: "orange"))
         XCTAssertNil(shown.groups[1].rows[0].picture)

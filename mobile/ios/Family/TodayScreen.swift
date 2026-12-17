@@ -81,7 +81,8 @@ struct TodayShown: Equatable {
         }
         let day = list(o["day"], 3).enumerated().compactMap { n, b -> Brief? in
             let text = cut(b["text"], 120)
-            return text.trimmingCharacters(in: .whitespaces).isEmpty ? nil : Brief(id: n, above: cut(b["above"], 80), text: text)
+            let above = ((b["above"] as? [Any]) ?? []).prefix(4).compactMap { $0 as? String }.filter { !$0.isEmpty }.joined(separator: " · ")
+            return text.trimmingCharacters(in: .whitespaces).isEmpty ? nil : Brief(id: n, above: String(above.prefix(80)), text: text)
         }
         let notice = (o["notice"] as? [String: Any]).map {
             ShoppingShown.Notice(text: cut($0["text"], 200), undo: $0["undo"] as? Bool == true, n: $0["n"] as? Int ?? 0)

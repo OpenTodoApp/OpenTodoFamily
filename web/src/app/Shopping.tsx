@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Intent, ShoppingSurface } from './surface'
 import { itemKey, placed, shoppingView } from '../household/shopping'
-import type { Hue, ShoppingItem } from '../household/types'
+import type { ShoppingItem } from '../household/types'
 import { useMessages } from '../i18n'
-import { useSay } from '../ui/Toast'
+import { useSaid, useSay } from '../ui/Toast'
 import { useOneTap } from '../ui/useOneTap'
 import { useSession } from './context'
 import { Gone } from './Gone'
@@ -11,30 +11,14 @@ import { AddField, ItemRow } from './items'
 import { ItemEnd, SectionOf, SectionsButton, toolbar } from './sections'
 import { Empty, Section } from '../ui/layout'
 
-/** The colour each ready-made aisle has on the app's screen. */
-const aisleHues: Record<string, Hue> = {
-  produce: 'green',
-  bakery: 'yellow',
-  dairy: 'blue',
-  meat: 'red',
-  pantry: 'orange',
-  frozen: 'cyan',
-  drinks: 'teal',
-  household: 'violet',
-  personal: 'pink',
-}
-
 export function Shopping() {
   const t = useMessages()
-  const sayHere = useSay()
+  const say = useSay()
+  /** What was said last, which the app's screen shows with its Undo. */
+  const notice = useSaid()
   const { act, household, shared, helper, surface, lists, store } = useSession()
   /** The app shows Shopping itself until the person asks for the page's (`page`). */
   const [page, setPage] = useState(false)
-  const [notice, setNotice] = useState<{ text: string; undo?: () => void; n: number }>()
-  const say = (text: string, undo?: () => void) => {
-    sayHere(text, undo)
-    setNotice((was) => ({ text, undo, n: (was?.n ?? 0) + 1 }))
-  }
   /** The names just added: an item gets another id when the server answers. */
   const [pointed, setPointed] = useState<string[]>([])
   const oneTap = useOneTap()
@@ -79,10 +63,10 @@ export function Shopping() {
         title: t.shopping,
         left: view.left > 0 ? t.left(view.left) : '',
         home: household.name,
-        faces: household.people.slice(0, 6).map((p) => ({ name: p.name, letter: [...p.name][0] ?? '', hue: p.hue })),
+        faces: household.people.map((p) => ({ name: p.name, letter: [...p.name][0] ?? '', hue: p.hue })),
         sections: view.sections.map(({ section, items }) => ({
           name: section?.name ?? (household.aisles.length ? t.noSection : undefined),
-          picture: section && aisleHues[section.key] ? { key: section.key, hue: aisleHues[section.key] } : undefined,
+          aisle: section?.key,
           items: items.map((i) => ({ id: i.id, name: i.name, detail: i.quantity })),
         })),
         ticked: view.ticked.map((i) => ({ id: i.id, name: i.name })),
@@ -124,7 +108,6 @@ export function Shopping() {
         } else if (intent.kind === 'add') now.add(intent.line)
         else if (intent.kind === 'undo') {
           now.notice?.undo?.()
-          setNotice(undefined)
         } else if (intent.kind === 'open') location.hash = `#/lists/${encodeURIComponent(intent.list)}`
         else if (intent.kind === 'page') setPage(true)
       }),

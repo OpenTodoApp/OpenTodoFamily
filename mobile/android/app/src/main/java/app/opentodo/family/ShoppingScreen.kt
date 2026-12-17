@@ -285,7 +285,7 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = dp(44)
         setPadding(dp(24), dp(10), dp(20), dp(2))
-        val icon = picture?.let { AISLES[it.first] }
+        val icon = picture?.let { AISLES[it.first]?.first }
         val hue = picture?.let { hues[it.second] }
         if (icon != null && hue != null) addView(android.widget.ImageView(context).apply {
             setImageResource(icon)
@@ -324,19 +324,18 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
     private fun dp(value: Int) = (value * context.resources.displayMetrics.density).toInt()
 
     companion object {
-        /** The pictures of the ready-made aisles, by their key. */
+        /** The pictures of the ready-made aisles and the hue of each, by their key. */
         val AISLES = mapOf(
-            "produce" to R.drawable.ic_aisle_produce,
-            "bakery" to R.drawable.ic_aisle_bakery,
-            "dairy" to R.drawable.ic_aisle_dairy,
-            "meat" to R.drawable.ic_aisle_meat,
-            "pantry" to R.drawable.ic_aisle_pantry,
-            "frozen" to R.drawable.ic_aisle_frozen,
-            "drinks" to R.drawable.ic_aisle_drinks,
-            "household" to R.drawable.ic_aisle_household,
-            "personal" to R.drawable.ic_aisle_personal,
+            "produce" to (R.drawable.ic_aisle_produce to "green"),
+            "bakery" to (R.drawable.ic_aisle_bakery to "yellow"),
+            "dairy" to (R.drawable.ic_aisle_dairy to "blue"),
+            "meat" to (R.drawable.ic_aisle_meat to "red"),
+            "pantry" to (R.drawable.ic_aisle_pantry to "orange"),
+            "frozen" to (R.drawable.ic_aisle_frozen to "cyan"),
+            "drinks" to (R.drawable.ic_aisle_drinks to "teal"),
+            "household" to (R.drawable.ic_aisle_household to "violet"),
+            "personal" to (R.drawable.ic_aisle_personal to "pink"),
         )
-        private val WORD = Regex("^[a-z]{1,20}$")
 
         /** The page's view, checked and cut to size; `null` when it is not one. */
         fun parse(json: String): Shown? = try {
@@ -363,7 +362,7 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
                 },
                 sections = (0 until minOf(sections?.length() ?: 0, 50)).map { i ->
                     val s = sections!!.getJSONObject(i)
-                    val picture = s.optJSONObject("picture")?.let { it.optString("key") to it.optString("hue") }?.takeIf { (key, hue) -> key in AISLES && WORD.matches(hue) }
+                    val picture = s.optString("aisle").let { key -> AISLES[key]?.let { key to it.second } }
                     Section(s.optString("name").take(60).ifBlank { null }, items(s.optJSONArray("items")), picture)
                 },
                 ticked = items(o.optJSONArray("ticked")),

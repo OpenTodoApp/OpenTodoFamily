@@ -374,7 +374,11 @@ class TodayScreen(private val root: FrameLayout, private val send: (JSONObject) 
                 lead = o.optString("lead").take(80),
                 home = o.optString("home").take(60),
                 faces = list(o.optJSONArray("faces"), 6).mapNotNull { face(it) },
-                day = list(o.optJSONArray("day"), 3).map { it.optString("above").take(80) to it.optString("text").take(120) }.filter { it.second.isNotBlank() },
+                day = list(o.optJSONArray("day"), 3).map { b ->
+                    val above = b.optJSONArray("above")
+                    val words = (0 until minOf(above?.length() ?: 0, 4)).mapNotNull { above!!.optString(it).takeIf { w -> !above.isNull(it) && w.isNotBlank() } }
+                    words.joinToString(" · ").take(80) to b.optString("text").take(120)
+                }.filter { it.second.isNotBlank() },
                 groups = list(o.optJSONArray("groups"), 10).map { g ->
                     Group(g.optString("name").take(60), g.optBoolean("take"), list(g.optJSONArray("rows"), 300).mapNotNull { r ->
                         val id = r.optString("id").take(200)

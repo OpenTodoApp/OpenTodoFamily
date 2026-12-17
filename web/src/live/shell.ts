@@ -164,28 +164,22 @@ function colours(): Pick<Bar, 'colours' | 'hues' | 'dark'> {
   document.body.append(probe)
   try {
     const of = (name: string) => (paint ? read(name, probe, paint) : { hex: '', light: 255 })
-    const [bar, well, ink, soft, line, page, brand, link] = [
-      '--card',
-      '--well',
-      '--ink',
-      '--soft',
-      '--line',
-      '--page',
-      '--act',
-      '--link',
-    ].map(of)
-    const colours = {
-      bar: bar.hex,
-      well: well.hex,
-      ink: ink.hex,
-      soft: soft.hex,
-      line: line.hex,
-      page: page.hex,
-      brand: brand.hex,
-      link: link.hex,
+    // The bar's name of each colour, and the page's variable.
+    const names = {
+      bar: 'card',
+      well: 'well',
+      ink: 'ink',
+      soft: 'soft',
+      line: 'line',
+      page: 'page',
+      brand: 'act',
+      link: 'link',
     }
+    const colours = Object.fromEntries(
+      Object.entries(names).map(([name, variable]) => [name, of(`--${variable}`).hex]),
+    ) as Bar['colours']
     const pairs = hues.map((hue) => [hue, [of(`--${hue}`).hex, of(`--on-${hue}`).hex]] as const)
-    return { colours, hues: Object.fromEntries(pairs), dark: bar.light < 128 }
+    return { colours, hues: Object.fromEntries(pairs), dark: of('--card').light < 128 }
   } finally {
     probe.remove()
   }

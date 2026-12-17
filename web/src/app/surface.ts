@@ -5,7 +5,7 @@
 export interface ShoppingSurface {
   title: string
   left: string
-  /** The home's name, and the faces of who lives there: a letter in their colour, a name of the page's hues. */
+  /** The home's name, and the faces of who lives there (the app shows the first six): a letter on a hue of the page. */
   home: string
   faces: { name: string; letter: string; hue: string }[]
   /** `picture`: a ready-made aisle's key, such as "produce", which the app draws in its hue. */
@@ -35,8 +35,9 @@ export interface TodaySurface {
   lead: string
   home: string
   faces: FaceSurface[]
-  /** What else the day has (the next event, tonight's meal), above in small; tapped, the page's Today opens. */
-  day: { above: string; text: string }[]
+  /** What else the day has (the next event, tonight's meal), with its small words above; tapped, the page's Today opens. */
+  day: { above: (string | undefined)[]; text: string }[]
+  /** Groups without rows are not shown. */
   groups: {
     name: string
     /** Its rows can be taken, as those that are anyone's. */
@@ -44,7 +45,8 @@ export interface TodaySurface {
     rows: {
       id: string
       name: string
-      below?: string
+      /** Empty for none. */
+      below: string
       /** A chore picture's name and the hue of whose it is. */
       picture?: { key: string; hue: string }
       face?: FaceSurface

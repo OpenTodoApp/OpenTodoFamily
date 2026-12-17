@@ -31,6 +31,10 @@ struct ShoppingShown: Equatable {
         var hue: String
     }
 
+    /// The colour of each ready-made aisle.
+    static let aisleHues = ["produce": "green", "bakery": "yellow", "dairy": "blue", "meat": "red", "pantry": "orange", "frozen": "cyan",
+                            "drinks": "teal", "household": "violet", "personal": "pink"]
+
     /// The SF Symbols that draw the ready-made aisles.
     static let aisles = ["produce": "carrot", "bakery": "birthday.cake", "dairy": "drop", "meat": "fork.knife", "pantry": "shippingbox",
                          "frozen": "snowflake", "drinks": "cup.and.saucer", "household": "sparkles", "personal": "shower"]
@@ -71,11 +75,9 @@ struct ShoppingShown: Equatable {
             }
         }
         let sections = ((o["sections"] as? [[String: Any]]) ?? []).prefix(50).enumerated().map { n, s -> Section in
-            let p = s["picture"] as? [String: Any]
-            let picture = Picture(key: cut(p?["key"], 20), hue: cut(p?["hue"], 20))
-            let known = aisles[picture.key] != nil && Places.isId(picture.hue)
+            let key = cut(s["aisle"], 20)
             return Section(id: n, name: cut(s["name"], 60).isEmpty ? nil : cut(s["name"], 60), items: items(s["items"]),
-                           picture: known ? picture : nil)
+                           picture: aisleHues[key].map { Picture(key: key, hue: $0) })
         }
         let lists = ((o["lists"] as? [[String: Any]]) ?? []).prefix(50).compactMap { l -> Other? in
             let id = cut(l["id"], 200)
