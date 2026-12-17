@@ -496,6 +496,8 @@ export const en = {
   },
 
   settings: 'Settings',
+  join: 'Add a phone',
+  joinCode: (host: string) => `QR code of ${host}, for the app or the camera`,
   deviceFor: 'This device is for',
   forMe: 'Me',
   forHome: 'The whole home',

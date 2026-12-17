@@ -1,7 +1,8 @@
-import { CardList } from '../ui/layout'
+import { Card, CardList } from '../ui/layout'
 import { useEffect, useState } from 'react'
 import { problem, useMessages, type Lang } from '../i18n'
 import { DeviceFor, Group, Settings } from '../app/Settings'
+import { JoinCode } from '../ui/JoinCode'
 import { Button, Chips, Sheet } from '../ui/controls'
 import { call, Refused, type Device } from './api'
 import { OpenTodo, useConnection } from './Connection'
@@ -215,6 +216,14 @@ export default function LiveSettings({
       openTodo={<OpenTodo {...connection} home={home} onEnded={onSignedOut} />}
       notifications={!shared && <NotificationSettings lang={lang} />}
       devices={!shared && <Devices failed={failed} />}
+      join={
+        <Group title={t.join}>
+          <Card className="flex flex-col items-center gap-3 py-6">
+            <JoinCode address={`${location.origin}/`} label={t.joinCode(location.host)} />
+            <p className="text-center text-soft">{location.host}</p>
+          </Card>
+        </Group>
+      }
       signOut={
         <div className="flex flex-col gap-2">
           {error && <p role="alert">{error}</p>}

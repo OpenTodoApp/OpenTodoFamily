@@ -84,4 +84,11 @@ object ServerAddress {
         }
         return false
     }
+
+    /** A whole link, as the QR code in the home's settings or a browser's address bar gives it: only its origin. */
+    fun originOf(text: String): String {
+        val t = text.trim()
+        val m = Regex("^(https?://[^/?#\\s]+)[/?#].*$", RegexOption.IGNORE_CASE).find(t) ?: return t
+        return m.groupValues[1]
+    }
 }

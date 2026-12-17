@@ -23,3 +23,12 @@ class BridgeTest {
         assertTrue(Bridge.script("\"; alert(1); \"", Bridge.VISIBLE).contains("""app: "\"; alert(1); \"""""))
     }
 }
+
+class OriginOfTest {
+    @Test fun aWholeLinkGivesItsOrigin() {
+        org.junit.Assert.assertEquals("https://family.example", ServerAddress.originOf("https://family.example/#/today"))
+        org.junit.Assert.assertEquals("http://192.168.1.4:8080", ServerAddress.originOf(" http://192.168.1.4:8080/ "))
+        org.junit.Assert.assertEquals("family.example", ServerAddress.originOf("family.example"))
+        org.junit.Assert.assertEquals("https://family.example", ServerAddress.originOf("https://family.example"))
+    }
+}

@@ -492,6 +492,8 @@ export const it: Messages = {
   },
 
   settings: 'Impostazioni',
+  join: 'Aggiungi un telefono',
+  joinCode: (host: string) => `Codice QR di ${host}, per l’app o la fotocamera`,
   deviceFor: 'Questo dispositivo è per',
   forMe: 'Me',
   forHome: 'Tutta la casa',

@@ -3,8 +3,10 @@
 OpenTodoFamily for Android phones and tablets, iPhone and iPad. Each app opens your home's own server: what you see is the
 same app as in the browser, with what only an app can do.
 
-- **First start:** type your home's address, as in the browser (for example `family.example.com`). The app checks that it
-  is OpenTodoFamily before it keeps it. Plain `http` works only for an address on your home's network.
+- **First start:** on an iPhone or iPad, tap **Scan the code** and point it at Settings → Add a phone on any device that
+  is already in (the kitchen tablet, a partner's phone). Or type your home's address, as in the browser (for example
+  `family.example.com`); a whole link works too. The app checks that it is OpenTodoFamily before it keeps it. Plain
+  `http` works only for an address on your home's network. A phone's camera opens the same code in the browser.
 - **Notifications:** Settings → Notifications, on each phone. The daily one is kept on the phone and arrives on time; the
   other two arrive when the app looks at your server: about every half hour on Android, when iOS allows on an iPhone.
   Nothing goes through Google's or Apple's push services, or anyone else's.

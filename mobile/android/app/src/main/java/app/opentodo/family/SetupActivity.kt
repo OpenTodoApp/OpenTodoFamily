@@ -41,7 +41,7 @@ class SetupActivity : AppCompatActivity() {
     }
 
     private fun connect() {
-        when (val parsed = ServerAddress.parse(address.text.toString())) {
+        when (val parsed = ServerAddress.parse(ServerAddress.originOf(address.text.toString()))) {
             ServerAddress.Result.Invalid -> say(getString(R.string.setup_invalid))
             is ServerAddress.Result.NeedsHttps -> say(getString(R.string.setup_needs_https, parsed.suggestion))
             is ServerAddress.Result.Ok -> {

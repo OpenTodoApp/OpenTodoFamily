@@ -150,6 +150,7 @@ export function Settings({
   notifications,
   devices,
   signOut,
+  join,
   until,
 }: {
   /** When a helper's link ends. */
@@ -162,6 +163,8 @@ export function Settings({
   notifications?: ReactNode
   devices?: ReactNode
   signOut?: ReactNode
+  /** The home's address as a QR code, for another phone. */
+  join?: ReactNode
 }) {
   const t = useMessages()
   const { shared, helper, person, personId } = useSession()
@@ -211,6 +214,7 @@ export function Settings({
         />
       </Group>
       {language}
+      {join}
       {devices}
       <Group title={t.about}>
         <CardList>

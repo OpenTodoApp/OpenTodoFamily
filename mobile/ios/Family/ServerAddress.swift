@@ -10,6 +10,13 @@ enum ServerAddress: Equatable {
     case needsHttps(suggestion: String)
     case invalid
 
+    /// A whole link, as the QR code in the home's settings or a browser's address bar gives it: only its origin.
+    static func originOf(_ text: String) -> String {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let range = t.range(of: #"^https?://[^/?#\s]+(?=[/?#])"#, options: [.regularExpression, .caseInsensitive]) else { return t }
+        return String(t[range])
+    }
+
     static func parse(_ input: String) -> ServerAddress {
         var text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         if text.isEmpty || text.contains(where: { $0.isWhitespace }) { return .invalid }

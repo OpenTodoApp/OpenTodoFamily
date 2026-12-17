@@ -26,6 +26,13 @@ final class ServerAddressTests: XCTestCase {
         }
     }
 
+    func testAWholeLinkGivesItsOrigin() {
+        XCTAssertEqual(ServerAddress.originOf("https://family.example/#/today"), "https://family.example")
+        XCTAssertEqual(ServerAddress.originOf(" http://192.168.1.4:8080/ "), "http://192.168.1.4:8080")
+        XCTAssertEqual(ServerAddress.originOf("family.example"), "family.example")
+        XCTAssertEqual(ServerAddress.originOf("https://family.example"), "https://family.example")
+    }
+
     func testLocalHosts() throws {
         let doc = try fixture()
         for host in try XCTUnwrap(doc["local"] as? [String]) { XCTAssertTrue(ServerAddress.isLocal(host), host) }

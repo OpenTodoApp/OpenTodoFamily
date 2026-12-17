@@ -7,6 +7,7 @@ struct SetupView: View {
     @State private var status: String?
     @State private var suggestion: String?
     @State private var checking = false
+    @State private var scanning = false
     @FocusState private var focused: Bool
 
     static let installGuide = URL(string: "https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/install.md")!
@@ -51,6 +52,13 @@ struct SetupView: View {
                 .buttonStyle(.borderedProminent)
                 .tint(Color("Brand"))
                 .disabled(checking)
+                if Scanner.available {
+                    Button { scanning = true } label: {
+                        Label("setup_scan", systemImage: "qrcode.viewfinder").frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(Color("Brand"))
+                }
                 Link("setup_install", destination: SetupView.installGuide).padding(.top, 4)
             }
             .padding(24)
@@ -58,7 +66,20 @@ struct SetupView: View {
             .frame(maxWidth: .infinity)
         }
         .background(Color("LaunchBackground").ignoresSafeArea())
-        .onAppear { focused = true }
+        .onAppear { focused = !Scanner.available }
+        .sheet(isPresented: $scanning) {
+            NavigationStack {
+                Scanner { text in
+                    scanning = false
+                    address = ServerAddress.originOf(text)
+                    connect()
+                }
+                .ignoresSafeArea()
+                .navigationTitle(Text("setup_scan"))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("cancel") { scanning = false } } }
+            }
+        }
     }
 
     private func say(_ key: String?, _ extra: String? = nil) {
@@ -68,7 +89,7 @@ struct SetupView: View {
     }
 
     private func connect() {
-        switch ServerAddress.parse(address) {
+        switch ServerAddress.parse(ServerAddress.originOf(address)) {
         case .invalid:
             say("setup_invalid")
         case let .needsHttps(suggestion):

@@ -10,6 +10,10 @@ The app SHALL open the home's own Family server, chosen at the first start, and 
 - **WHEN** Ari opens the app for the first time and types the home's address
 - **THEN** the app checks that the address is a Family server and opens its sign-in
 
+#### Scenario: By the code
+- **WHEN** Sam opens Settings on the kitchen tablet, and Ari scans its "Add a phone" code with the iPhone app
+- **THEN** the app checks the address in the code and opens the home's sign-in
+
 #### Scenario: Not Family
 - **WHEN** the address answers but is not Family, or does not answer
 - **THEN** the app says which, and keeps nothing

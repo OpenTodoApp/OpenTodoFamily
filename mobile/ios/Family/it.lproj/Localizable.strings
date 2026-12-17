@@ -10,3 +10,5 @@
 "trouble_no_answer" = "La tua casa non risponde.";
 "try_again" = "Riprova";
 "other_home" = "Apri un’altra casa";
+"setup_scan" = "Inquadra il codice";
+"cancel" = "Annulla";

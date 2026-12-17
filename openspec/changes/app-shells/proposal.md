@@ -12,7 +12,9 @@ everything else, so the first app is a frame around it.
   each opens the home's own Family server in a web view. The web app is never bundled; a new version of Family reaches the
   apps without a store release.
 - **First start:** the home's address, checked to answer as Family before it is kept, and "I don't have it yet", a link
-  to the install guide. Scanning a code comes once the tablet shows one.
+  to the install guide. Settings → "Add a phone" shows the address as a QR code; the iPhone and iPad app scan it
+  (VisionKit), any camera opens it in the browser. Android has no system scanner without Google's services, so there the
+  address is typed or pasted, whole links included.
 - **The bridge, version 1** (`window.familyShell`), small and versioned: `painted`, `keepScreenOn`, `allowNotifications`,
   `scheduleDaily`, `notify`, `clearNotifications`, `backgroundDone`, `changeServer`. Without it the web app behaves as in a
   browser.
@@ -32,8 +34,7 @@ Advances stage 0.4 of `PLAN.md` ("si installa ovunque") on phones and tablets.
 
 ## Out of scope
 
-- Native screens (steps 3 to 7 of `native-apps`), widgets, the share sheet, and the QR code on the tablet with a scanner
-  in the apps.
+- Native screens (steps 3 to 7 of `native-apps`), widgets, the share sheet.
 - Opening without a network on iOS: WebKit offers the service worker only to app-bound domains, which a store app cannot
   list for every home. The Android app opens from the service worker as the browser does.
 - UnifiedPush and Apple's push service (design D2).

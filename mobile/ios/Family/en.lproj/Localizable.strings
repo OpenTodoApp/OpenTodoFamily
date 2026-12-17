@@ -10,3 +10,5 @@
 "trouble_no_answer" = "Your home does not answer.";
 "try_again" = "Try again";
 "other_home" = "Open another home";
+"setup_scan" = "Scan the code";
+"cancel" = "Cancel";
