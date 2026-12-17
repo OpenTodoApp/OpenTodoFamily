@@ -182,6 +182,18 @@ Proposte dopo la 1, sulla stessa ricerca e su ciò che il piano aveva lasciato i
 
 **Da decidere:** le stelle personali (sezione 4) contraddicono il «no» ai punti che comprano premi. La 9 costruisce solo quelle insieme.
 
+### Le app native (17 dicembre)
+
+Un'app OpenTodoFamily per iPhone, iPad e Android, costruita come quelle di OpenTodo: la webapp resta il motore, le schermate di ogni giorno sono native (SwiftUI e Compose), il resto è la webapp dentro una cornice nativa. Change ombrello `native-apps`.
+
+| | Cosa |
+| --- | --- |
+| 1 | **Le cornici** (`app-shells`): la webapp dal server di casa, primo avvio inquadrando il QR del tablet, il tablet di casa (schermo acceso negli orari scelti, scuro di notte, blocco sull'app), notifiche, «Condividi» verso una lista; TestFlight e Play dalla CI |
+| 2 | **Il ponte** (`app-bridge`): viste e intenti, sul contratto di OpenTodo |
+| 3 | **Schermate native**, una alla volta: barra, Spesa, Oggi, Oggi condiviso e il tablet a riposo, Pasti |
+
+Ogni schermata nativa si sceglie prima: due o tre prototipi cliccabili, sceglie il maintainer, la scelta va nello Storybook sotto «Native», poi si costruisce. Notifiche senza un servizio nostro: UnifiedPush su Android, su iPhone quella del giorno locale e le altre con l'aggiornamento in background (fino a un'ora).
+
 ## 5. Più avanti e mai
 
 **Più avanti, se servono:** testo, email, foto o voce da confermare; ricette da un link; calendario in sola lettura; più case per la stessa persona. L'AI solo con un fornitore scelto dall'admin, spenta di base.
