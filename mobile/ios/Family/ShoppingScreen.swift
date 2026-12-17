@@ -85,7 +85,7 @@ struct ShoppingScreen: View {
 
     var body: some View {
         let page = colour("page", "LaunchBackground"), card = colour("bar", "Field"), ink = colour("ink", "Brand"),
-            soft = colour("soft", "Line"), brand = colour("brand", "Brand"), well = colour("well", "Field"), line = colour("line", "Line")
+            soft = colour("soft", "Line"), brand = colour("brand", "Brand"), well = colour("well", "Field"), edge = colour("line", "Line")
         VStack(spacing: 0) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 1) {
@@ -93,11 +93,11 @@ struct ShoppingScreen: View {
                         .padding(.horizontal, 20).padding(.top, 16).accessibilityAddTraits(.isHeader)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
-                            chip(shown.words["shopping"] ?? shown.title, on: true, ink: ink, card: card, page: page, line: line) {}
+                            chip(shown.words["shopping"] ?? shown.title, on: true, ink: ink, card: card, page: page, line: edge) {}
                             ForEach(shown.lists) { l in
-                                chip(l.name, on: false, ink: ink, card: card, page: page, line: line) { send(["kind": "open", "list": l.id]) }
+                                chip(l.name, on: false, ink: ink, card: card, page: page, line: edge) { send(["kind": "open", "list": l.id]) }
                             }
-                            chip(shown.words["edit"] ?? "", on: false, ink: ink, card: card, page: page, line: line) { send(["kind": "page"]) }
+                            chip(shown.words["edit"] ?? "", on: false, ink: ink, card: card, page: page, line: edge) { send(["kind": "page"]) }
                         }
                         .padding(.horizontal, 20).padding(.vertical, 8)
                     }
@@ -125,7 +125,7 @@ struct ShoppingScreen: View {
                 .padding(.horizontal, 16)
                 .frame(height: 52)
                 .background(RoundedRectangle(cornerRadius: 16).fill(card))
-                .overlay(RoundedRectangle(cornerRadius: 16).stroke(line))
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(edge))
                 .foregroundColor(ink)
                 .padding(.horizontal, 16).padding(.vertical, 10)
                 .onSubmit {
