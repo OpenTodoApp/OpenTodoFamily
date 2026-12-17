@@ -3,8 +3,10 @@ package server
 import (
 	"context"
 	"errors"
+	"net"
 	"net/http"
 	"net/netip"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -45,8 +47,9 @@ func (s *Server) address() string {
 	return ""
 }
 
-// link is where a phone can open OpenTodo, or empty: inside Docker the server may know it by a name of its own.
-func (s *Server) link() string {
+// link is where a phone can open OpenTodo, or empty: inside Docker the server may know it by a name of its own. Then, with
+// OpenTodoPort, it is that port on the host this app was opened at.
+func (s *Server) link(r *http.Request) string {
 	if s.OpenTodoLink != nil {
 		return s.OpenTodoLink.String()
 	}
@@ -55,7 +58,21 @@ func (s *Server) link() string {
 		return ""
 	}
 	if ip, err := netip.ParseAddr(u.Hostname()); err == nil && ip.IsLoopback() || err != nil && !strings.Contains(u.Hostname(), ".") {
-		return ""
+		if s.OpenTodoPort == "" || r == nil {
+			return ""
+		}
+		scheme := "http"
+		if r.TLS != nil {
+			scheme = "https"
+		}
+		host := r.Host
+		if h, _, err := net.SplitHostPort(r.Host); err == nil {
+			host = h
+		}
+		if host == "" {
+			return ""
+		}
+		return (&url.URL{Scheme: scheme, Host: net.JoinHostPort(strings.Trim(host, "[]"), s.OpenTodoPort)}).String()
 	}
 	return u.String()
 }
@@ -64,7 +81,7 @@ func (s *Server) link() string {
 func (s *Server) connection(w http.ResponseWriter, r *http.Request, v *visitor) error {
 	ctx, cancel := context.WithTimeout(r.Context(), versionWait)
 	defer cancel()
-	answer := map[string]any{"address": s.address(), "link": s.link(), "fixed": s.AddressFixed}
+	answer := map[string]any{"address": s.address(), "link": s.link(r), "fixed": s.AddressFixed}
 	if version, err := s.openTodo.WithToken(v.person.Token).Version(ctx); err == nil {
 		answer["version"] = version
 	}

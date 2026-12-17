@@ -1,0 +1,51 @@
+# Written by scripts/deploy.mjs.
+# Synology DSM 7.2 or later, Container Manager: Project, path /volume1/docker/opentodofamily-with-opentodo. Before you build, create the
+# folders family, opentodo and shared in that path. user is the uid:gid of the DSM account they belong to: 1026:100 is
+# the first account that DSM makes. https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/platforms.md#synology
+services:
+  family:
+    image: ghcr.io/opentodoapp/opentodofamily:latest
+    container_name: opentodofamily-with-opentodo
+    pull_policy: always
+    user: "1026:100"
+    restart: unless-stopped
+    ports:
+      - "8419:8080"
+    environment:
+      OTF_OPENTODO_URL: "http://opentodo:8080"
+      OTF_OPENTODO_SETUP_TOKEN_FILE: "/shared/opentodo-setup-token"
+      OTF_OPENTODO_PORT: "8420"
+      TZ: "${TZ:-UTC}"
+    volumes:
+      - ./family:/data
+      - ./shared:/shared
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "/opentodofamily", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+  opentodo:
+    image: ghcr.io/opentodoapp/opentodo:stable
+    container_name: opentodofamily-with-opentodo-opentodo
+    pull_policy: always
+    user: "1026:100"
+    depends_on: [family]
+    restart: unless-stopped
+    ports:
+      - "8420:8080"
+    environment:
+      OPENTODO_SETUP_TOKEN_FILE: "/shared/opentodo-setup-token"
+      OPENTODO_CALENDAR_FEEDS: "true"
+    volumes:
+      - ./opentodo:/data
+      - ./shared:/shared:ro
+    healthcheck:
+      test: ["CMD", "/opentodo", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3

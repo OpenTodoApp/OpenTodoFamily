@@ -1,14 +1,19 @@
-import { Check } from 'lucide-react'
 import type { MouseEvent } from 'react'
+import type { Picture } from '../household/pictures'
+import type { Hue } from '../household/types'
+import { ChorePicture } from './ChorePicture'
 
-/** The round button that says something is done. */
-export const Tick = ({
+/** A chore's picture that is also its tick: it fills with a check for the moment before the chore goes. */
+export const PictureTick = ({
   label,
+  picture,
+  hue,
   done,
   onClick,
 }: {
   label: string
-  /** Filled, for the moment before it goes. */
+  picture?: Picture
+  hue?: Hue
   done?: boolean
   onClick: (e: MouseEvent) => void
 }) => (
@@ -16,13 +21,10 @@ export const Tick = ({
     type="button"
     aria-label={label}
     onClick={onClick}
-    className="group grid size-14 shrink-0 place-items-center rounded-full"
+    className="grid size-14 shrink-0 place-items-center rounded-2xl active:scale-95 motion-safe:transition-transform"
   >
-    <span
-      aria-hidden
-      className={`grid size-6 place-items-center rounded-full border-[1.5px] group-active:border-act group-active:bg-act group-active:text-on-act ${done ? 'pops border-act bg-act text-on-act' : 'border-edge text-transparent'}`}
-    >
-      <Check className="size-4" strokeWidth={2.5} />
+    <span className={done ? 'pops' : ''}>
+      <ChorePicture picture={picture} hue={hue} done={done} />
     </span>
   </button>
 )

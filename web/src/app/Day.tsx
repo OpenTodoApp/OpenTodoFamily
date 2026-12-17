@@ -11,11 +11,11 @@ import { labelClass } from '../ui/layout'
  * What the day has, besides chores: one line that opens where there is one column, all of it beside the chores.
  * As a `strip`, above the columns of a shared screen, it stays one line at any width until it is opened.
  */
-export function DayCard({ strip = false }: { strip?: boolean }) {
+export function DayCard({ strip = false, bare = false }: { strip?: boolean; bare?: boolean }) {
   const t = useMessages()
   const { today } = useSession()
   const { events, plansMeals, next, allDay, meal } = useDayline(useNow())
-  const folds = events.length > 0 || !!meal
+  const folds = !bare && (events.length > 0 || !!meal)
   // A day that had nothing to fold stays open when it gets its first meal, whose sheet is still in use.
   const [open, setOpen] = useState(!folds)
   if (!events.length && !plansMeals) return null

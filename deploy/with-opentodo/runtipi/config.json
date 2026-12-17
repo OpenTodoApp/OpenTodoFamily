@@ -1,0 +1,24 @@
+{
+  "name": "OpenTodoFamily with OpenTodo",
+  "id": "opentodofamily-with-opentodo",
+  "available": true,
+  "exposable": true,
+  "dynamic_config": true,
+  "port": 8419,
+  "tipi_version": 1,
+  "version": "0.6.0",
+  "categories": [
+    "utilities"
+  ],
+  "short_desc": "The home you share, on your own OpenTodo",
+  "description": "OpenTodoFamily is for the people you live with: who does what today, a shopping list sorted by aisle that works in the store without a network, meals, and a screen for the kitchen. This one brings its own OpenTodo, on port 8420. Open it from home and choose Create the home.",
+  "author": "OpenTodo",
+  "source": "https://github.com/OpenTodoApp/OpenTodoFamily",
+  "website": "https://github.com/OpenTodoApp/OpenTodoFamily",
+  "form_fields": [],
+  "supported_architectures": [
+    "arm64",
+    "amd64"
+  ],
+  "min_tipi_version": "4.7.0"
+}

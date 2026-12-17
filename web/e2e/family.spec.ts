@@ -6,8 +6,7 @@ const group = (page: Page, name: string) =>
   page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true }) })
 const tablet = { width: 1180, height: 820 }
 /** On a phone the day is one line until it is opened. */
-const openDay = (page: Page) =>
-  page.getByRole('region', { name: 'The day' }).getByRole('button', { expanded: false }).first().click()
+const openDay = (page: Page) => page.getByRole('button', { name: 'The day', expanded: false }).first().click()
 
 test.describe('The day beside the chores', () => {
   const morning = async (page: Page, hour = 9) => {
@@ -17,30 +16,25 @@ test.describe('The day beside the chores', () => {
   }
   const day = (page: Page) => page.getByRole('region', { name: 'The day' })
 
-  test('on a phone it is one line, and the first chore is in view', async ({ page }) => {
+  test('on a phone it is a line of pills, and the first chore is in view', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await morning(page)
     await open(page, 'sample=generations')
     await expect(page.getByRole('button', { name: /^Done: Pick up/ })).toBeInViewport({ ratio: 1 })
-    const line = day(page).getByRole('button', { expanded: false })
-    await expect(line).toHaveAccessibleName(/11:00 · Noor Appointment.*Dinner · Toni Baked pasta.*Glass bins/)
+    const pills = page.getByRole('list', { name: 'The day' })
+    for (const what of ['11:00 · Noor', 'Appointment', 'Dinner · Toni', 'Baked pasta', 'Glass bins'])
+      await expect(pills).toContainText(what)
     await expect(page.getByText('Sandwiches')).toBeHidden()
-    await line.click()
-    await expect(page.getByText('Sandwiches')).toBeVisible()
     await audit(page)
-    await day(page).getByRole('button', { expanded: true }).click()
-    await expect(page.getByText('Sandwiches')).toBeHidden()
   })
 
-  test('what is over is no longer in the line', async ({ page }) => {
+  test('what is over is no longer in the pills', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await morning(page, 22)
     await open(page, 'sample=generations')
-    const line = day(page).getByRole('button', { expanded: false })
-    await expect(line).toContainText('Baked pasta')
-    await expect(line).not.toContainText('Dentist')
-    await line.click()
-    await expect(day(page)).toContainText('Dentist')
+    const pills = page.getByRole('list', { name: 'The day' })
+    await expect(pills).toContainText('Baked pasta')
+    await expect(pills).not.toContainText('Dentist')
   })
 
   test('with nothing planned there is nothing to open', async ({ page }) => {
@@ -53,7 +47,7 @@ test.describe('The day beside the chores', () => {
     await page.keyboard.press('Enter')
     await expect(sheet).toContainText('Soup')
     await page.keyboard.press('Escape')
-    await expect(day(page).getByRole('button', { expanded: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'The day', expanded: true })).toBeVisible()
     await expect(day(page)).toContainText('Soup')
   })
 
@@ -84,14 +78,14 @@ test.describe('A free chore, suggested to one person', () => {
     await page.clock.setFixedTime(t)
   }
   const asked = (page: Page, chore: string) =>
-    group(page, 'Who can?').getByRole('listitem').filter({ hasText: chore }).getByText('Can you take it?')
+    group(page, 'Up for grabs').getByRole('listitem').filter({ hasText: chore }).getByText('Can you take it?')
 
   test('from midday, each to one person, who alone sees it', async ({ page }) => {
     await at(page, 13)
     await open(page, 'sample=flatmates&as=ari')
     await expect(asked(page, 'Take the glass down')).toBeVisible()
     await expect(asked(page, 'Dishes')).toHaveCount(0)
-    await expect(group(page, 'Who can?').getByRole('listitem').first()).toContainText('Take the glass down')
+    await expect(group(page, 'Up for grabs').getByRole('listitem').first()).toContainText('Take the glass down')
     await audit(page)
     await open(page, 'sample=flatmates&as=sam')
     await expect(asked(page, 'Dishes')).toBeVisible()
@@ -101,7 +95,7 @@ test.describe('A free chore, suggested to one person', () => {
   test('not in the morning, and never on the shared screen', async ({ page }) => {
     await at(page, 11)
     await open(page, 'sample=flatmates&as=ari')
-    await expect(group(page, 'Who can?')).toContainText('Take the glass down')
+    await expect(group(page, 'Up for grabs')).toContainText('Take the glass down')
     await expect(page.getByText('Can you take it?')).toHaveCount(0)
     await at(page, 13)
     await page.setViewportSize(tablet)
@@ -114,7 +108,7 @@ test.describe('A free chore, suggested to one person', () => {
     await at(page, 13)
     await open(page, 'sample=flatmates&as=ari')
     await page.getByRole('button', { name: 'I’ll take it: Take the glass down' }).click()
-    await expect(group(page, 'Yours')).toContainText('Take the glass down')
+    await expect(group(page, 'Yours today')).toContainText('Take the glass down')
     await page.getByRole('button', { name: 'Undo' }).click()
     await expect(asked(page, 'Take the glass down')).toBeVisible()
   })
@@ -125,9 +119,9 @@ test.describe('A free chore, suggested to one person', () => {
     await page.getByRole('button', { name: 'Not today: Take the glass down' }).click()
     await expect(page.getByText('Can you take it?')).toHaveCount(0)
     await expect(page.getByRole('dialog')).toHaveCount(0)
-    await expect(group(page, 'Who can?')).toContainText('Take the glass down')
+    await expect(group(page, 'Up for grabs')).toContainText('Take the glass down')
     await page.reload()
-    await expect(group(page, 'Who can?')).toContainText('Take the glass down')
+    await expect(group(page, 'Up for grabs')).toContainText('Take the glass down')
     await expect(page.getByText('Can you take it?')).toHaveCount(0)
   })
 
@@ -136,7 +130,7 @@ test.describe('A free chore, suggested to one person', () => {
     await open(page, 'sample=flatmates&as=ari')
     await page.getByRole('button', { name: /^Water the plants/ }).click()
     await page.getByRole('button', { name: 'I can’t today' }).click()
-    await expect(group(page, 'Who can?')).toContainText('Water the plants')
+    await expect(group(page, 'Up for grabs')).toContainText('Water the plants')
     await expect(asked(page, 'Water the plants')).toHaveCount(0)
   })
 })
@@ -166,21 +160,21 @@ test.describe('The week at a glance', () => {
     await page.getByRole('button', { name: 'Close the week' }).click()
     await expect(page.getByRole('heading', { name: 'The week' })).toHaveCount(0)
     await page.reload()
-    await expect(page.getByRole('heading', { name: 'Yours' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Yours today' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'The week' })).toHaveCount(0)
   })
 
   test('from Sunday at six, and not on Wednesday, nor on the shared screen', async ({ page }) => {
     await on(page, 0, 17)
     await open(page, 'sample=generations')
-    await expect(page.getByRole('heading', { name: 'Yours' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Yours today' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'The week' })).toHaveCount(0)
     await on(page, 0, 19)
     await page.reload()
     await expect(page.getByRole('heading', { name: 'The week' })).toBeVisible()
     await on(page, 3, 10)
     await page.reload()
-    await expect(page.getByRole('heading', { name: 'Yours' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Yours today' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'The week' })).toHaveCount(0)
     await on(page, 1, 10)
     await page.setViewportSize(tablet)
@@ -220,7 +214,7 @@ test.describe('The week at a glance', () => {
     await open(page, 'sample=generations', 'settings')
     await page.getByLabel('Show the week').uncheck()
     await page.getByRole('link', { name: 'Today' }).click()
-    await expect(page.getByRole('heading', { name: 'Yours' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Yours today' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'The week' })).toHaveCount(0)
   })
 })
@@ -228,21 +222,26 @@ test.describe('The week at a glance', () => {
 test.describe('Today on a phone', () => {
   test('starts with what is mine, then what is anyone’s', async ({ page }) => {
     await open(page, 'sample=flatmates')
-    await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Yours', 'Who can?', 'Also today', 'Next days'])
-    await expect(group(page, 'Yours').getByRole('listitem')).toHaveCount(1)
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+      'Yours today',
+      'Up for grabs',
+      'Everyone else',
+      'Next days',
+    ])
+    await expect(group(page, 'Yours today').getByRole('listitem')).toHaveCount(1)
   })
 
   test('a chore is taken, and Undo gives it back', async ({ page }) => {
     await open(page, 'sample=flatmates')
     await page.getByRole('button', { name: 'I’ll take it: Dishes' }).click()
-    await expect(group(page, 'Yours')).toContainText('Dishes')
+    await expect(group(page, 'Yours today')).toContainText('Dishes')
     await page.getByRole('button', { name: 'Undo' }).click()
-    await expect(group(page, 'Who can?')).toContainText('Dishes')
+    await expect(group(page, 'Up for grabs')).toContainText('Dishes')
   })
 
   test('a double tap ticks one chore, not the next one too', async ({ page }) => {
     await open(page, 'sample=generations')
-    const mine = group(page, 'Yours').getByRole('listitem')
+    const mine = group(page, 'Yours today').getByRole('listitem')
     await expect(mine).toHaveCount(2)
     await mine.first().getByRole('button', { name: /^Done/ }).dblclick()
     await expect(mine).toHaveCount(1)
@@ -257,7 +256,7 @@ test.describe('Today on a phone', () => {
     await page.getByRole('button', { name: /^Water the plants/ }).click()
     await page.getByRole('button', { name: 'I can’t today' }).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
-    await expect(group(page, 'Who can?')).toContainText('Water the plants')
+    await expect(group(page, 'Up for grabs')).toContainText('Water the plants')
     await expect(page.getByRole('status')).not.toContainText('Ari')
   })
 
@@ -284,7 +283,7 @@ test.describe('Today on a phone', () => {
     await page.getByRole('button', { name: 'New chore' }).click()
     await page.getByLabel('What?').fill('Fix the gate')
     await page.keyboard.press('Enter')
-    await expect(group(page, 'Who can?')).toContainText('Fix the gate')
+    await expect(group(page, 'Up for grabs')).toContainText('Fix the gate')
   })
 
   test('an empty day says so', async ({ page }) => {
@@ -394,9 +393,9 @@ test.describe('Areas', () => {
     await page.getByRole('group', { name: 'You are' }).getByRole('button', { name: 'Ari' }).click()
     await page.getByRole('button', { name: 'Close' }).click()
     await page.getByRole('link', { name: 'Today' }).click()
-    await expect(group(page, 'Also today')).toContainText('Clean the bathroom')
+    await expect(group(page, 'Everyone else')).toContainText('Clean the bathroom')
     await page.getByRole('button', { name: 'I will' }).click()
-    await expect(group(page, 'Yours')).toContainText('Clean the bathroom')
+    await expect(group(page, 'Yours today')).toContainText('Clean the bathroom')
   })
 
   test('a week each: whose week it is first, said once in their Today, and back to one', async ({ page }) => {
@@ -415,9 +414,9 @@ test.describe('Areas', () => {
 
     await open(page, 'sample=flatmates&as=sam')
     await expect(page.getByRole('status').filter({ hasText: 'This week it’s yours: Bathroom' })).toBeVisible()
-    await expect(group(page, 'Yours')).toContainText('Clean the bathroom')
+    await expect(group(page, 'Yours today')).toContainText('Clean the bathroom')
     await page.reload()
-    await expect(group(page, 'Yours')).toContainText('Clean the bathroom')
+    await expect(group(page, 'Yours today')).toContainText('Clean the bathroom')
     await expect(page.getByText('This week it’s yours')).toHaveCount(0)
 
     await open(page, 'sample=flatmates&as=ari', 'cleaning')
@@ -530,7 +529,7 @@ test.describe('Areas', () => {
     await page.getByRole('link', { name: 'Today' }).click()
     await expect(group(page, 'Done today')).toContainText('Hang the washing')
     await page.getByRole('button', { name: 'Undo' }).click()
-    await expect(group(page, 'Yours')).toContainText('Hang the washing')
+    await expect(group(page, 'Yours today')).toContainText('Hang the washing')
     await page.getByRole('link', { name: 'Cleaning' }).click()
     await expect(due.getByRole('listitem')).toHaveCount(3)
     await page.getByRole('link', { name: 'Home' }).click()
@@ -767,7 +766,7 @@ test.describe('Turns and being away', () => {
 
   test('what is yours is anyone’s while you are away', async ({ page }) => {
     await open(page, 'sample=flatmates')
-    await expect(group(page, 'Yours')).toContainText('Water the plants')
+    await expect(group(page, 'Yours today')).toContainText('Water the plants')
     await page.getByRole('link', { name: 'Home' }).click()
     await page.getByRole('button', { name: /^Ari/ }).click()
     const sheet = page.getByRole('dialog')
@@ -776,12 +775,12 @@ test.describe('Turns and being away', () => {
     await sheet.getByRole('button', { name: 'Save' }).click()
     await audit(page)
     await page.getByRole('link', { name: 'Today' }).click()
-    await expect(group(page, 'Who can?')).toContainText('Water the plants')
+    await expect(group(page, 'Up for grabs')).toContainText('Water the plants')
     await page.getByRole('link', { name: 'Home' }).click()
     await page.getByRole('button', { name: /^Ari.*Away/ }).click()
     await sheet.getByRole('button', { name: 'I’m here again' }).click()
     await page.getByRole('link', { name: 'Today' }).click()
-    await expect(group(page, 'Yours')).toContainText('Water the plants')
+    await expect(group(page, 'Yours today')).toContainText('Water the plants')
   })
 })
 
@@ -1012,7 +1011,7 @@ test.describe('Calendars', () => {
 
   test('a home without any says nothing', async ({ page }) => {
     await open(page, 'sample=river')
-    await expect(group(page, 'Yours')).toBeVisible()
+    await expect(group(page, 'Yours today')).toBeVisible()
     await expect(page.getByRole('list', { name: 'Calendars' })).toHaveCount(0)
   })
 
@@ -1042,8 +1041,8 @@ test.describe('The shared tablet', () => {
     await open(page, 'sample=generations&shared=1')
     await page.getByRole('button', { name: 'Done: Empty the dishwasher' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Bo' }).click()
-    await expect(page.getByRole('region', { name: 'Who can?' })).not.toContainText('Empty the dishwasher')
-    await expect(page.getByRole('region', { name: 'Who can?' })).toContainText('Take the bins out')
+    await expect(page.getByRole('region', { name: 'Up for grabs' })).not.toContainText('Empty the dishwasher')
+    await expect(page.getByRole('region', { name: 'Up for grabs' })).toContainText('Take the bins out')
   })
 
   test('forgets the question after ten seconds', async ({ page }) => {
@@ -1054,7 +1053,7 @@ test.describe('The shared tablet', () => {
     await expect(page.getByRole('dialog')).toBeVisible()
     await page.clock.runFor(1_500)
     await expect(page.getByRole('dialog')).toHaveCount(0)
-    await expect(page.getByRole('region', { name: 'Who can?' })).toContainText('Empty the dishwasher')
+    await expect(page.getByRole('region', { name: 'Up for grabs' })).toContainText('Empty the dishwasher')
   })
 
   test('an area is accepted only with the right face', async ({ page }) => {
@@ -1089,7 +1088,7 @@ test.describe('The demo', () => {
     await page.getByRole('link', { name: 'Lists' }).click()
     await page.getByRole('checkbox').first().click()
     await page.getByRole('link', { name: 'Today' }).click()
-    await expect(group(page, 'Yours')).toContainText('Dishes')
+    await expect(group(page, 'Yours today')).toContainText('Dishes')
     expect(elsewhere).toEqual([])
   })
 
@@ -1097,10 +1096,10 @@ test.describe('The demo', () => {
     await open(page, 'sample=flatmates')
     await page.getByRole('button', { name: 'I’ll take it: Dishes' }).click()
     await page.reload()
-    await expect(group(page, 'Yours')).toContainText('Dishes')
+    await expect(group(page, 'Yours today')).toContainText('Dishes')
     await page.getByRole('button', { name: 'Change' }).click()
     await page.getByRole('button', { name: 'Start again' }).click()
-    await expect(group(page, 'Who can?')).toContainText('Dishes')
+    await expect(group(page, 'Up for grabs')).toContainText('Dishes')
   })
 
   test('opens even with a broken saved copy', async ({ page }) => {

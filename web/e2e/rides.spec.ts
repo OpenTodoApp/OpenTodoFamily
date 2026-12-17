@@ -8,7 +8,7 @@ const open = async (page: Page, query: string, screen = 'today') => {
   await page.goto('about:blank')
   await page.goto(`/?lang=en&sample=generations&${query}#/${screen}`)
   await page.getByRole('heading', { level: 1 }).waitFor()
-  const fold = page.getByRole('region', { name: 'The day' }).getByRole('button', { expanded: false }).first()
+  const fold = page.getByRole('button', { name: 'The day', expanded: false }).first()
   if (await fold.isVisible()) await fold.click()
 }
 const group = (page: Page, name: string) =>
@@ -40,8 +40,8 @@ test.describe('Who takes, who picks up', () => {
       await sheet.getByRole('button', { name: 'Save' }).click()
       await expect(sheet).toHaveCount(0)
       await expect(event(page, 'Dentist')).toContainText(/Ari drops off\s*Who picks up\?/)
-      await expect(group(page, 'Yours').getByRole('listitem').filter({ hasText: 'Drop off Bo: Dentist' })).toContainText('15:30') // prettier-ignore
-      await expect(group(page, 'Who can?').getByRole('listitem').filter({ hasText: 'Pick up Bo: Dentist' })).toContainText('16:00') // prettier-ignore
+      await expect(group(page, 'Yours today').getByRole('listitem').filter({ hasText: 'Drop off Bo: Dentist' })).toContainText('15:30') // prettier-ignore
+      await expect(group(page, 'Up for grabs').getByRole('listitem').filter({ hasText: 'Pick up Bo: Dentist' })).toContainText('16:00') // prettier-ignore
       await audit(page)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
 
@@ -52,6 +52,8 @@ test.describe('Who takes, who picks up', () => {
       await sheet.getByRole('button', { name: 'Save' }).click()
       await expect(event(page, 'Dentist')).toContainText('Toni drops off')
       await expect(page.getByText('Pick up Bo')).toHaveCount(0)
+      const toni = group(page, 'Everyone else').getByRole('button', { name: 'Toni' })
+      if (await toni.isVisible()) await toni.click()
       await expect(page.getByRole('button', { name: /^Drop off Bo/ })).toHaveCount(1)
       await page.getByRole('button', { name: 'Undo' }).click()
       await expect(event(page, 'Dentist')).toContainText(/Ari drops off\s*Who picks up\?/)

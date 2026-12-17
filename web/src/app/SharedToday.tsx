@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { dayFor, doers, whose } from '../household/chores'
 import { inSharedOrder } from '../household/order'
 import { rideAt } from '../household/rides'
@@ -38,20 +38,6 @@ export default function SharedToday({ requests: cards }: { requests: React.React
   const finished = doers(household, today).filter((p) => !busy.some(([b]) => b.id === p.id))
   const waiting = household.areas.filter((a) => a.passing)
   const asked = household.chores.find((c) => c.id === (asking && store.idNow(asking)) && !c.finished)
-  // Columns past the right edge are hinted at by a fade, until the last one is in view.
-  const scroller = useRef<HTMLDivElement>(null)
-  const [more, setMore] = useState(false)
-  const measure = () => {
-    const el = scroller.current
-    setMore(!!el && el.scrollLeft + el.clientWidth < el.scrollWidth - 4)
-  }
-  useEffect(() => {
-    const el = scroller.current
-    if (!el) return
-    const observer = new ResizeObserver(measure)
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
   const roomOf = (c: Chore) => household.areas.find((a) => a.id === c.areaId)?.name
   /** When a ride is, and the room: what tells the chore apart besides its title. */
   const below = (c: Chore) => {
@@ -60,13 +46,9 @@ export default function SharedToday({ requests: cards }: { requests: React.React
   }
 
   const column = (key: string, head: React.ReactNode, chores: Chore[], hue?: Hue) => (
-    <section
-      key={key}
-      aria-labelledby={`col-${key}`}
-      className="flex snap-start flex-col overflow-hidden rounded-card bg-card"
-    >
+    <section key={key} aria-labelledby={`col-${key}`} className="flex flex-col overflow-hidden rounded-card bg-card">
       {head}
-      <ul className="divide-y divide-line border-t border-line">
+      <ul className="divide-y divide-line">
         {chores.map((c) => (
           <BigRow
             key={c.id}
@@ -84,11 +66,7 @@ export default function SharedToday({ requests: cards }: { requests: React.React
   return (
     <div className="flex min-w-0 flex-col gap-5">
       {busy.length > 0 && (
-        <div
-          ref={scroller}
-          onScroll={measure}
-          className={`relative grid min-w-0 snap-x auto-cols-[minmax(10rem,1fr)] grid-flow-col items-start gap-4 overflow-x-auto pb-1 ${more ? 'mask-r-from-90%' : ''}`}
-        >
+        <div className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] items-start gap-4">
           {busy.map(([p, chores]) =>
             column(
               p.id,
@@ -96,13 +74,16 @@ export default function SharedToday({ requests: cards }: { requests: React.React
                 type="button"
                 onClick={() => setSingle(p.id)}
                 className="flex min-h-16 items-center gap-2.5 px-3 py-2.5 text-left"
+                style={{ background: `var(--${p.hue})`, color: `var(--on-${p.hue})` }}
               >
-                <Face person={p} size="m" hidden />
+                <span className="rounded-full bg-card ring-2 ring-card">
+                  <Face person={p} size="m" hidden />
+                </span>
                 <span className="min-w-0 flex-1">
                   <span id={`col-${p.id}`} className="block truncate text-xl font-semibold">
                     {p.name}
                   </span>
-                  <span className="block text-sm text-soft">{t.choresLeft(chores.length)}</span>
+                  <span className="block text-sm">{t.choresLeft(chores.length)}</span>
                   <span className="sr-only">, {t.oneAtATime}</span>
                 </span>
               </button>,
@@ -205,7 +186,7 @@ function BigRow({
         <span className="min-w-0 flex-1">
           <span className="sr-only">{t.tick('')}</span>
           <span
-            className={`block leading-snug font-medium break-words hyphens-auto ${done ? 'text-soft line-through' : ''}`}
+            className={`block leading-snug font-medium text-pretty break-words ${done ? 'text-soft line-through' : ''}`}
           >
             {chore.title}
           </span>

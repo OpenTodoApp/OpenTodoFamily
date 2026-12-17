@@ -9,9 +9,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   const shot = (name: string) => page.screenshot({ path: `${out}/live-${name}-${colorScheme}.png` })
   await page.goto(house.url)
   if (colorScheme === 'light') {
-    await page.getByLabel('Codice di installazione').fill(await house.code())
-    await shot('1-code')
-    await page.getByRole('button', { name: 'Avanti' }).click()
+    // From this computer the setup code is not asked.
     await page.getByLabel('Indirizzo di OpenTodo').fill(house.openTodo)
     await shot('1-address')
     await page.getByRole('button', { name: 'Avanti' }).click()
@@ -24,14 +22,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Collega' }).click()
     await page.getByRole('button', { name: 'Piatti' }).click()
     await page.getByRole('button', { name: 'Bucato' }).click()
-    await page.getByText('Chi può?').waitFor()
+    await page.getByText('Da prendere').waitFor()
     await shot('4-first')
   } else {
     await page.getByLabel('Email').fill(house.ari.email)
     await page.getByLabel('Password').fill(password)
     await shot('2-signin')
     await page.getByRole('button', { name: 'Entra', exact: true }).click()
-    await page.getByText('Chi può?').waitFor()
+    await page.getByText('Da prendere').waitFor()
   }
   await page.getByRole('button', { name: /^Piatti/ }).last().click() // prettier-ignore
   await shot('5-chore')

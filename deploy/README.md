@@ -20,6 +20,7 @@ After a release, `node scripts/deploy.mjs --digest sha256:…` notes the digest 
 | Runtipi | yes | no |
 | Synology | yes | no |
 | Dokploy | yes | no |
+| CasaOS, Runtipi, Synology, Dokploy with OpenTodo (`with-opentodo/`) | both start, Family hands OpenTodo its setup token | no |
 | Railway | as root, on a volume of root | no |
 | Helm | linted and rendered | no |
 | TrueNAS, Portainer, Cosmos, Podman, Easypanel, CapRover, Render, Fly.io | read only | no |

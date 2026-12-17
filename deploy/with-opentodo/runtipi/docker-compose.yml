@@ -1,0 +1,60 @@
+# Written by scripts/deploy.mjs.
+services:
+  init:
+    image: busybox:1.37.0
+    user: "0:0"
+    command: ["chown", "-R", "65532:65532", "/family", "/opentodo", "/shared"]
+    network_mode: none
+    restart: "no"
+    volumes:
+      - ${APP_DATA_DIR}/family:/family
+      - ${APP_DATA_DIR}/opentodo:/opentodo
+      - ${APP_DATA_DIR}/shared:/shared
+  family:
+    image: ghcr.io/opentodoapp/opentodofamily:0.6.0
+    restart: unless-stopped
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    environment:
+      OTF_OPENTODO_URL: "http://opentodo:8080"
+      OTF_OPENTODO_SETUP_TOKEN_FILE: "/shared/opentodo-setup-token"
+      OTF_OPENTODO_PORT: "8420"
+      TZ: "${TZ:-UTC}"
+    volumes:
+      - ${APP_DATA_DIR}/family:/data
+      - ${APP_DATA_DIR}/shared:/shared
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "/opentodofamily", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    x-runtipi:
+      is_main: true
+      internal_port: 8080
+  opentodo:
+    image: ghcr.io/opentodoapp/opentodo:stable
+    restart: unless-stopped
+    depends_on:
+      family:
+        condition: service_started
+    ports:
+      - "8420:8080"
+    environment:
+      OPENTODO_SETUP_TOKEN_FILE: "/shared/opentodo-setup-token"
+      OPENTODO_CALENDAR_FEEDS: "true"
+    volumes:
+      - ${APP_DATA_DIR}/opentodo:/data
+      - ${APP_DATA_DIR}/shared:/shared:ro
+    healthcheck:
+      test: ["CMD", "/opentodo", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+x-runtipi:
+  schema_version: 2
