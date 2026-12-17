@@ -486,6 +486,10 @@ export const en = {
     connect: 'Connect',
 
     address: 'Address of OpenTodo',
+    scan: 'Scan the code from OpenTodo',
+    scanTitle: 'The code from OpenTodo',
+    scanWhere: 'In OpenTodo: Settings, Security, Connect an app.',
+    scanFailed: 'The camera cannot be used here. Type the address instead.',
     addressIntro: 'Where is your OpenTodo?',
     answers: (version: string) => (version ? `Connected, version ${version}` : 'Connected'),
     silent: 'It does not answer',

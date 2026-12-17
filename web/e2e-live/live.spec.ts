@@ -1026,6 +1026,16 @@ test('OpenTodo is connected, moved and disconnected from the app', async ({ brow
   const moved = `http://localhost:${port}`
   try {
     const page = await (await browser.newContext(phone)).newPage()
+    await page.addInitScript((code) => {
+      const canvas = Object.assign(document.createElement('canvas'), { width: 64, height: 64 })
+      setInterval(() => canvas.getContext('2d')!.fillRect(0, 0, Math.random() * 64, 64), 50)
+      navigator.mediaDevices.getUserMedia = async () => canvas.captureStream()
+      window.BarcodeDetector = class {
+        async detect() {
+          return [{ rawValue: code }]
+        }
+      }
+    }, house.openTodo)
     // From this computer the setup code is not asked: the one in the log is left for the sheets below.
     await house.code()
     const connect = async () => {
@@ -1037,7 +1047,9 @@ test('OpenTodo is connected, moved and disconnected from the app', async ({ brow
     await page.getByLabel('Address of OpenTodo').fill('http://127.0.0.1:1')
     await page.getByRole('button', { name: 'Next' }).click()
     await expect(page.getByRole('alert')).toContainText('There is no OpenTodo at this address')
-    await page.getByLabel('Address of OpenTodo').fill(house.openTodo)
+    // The code OpenTodo shows in Settings, read by a camera that sees it at once.
+    await page.getByRole('button', { name: 'Scan the code from OpenTodo' }).click()
+    await expect(page.getByLabel('Address of OpenTodo')).toHaveValue(house.openTodo)
     await page.getByRole('button', { name: 'Next' }).click()
     await page.getByLabel('Email').fill(house.ari.email)
     await page.getByLabel('Password').fill(password)

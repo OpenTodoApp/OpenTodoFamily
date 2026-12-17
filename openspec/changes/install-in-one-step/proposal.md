@@ -10,7 +10,8 @@ before the apps: one command or one click, no variables, and the same for a home
 ## What Changes
 
 - **The bundle starts with no settings.** `docker compose up -d` on the Compose file of a release, with no `.env`. The
-  same holds for the Umbrel and PikaPods templates and the others in `deploy/`.
+  same holds for the templates in `deploy/with-opentodo/` (CasaOS, Runtipi, Synology, Dokploy) and for PikaPods. Umbrel's
+  proxy shows one port per app, so there Family stays a template on its own.
   - Family makes OpenTodo's setup token itself at first start and hands it over in a volume the two share (OpenTodo reads it
     with `OPENTODO_SETUP_TOKEN_FILE`, OpenTodo change `companion-setup`).
   - Family reaches OpenTodo inside the bundle (`OTF_OPENTODO_URL=http://opentodo:8080`), so nobody types its address.

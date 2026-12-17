@@ -99,6 +99,8 @@ jobs:
           node scripts/deploy.mjs --check
           docker run --rm -v "$PWD/deploy/helm/opentodofamily:/chart:ro" alpine/helm:3.19.0@sha256:aef9b56f64e866207d9591d0abd8f6d767b36aadd12edf68f8a719716d9d29c9 lint /chart
           ./scripts/try-deploy.sh opentodofamily
+      - name: compose.yaml from an empty folder, up to Create the home
+        run: ./scripts/try-compose.sh opentodofamily
   specs:
     name: Specs
     runs-on: ubuntu-latest

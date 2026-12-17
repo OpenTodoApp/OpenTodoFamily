@@ -6,6 +6,7 @@ import { Button, Chips } from '../ui/controls'
 import { CheckField, TextField } from '../ui/fields'
 import { call } from './api'
 import { AddressField } from './Connection'
+import { ScanButton } from './Scan'
 import { deviceName } from './device'
 import { Page, StepForm, useStep } from './form'
 import { CardList } from '../ui/layout'
@@ -119,6 +120,7 @@ export default function Setup({
           }
         >
           <AddressField value={where} set={setWhere} />
+          <ScanButton onAddress={setWhere} />
         </StepForm>
       </Page>
     )
