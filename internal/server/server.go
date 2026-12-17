@@ -38,9 +38,14 @@ type Config struct {
 	AddressFixed bool
 	// OpenTodoLink is where people open OpenTodo, when that is not OpenTodoURL.
 	OpenTodoLink *url.URL
-	Store        *store.Store
-	App          fs.FS
-	Log          *slog.Logger
+	// OpenTodoPort is the port people open OpenTodo at, on the host they opened this app at, when OpenTodoURL is a name
+	// only this server knows, as inside a Compose file.
+	OpenTodoPort string
+	// SetupTokenFile holds the setup token of the OpenTodo this server was started with (install-in-one-step).
+	SetupTokenFile string
+	Store          *store.Store
+	App            fs.FS
+	Log            *slog.Logger
 	// Now is the clock; nothing else here asks for the time.
 	Now func() time.Time
 }

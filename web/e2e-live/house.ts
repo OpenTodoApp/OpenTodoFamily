@@ -1,7 +1,7 @@
 // A whole home on this computer: a throwaway OpenTodo with three people, and OpenTodoFamily on top of it.
 // The tests use it, and `npm run house` keeps one running to look at.
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -50,6 +50,7 @@ export async function startHouse({
   keep,
   release,
   settings = {},
+  empty = false,
 }: {
   port?: number
   host?: string
@@ -61,6 +62,8 @@ export async function startHouse({
   release?: string
   /** More variables for the server, or other values for those it gets here. */
   settings?: Record<string, string>
+  /** OpenTodo has no accounts yet, and Family holds its setup token, as the bundle starts. Nobody is made. */
+  empty?: boolean
 } = {}) {
   const openTodo = process.env.OTF_TEST_OPENTODO
   if (!openTodo) throw new Error('set OTF_TEST_OPENTODO to an OpenTodo binary; scripts/get-opentodo.sh fetches one')
@@ -98,6 +101,12 @@ export async function startHouse({
     })
     await up(`${todo}/api/v1/health`)
     return child
+  }
+  if (empty) {
+    // Family would make the token itself; here it is the one this OpenTodo was started with.
+    const file = join(data, 'family', 'opentodo-setup-token')
+    writeFileSync(file, 'house-setup-token\n', { mode: 0o600 })
+    settings = { OTF_OPENTODO_SETUP_TOKEN_FILE: file, OTF_OPENTODO_PORT: String(todoPort), ...settings }
   }
   let given = ''
   /** The next code that the server prints, for setup or for changing the connection. Its log arrives a little later. */
@@ -142,16 +151,18 @@ export async function startHouse({
     const { user } = await call<{ user: { id: string } }>('POST', '/auth/login', { email, password })
     return { name, email, id: user.id, call }
   }
-  const ari = await join2('Ari', { setupToken: 'house-setup-token' })
+  const ari = empty ? (undefined as unknown as OpenTodoPerson) : await join2('Ari', { setupToken: 'house-setup-token' })
   const name = 'Via Roma 12'
-  const workspace = before
-    ? (await ari.call<{ workspaces: { id: string; name: string }[] }>('GET', '/workspaces')).workspaces.find((w) => w.name === name)! // prettier-ignore
-    : await ari.call<{ id: string }>('POST', '/workspaces', { name })
+  const workspace = empty
+    ? { id: '' }
+    : before
+      ? (await ari.call<{ workspaces: { id: string; name: string }[] }>('GET', '/workspaces')).workspaces.find((w) => w.name === name)! // prettier-ignore
+      : await ari.call<{ id: string }>('POST', '/workspaces', { name })
   const invite = async () => {
     const { link } = await ari.call<{ link: string }>('POST', `/workspaces/${workspace.id}/invites`, { role: 'member' })
     return { workspaceInvite: link.slice(link.lastIndexOf('/') + 1) }
   }
-  const sam = await join2('Sam', before ? {} : await invite())
+  const sam = empty ? (undefined as unknown as OpenTodoPerson) : await join2('Sam', before ? {} : await invite())
 
   return {
     url,
