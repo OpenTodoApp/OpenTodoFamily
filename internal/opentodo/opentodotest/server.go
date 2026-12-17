@@ -41,6 +41,25 @@ type Server struct {
 // Start runs the OpenTodo binary named by OTF_TEST_OPENTODO, or skips the test without one.
 func Start(t *testing.T) *Server {
 	t.Helper()
+	s := launch(t, "contract-setup-token")
+	s.Ari = s.register(t, "Ari", map[string]string{"setupToken": "contract-setup-token"})
+	var workspace struct{ ID string }
+	s.Post(t, s.Ari, "/workspaces", map[string]any{"name": "Home"}, &workspace)
+	s.WorkspaceID = workspace.ID
+	s.Sam = s.register(t, "Sam", map[string]string{"workspaceInvite": s.invite(t)})
+	s.Kai = s.register(t, "Kai", map[string]string{"workspaceInvite": s.invite(t)})
+	s.call(t, http.MethodPost, s.Kai, "/workspaces/"+s.WorkspaceID+"/leave", map[string]any{}, nil)
+	return s
+}
+
+// StartEmpty runs an OpenTodo with no accounts yet, which asks for setupToken before its first account.
+func StartEmpty(t *testing.T, setupToken string) *Server {
+	t.Helper()
+	return launch(t, setupToken)
+}
+
+func launch(t *testing.T, setupToken string) *Server {
+	t.Helper()
 	binary := os.Getenv("OTF_TEST_OPENTODO")
 	if binary == "" {
 		t.Skip("set OTF_TEST_OPENTODO to an OpenTodo binary to run the contract tests")
@@ -54,7 +73,7 @@ func Start(t *testing.T) *Server {
 	var log bytes.Buffer
 	cmd := exec.Command(binary)
 	cmd.Env = append(os.Environ(), "OPENTODO_ADDR="+addr, "OPENTODO_DATA_DIR="+t.TempDir(),
-		"OPENTODO_BASE_URL=https://todo.example.com", "OPENTODO_SETUP_TOKEN=contract-setup-token", "OPENTODO_CALENDAR_FEEDS=true")
+		"OPENTODO_BASE_URL=https://todo.example.com", "OPENTODO_SETUP_TOKEN="+setupToken, "OPENTODO_CALENDAR_FEEDS=true")
 	cmd.Stdout, cmd.Stderr = &log, &log
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
@@ -78,13 +97,6 @@ func Start(t *testing.T) *Server {
 			t.Fatal("OpenTodo did not start")
 		}
 	}
-	s.Ari = s.register(t, "Ari", map[string]string{"setupToken": "contract-setup-token"})
-	var workspace struct{ ID string }
-	s.Post(t, s.Ari, "/workspaces", map[string]any{"name": "Home"}, &workspace)
-	s.WorkspaceID = workspace.ID
-	s.Sam = s.register(t, "Sam", map[string]string{"workspaceInvite": s.invite(t)})
-	s.Kai = s.register(t, "Kai", map[string]string{"workspaceInvite": s.invite(t)})
-	s.call(t, http.MethodPost, s.Kai, "/workspaces/"+s.WorkspaceID+"/leave", map[string]any{}, nil)
 	return s
 }
 
