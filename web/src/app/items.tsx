@@ -56,7 +56,7 @@ export function ItemRow({
 export function AddField({ label, onAdd }: { label: string; onAdd: (line: string) => boolean }) {
   const [line, setLine] = useState('')
   return (
-    <div className="fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] px-4 py-2 wide:bottom-0 wide:left-28 wide:pb-4">
+    <div className="fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] px-4 py-2 wide:bottom-0 wide:left-28 wide:pb-4 barred:bottom-[env(safe-area-inset-bottom)]">
       <div className="mx-auto max-w-2xl">
         <AddInput label={label} value={line} onChange={setLine} onAdd={() => onAdd(line) && setLine('')} floating />
       </div>

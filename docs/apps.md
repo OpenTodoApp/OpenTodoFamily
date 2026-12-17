@@ -7,6 +7,8 @@ same app as in the browser, with what only an app can do.
   is already in (the kitchen tablet, a partner's phone). Or type your home's address, as in the browser (for example
   `family.example.com`); a whole link works too. The app checks that it is OpenTodoFamily before it keeps it. Plain
   `http` works only for an address on your home's network. A phone's camera opens the same code in the browser.
+- **On a phone:** the places are in the phone's own bar at the bottom, and + for a new chore is at the top of Today. On a
+  tablet they stay in the rail on the left, as in the browser.
 - **Notifications:** Settings → Notifications, on each phone. The daily one is kept on the phone and arrives on time; the
   other two arrive when the app looks at your server: about every half hour on Android, when iOS allows on an iPhone.
   Nothing goes through Google's or Apple's push services, or anyone else's.

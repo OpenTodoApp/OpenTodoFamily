@@ -85,7 +85,7 @@ final class DailyPlanTests: XCTestCase {
 
 final class BridgeTests: XCTestCase {
     func testTheScriptIsForTheHomeOnly() {
-        let script = Bridge.script(origin: "https://family.example", version: "0.6.0", capabilities: Bridge.visible)
+        let script = Bridge.script(origin: "https://family.example", version: "0.6.0", capabilities: Bridge.visible(phone: true))
         XCTAssertTrue(script.contains(#"location.origin !== "https:\/\/family.example""#) || script.contains(#"location.origin !== "https://family.example""#))
         XCTAssertTrue(script.contains(#"app: "0.6.0""#))
         XCTAssertTrue(script.contains("bridge: 1"))
@@ -94,7 +94,7 @@ final class BridgeTests: XCTestCase {
     func testAHiddenRunCannotLeaveTheHome() {
         XCTAssertTrue(Bridge.hidden.contains("background"))
         XCTAssertFalse(Bridge.hidden.contains("server"))
-        XCTAssertFalse(Bridge.visible.contains("background"))
+        XCTAssertFalse(Bridge.visible(phone: true).contains("background"))
     }
 
     func testOrigins() {
@@ -109,5 +109,32 @@ final class BridgeTests: XCTestCase {
         XCTAssertTrue(FamilyCheck.isFamily(Data(#"{"name":"OpenTodoFamily"}"#.utf8)))
         XCTAssertFalse(FamilyCheck.isFamily(Data(#"{"name":"OpenTodo"}"#.utf8)))
         XCTAssertFalse(FamilyCheck.isFamily(Data("<html>".utf8)))
+    }
+}
+
+final class PlacesTests: XCTestCase {
+    func testThePageSaysItsPlacesInItsLanguage() {
+        let places = Places.parse(##"{"places":[{"id":"today","label":"Oggi"},{"id":"lists","label":"Liste"}],"current":"lists","colours":{"bar":"#ffffff","ink":"#17191c"},"dark":true}"##)!
+        XCTAssertEqual(places.places.map(\.id), ["today", "lists"])
+        XCTAssertEqual(places.places.map(\.label), ["Oggi", "Liste"])
+        XCTAssertEqual(places.current, "lists")
+        XCTAssertNotNil(places.colours["bar"])
+        XCTAssertEqual(places.dark, true)
+    }
+
+    func testWhatIsNotAPlaceIsLeftOut() {
+        let places = Places.parse(#"{"places":[{"id":"x');alert(1)//","label":"Bad"},{"id":"meals","label":" "},{"id":"home","label":"Home"}],"current":"../x","colours":{"bar":"red"}}"#)!
+        XCTAssertEqual(places.places.map(\.id), ["home"])
+        XCTAssertNil(places.current)
+        XCTAssertTrue(places.colours.isEmpty)
+        XCTAssertNil(places.dark)
+        XCTAssertNil(Places.parse("<html>"))
+    }
+
+    func testEveryPlaceHasASymbol() {
+        for id in ["today", "lists", "cleaning", "meals", "home"] {
+            XCTAssertNotNil(UIImage(systemName: Places.symbols[id]!), id)
+        }
+        XCTAssertEqual(Places.script("lists"), ##"location.hash = "#/lists""##)
     }
 }

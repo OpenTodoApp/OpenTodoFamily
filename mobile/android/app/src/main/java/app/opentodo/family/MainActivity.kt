@@ -38,6 +38,8 @@ class MainActivity : AppCompatActivity(), Bridge.Host {
     private lateinit var web: WebView
     private lateinit var cover: View
     private lateinit var trouble: View
+    private lateinit var root: View
+    private lateinit var bar: TabBar
     private val main = Handler(Looper.getMainLooper())
     private var files: ValueCallback<Array<Uri>>? = null
     private var permissionAnswer: ((Boolean) -> Unit)? = null
@@ -61,7 +63,9 @@ class MainActivity : AppCompatActivity(), Bridge.Host {
             return
         }
         setContentView(R.layout.main)
-        Insets.pad(findViewById(R.id.root), window)
+        root = findViewById(R.id.root)
+        bar = TabBar(findViewById(R.id.bar)) { id -> openPlace(id) }
+        Insets.pad(root, window, findViewById(R.id.bar)) { bar.wanted }
         web = findViewById(R.id.web)
         cover = findViewById(R.id.cover)
         trouble = findViewById(R.id.trouble)
@@ -82,7 +86,7 @@ class MainActivity : AppCompatActivity(), Bridge.Host {
         }
         web.webViewClient = Client()
         web.webChromeClient = Chrome()
-        Bridge.attach(web, origin, Bridge.VISIBLE, this)
+        Bridge.attach(web, origin, Bridge.visible(resources.configuration.smallestScreenWidthDp < 600), this)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -118,6 +122,7 @@ class MainActivity : AppCompatActivity(), Bridge.Host {
     }
 
     private fun load(url: String) {
+        places("""{"places":[]}""") // the page says its places again once it has drawn
         trouble.visibility = View.GONE
         web.visibility = View.VISIBLE
         web.loadUrl(url)
@@ -127,6 +132,7 @@ class MainActivity : AppCompatActivity(), Bridge.Host {
         findViewById<TextView>(R.id.trouble_text).setText(text)
         trouble.visibility = View.VISIBLE
         web.visibility = View.INVISIBLE
+        places("""{"places":[]}""")
         painted()
     }
 
@@ -203,6 +209,22 @@ class MainActivity : AppCompatActivity(), Bridge.Host {
     override fun notify(json: String) = Notices.showAll(this, json)
 
     override fun clearNotifications() = Notices.clear(this)
+
+    override fun places(json: String) {
+        main.post {
+            bar.show(json)
+            bar.state?.dark?.let { Insets.look(root, window, it) }
+            root.requestApplyInsets()
+        }
+    }
+
+    /** A tap on the bar: the page opens the place, if it is still the home's page. */
+    private fun openPlace(id: String) {
+        val here = web.url?.let(Uri::parse) ?: return
+        if (sameOrigin(here) && bar.state?.places?.any { it.first == id } == true) {
+            web.evaluateJavascript(TabBar.script(id), null)
+        }
+    }
 
     override fun changeServer() {
         main.post {

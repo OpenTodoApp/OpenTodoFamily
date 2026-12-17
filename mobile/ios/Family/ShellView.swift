@@ -16,7 +16,16 @@ struct ShellView: View {
     var body: some View {
         ZStack {
             Color("LaunchBackground").ignoresSafeArea()
-            WebViewBox(web: shell.web).opacity(shell.trouble == nil ? 1 : 0)
+            VStack(spacing: 0) {
+                WebViewBox(web: shell.web)
+                if let places = shell.places, !places.places.isEmpty, !shell.keyboard {
+                    TabBar(places: places) { shell.open(place: $0) }
+                        .fixedSize(horizontal: false, vertical: true)
+                        .background((places.colours["bar"].map { Color(uiColor: $0) } ?? Color("Field")).ignoresSafeArea(edges: .bottom))
+                }
+            }
+            .ignoresSafeArea(.keyboard, edges: .bottom)
+            .opacity(shell.trouble == nil ? 1 : 0)
             if !shell.painted {
                 Color("LaunchBackground").ignoresSafeArea()
                     .overlay(Image("Logo").resizable().scaledToFit().frame(width: 96, height: 96))
@@ -35,7 +44,10 @@ struct ShellView: View {
                 .frame(maxWidth: 420)
             }
         }
+        .preferredColorScheme(shell.places?.dark.map { $0 ? ColorScheme.dark : ColorScheme.light })
         .onAppear { shell.start(model: model) }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in shell.keyboard = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in shell.keyboard = false }
         .onChange(of: model.opening) { path in
             guard let path else { return }
             model.opening = nil
@@ -64,6 +76,9 @@ private struct WebViewBox: UIViewRepresentable {
 final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate {
     @Published var painted = false
     @Published var trouble: LocalizedStringKey?
+    /// What the page last said about its places; none until it has drawn the home.
+    @Published var places: Places?
+    @Published var keyboard = false
     let web: WKWebView
     private let origin: String
     private let bridge: Bridge
@@ -84,7 +99,8 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
         )
         weak var me: Shell?
         host.painted = { me?.painted = true }
-        bridge = Bridge(origin: origin, capabilities: Bridge.visible, host: host)
+        host.places = { json in if let places = Places.parse(json) { me?.places = places } }
+        bridge = Bridge(origin: origin, capabilities: Bridge.visible(phone: UIDevice.current.userInterfaceIdiom == .phone), host: host)
         bridge.attach(to: configuration)
         web = WKWebView(frame: .zero, configuration: configuration)
         super.init()
@@ -109,8 +125,15 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
 
     func load(_ address: String?) {
         trouble = nil
+        places = nil // the page says its places again once it has drawn
         let url = address.flatMap(URL.init(string:)) ?? web.url ?? URL(string: origin)!
         web.load(URLRequest(url: url))
+    }
+
+    /// A tap on the bar: the page opens the place, if it is still the home's page.
+    func open(place id: String) {
+        guard let url = web.url, ShellView.sameOrigin(url, origin), places?.places.contains(where: { $0.id == id }) == true else { return }
+        web.evaluateJavaScript(Places.script(id), completionHandler: nil)
     }
 
     deinit {
@@ -153,6 +176,7 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
         let untrusted: [URLError.Code] = [.serverCertificateUntrusted, .serverCertificateHasBadDate, .serverCertificateNotYetValid,
                                           .serverCertificateHasUnknownRoot, .secureConnectionFailed]
         trouble = code.map { untrusted.contains($0) } == true ? "setup_untrusted" : "trouble_no_answer"
+        places = nil
         painted = true
     }
 

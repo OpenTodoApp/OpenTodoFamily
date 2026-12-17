@@ -5,11 +5,28 @@
     android:layout_height="match_parent"
     android:background="@color/page">
 
-    <WebView
-        android:id="@+id/web"
+    <LinearLayout
+        android:id="@+id/frame"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@color/page" />
+        android:orientation="vertical">
+
+        <WebView
+            android:id="@+id/web"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@color/page" />
+
+        <!-- On a phone, the home's places (TabBar.kt); the page then draws none. -->
+        <LinearLayout
+            android:id="@+id/bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/field"
+            android:orientation="horizontal"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <!-- What is shown until the page has drawn its first screen. -->
     <FrameLayout

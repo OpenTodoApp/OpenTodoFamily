@@ -70,3 +70,28 @@ The app SHALL keep the screen on exactly when the web app would in a browser tha
 #### Scenario: At night
 - **WHEN** it is 23:00
 - **THEN** the screen turns off as the device's settings say
+
+### Requirement: The bar on a phone
+
+On a phone the app SHALL show the home's places in the system's own bar at the bottom, and the page SHALL then show
+none; on a tablet the page's rail SHALL stay.
+
+#### Scenario: Opened
+- **WHEN** Ari opens the app on a phone and taps Lists in the bar
+- **THEN** Lists opens, the bar shows it as the open place, and the page shows no bar of its own
+
+#### Scenario: A new chore
+- **WHEN** Today is open in the app on a phone
+- **THEN** the + is at the top of Today
+
+#### Scenario: In the person's language and look
+- **WHEN** the page is in Italian and its look is dark while the phone's is light
+- **THEN** the bar says "Oggi", "Liste" and the rest, in the page's dark colours
+
+#### Scenario: Signed out
+- **WHEN** the page leaves the home, to sign in again or because the server does not answer
+- **THEN** the bar is gone
+
+#### Scenario: A tablet
+- **WHEN** the app runs on a tablet
+- **THEN** the page's rail is shown, as in a browser

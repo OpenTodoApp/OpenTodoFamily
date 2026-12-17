@@ -14,9 +14,11 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         var clearNotifications: () -> Void = {}
         var backgroundDone: () -> Void = {}
         var changeServer: () -> Void = {}
+        var places: (String) -> Void = { _ in }
     }
 
-    static let visible = ["screen", "notify", "server"]
+    /// On an iPhone the app draws the bar of places; an iPad keeps the page's rail.
+    static func visible(phone: Bool) -> [String] { ["screen", "notify", "server"] + (phone ? ["bar"] : []) }
     static let hidden = ["notify", "background"]
     static let name = "familyShell"
 
@@ -63,6 +65,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
             clearNotifications: () => send('clearNotifications'),
             backgroundDone: () => send('backgroundDone'),
             changeServer: () => send('changeServer'),
+            places: (json) => send('places', String(json)),
           })
         })()
         """
@@ -91,6 +94,8 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         case "clearNotifications" where can("notify"): self.host.clearNotifications()
         case "backgroundDone" where can("background"): self.host.backgroundDone()
         case "changeServer" where can("server"): self.host.changeServer()
+        case "places" where can("bar"):
+            if let text = arg as? String, text.count < 5_000 { self.host.places(text) }
         default: break
         }
         replyHandler(nil, nil)

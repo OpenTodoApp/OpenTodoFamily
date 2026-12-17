@@ -4,7 +4,7 @@ import { whose } from '../household/chores'
 import { addDays } from '../household/days'
 import type { Day, Household } from '../household/types'
 
-export type Capability = 'screen' | 'notify' | 'background' | 'server'
+export type Capability = 'screen' | 'notify' | 'background' | 'server' | 'bar'
 
 /** What the app puts on `window.familyShell`, bridge version 1. A method is called only when its capability is listed. */
 export interface Shell {
@@ -29,6 +29,21 @@ export interface Shell {
   backgroundDone(): void
   /** `server`: back to the app's first screen, to choose another home. */
   changeServer(): void
+  /** `bar`: a JSON `Bar`, none in `places` for no bar; the app draws its own bar of them and opens one by setting `location.hash` to `#/<id>`. */
+  places(json: string): void
+}
+
+/** The places of the bar, in their order and the person's language; `current` is none on the settings. */
+export interface Places {
+  places: { id: string; label: string }[]
+  current: string | null
+}
+
+/** What the app is told: the places, and the page's colours as `#rrggbb`, so that its bar looks like the page. */
+export interface Bar extends Places {
+  colours: { bar: string; well: string; ink: string; soft: string; line: string }
+  /** The page is dark: the system's bars take light icons. */
+  dark: boolean
 }
 
 /** What the server says to a device; its words name nobody. */
@@ -106,3 +121,53 @@ export function lendWakeLock(app = shell()) {
   }
   Object.defineProperty(navigator, 'wakeLock', { value: wakeLock, configurable: true })
 }
+
+/** The page's colour of a variable, whatever look and colour the home has chosen. */
+function read(name: string, probe: HTMLElement, paint: CanvasRenderingContext2D) {
+  probe.style.color = `var(${name})`
+  paint.fillStyle = '#000'
+  paint.fillStyle = getComputedStyle(probe).color
+  paint.fillRect(0, 0, 1, 1)
+  const [r, g, b] = paint.getImageData(0, 0, 1, 1).data
+  return {
+    hex: `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`,
+    light: (r * 299 + g * 587 + b * 114) / 1000,
+  }
+}
+
+function colours(): Pick<Bar, 'colours' | 'dark'> {
+  const paint = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', {
+    willReadFrequently: true,
+  })
+  const probe = document.createElement('span')
+  document.body.append(probe)
+  try {
+    const of = (name: string) => (paint ? read(name, probe, paint) : { hex: '', light: 255 })
+    const [bar, well, ink, soft, line] = ['--card', '--well', '--ink', '--soft', '--line'].map(of)
+    return {
+      colours: { bar: bar.hex, well: well.hex, ink: ink.hex, soft: soft.hex, line: line.hex },
+      dark: bar.light < 128,
+    }
+  } finally {
+    probe.remove()
+  }
+}
+
+let told: Places | null | undefined
+const tell = () => {
+  if (told !== undefined)
+    shell()?.places(JSON.stringify({ ...(told ?? { places: [], current: null }), ...colours() } satisfies Bar))
+}
+/** `null`: no bar, as on the sign-in screen. */
+const tellPlaces = (places: Places | null) => {
+  if (told === undefined) {
+    // The look or the colour changes the page's colours: the bar follows.
+    new MutationObserver(tell).observe(document.documentElement, { attributeFilter: ['style', 'data-look'] })
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', tell)
+  }
+  told = places
+  tell()
+}
+
+/** What the page gives the app that draws the bar: nothing in a browser or on a tablet, which keep the page's own. */
+export const barOfApp = () => (has('bar') ? tellPlaces : undefined)

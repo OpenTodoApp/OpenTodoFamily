@@ -57,6 +57,16 @@ The Xcode project is generated from `project.yml` in CI and not committed.
 As `native-apps` D7: iOS `app.open-todo.family`, Android `app.opentodo.family` (debug `.debug`), name "OpenTodoFamily",
 shown as "Family" under the icon.
 
+### D7. The bar on a phone is the system's
+
+Chosen from the prototypes in the canvas "Barra nativa delle app Family" (phone B, tablet 1). On a phone the app draws the
+places as the system's own tab bar (iOS `UITabBar` with SF Symbols, Android a bottom bar with the web app's Lucide icons),
+and the page draws none: it lists `bar` in the capabilities, and the page sends `places(json)` with the places, their
+labels in its language, the open one and its colours as `#rrggbb`, again whenever any of them changes and with no places
+when it leaves the home. A tap sets `location.hash` to `#/<id>`, only for an id the page sent, only on the home's origin.
+The + moves to the top of Today. The bar steps aside for the keyboard and follows the page's look, also when it differs
+from the system's. Tablets keep the page's floating rail with the + below it: no `bar` there, nothing changes.
+
 ## Risks / Trade-offs
 
 - **Late notices.** iOS decides when a background run happens; "someone asks you" may wait an hour or more on a phone that

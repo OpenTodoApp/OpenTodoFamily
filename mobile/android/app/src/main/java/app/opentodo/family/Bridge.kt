@@ -25,10 +25,11 @@ object Bridge {
         fun clearNotifications() {}
         fun backgroundDone() {}
         fun changeServer() {}
+        fun places(json: String) {}
     }
 
-    /** The capabilities of the visible app and of a hidden run. */
-    val VISIBLE = listOf("screen", "notify", "server")
+    /** The capabilities of the visible app and of a hidden run. On a phone the app draws the bar of places. */
+    fun visible(phone: Boolean) = listOf("screen", "notify", "server") + if (phone) listOf("bar") else emptyList()
     val HIDDEN = listOf("notify", "background")
 
     fun supported() = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) &&
@@ -65,6 +66,7 @@ object Bridge {
             clearNotifications: () => send('clearNotifications'),
             backgroundDone: () => send('backgroundDone'),
             changeServer: () => send('changeServer'),
+            places: (json) => send('places', String(json)),
           })
         })()
     """.trimIndent()
@@ -104,6 +106,7 @@ object Bridge {
             "clearNotifications" -> if (can("notify")) host.clearNotifications()
             "backgroundDone" -> if (can("background")) host.backgroundDone()
             "changeServer" -> if (can("server")) host.changeServer()
+            "places" -> if (can("bar") && arg is String && arg.length < 5_000) host.places(arg)
         }
     }
 }

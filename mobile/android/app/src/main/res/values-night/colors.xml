@@ -7,4 +7,5 @@
     <color name="on_brand">#0d0e10</color>
     <color name="field">#1a1c20</color>
     <color name="line">#334155</color>
+    <color name="well">#25272c</color>
 </resources>

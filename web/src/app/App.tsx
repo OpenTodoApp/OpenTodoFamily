@@ -23,6 +23,7 @@ import {
 } from 'react'
 import { dayOf } from '../household/days'
 import type { HouseholdStore } from '../household/store'
+import type { Places } from '../live/shell'
 import { useMessages } from '../i18n'
 import { IconButton } from '../ui/controls'
 import { Face } from '../ui/Face'
@@ -117,7 +118,8 @@ const barFrame =
 const railFrame =
   'wide:inset-y-0 wide:right-auto wide:mx-0 wide:w-28 wide:flex-col wide:justify-center wide:gap-6 wide:border-r wide:border-line wide:px-3 wide:pb-0'
 
-function NewChore() {
+/** Below, beside the places; at the top of Today when the app draws the bar. */
+function NewChore({ top }: { top?: boolean }) {
   const t = useMessages()
   const { allowed } = useSession()
   const [adding, setAdding] = useState(false)
@@ -128,9 +130,9 @@ function NewChore() {
         icon={Plus}
         label={t.newChore}
         kind="main"
-        size="l"
+        size={top ? 'm' : 'l'}
         onClick={() => setAdding(true)}
-        className="self-center"
+        className={top ? '-mt-1' : 'self-center'}
       />
       {adding && (
         <Suspense>
@@ -167,6 +169,8 @@ export interface AppProps extends WithServer {
   /** The settings screen. */
   settings: ReactNode
   repair?: () => void
+  /** The app on a phone draws the bar itself: it is told the places, and the + moves to the top of Today. */
+  onPlaces?: (places: Places | null) => void
 }
 
 export function App({
@@ -183,6 +187,7 @@ export function App({
   invite,
   addCalendar,
   weekOfMeals,
+  onPlaces,
 }: AppProps) {
   const t = useMessages()
   const { screen, at } = useScreen()
@@ -208,6 +213,17 @@ export function App({
   const days = screen === 'today' && at === 'days'
   useIcon(screen, at, days ? t.later : t[screen])
   const Current = screen === 'settings' ? undefined : screens[screen]
+  const places = useMemo(
+    () => (Object.keys(screens) as Screen[]).filter((s) => !helper || forHelpers.includes(s)),
+    [helper],
+  )
+  useLayoutEffect(() => {
+    document.documentElement.toggleAttribute('data-bar', !!onPlaces)
+    return () => onPlaces?.(null) // signed out: no places
+  }, [onPlaces])
+  useEffect(() => {
+    onPlaces?.({ places: places.map((s) => ({ id: s, label: t[s] })), current: screen === 'settings' ? null : screen })
+  }, [onPlaces, places, t, screen])
   return (
     <SessionContext value={session}>
       <ToastArea onRefusal={store.onRefusal}>
@@ -229,7 +245,7 @@ export function App({
               />
             )}
             <main
-              className={`relative mx-auto px-5 pt-5 pb-[calc(8rem+env(safe-area-inset-bottom))] wide:pb-24 ${shared ? '' : 'max-w-2xl lg:max-w-5xl lg:px-8 lg:pt-8'}`}
+              className={`relative mx-auto px-5 pt-5 pb-[calc(8rem+env(safe-area-inset-bottom))] wide:pb-24 barred:pb-[calc(3rem+env(safe-area-inset-bottom))] ${shared ? '' : 'max-w-2xl lg:max-w-5xl lg:px-8 lg:pt-8'}`}
             >
               <header
                 className={`mb-5 flex items-start justify-between gap-3 ${picture ? 'pt-14 [--soft:var(--ink)]' : ''}`}
@@ -248,6 +264,7 @@ export function App({
                   {screen === 'today' && !days && <p className="text-soft first-letter:uppercase">{t.date(today)}</p>}
                 </div>
                 <div className="flex shrink-0 gap-1">
+                  {onPlaces && screen === 'today' && !days && <NewChore top />}
                   {screen === 'today' && !days && (
                     <IconButton
                       icon={CalendarDays}
@@ -264,15 +281,14 @@ export function App({
             </main>
           </div>
         </div>
-        <div className={`${barFrame} ${railFrame}`}>
-          <nav
-            aria-label={t.nav}
-            className="flex-1 rounded-full border border-line bg-card p-1 shadow-lg wide:flex-none wide:rounded-none wide:border-0 wide:bg-transparent wide:p-0 wide:shadow-none"
-          >
-            <ul className="flex wide:flex-col wide:gap-2">
-              {(Object.keys(screens) as Screen[])
-                .filter((s) => !helper || forHelpers.includes(s))
-                .map((s) => {
+        {!onPlaces && (
+          <div className={`${barFrame} ${railFrame}`}>
+            <nav
+              aria-label={t.nav}
+              className="flex-1 rounded-full border border-line bg-card p-1 shadow-lg wide:flex-none wide:rounded-none wide:border-0 wide:bg-transparent wide:p-0 wide:shadow-none"
+            >
+              <ul className="flex wide:flex-col wide:gap-2">
+                {places.map((s) => {
                   const Icon = icons[s]
                   return (
                     <li key={s} className="flex-1">
@@ -287,13 +303,14 @@ export function App({
                     </li>
                   )
                 })}
-            </ul>
-          </nav>
-          {/* In the rail it keeps its room on every screen, so that the places above never move. */}
-          <div className="empty:hidden wide:empty:block wide:h-16 wide:self-center">
-            {screen === 'today' && !days && <NewChore />}
+              </ul>
+            </nav>
+            {/* In the rail it keeps its room on every screen, so that the places above never move. */}
+            <div className="empty:hidden wide:empty:block wide:h-16 wide:self-center">
+              {screen === 'today' && !days && <NewChore />}
+            </div>
           </div>
-        </div>
+        )}
         {shared && (
           <Suspense>
             <AtRest />

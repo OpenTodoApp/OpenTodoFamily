@@ -6,9 +6,9 @@ import org.junit.Test
 
 class BridgeTest {
     @Test fun theScriptNamesTheVersionAndTheCapabilities() {
-        val script = Bridge.script("0.6.0", Bridge.VISIBLE)
+        val script = Bridge.script("0.6.0", Bridge.visible(true))
         assertTrue(script.contains("app: \"0.6.0\""))
-        assertTrue(script.contains("""["screen","notify","server"]"""))
+        assertTrue(script.contains("""["screen","notify","server","bar"]"""))
         assertTrue(script.contains("bridge: 1"))
     }
 
@@ -16,11 +16,17 @@ class BridgeTest {
         assertTrue("background" in Bridge.HIDDEN)
         assertFalse("server" in Bridge.HIDDEN)
         assertFalse("screen" in Bridge.HIDDEN)
-        assertFalse("background" in Bridge.VISIBLE)
+        assertFalse("background" in Bridge.visible(true))
+    }
+
+    @Test fun onlyAPhoneDrawsTheBar() {
+        assertTrue("bar" in Bridge.visible(true))
+        assertFalse("bar" in Bridge.visible(false))
+        assertFalse("bar" in Bridge.HIDDEN)
     }
 
     @Test fun aVersionCannotBreakOutOfTheScript() {
-        assertTrue(Bridge.script("\"; alert(1); \"", Bridge.VISIBLE).contains("""app: "\"; alert(1); \"""""))
+        assertTrue(Bridge.script("\"; alert(1); \"", Bridge.visible(true)).contains("""app: "\"; alert(1); \"""""))
     }
 }
 

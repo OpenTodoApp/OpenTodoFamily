@@ -12,6 +12,9 @@
   }
 }
 
+/* The app on a phone draws the bar itself (web/src/live/shell.ts): no bar below in the page. */
+@custom-variant barred ([data-bar] &);
+
 /* A computer, or a tablet that the home shares: the places are in a rail on the left, not in a bar below. */
 @custom-variant wide {
   @media (min-width: 37.5rem) {
