@@ -65,7 +65,7 @@ class MainActivity : AppCompatActivity(), Bridge.Host {
         }
         setContentView(R.layout.main)
         root = findViewById(R.id.root)
-        bar = TabBar(findViewById(R.id.bar)) { id -> openPlace(id) }
+        bar = TabBar(findViewById(R.id.bar), { id -> openPlace(id) }) { tell(org.json.JSONObject().put("kind", "newChore")) }
         shop = ShoppingScreen(findViewById(R.id.shopping)) { intent -> tell(intent) }
         Insets.pad(root, window, findViewById(R.id.bar)) { bar.wanted }
         web = findViewById(R.id.web)

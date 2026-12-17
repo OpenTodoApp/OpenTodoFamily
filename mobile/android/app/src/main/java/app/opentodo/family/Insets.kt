@@ -21,7 +21,8 @@ object Insets {
             val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
             val withBar = bar != null && wanted() && keyboard == 0
             bar?.visibility = if (withBar) View.VISIBLE else View.GONE
-            bar?.setPadding(0, 0, 0, if (withBar) bars.bottom else 0)
+            val dp = v.resources.displayMetrics.density
+            bar?.setPadding((12 * dp).toInt(), (8 * dp).toInt(), (12 * dp).toInt(), (if (withBar) bars.bottom else 0) + (8 * dp).toInt())
             v.setPadding(bars.left, bars.top, bars.right, if (withBar) 0 else maxOf(bars.bottom, keyboard))
             WindowInsetsCompat.CONSUMED
         }

@@ -114,12 +114,13 @@ final class BridgeTests: XCTestCase {
 
 final class PlacesTests: XCTestCase {
     func testThePageSaysItsPlacesInItsLanguage() {
-        let places = Places.parse(##"{"places":[{"id":"today","label":"Oggi"},{"id":"lists","label":"Liste"}],"current":"lists","colours":{"bar":"#ffffff","ink":"#17191c"},"dark":true}"##)!
+        let places = Places.parse(##"{"places":[{"id":"today","label":"Oggi"},{"id":"lists","label":"Liste"}],"current":"lists","add":"Nuova faccenda","colours":{"bar":"#ffffff","ink":"#17191c"},"dark":true}"##)!
         XCTAssertEqual(places.places.map(\.id), ["today", "lists"])
         XCTAssertEqual(places.places.map(\.label), ["Oggi", "Liste"])
         XCTAssertEqual(places.current, "lists")
         XCTAssertNotNil(places.colours["bar"])
         XCTAssertEqual(places.dark, true)
+        XCTAssertEqual(places.add, "Nuova faccenda")
     }
 
     func testWhatIsNotAPlaceIsLeftOut() {
@@ -128,6 +129,7 @@ final class PlacesTests: XCTestCase {
         XCTAssertNil(places.current)
         XCTAssertTrue(places.colours.isEmpty)
         XCTAssertNil(places.dark)
+        XCTAssertNil(places.add)
         XCTAssertNil(Places.parse("<html>"))
     }
 

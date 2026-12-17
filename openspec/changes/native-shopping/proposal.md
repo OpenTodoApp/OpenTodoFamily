@@ -9,8 +9,8 @@ the recommended option while the owner looks at the others.
 
 ## What Changes
 
-- On a phone, the app shows Shopping itself over the page: the title, the other lists as chips, what is left, the
-  aisles with big rows (64 points), "In the cart" below, the field at the bottom, and a line with Undo for the last thing
+- On a phone, the app shows Shopping itself over the page, in the look of OpenTodo's native lists: the title, the other
+  lists as chips, what is left, each aisle a card of rows (52 points), "In the cart" below, the field at the bottom, and a line with Undo for the last thing
   done. Tablets and browsers keep the page's screen.
 - The page stays the engine (`native-apps` D1): it sends the view (`shopping(json)`, words already in the person's
   language), and the app sends intents back (`tick`, `add`, `undo`, `open` a list, `page` for the page's own screen, used

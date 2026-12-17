@@ -7,7 +7,7 @@ same app as in the browser, with what only an app can do.
   is already in (the kitchen tablet, a partner's phone). Or type your home's address, as in the browser (for example
   `family.example.com`); a whole link works too. The app checks that it is OpenTodoFamily before it keeps it. Plain
   `http` works only for an address on your home's network. A phone's camera opens the same code in the browser.
-- **On a phone:** the places are in the phone's own bar at the bottom, and + for a new chore is at the top of Today. On a
+- **On a phone:** the places are in a floating bar at the bottom, as in OpenTodo's app, with + for a new chore beside it on Today. On a
   tablet they stay in the rail on the left, as in the browser.
 - **Shopping on a phone** is drawn by the app: big rows for one hand, the field at the bottom, Undo for the last tap.
   **Aisles** opens the page's own Shopping, to make and change aisles.

@@ -18,7 +18,14 @@ page checks its shape (`intentOf`) and does it through `act` and `say`, as a tap
 Making and changing aisles, moving a thing to an aisle and the other lists: rare, and already good in the page. The
 chip "Aisles" asks for the page's screen until Shopping is left.
 
-### D3. Colours and look
+### D3. OpenTodo's look
+
+As OpenTodo's native lists (`Surfaces/List/ListScreen.swift`, `Kit/TaskRow.swift`, `Kit/Check.swift`): a large title,
+each aisle a card of rows (16-point corners) with its name above, a 24-point ring that fills with the mark when ticked,
+the pressed row in the selected fill, and the Undo line at the bottom above the bar. Rows are 52 points, a little more
+than OpenTodo's 48, for a hand holding a basket.
+
+### D4. Colours and look
 
 The app takes the page's colours from the bar's message (`app-shells` D7, now with `page` and `brand`), so a home's
 colour and a chosen look apply to the app's screen too.

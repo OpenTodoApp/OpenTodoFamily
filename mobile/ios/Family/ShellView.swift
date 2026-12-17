@@ -24,9 +24,8 @@ struct ShellView: View {
                     }
                 }
                 if let places = shell.places, !places.places.isEmpty, !shell.keyboard {
-                    TabBar(places: places) { shell.open(place: $0) }
-                        .fixedSize(horizontal: false, vertical: true)
-                        .background((places.colours["bar"].map { Color(uiColor: $0) } ?? Color("Field")).ignoresSafeArea(edges: .bottom))
+                    TabBar(places: places, open: { shell.open(place: $0) }, add: { shell.tell(["kind": "newChore"]) })
+                        .background((places.colours["page"].map { Color(uiColor: $0) } ?? Color("LaunchBackground")).ignoresSafeArea(edges: .bottom))
                 }
             }
             .opacity(shell.trouble == nil ? 1 : 0)

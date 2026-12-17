@@ -43,6 +43,8 @@ export interface Shell {
 export interface Places {
   places: { id: string; label: string }[]
   current: string | null
+  /** The + beside the bar, by its name; none where there is no + (on Today only). */
+  add?: string
 }
 
 /** What the app is told: the places, and the page's colours as `#rrggbb`, so that its bar looks like the page. */
@@ -201,7 +203,7 @@ export function intentOf(detail: unknown): Intent | undefined {
     return { kind: 'tick', id: d.id as string, on: d.on }
   if (d.kind === 'add' && text(d.line)) return { kind: 'add', line: d.line as string }
   if (d.kind === 'open' && text(d.list)) return { kind: 'open', list: d.list as string }
-  if (d.kind === 'undo' || d.kind === 'page') return { kind: d.kind }
+  if (d.kind === 'undo' || d.kind === 'page' || d.kind === 'newChore') return { kind: d.kind }
 }
 
 const surface: Surface = {

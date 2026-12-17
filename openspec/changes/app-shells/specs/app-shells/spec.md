@@ -82,7 +82,7 @@ none; on a tablet the page's rail SHALL stay.
 
 #### Scenario: A new chore
 - **WHEN** Today is open in the app on a phone
-- **THEN** the + is at the top of Today
+- **THEN** the round + is beside the bar, and a tap on it opens a new chore
 
 #### Scenario: In the person's language and look
 - **WHEN** the page is in Italian and its look is dark while the phone's is light

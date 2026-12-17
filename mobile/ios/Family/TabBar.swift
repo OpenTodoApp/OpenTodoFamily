@@ -11,6 +11,8 @@ struct Places: Equatable {
 
     var places: [Place]
     var current: String?
+    /// The + beside the bar, by its name; on Today only.
+    var add: String?
     var colours: [String: UIColor]
     var dark: Bool?
 
@@ -33,7 +35,8 @@ struct Places: Equatable {
         for (name, value) in (o["colours"] as? [String: Any]) ?? [:] {
             if let hex = value as? String, let colour = colour(hex) { colours[name] = colour }
         }
-        return Places(places: places, current: current, colours: colours, dark: o["dark"] as? Bool)
+        let add = (o["add"] as? String).map { String($0.prefix(40)) }.flatMap { $0.isEmpty ? nil : $0 }
+        return Places(places: places, current: current, add: add, colours: colours, dark: o["dark"] as? Bool)
     }
 
     static func isId(_ s: String) -> Bool { s.range(of: "^[a-z]{1,20}$", options: .regularExpression) != nil }
@@ -51,54 +54,64 @@ struct Places: Equatable {
     }
 }
 
-struct TabBar: UIViewRepresentable {
+/// The bar as OpenTodo's app draws it (`OpenTodo/Frame/TabBar.swift`): a capsule 12 pt in from the sides and 8 pt above
+/// the home indicator, the open place in the accent on a raised pill, and on Today the round + beside it.
+struct TabBar: View {
     let places: Places
     let open: (String) -> Void
+    let add: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    func makeCoordinator() -> Coordinator { Coordinator(open: open) }
+    private func colour(_ name: String, _ fallback: String) -> Color { places.colours[name].map { Color(uiColor: $0) } ?? Color(fallback) }
 
-    func makeUIView(context: Context) -> UITabBar {
-        let bar = UITabBar()
-        bar.delegate = context.coordinator
-        bar.setContentHuggingPriority(.required, for: .vertical)
-        return bar
+    var body: some View {
+        let dark = places.dark == true
+        HStack(alignment: .bottom, spacing: 8) {
+            HStack(spacing: 2) {
+                ForEach(places.places, id: \.id) { place in tab(place) }
+            }
+            .padding(4)
+            .background(Capsule().fill(colour("bar", "Field").opacity(0.94)))
+            .overlay(Capsule().strokeBorder(colour("line", "Line"), lineWidth: 1))
+            .clipShape(Capsule())
+            .shadow(color: .black.opacity(dark ? 0.4 : 0.12), radius: 8, y: 2)
+            .accessibilityElement(children: .contain)
+            if let name = places.add {
+                Button(action: add) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundColor(.white)
+                        .frame(width: 64, height: 64)
+                        .background(Circle().fill(colour("brand", "Brand")))
+                        .shadow(color: .black.opacity(0.18), radius: 8, y: 2)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(name)
+                .transition(reduceMotion ? .identity : .scale.combined(with: .opacity))
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.bottom, 8)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: places.add)
     }
 
-    func updateUIView(_ bar: UITabBar, context: Context) {
-        context.coordinator.open = open
-        let ids = places.places.map(\.id)
-        if (bar.items ?? []).map({ $0.accessibilityIdentifier ?? "" }) != ids || (bar.items ?? []).map({ $0.title ?? "" }) != places.places.map(\.label) {
-            bar.items = places.places.enumerated().map { i, p in
-                let item = UITabBarItem(title: p.label, image: UIImage(systemName: Places.symbols[p.id] ?? "circle"), tag: i)
-                item.accessibilityIdentifier = p.id
-                return item
-            }
+    private func tab(_ place: Places.Place) -> some View {
+        let on = place.id == places.current
+        return VStack(spacing: 2) {
+            Image(systemName: Places.symbols[place.id] ?? "circle")
+                .font(.system(size: 19, weight: .regular))
+                .frame(height: 24)
+            Text(place.label).font(.system(size: 10.5, weight: on ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.8)
         }
-        bar.selectedItem = bar.items?.first { $0.accessibilityIdentifier == places.current }
-        let look = UITabBarAppearance()
-        look.configureWithOpaqueBackground()
-        if let background = places.colours["bar"] { look.backgroundColor = background }
-        if let line = places.colours["line"] { look.shadowColor = line }
-        for layout in [look.stackedLayoutAppearance, look.inlineLayoutAppearance, look.compactInlineLayoutAppearance] {
-            if let soft = places.colours["soft"] {
-                layout.normal.iconColor = soft
-                layout.normal.titleTextAttributes = [.foregroundColor: soft]
-            }
-            if let ink = places.colours["ink"] {
-                layout.selected.iconColor = ink
-                layout.selected.titleTextAttributes = [.foregroundColor: ink]
-            }
-        }
-        bar.standardAppearance = look
-        bar.scrollEdgeAppearance = look
-        if let dark = places.dark { bar.overrideUserInterfaceStyle = dark ? .dark : .light }
-    }
-
-    final class Coordinator: NSObject, UITabBarDelegate {
-        var open: (String) -> Void
-        init(open: @escaping (String) -> Void) { self.open = open }
-        func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
-            if let id = item.accessibilityIdentifier { open(id) }
-        }
+        .foregroundColor(on ? colour("brand", "Brand") : colour("soft", "Line"))
+        .frame(maxWidth: .infinity, minHeight: 56, maxHeight: 56)
+        .background(on ? Capsule().fill(colour(places.dark == true ? "well" : "page", "Field"))
+            .shadow(color: .black.opacity(places.dark == true ? 0.3 : 0.1), radius: 2, y: 1) : nil)
+        .contentShape(Capsule())
+        .onTapGesture { open(place.id) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(place.label)
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { open(place.id) }
     }
 }

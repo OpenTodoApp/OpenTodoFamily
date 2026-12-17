@@ -119,8 +119,8 @@ const barFrame =
 const railFrame =
   'wide:inset-y-0 wide:right-auto wide:mx-0 wide:w-28 wide:flex-col wide:justify-center wide:gap-6 wide:border-r wide:border-line wide:px-3 wide:pb-0'
 
-/** Below, beside the places; at the top of Today when the app draws the bar. */
-function NewChore({ top }: { top?: boolean }) {
+/** Below, beside the places. */
+function NewChore() {
   const t = useMessages()
   const { allowed } = useSession()
   const [adding, setAdding] = useState(false)
@@ -131,9 +131,9 @@ function NewChore({ top }: { top?: boolean }) {
         icon={Plus}
         label={t.newChore}
         kind="main"
-        size={top ? 'm' : 'l'}
+        size="l"
         onClick={() => setAdding(true)}
-        className={top ? '-mt-1' : 'self-center'}
+        className="self-center"
       />
       {adding && (
         <Suspense>
@@ -141,6 +141,44 @@ function NewChore({ top }: { top?: boolean }) {
         </Suspense>
       )}
     </>
+  )
+}
+
+/**
+ * The app draws the bar and the + beside it (OpenTodo's floating bar): it is told the places, the open one and whether
+ * + is there, and a tap on + comes back as the intent `newChore`.
+ */
+function ToApp({
+  onPlaces,
+  places,
+  current,
+  add,
+}: {
+  onPlaces: (places: Places | null) => void
+  places: Screen[]
+  current: Screen | null
+  add: boolean
+}) {
+  const t = useMessages()
+  const { allowed } = useSession()
+  const [adding, setAdding] = useState(false)
+  const plus = add && allowed('chores') ? t.newChore : undefined
+  useEffect(() => {
+    onPlaces({ places: places.map((s) => ({ id: s, label: t[s] })), current, add: plus })
+  }, [onPlaces, places, t, current, plus])
+  useEffect(() => {
+    const hear = (e: Event) => {
+      if ((e as CustomEvent<{ kind?: string }>).detail?.kind === 'newChore') setAdding(true)
+    }
+    addEventListener('family-intent', hear)
+    return () => removeEventListener('family-intent', hear)
+  }, [])
+  return (
+    adding && (
+      <Suspense>
+        <ChoreForm onClose={() => setAdding(false)} />
+      </Suspense>
+    )
   )
 }
 
@@ -238,9 +276,6 @@ export function App({
     document.documentElement.toggleAttribute('data-bar', !!onPlaces)
     return () => onPlaces?.(null) // signed out: no places
   }, [onPlaces])
-  useEffect(() => {
-    onPlaces?.({ places: places.map((s) => ({ id: s, label: t[s] })), current: screen === 'settings' ? null : screen })
-  }, [onPlaces, places, t, screen])
   return (
     <SessionContext value={session}>
       <ToastArea onRefusal={store.onRefusal}>
@@ -281,7 +316,6 @@ export function App({
                   {screen === 'today' && !days && <p className="text-soft first-letter:uppercase">{t.date(today)}</p>}
                 </div>
                 <div className="flex shrink-0 gap-1">
-                  {onPlaces && screen === 'today' && !days && <NewChore top />}
                   {screen === 'today' && !days && (
                     <IconButton
                       icon={CalendarDays}
@@ -298,6 +332,14 @@ export function App({
             </main>
           </div>
         </div>
+        {onPlaces && (
+          <ToApp
+            onPlaces={onPlaces}
+            places={places}
+            current={screen === 'settings' ? null : screen}
+            add={screen === 'today' && !days}
+          />
+        )}
         {!onPlaces && (
           <div className={`${barFrame} ${railFrame}`}>
             <nav

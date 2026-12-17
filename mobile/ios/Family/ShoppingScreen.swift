@@ -89,7 +89,7 @@ struct ShoppingScreen: View {
         VStack(spacing: 0) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 1) {
-                    Text(shown.title).font(.system(size: 30, weight: .semibold)).foregroundColor(ink)
+                    Text(shown.title).font(.system(size: 28, weight: .semibold)).foregroundColor(ink)
                         .padding(.horizontal, 20).padding(.top, 16).accessibilityAddTraits(.isHeader)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
@@ -105,15 +105,16 @@ struct ShoppingScreen: View {
                     if shown.sections.allSatisfy({ $0.items.isEmpty }) {
                         Text(shown.words["empty"] ?? "").foregroundColor(soft).frame(maxWidth: .infinity).padding(.vertical, 48)
                     }
+                    // As OpenTodo's lists: each aisle a card of rows, its name above it.
                     ForEach(shown.sections) { section in
                         if !section.items.isEmpty {
-                            if let name = section.name { header(name, soft) }
-                            ForEach(section.items) { row($0, ticked: false, ink: ink, soft: soft, card: card, brand: brand, well: well) }
+                            if let name = section.name { header(name, soft) } else { Spacer().frame(height: 12) }
+                            group(section.items, ticked: false, ink: ink, soft: soft, card: card, brand: brand, well: well, edge: edge)
                         }
                     }
                     if !shown.ticked.isEmpty {
                         header(shown.words["ticked"] ?? "", soft)
-                        ForEach(shown.ticked) { row($0, ticked: true, ink: ink, soft: soft, card: card, brand: brand, well: well) }
+                        group(shown.ticked, ticked: true, ink: ink, soft: soft, card: card, brand: brand, well: well, edge: edge)
                     }
                 }
                 .padding(.bottom, 24)
@@ -149,7 +150,7 @@ struct ShoppingScreen: View {
                     }
                 }
                 .padding(.leading, 16).padding(.trailing, 8).padding(.vertical, 4)
-                .background(RoundedRectangle(cornerRadius: 14).fill(ink))
+                .background(RoundedRectangle(cornerRadius: 12).fill(ink).shadow(color: .black.opacity(0.18), radius: 8, y: 2))
                 .padding(.horizontal, 16).padding(.bottom, 84)
                 .accessibilityElement(children: .contain)
             }
@@ -164,7 +165,20 @@ struct ShoppingScreen: View {
 
     private func header(_ name: String, _ soft: Color) -> some View {
         Text(name).font(.system(size: 14, weight: .semibold)).foregroundColor(soft)
-            .padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 6).accessibilityAddTraits(.isHeader)
+            .padding(.leading, 32).padding(.trailing, 20).padding(.top, 16).padding(.bottom, 2).accessibilityAddTraits(.isHeader)
+    }
+
+    private func group(_ items: [ShoppingShown.Item], ticked: Bool, ink: Color, soft: Color, card: Color, brand: Color, well: Color,
+                       edge: Color) -> some View {
+        VStack(spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { n, item in
+                if n > 0 { edge.frame(height: 1).padding(.leading, 60) }
+                row(item, ticked: ticked, ink: ink, soft: soft, card: card, brand: brand, well: well)
+            }
+        }
+        .background(RoundedRectangle(cornerRadius: 16).fill(card))
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 8)
     }
 
     private func chip(_ label: String, on: Bool, ink: Color, card: Color, page: Color, line: Color, action: @escaping () -> Void) -> some View {
@@ -181,25 +195,33 @@ struct ShoppingScreen: View {
         Button {
             send(["kind": "tick", "id": item.id, "on": !ticked])
         } label: {
-            HStack(spacing: 16) {
+            HStack(spacing: 18) {
+                // OpenTodo's check: a 24 pt ring, filled with the mark when done.
                 ZStack {
                     Circle().fill(ticked ? brand : Color.clear)
-                    Circle().stroke(ticked ? brand : soft, lineWidth: 2)
-                    if ticked { Image(systemName: "checkmark").font(.system(size: 14, weight: .bold)).foregroundColor(.white) }
+                    Circle().strokeBorder(ticked ? brand : soft, lineWidth: 2)
+                    if ticked { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundColor(.white) }
                 }
-                .frame(width: 30, height: 30)
-                Text(item.name).font(.system(size: 19)).foregroundColor(ticked ? soft : ink).strikethrough(ticked)
+                .frame(width: 24, height: 24)
+                Text(item.name).font(.system(size: 17)).foregroundColor(ticked ? soft : ink).strikethrough(ticked)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if let detail = item.detail { Text(detail).font(.system(size: 16)).foregroundColor(soft) }
+                if let detail = item.detail { Text(detail).font(.system(size: 15)).foregroundColor(soft) }
             }
-            .padding(.horizontal, 20)
-            .frame(minHeight: 64)
-            .background(ticked ? well : card)
+            .padding(.leading, 18).padding(.trailing, 16).padding(.vertical, 6)
+            .frame(minHeight: 52)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(Press(color: well))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([item.name, item.detail].compactMap { $0 }.joined(separator: ", "))
         .accessibilityAddTraits(ticked ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// The `selected` fill while pressed, as OpenTodo's rows.
+private struct Press: ButtonStyle {
+    let color: Color
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.background(configuration.isPressed ? color : Color.clear)
     }
 }

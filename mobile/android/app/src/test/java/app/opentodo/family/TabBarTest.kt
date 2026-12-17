@@ -8,7 +8,7 @@ import org.junit.Test
 
 class TabBarTest {
     private val page = """
-        {"places":[{"id":"today","label":"Oggi"},{"id":"lists","label":"Liste"}],"current":"lists",
+        {"places":[{"id":"today","label":"Oggi"},{"id":"lists","label":"Liste"}],"current":"lists","add":"Nuova faccenda",
          "colours":{"bar":"#ffffff","well":"#e7e9ec","ink":"#17191c","soft":"#5c6169","line":"#dee0e3"},"dark":false}
     """
 
@@ -19,6 +19,7 @@ class TabBarTest {
         assertEquals(0xFFFFFFFF.toInt(), state.colours["bar"])
         assertEquals(0xFF17191C.toInt(), state.colours["ink"])
         assertEquals(false, state.dark)
+        assertEquals("Nuova faccenda", state.add)
     }
 
     @Test fun onTheSettingsNoPlaceIsOpen() {
@@ -38,6 +39,7 @@ class TabBarTest {
         assertNull(state.current)
         assertTrue(state.colours.isEmpty())
         assertNull(state.dark)
+        assertNull(state.add)
     }
 
     @Test fun notJsonIsNothing() {

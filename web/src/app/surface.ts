@@ -22,6 +22,8 @@ export type Intent =
   | { kind: 'open'; list: string }
   /** The page's own screen, for what the app's does not do (sections). */
   | { kind: 'page' }
+  /** The + beside the app's bar, on Today. */
+  | { kind: 'newChore' }
 
 export interface Surface {
   /** `null`: the page's own screen again. */

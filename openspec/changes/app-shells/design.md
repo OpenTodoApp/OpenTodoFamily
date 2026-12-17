@@ -57,15 +57,18 @@ The Xcode project is generated from `project.yml` in CI and not committed.
 As `native-apps` D7: iOS `app.open-todo.family`, Android `app.opentodo.family` (debug `.debug`), name "OpenTodoFamily",
 shown as "Family" under the icon.
 
-### D7. The bar on a phone is the system's
+### D7. The bar on a phone is OpenTodo's
 
-Chosen from the prototypes in the canvas "Barra nativa delle app Family" (phone B, tablet 1). On a phone the app draws the
-places as the system's own tab bar (iOS `UITabBar` with SF Symbols, Android a bottom bar with the web app's Lucide icons),
-and the page draws none: it lists `bar` in the capabilities, and the page sends `places(json)` with the places, their
-labels in its language, the open one and its colours as `#rrggbb`, again whenever any of them changes and with no places
-when it leaves the home. A tap sets `location.hash` to `#/<id>`, only for an id the page sent, only on the home's origin.
-The + moves to the top of Today. The bar steps aside for the keyboard and follows the page's look, also when it differs
-from the system's. Tablets keep the page's floating rail with the + below it: no `bar` there, nothing changes.
+On a phone the app draws the places as OpenTodo's apps draw theirs (`OpenTodo/Frame/TabBar.swift`, its Android frame): a
+floating capsule 12 points in from the sides and 8 above the system's bar, the open place in the home's colour on a raised
+pill, and on Today the round + (64 points) beside it. The owner asked for the apps to look like OpenTodo's; this replaces
+prototype B (the system's tab bar) of the canvas "App Family: barra e schermate native". Icons are SF Symbols on iOS and
+the web app's Lucide icons on Android, each with its name below, as the page's bar has. The page draws no bar: it lists
+`bar` in the capabilities, and the page sends `places(json)` with the places, their labels in its language, the open one,
+the name of + where there is one, and its colours as `#rrggbb`, again whenever any of them changes and with no places
+when it leaves the home. A tap sets `location.hash` to `#/<id>`, only for an id the page sent, only on the home's origin;
++ is the intent `newChore`. The bar steps aside for the keyboard and follows the page's look, also when it differs from
+the system's. Tablets keep the page's floating rail with + below it: no `bar` there, nothing changes.
 
 ## Risks / Trade-offs
 

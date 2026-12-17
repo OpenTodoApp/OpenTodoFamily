@@ -132,14 +132,15 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
         field.setTextColor(ink)
         field.setHintTextColor(soft)
         field.background = rounded(card, 16, line)
-        snack.background = rounded(ink, 14, null)
+        snack.background = rounded(ink, 12, null)
+        snack.elevation = dp(6).toFloat()
         snackText.setTextColor(page)
         snackUndo.setTextColor(page)
 
         val y = scroll.scrollY
         rows.removeAllViews()
         rows.setPadding(0, dp(16), 0, dp(24))
-        rows.addView(text(v.title, 30f, ink, bold = true).apply {
+        rows.addView(text(v.title, 28f, ink, bold = true).apply {
             setPadding(dp(20), dp(8), dp(20), 0)
             ViewCompat.setAccessibilityHeading(this, true)
         })
@@ -169,45 +170,64 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
                 setPadding(dp(20), dp(48), dp(20), dp(48))
             })
         }
+        // As OpenTodo's lists: each aisle a card of rows, its name above it.
+        val group = { items: List<Item>, ticked: Boolean ->
+            val box = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                background = rounded(card, 16, null)
+                clipToOutline = true
+            }
+            items.forEachIndexed { n, item ->
+                if (n > 0) box.addView(android.view.View(context).apply { setBackgroundColor(line) }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1).apply { marginStart = dp(60) })
+                box.addView(row(item, ticked, ink, soft, brand, well))
+            }
+            rows.addView(box, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                setMargins(dp(16), dp(4), dp(16), dp(8))
+            })
+        }
         for (section in v.sections) {
             if (section.items.isEmpty()) continue
-            section.name?.let { rows.addView(header(it, soft)) }
-            for (item in section.items) rows.addView(row(item, false, card, ink, soft, brand, well), apart())
+            section.name?.let { rows.addView(header(it, soft)) } ?: rows.addView(android.view.View(context), LinearLayout.LayoutParams(1, dp(12)))
+            group(section.items, false)
         }
         if (v.ticked.isNotEmpty()) {
             rows.addView(header(v.words["ticked"] ?: "", soft))
-            for (item in v.ticked) rows.addView(row(item, true, card, ink, soft, brand, well), apart())
+            group(v.ticked, true)
         }
         scroll.post { scroll.scrollTo(0, y) }
     }
 
-    private fun row(item: Item, ticked: Boolean, card: Int, ink: Int, soft: Int, brand: Int, well: Int): android.view.View {
-        val mark = android.view.View(context).apply {
+    private fun row(item: Item, ticked: Boolean, ink: Int, soft: Int, brand: Int, well: Int): android.view.View {
+        // OpenTodo's check: a 24 dp ring, filled with the mark when done.
+        val mark = android.widget.ImageView(context).apply {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(if (ticked) brand else 0)
                 setStroke(dp(2), if (ticked) brand else soft)
             }
+            if (ticked) setImageResource(R.drawable.ic_check)
+            scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
+            setPadding(dp(4), dp(4), dp(4), dp(4))
             importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
-        val name = text(item.name, 19f, if (ticked) soft else ink).apply {
+        val name = text(item.name, 17f, if (ticked) soft else ink).apply {
             if (ticked) paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
             importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
         return LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(64)
-            setPadding(dp(20), 0, dp(20), 0)
-            setBackgroundColor(if (ticked) well else card)
+            minimumHeight = dp(52)
+            setPadding(dp(18), dp(6), dp(16), dp(6))
+            background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(well), null, android.graphics.drawable.ColorDrawable(android.graphics.Color.WHITE))
             isClickable = true
             isFocusable = true
             contentDescription = listOfNotNull(item.name, item.detail).joinToString(", ")
             accessibilityDelegate = Check(ticked)
             setOnClickListener { send(JSONObject().put("kind", "tick").put("id", item.id).put("on", !ticked)) }
-            addView(mark, LinearLayout.LayoutParams(dp(30), dp(30)).apply { marginEnd = dp(16) })
+            addView(mark, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(18) })
             addView(name, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            item.detail?.let { addView(text(it, 16f, soft).apply { importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO }) }
+            item.detail?.let { addView(text(it, 15f, soft).apply { importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO }) }
         }
     }
 
@@ -222,7 +242,7 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
     }
 
     private fun header(label: String, soft: Int) = text(label, 14f, soft, bold = true).apply {
-        setPadding(dp(20), dp(18), dp(20), dp(6))
+        setPadding(dp(32), dp(16), dp(20), dp(2))
         ViewCompat.setAccessibilityHeading(this, true)
     }
 
@@ -231,11 +251,6 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
         setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
         setTextColor(colour)
         if (bold) typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-    }
-
-    /** A hairline of the page between rows. */
-    private fun apart() = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-        topMargin = 1
     }
 
     private fun margin() = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
