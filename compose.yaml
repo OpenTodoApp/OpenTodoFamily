@@ -1,30 +1,36 @@
-# OpenTodo and OpenTodoFamily side by side, step by step:
-# https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/install.md
-# Already running OpenTodo? Leave its service out: the app asks for its address.
+# OpenTodoFamily with the OpenTodo it works on. Nothing to set first: `docker compose up -d`, then open
+# http://<this computer>:8081 and create the home. Step by step: docs/install.md
+# Already running OpenTodo? Leave its service and the shared volume out: the app asks for its address.
 services:
-  opentodo:
-    image: ghcr.io/opentodoapp/opentodo:stable
-    restart: unless-stopped
-    ports: ['${OPENTODO_PORT:-8080}:8080']
-    environment:
-      OPENTODO_BASE_URL: ${OPENTODO_ADDRESS:?set it in .env}
-      OPENTODO_SETUP_TOKEN: ${OPENTODO_SETUP_TOKEN:?set it in .env}
-      # Lets it read calendars by their address, for Today.
-      OPENTODO_CALENDAR_FEEDS: "true"
-    volumes: ['opentodo:/data']
-
   family:
     image: ghcr.io/opentodoapp/opentodofamily:${OPENTODOFAMILY_VERSION:-latest}
     restart: unless-stopped
     ports: ['${FAMILY_PORT:-8081}:8080']
     environment:
-      OTF_PUBLIC_URL: ${FAMILY_ADDRESS:?set it in .env}
+      OTF_OPENTODO_URL: http://opentodo:8080
+      # Family makes OpenTodo's setup token here and removes it once the home has its owner.
+      OTF_OPENTODO_SETUP_TOKEN_FILE: /shared/opentodo-setup-token
+      # Where phones find OpenTodo: Family's own address with this port.
+      OTF_OPENTODO_PORT: ${OPENTODO_PORT:-8080}
       TZ: ${TZ:-UTC}
-    volumes: ['family:/data']
+    volumes: ['family:/data', 'shared:/shared']
     read_only: true
     cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']
 
+  opentodo:
+    image: ghcr.io/opentodoapp/opentodo:stable
+    restart: unless-stopped
+    # Family first, so that the shared volume is Family's to write.
+    depends_on: [family]
+    ports: ['${OPENTODO_PORT:-8080}:8080']
+    environment:
+      OPENTODO_SETUP_TOKEN_FILE: /shared/opentodo-setup-token
+      # Lets it read calendars by their address, for Today.
+      OPENTODO_CALENDAR_FEEDS: "true"
+    volumes: ['opentodo:/data', 'shared:/shared:ro']
+
 volumes:
   opentodo:
   family:
+  shared:

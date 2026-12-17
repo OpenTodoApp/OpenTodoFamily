@@ -1,11 +1,12 @@
 import { Check, ListTodo, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMessages, type Lang } from '../i18n'
 import { CodeFields } from '../ui/CodeFields'
 import { Button, Chips } from '../ui/controls'
 import { CheckField, TextField } from '../ui/fields'
 import { call } from './api'
 import { AddressField } from './Connection'
+import { ScanButton } from './Scan'
 import { deviceName } from './device'
 import { Page, StepForm, useStep } from './form'
 import { CardList } from '../ui/layout'
@@ -50,6 +51,20 @@ export default function Setup({
   /** The others of the workspace, the first time only, and who of them does not live here. */
   const [people, setPeople] = useState<{ id: string; name: string }[]>()
   const [without, setWithout] = useState<string[]>([])
+  /** OpenTodo beside this server is empty, and the first person makes its owner here. */
+  const [create, setCreate] = useState(false)
+  const [name, setName] = useState('')
+
+  const started = (got: { fixed?: boolean; address?: string; create?: boolean }) => {
+    setKnown(true)
+    setCreate(!!got.create)
+    if (!got.fixed) setWhere(got.address ?? '')
+  }
+  // From the home network the server needs no code: try once without it before asking for one.
+  useEffect(() => {
+    if (again) return
+    call<Parameters<typeof started>[0]>('POST', '/setup/start', { setupCode: '' }).then(started, () => {})
+  }, [again])
 
   const look = async (setup: string, id: string) => {
     setWorkspace(id)
@@ -72,9 +87,7 @@ export default function Setup({
           go={t.door.next}
           onSubmit={() =>
             step.run(async () => {
-              const got = await call<{ fixed?: boolean; address?: string }>('POST', '/setup/start', { setupCode })
-              setKnown(true)
-              if (!got.fixed) setWhere(got.address ?? '')
+              started(await call('POST', '/setup/start', { setupCode }))
             })
           }
         >
@@ -107,7 +120,53 @@ export default function Setup({
           }
         >
           <AddressField value={where} set={setWhere} />
+          <ScanButton onAddress={setWhere} />
         </StepForm>
+      </Page>
+    )
+  }
+
+  if (!opened && create) {
+    return (
+      <Page title={t.door.create} text={t.door.createIntro}>
+        <StepForm
+          step={step}
+          go={t.door.create}
+          onSubmit={() =>
+            step.run(async () =>
+              signedIn(await call('POST', '/setup/create', { setupCode, name, email, password, lang })),
+            )
+          }
+        >
+          <TextField
+            label={t.door.name}
+            autoComplete="name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+          />
+          <TextField
+            label={t.door.email}
+            type="email"
+            autoComplete="username"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+          <TextField
+            label={t.door.password}
+            hint={t.door.newPassword}
+            type="password"
+            autoComplete="new-password"
+            minLength={10}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        </StepForm>
+        <Button kind="quiet" onClick={() => setCreate(false)} className="-mt-3 self-center">
+          {t.door.haveAccount}
+        </Button>
       </Page>
     )
   }

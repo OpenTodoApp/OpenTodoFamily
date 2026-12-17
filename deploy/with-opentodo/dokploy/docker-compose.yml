@@ -1,0 +1,49 @@
+# Written by scripts/deploy.mjs.
+services:
+  family:
+    image: ghcr.io/opentodoapp/opentodofamily:0.6.0
+    restart: unless-stopped
+    expose:
+      - 8080
+    environment:
+      - OTF_OPENTODO_URL=http://opentodo:8080
+      - OTF_OPENTODO_SETUP_TOKEN_FILE=/shared/opentodo-setup-token
+      # Phones open OpenTodo at its own domain.
+      - OTF_OPENTODO_LINK=${OPENTODO_BASE_URL}
+      - TZ=${TZ:-UTC}
+    volumes:
+      - family-data:/data
+      - shared:/shared
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "/opentodofamily", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+  opentodo:
+    image: ghcr.io/opentodoapp/opentodo:stable
+    restart: unless-stopped
+    depends_on: [family]
+    expose:
+      - 8080
+    environment:
+      - OPENTODO_SETUP_TOKEN_FILE=/shared/opentodo-setup-token
+      - OPENTODO_CALENDAR_FEEDS=true
+      - OPENTODO_BASE_URL=${OPENTODO_BASE_URL}
+    volumes:
+      - opentodo-data:/data
+      - shared:/shared:ro
+    healthcheck:
+      test: ["CMD", "/opentodo", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+volumes:
+  family-data:
+  opentodo-data:
+  shared:

@@ -117,7 +117,8 @@ export function OpenTodo({
     <div className="divide-y divide-line rounded-card bg-card">
       <div className="flex flex-col gap-0.5 p-4">
         {home && <p className="font-medium break-words">{home}</p>}
-        <p className="break-all">{now.address}</p>
+        {/* Where people open it; the address this server uses may be a name only its network knows. */}
+        <p className="break-all">{now.link || now.address}</p>
         <p className="text-sm text-soft">{now.version !== undefined ? t.door.answers(now.version) : t.door.silent}</p>
         {now.fixed && <p className="text-sm text-soft">{t.door.fixed}</p>}
       </div>

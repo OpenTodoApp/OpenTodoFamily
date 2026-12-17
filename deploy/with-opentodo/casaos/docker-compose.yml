@@ -1,0 +1,91 @@
+# Written by scripts/deploy.mjs.
+name: opentodofamily-with-opentodo
+services:
+  init:
+    image: busybox:1.37.0
+    user: "0:0"
+    command: ["chown", "-R", "65532:65532", "/family", "/opentodo", "/shared"]
+    network_mode: none
+    restart: "no"
+    volumes:
+      - /DATA/AppData/$AppID/family:/family
+      - /DATA/AppData/$AppID/opentodo:/opentodo
+      - /DATA/AppData/$AppID/shared:/shared
+  family:
+    image: ghcr.io/opentodoapp/opentodofamily:0.6.0
+    container_name: opentodofamily-with-opentodo
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    ports:
+      - target: 8080
+        published: "8419"
+        protocol: tcp
+    environment:
+      OTF_OPENTODO_URL: "http://opentodo:8080"
+      OTF_OPENTODO_SETUP_TOKEN_FILE: "/shared/opentodo-setup-token"
+      OTF_OPENTODO_PORT: "8420"
+      TZ: "$TZ"
+    volumes:
+      - /DATA/AppData/$AppID/family:/data
+      - /DATA/AppData/$AppID/shared:/shared
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "/opentodofamily", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+  opentodo:
+    image: ghcr.io/opentodoapp/opentodo:stable
+    container_name: opentodofamily-with-opentodo-opentodo
+    depends_on:
+      family:
+        condition: service_started
+    restart: unless-stopped
+    ports:
+      - target: 8080
+        published: "8420"
+        protocol: tcp
+    environment:
+      OPENTODO_SETUP_TOKEN_FILE: "/shared/opentodo-setup-token"
+      OPENTODO_CALENDAR_FEEDS: "true"
+    volumes:
+      - /DATA/AppData/$AppID/opentodo:/data
+      - /DATA/AppData/$AppID/shared:/shared:ro
+    healthcheck:
+      test: ["CMD", "/opentodo", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+x-casaos:
+  id: app.open-todo.opentodofamily-with-opentodo
+  main: family
+  index: /
+  port_map: "8419"
+  scheme: http
+  icon: https://raw.githubusercontent.com/OpenTodoApp/OpenTodoFamily/main/web/public/icon-512.png
+  title:
+    en_US: OpenTodoFamily with OpenTodo
+  tagline:
+    en_US: "The home you share, on your own OpenTodo"
+  description:
+    en_US: "OpenTodoFamily is for the people you live with: who does what today, a shopping list sorted by aisle that works in the store without a network, meals, and a screen for the kitchen. This one brings its own OpenTodo, on port 8420."
+  tips:
+    before_install:
+      en_US: "Nothing to set. Open it from home and choose Create the home: one account for both apps."
+  author: OpenTodo
+  developer: OpenTodo
+  category: Productivity
+  architectures:
+    - amd64
+    - arm64
+  version: "0.6.0"
+  website: https://github.com/OpenTodoApp/OpenTodoFamily
+  repo: https://github.com/OpenTodoApp/OpenTodoFamily
+  support: https://github.com/OpenTodoApp/OpenTodoFamily/issues
+  docs: https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/platforms.md#casaos-and-zimaos
