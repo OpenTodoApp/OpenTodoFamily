@@ -95,7 +95,10 @@ function Timeline() {
   const firstLater = items.findIndex((i) => i.at >= nowAt)
   return (
     <section aria-label={w('The day', 'La giornata')}>
-      <ol className="-mx-5 flex snap-x scroll-px-5 items-stretch gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+      <ol
+        tabIndex={0}
+        className="-mx-5 flex snap-x scroll-px-5 items-stretch gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]"
+      >
         {items.map((item, i) => (
           <li key={item.key} className="flex shrink-0 snap-start items-stretch gap-2">
             {i === firstLater && (

@@ -41,6 +41,7 @@ export function YouFirst() {
 
 /** The next thing, the meal and what lasts all day, each a pill: read in one glance, nothing to open. */
 function DayPills() {
+  const { w } = useWords()
   const { allDay, next, meal } = useDayline(useNow())
   const pills = [
     next && {
@@ -64,7 +65,11 @@ function DayPills() {
   ].filter((p) => !!p)
   if (!pills.length) return null
   return (
-    <ul className="-mx-5 -mt-1 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+    <ul
+      tabIndex={0}
+      aria-label={w('The day', 'La giornata')}
+      className="-mx-5 -mt-1 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]"
+    >
       {pills.map((p) => (
         <li
           key={p.key}
