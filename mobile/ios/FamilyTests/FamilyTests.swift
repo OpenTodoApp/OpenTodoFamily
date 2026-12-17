@@ -186,3 +186,30 @@ final class ShoppingTests: XCTestCase {
         XCTAssertTrue(script.contains(#""line":"'); alert(1); ('""#))
     }
 }
+
+final class TodayTests: XCTestCase {
+    func testThePageSaysTheDayInItsWords() {
+        let shown = TodayShown.parse(##"{"title":"Oggi","lead":"giovedì","home":"Casa Rossi","faces":[{"name":"Ari","letter":"A","hue":"orange"}],"day":[{"above":"Cena · Sam","text":"Pasta al forno"},{"above":"x","text":" "}],"groups":[{"name":"Tue","take":false,"rows":[{"id":"c1","name":"Lavastoviglie","below":"Cucina","picture":{"key":"utensils-crossed","hue":"orange"},"tick":true}]},{"name":"Chi può?","take":true,"rows":[{"id":"c2","name":"Vetro","picture":{"key":"../x","hue":"teal"},"face":{"name":"Sam","letter":"S","hue":"blue"},"tick":true}]},{"name":"Vuoto","rows":[]}],"done":[{"name":"Letto","face":{"name":"Lia","letter":"L","hue":"pink"}}],"words":{"take":"Prendo io"}}"##)!
+        XCTAssertEqual(shown.home, "Casa Rossi")
+        XCTAssertEqual(shown.day.map(\.text), ["Pasta al forno"])
+        XCTAssertEqual(shown.groups.map(\.name), ["Tue", "Chi può?"])
+        XCTAssertEqual(shown.groups[0].rows[0].picture, ShoppingShown.Picture(key: "utensils-crossed", hue: "orange"))
+        XCTAssertNil(shown.groups[1].rows[0].picture)
+        XCTAssertEqual(shown.groups[1].rows[0].face?.name, "Sam")
+        XCTAssertTrue(shown.groups[1].take)
+        XCTAssertEqual(shown.done.map(\.name), ["Letto"])
+        XCTAssertEqual(shown.words["take"], "Prendo io")
+        XCTAssertNil(TodayShown.parse("<html>"))
+    }
+
+    func testEachPictureHasASymbol() {
+        for (key, symbol) in TodayShown.pictures {
+            XCTAssertNotNil(UIImage(systemName: symbol), key)
+        }
+    }
+
+    func testAPhoneDrawsToday() {
+        XCTAssertTrue(Bridge.visible(phone: true).contains("today"))
+        XCTAssertFalse(Bridge.visible(phone: false).contains("today"))
+    }
+}

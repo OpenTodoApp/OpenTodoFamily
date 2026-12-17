@@ -22,6 +22,14 @@
                 android:layout_height="match_parent"
                 android:background="@color/page" />
 
+            <!-- On a phone, Today drawn by the app over the page (TodayScreen.kt). -->
+            <FrameLayout
+                android:id="@+id/today"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@color/page"
+                android:visibility="gone" />
+
             <!-- On a phone, Shopping drawn by the app over the page (ShoppingScreen.kt). -->
             <FrameLayout
                 android:id="@+id/shopping"

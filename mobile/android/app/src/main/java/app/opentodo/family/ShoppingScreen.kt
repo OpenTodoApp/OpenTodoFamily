@@ -143,7 +143,7 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
         val brand = colour("brand", R.color.brand)
         val link = colour("link", R.color.brand)
         // OpenTodo's glow at the top, in the home's colour and a warm one of Family's.
-        root.background = Glow(page, brand, hues["orange"]?.second ?: brand, dp(352))
+        root.background = Kit.Glow(page, brand, hues["orange"]?.second ?: brand, dp(352))
         field.hint = v.words["add"]
         field.setTextColor(ink)
         field.setHintTextColor(soft)
@@ -167,7 +167,7 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
                 importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }, LinearLayout.LayoutParams(dp(22), dp(22)).apply { marginEnd = dp(8) })
             addView(text(v.home, 14f, ink, bold = true).apply { maxLines = 1 }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            addView(faces(v.faces, page))
+            addView(Kit.faces(context, v.faces.map { Kit.Face(it.name, it.letter, it.hue) }, hues, page, well, ink))
         }
         rows.addView(top)
         rows.addView(text(v.title, 28f, ink, bold = true).apply {
@@ -229,24 +229,6 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
             group(v.ticked, true)
         }
         scroll.post { scroll.scrollTo(0, y) }
-    }
-
-    /** Family's faces, overlapping a little, each a letter on its own colour. */
-    private fun faces(faces: List<Face>, page: Int) = LinearLayout(context).apply {
-        orientation = LinearLayout.HORIZONTAL
-        contentDescription = faces.joinToString(", ") { it.name }
-        faces.forEachIndexed { n, face ->
-            val (ground, ink) = hues[face.hue] ?: (colour("well", R.color.well) to colour("ink", R.color.ink))
-            addView(text(face.letter, 11f, ink, bold = true).apply {
-                gravity = Gravity.CENTER
-                importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(ground)
-                    setStroke(dp(2), page)
-                }
-            }, LinearLayout.LayoutParams(dp(28), dp(28)).apply { if (n > 0) marginStart = -dp(7) })
-        }
     }
 
     private fun row(item: Item, ticked: Boolean, ink: Int, soft: Int, well: Int, card: Int): android.view.View {
@@ -320,25 +302,6 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
             background = rounded(well, 10, null)
             importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(20)).apply { marginStart = dp(8) })
-    }
-
-    /** The top of the page in a glow of two colours, as OpenTodo's pages, fading into the page. */
-    private class Glow(private val page: Int, private val one: Int, private val two: Int, private val tall: Int) : android.graphics.drawable.Drawable() {
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        override fun draw(canvas: android.graphics.Canvas) {
-            val w = bounds.width().toFloat()
-            canvas.drawColor(page)
-            for ((colour, x, y, alpha) in listOf(Quad(one, 0.12f, 0f, 0.22f), Quad(two, 0.95f, 0.08f, 0.13f))) {
-                val tint = android.graphics.Color.argb((alpha * 255).toInt(), android.graphics.Color.red(colour), android.graphics.Color.green(colour), android.graphics.Color.blue(colour))
-                paint.shader = android.graphics.RadialGradient(w * x, tall * y, w * 0.75f, tint, android.graphics.Color.TRANSPARENT, android.graphics.Shader.TileMode.CLAMP)
-                canvas.drawRect(0f, 0f, w, tall.toFloat(), paint)
-            }
-        }
-        override fun setAlpha(alpha: Int) = Unit
-        override fun setColorFilter(filter: android.graphics.ColorFilter?) = Unit
-        @Deprecated("Deprecated in Java")
-        override fun getOpacity() = android.graphics.PixelFormat.OPAQUE
-        private data class Quad(val colour: Int, val x: Float, val y: Float, val alpha: Float)
     }
 
     private fun text(value: String, size: Float, colour: Int, bold: Boolean = false) = TextView(context).apply {

@@ -18,7 +18,10 @@ struct ShellView: View {
             Color("LaunchBackground").ignoresSafeArea()
             VStack(spacing: 0) {
                 ZStack {
-                    WebViewBox(web: shell.web).ignoresSafeArea(.keyboard, edges: .bottom).accessibilityHidden(shell.shopping != nil)
+                    WebViewBox(web: shell.web).ignoresSafeArea(.keyboard, edges: .bottom).accessibilityHidden(shell.shopping != nil || shell.today != nil)
+                    if let shown = shell.today {
+                        TodayScreen(shown: shown, colours: shell.places?.colours ?? [:], hues: shell.places?.hues ?? [:]) { shell.tell($0) }
+                    }
                     if let shown = shell.shopping {
                         ShoppingScreen(shown: shown, colours: shell.places?.colours ?? [:], hues: shell.places?.hues ?? [:]) { shell.tell($0) }
                     }
@@ -84,6 +87,8 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
     @Published var keyboard = false
     /// Shopping as the app draws it; none for the page's own screen.
     @Published var shopping: ShoppingShown?
+    /// Today as the app draws it; none for the page's own screen.
+    @Published var today: TodayShown?
     let web: WKWebView
     private let origin: String
     private let bridge: Bridge
@@ -106,6 +111,7 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
         host.painted = { me?.painted = true }
         host.places = { json in if let places = Places.parse(json) { me?.places = places } }
         host.shopping = { json in me?.shopping = json.isEmpty ? nil : ShoppingShown.parse(json) }
+        host.today = { json in me?.today = json.isEmpty ? nil : TodayShown.parse(json) }
         bridge = Bridge(origin: origin, capabilities: Bridge.visible(phone: UIDevice.current.userInterfaceIdiom == .phone), host: host)
         bridge.attach(to: configuration)
         web = WKWebView(frame: .zero, configuration: configuration)
@@ -133,6 +139,7 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
         trouble = nil
         places = nil // the page says its places again once it has drawn
         shopping = nil
+        today = nil
         let url = address.flatMap(URL.init(string:)) ?? web.url ?? URL(string: origin)!
         web.load(URLRequest(url: url))
     }
@@ -191,6 +198,7 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
         trouble = code.map { untrusted.contains($0) } == true ? "setup_untrusted" : "trouble_no_answer"
         places = nil
         shopping = nil
+        today = nil
         painted = true
     }
 

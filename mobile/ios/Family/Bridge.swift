@@ -16,10 +16,11 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         var changeServer: () -> Void = {}
         var places: (String) -> Void = { _ in }
         var shopping: (String) -> Void = { _ in }
+        var today: (String) -> Void = { _ in }
     }
 
     /// On an iPhone the app draws the bar of places; an iPad keeps the page's rail.
-    static func visible(phone: Bool) -> [String] { ["screen", "notify", "server"] + (phone ? ["bar", "shopping"] : []) }
+    static func visible(phone: Bool) -> [String] { ["screen", "notify", "server"] + (phone ? ["bar", "shopping", "today"] : []) }
     static let hidden = ["notify", "background"]
     static let name = "familyShell"
 
@@ -68,6 +69,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
             changeServer: () => send('changeServer'),
             places: (json) => send('places', String(json)),
             shopping: (json) => send('shopping', String(json)),
+            today: (json) => send('today', String(json)),
           })
         })()
         """
@@ -100,6 +102,8 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
             if let text = arg as? String, text.count < 5_000 { self.host.places(text) }
         case "shopping" where can("shopping"):
             if let text = arg as? String, text.count < 200_000 { self.host.shopping(text) }
+        case "today" where can("today"):
+            if let text = arg as? String, text.count < 200_000 { self.host.today(text) }
         default: break
         }
         replyHandler(nil, nil)

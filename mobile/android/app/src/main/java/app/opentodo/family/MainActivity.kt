@@ -41,6 +41,7 @@ class MainActivity : AppCompatActivity(), Bridge.Host {
     private lateinit var root: View
     private lateinit var bar: TabBar
     private lateinit var shop: ShoppingScreen
+    private lateinit var day: TodayScreen
     private val main = Handler(Looper.getMainLooper())
     private var files: ValueCallback<Array<Uri>>? = null
     private var permissionAnswer: ((Boolean) -> Unit)? = null
@@ -67,6 +68,7 @@ class MainActivity : AppCompatActivity(), Bridge.Host {
         root = findViewById(R.id.root)
         bar = TabBar(findViewById(R.id.bar), { id -> openPlace(id) }) { tell(org.json.JSONObject().put("kind", "newChore")) }
         shop = ShoppingScreen(findViewById(R.id.shopping)) { intent -> tell(intent) }
+        day = TodayScreen(findViewById(R.id.today)) { intent -> tell(intent) }
         Insets.pad(root, window, findViewById(R.id.bar)) { bar.wanted }
         web = findViewById(R.id.web)
         cover = findViewById(R.id.cover)
@@ -126,6 +128,7 @@ class MainActivity : AppCompatActivity(), Bridge.Host {
     private fun load(url: String) {
         places("""{"places":[]}""") // the page says its places again once it has drawn
         shopping("")
+        today("")
         trouble.visibility = View.GONE
         web.visibility = View.VISIBLE
         web.loadUrl(url)
@@ -137,6 +140,7 @@ class MainActivity : AppCompatActivity(), Bridge.Host {
         web.visibility = View.INVISIBLE
         places("""{"places":[]}""")
         shopping("")
+        today("")
         painted()
     }
 
@@ -221,16 +225,28 @@ class MainActivity : AppCompatActivity(), Bridge.Host {
             root.requestApplyInsets()
             // New colours: the app's own screen takes them too.
             shop.recolour(bar.state?.colours ?: emptyMap(), bar.state?.hues ?: emptyMap())
+            day.recolour(bar.state?.colours ?: emptyMap(), bar.state?.hues ?: emptyMap())
         }
     }
 
     override fun shopping(json: String) {
         main.post {
             shop.show(json, bar.state?.colours ?: emptyMap(), bar.state?.hues ?: emptyMap())
-            // The page under it is not read out while the app's screen is on top.
-            web.importantForAccessibility =
-                if (shop.showing) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+            hidePage()
         }
+    }
+
+    override fun today(json: String) {
+        main.post {
+            day.show(json, bar.state?.colours ?: emptyMap(), bar.state?.hues ?: emptyMap())
+            hidePage()
+        }
+    }
+
+    /** The page under the app's own screen is not read out while that is on top. */
+    private fun hidePage() {
+        web.importantForAccessibility =
+            if (shop.showing || day.showing) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
     }
 
     /** What the person did on the app's screen, told to the page if it is still the home's. */

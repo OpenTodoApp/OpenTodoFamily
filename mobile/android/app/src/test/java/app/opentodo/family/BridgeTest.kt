@@ -8,7 +8,7 @@ class BridgeTest {
     @Test fun theScriptNamesTheVersionAndTheCapabilities() {
         val script = Bridge.script("0.6.0", Bridge.visible(true))
         assertTrue(script.contains("app: \"0.6.0\""))
-        assertTrue(script.contains("""["screen","notify","server","bar","shopping"]"""))
+        assertTrue(script.contains("""["screen","notify","server","bar","shopping","today"]"""))
         assertTrue(script.contains("bridge: 1"))
     }
 
@@ -23,6 +23,7 @@ class BridgeTest {
         assertTrue("bar" in Bridge.visible(true))
         assertFalse("bar" in Bridge.visible(false))
         assertFalse("shopping" in Bridge.visible(false))
+        assertFalse("today" in Bridge.visible(false))
         assertFalse("bar" in Bridge.HIDDEN)
     }
 
