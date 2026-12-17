@@ -1117,11 +1117,11 @@ test('settings on the shared screen, and when the address is set on the server',
   await screen.getByRole('link', { name: 'Settings', exact: true }).click()
   await expect(screen.getByRole('button', { name: 'Sign out' })).toBeVisible()
   await expect(screen.getByRole('heading', { level: 2 })).toHaveText([
+    'Language',
+    'Light or dark',
     'This device is for',
     'When nobody touches it',
     'Meals',
-    'Light or dark',
-    'Language',
     'About',
     'Support OpenTodo',
   ])
