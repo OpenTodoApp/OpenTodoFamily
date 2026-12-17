@@ -54,11 +54,9 @@ export function Cleaning() {
                       type="button"
                       aria-haspopup="dialog"
                       onClick={() => setOpen(a.id)}
-                      className="relative flex size-full min-h-32 flex-col gap-3 rounded-card bg-card p-3 text-left active:opacity-80"
+                      className="relative flex size-full flex-col gap-3 rounded-card bg-card p-3 text-left"
                     >
-                      <span className="grid size-11 place-items-center rounded-xl bg-well">
-                        <RoomIcon name={a.name} className="size-6 text-ink" />
-                      </span>
+                      <RoomIcon name={a.name} className="size-11 rounded-xl bg-well p-2.5 text-ink" />
                       <span className="min-w-0 px-1">
                         <span className="block font-semibold break-words">{a.name}</span>
                         <span className="block text-sm text-soft">{detail || t.toDo(0)}</span>
