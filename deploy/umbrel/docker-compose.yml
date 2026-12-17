@@ -10,7 +10,7 @@ services:
       PROXY_AUTH_ADD: "false"
 
   web:
-    image: ghcr.io/opentodoapp/opentodofamily:0.6.0
+    image: ghcr.io/opentodoapp/opentodofamily:0.6.0@sha256:7001014cd1592ed27081b60f27f17927e63173dae7dfb381105916fe5054b701
     # Umbrel's folders belong to this user.
     user: "1000:1000"
     restart: on-failure
