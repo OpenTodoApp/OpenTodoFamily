@@ -23,11 +23,11 @@ words already translated, which actions each row allows) and sends intents (`tak
 web app applies them through the same code as its own screens, so offline, double taps and Undo behave exactly as on the
 web. Where data lives in OpenTodo does not change.
 
-### D2. Copied from OpenTodo, not shared
+### D2. Built from OpenTodo's shells
 
-The shells start as a copy of OpenTodo's `mobile/android` and `mobile/ios`, with everything Family does not need removed
-(biometric unlock, Focus, calendars, urgent alarms). A shared library would tie two release calendars together; the copy
-is small and the contract (`mobile/contract`) is the part that matters. Bridge version 2 uses OpenTodo's schema format and
+Family now shares OpenTodo's server and release calendar, so the apps can be a second app target of OpenTodo's
+`mobile/android` and `mobile/ios` instead of a copy, without what Family does not need (biometric unlock, Focus, urgent
+alarms). Where the code lives is decided in `app-shells`. Bridge version 2 uses OpenTodo's schema format and
 generator, with Family's own views.
 
 ### D3. Which screens are native
@@ -38,14 +38,11 @@ is in the way.
 
 ### D4. Notifications without a relay
 
-Family is on each home's server, and Apple's push needs a key that cannot be given to every home.
+With OpenTodo as the server, the apps use OpenTodo's providers:
 
-- **Android:** UnifiedPush, as OpenTodo does; the server already sends Web Push messages, which is the same format.
-- **iPhone and iPad:** the daily one as a local notification the app schedules; "someone asks" and "you were answered"
-  through background refresh, about hourly, when iOS allows. Not immediate, and said so in the settings.
-
-A relay run by the project would be immediate, but it is a service to keep running and it contradicts "nothing from third
-parties". It is left for a later change, if homes ask for it.
+- **Android:** UnifiedPush, as OpenTodo's app does.
+- **iPhone and iPad:** OpenTodo's iPhone relay (`ios-push-relay`, content-free wake-ups) where the owner turned it on;
+  otherwise the daily one as a local notification and the others through background refresh, up to an hour late.
 
 ### D5. The shared tablet
 
