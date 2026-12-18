@@ -89,6 +89,16 @@ The code is in the log:
 docker logs family 2>&1 | grep code=
 ```
 
+### An account without a password
+
+An OpenTodo account that signs in with single sign-on has no password. It uses tokens instead, made in OpenTodo under
+**Settings → API tokens**:
+
+- **To connect the home**, choose **Use a token instead** and give a token with **admin** access. OpenTodoFamily uses it
+  for this setup only, makes the token it keeps for you (limited to the home's workspace), and deletes the admin token at
+  the end. The same works later wherever the password is asked for: sharing a list, adding someone, an invite link.
+- **To sign in**, choose **Use a token instead** and give a token limited to the home's workspace, with full access.
+
 ## Next
 
 - [Use https](server.md#https), so that phones can install the app, open it without a network and get notifications.

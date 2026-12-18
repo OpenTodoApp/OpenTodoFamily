@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 const files = [
   'src/i18n/en.ts',
   'src/i18n/it.ts',
+  'src/i18n/de.ts',
   'src/app/kitchenWords.ts',
   'src/app/pictureWords.ts',
   'src/live/copy.ts',

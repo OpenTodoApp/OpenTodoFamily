@@ -123,18 +123,33 @@ function WeekCardSetting() {
   const say = useSay()
   const { act, household, shared, allowed } = useSession()
   if (shared || !allowed('people')) return null
-  const it = t.lang === 'it'
+  const w = {
+    it: {
+      title: 'La settimana, in un’occhiata',
+      show: 'Mostra la settimana',
+      hint: 'Domenica sera e lunedì, in Oggi: com’è stata divisa, senza numeri.',
+      week: 'La settimana',
+    },
+    de: {
+      title: 'Die Woche auf einen Blick',
+      show: 'Die Woche zeigen',
+      hint: 'Am Sonntagabend und Montag, in Heute: wie sie geteilt war, ohne Zahlen.',
+      week: 'Die Woche',
+    },
+    en: {
+      title: 'The week at a glance',
+      show: 'Show the week',
+      hint: 'On Sunday evening and Monday, in Today: how it was shared, without numbers.',
+      week: 'The week',
+    },
+  }[t.lang]
   return (
-    <Group title={it ? 'La settimana, in un’occhiata' : 'The week at a glance'}>
+    <Group title={w.title}>
       <CheckField
-        label={it ? 'Mostra la settimana' : 'Show the week'}
-        hint={
-          it
-            ? 'Domenica sera e lunedì, in Oggi: com’è stata divisa, senza numeri.'
-            : 'On Sunday evening and Monday, in Today: how it was shared, without numbers.'
-        }
+        label={w.show}
+        hint={w.hint}
         on={!household.weekCardOff}
-        set={(on) => say(t.changed(it ? 'La settimana' : 'The week'), act({ type: 'setWeekCard', on }))}
+        set={(on) => say(t.changed(w.week), act({ type: 'setWeekCard', on }))}
       />
     </Group>
   )
@@ -178,6 +193,7 @@ export function Settings({
         options={[
           { value: 'it', label: 'Italiano' },
           { value: 'en', label: 'English' },
+          { value: 'de', label: 'Deutsch' },
         ]}
         onChange={setLang}
       />

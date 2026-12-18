@@ -145,6 +145,7 @@ export function Demo() {
               options={[
                 { value: 'it', label: 'Italiano' },
                 { value: 'en', label: 'English' },
+                { value: 'de', label: 'Deutsch' },
               ]}
               onChange={(l) => choose({ lang: l })}
             />

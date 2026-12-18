@@ -5,6 +5,7 @@ import type { Messages } from './en'
 const loaders = {
   it: () => import('./it').then((m) => m.it),
   en: () => import('./en').then((m) => m.en),
+  de: () => import('./de').then((m) => m.de),
 } satisfies Record<string, () => Promise<Messages>>
 export type Lang = keyof typeof loaders
 export const isLang = (name: string): name is Lang => Object.hasOwn(loaders, name)
@@ -13,7 +14,10 @@ const loaded: Partial<Record<Lang, Promise<Messages>>> = {}
 /** Waits for the words of a language, inside a Suspense. */
 export const useLanguage = (lang: Lang) => use((loaded[lang] ??= loaders[lang]()))
 
-export const browserLang = (): Lang => (navigator.language.toLowerCase().startsWith('it') ? 'it' : 'en')
+export const browserLang = (): Lang => {
+  const name = navigator.language.toLowerCase()
+  return name.startsWith('it') ? 'it' : name.startsWith('de') ? 'de' : 'en'
+}
 
 export const MessagesContext = createContext<Messages | null>(null)
 export function useMessages() {

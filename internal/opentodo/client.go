@@ -67,6 +67,8 @@ type Caller struct {
 	client  *Client
 	token   string
 	cookies []*http.Cookie
+	// once is the id of a token lent for one task, which SignOut deletes.
+	once string
 }
 
 // WithToken makes a caller that uses an access token.
@@ -183,16 +185,46 @@ func (c *Client) enter(ctx context.Context, path string, body any) (*SignIn, err
 	return &SignIn{User: got.User, Session: &Caller{client: c, cookies: answer.Cookies()}}, nil
 }
 
-// SignOut closes a session opened with a password.
+// SignOut closes a session opened with a password, or deletes a token that Lend took.
 func (c *Caller) SignOut(ctx context.Context) error {
+	if c.once != "" {
+		return c.RevokeToken(ctx, c.once)
+	}
 	_, err := c.do(ctx, http.MethodPost, "/auth/logout", nil, struct{}{}, nil)
 	return err
+}
+
+// Lent says whether this is a token that Lend took, which SignOut deletes.
+func (c *Caller) Lent() bool { return c.once != "" }
+
+// ErrNotAdmin is a token that cannot stand in for a password: it is not an API token with admin access.
+var ErrNotAdmin = errors.New("not an admin token")
+
+// Lend takes an admin token instead of a password, for an account that has none, such as one that signs in to OpenTodo
+// with single sign-on. Like a password session it can make tokens and share lists; SignOut deletes it.
+func (c *Client) Lend(ctx context.Context, token string) (*SignIn, error) {
+	caller := &Caller{client: c, token: token}
+	var got struct {
+		User User
+		Auth struct {
+			Method, Scope string
+			TokenID       string `json:"token_id"`
+		}
+	}
+	if _, err := caller.do(ctx, http.MethodGet, "/me", nil, nil, &got); err != nil {
+		return nil, err
+	}
+	if got.Auth.Method != "token" || got.Auth.Scope != "admin" || got.Auth.TokenID == "" || got.User.ID == "" {
+		return nil, ErrNotAdmin
+	}
+	caller.once = got.Auth.TokenID
+	return &SignIn{User: got.User, Session: caller}, nil
 }
 
 // Token is an access token. The secret is shown once, by NewToken.
 type Token struct{ ID, Secret string }
 
-// NewToken makes a token that reads and writes in one workspace only. It needs a password session.
+// NewToken makes a token that reads and writes in one workspace only. It needs a password session or an admin token.
 func (c *Caller) NewToken(ctx context.Context, name, workspaceID string) (*Token, error) {
 	var got struct {
 		Secret string
@@ -205,7 +237,7 @@ func (c *Caller) NewToken(ctx context.Context, name, workspaceID string) (*Token
 	return &Token{got.Token.ID, got.Secret}, nil
 }
 
-// RevokeToken ends a token. It needs a password session.
+// RevokeToken ends a token. It needs a password session, a full or admin token, or the token itself.
 func (c *Caller) RevokeToken(ctx context.Context, id string) error {
 	_, err := c.do(ctx, http.MethodDelete, "/tokens/"+url.PathEscape(id), nil, nil, nil)
 	return err

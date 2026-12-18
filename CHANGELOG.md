@@ -20,6 +20,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
   times, never as a count.
 - **Cleaning starts from the rooms**, as tiles with their picture, who looks after them and what they need; today's and
   the coming days' chores follow.
+- **An OpenTodo account without a password can connect the home.** One that signs in with single sign-on gives a token
+  with admin access instead, at setup and wherever the password is asked for. It is used once and deleted at the end
+  ([how](https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/install.md#an-account-without-a-password)).
+- **Family speaks German**, besides English and Italian: choose it in Settings, under you. Thanks to andreas-becker.
 
 ## 0.6.0 - 2026-12-17
 

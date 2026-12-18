@@ -13,8 +13,9 @@ import (
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
 )
 
-// setup connects the home to a workspace. It works inside the session that the owner's password opened, because an access
-// token cannot share lists; the session is closed at the end and never stored.
+// setup connects the home to a workspace. It works inside the session that the owner's password opened, or with an admin
+// token the owner gave instead, because a token limited to the workspace cannot share lists; the session is closed and
+// the admin token deleted at the end, and neither is stored.
 type setup struct {
 	mu   sync.Mutex
 	code string
@@ -109,6 +110,8 @@ func (s *Server) setupStart(w http.ResponseWriter, r *http.Request, _ *visitor) 
 		SetupCode string `json:"setupCode"`
 		Email     string `json:"email"`
 		Password  string `json:"password"`
+		// Token is an admin token, for an owner who signs in to OpenTodo without a password.
+		Token string `json:"token"`
 	}
 	if err := read(r, &in); err != nil {
 		return err
@@ -116,6 +119,13 @@ func (s *Server) setupStart(w http.ResponseWriter, r *http.Request, _ *visitor) 
 	return s.limited(w, r, func() error {
 		if err := s.checkCode(r, in.SetupCode); err != nil {
 			return err
+		}
+		if in.Token != "" {
+			got, err := s.openTodo.Lend(r.Context(), strings.TrimSpace(in.Token))
+			if err != nil {
+				return refused(err, errNotAdmin)
+			}
+			return s.setupOpen(w, r, got)
 		}
 		if in.Email == "" { // asks about the code alone
 			answer := map[string]any{"ok": true}

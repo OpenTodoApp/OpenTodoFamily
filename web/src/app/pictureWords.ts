@@ -58,6 +58,34 @@ const words = {
       package: 'Pacco',
     },
   },
+  de: {
+    picture: 'Bild',
+    pictureGuessed: 'Aus dem Titel erraten.',
+    pictureChosen: 'Für diese Hausarbeit ausgewählt.',
+    pictureNone: 'Keins passt zum Titel: wähle eins, sonst bleibt es ein leerer Rahmen.',
+    guessPicture: 'Aus dem Titel erraten',
+    pictureNames: {
+      utensils: 'Tisch',
+      'utensils-crossed': 'Abwasch',
+      'washing-machine': 'Wäsche',
+      shirt: 'Kleidung',
+      'trash-2': 'Müll',
+      sprout: 'Pflanzen',
+      'flower-2': 'Blumen',
+      'paw-print': 'Haustiere',
+      'bed-double': 'Bett',
+      'toy-brick': 'Spielzeug',
+      backpack: 'Schulranzen',
+      'book-open': 'Hausaufgaben',
+      bath: 'Bad',
+      'brush-cleaning': 'Putzen',
+      'chef-hat': 'Kochen',
+      refrigerator: 'Kühlschrank',
+      'shopping-cart': 'Einkauf',
+      car: 'Auto',
+      package: 'Paket',
+    },
+  },
 } satisfies Record<string, { pictureNames: Record<Picture, string> } & Record<string, unknown>>
 
-export const pictureWords = (lang: string) => words[lang === 'it' ? 'it' : 'en']
+export const pictureWords = (lang: string) => words[lang === 'it' || lang === 'de' ? lang : 'en']

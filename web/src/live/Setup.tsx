@@ -41,6 +41,8 @@ export default function Setup({
   const [where, setWhere] = useState<string>()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [way, setWay] = useState<'password' | 'token'>('password')
+  const [token, setToken] = useState('')
   const [challenge, setChallenge] = useState('')
   const [code, setCode] = useState('')
   const [recovery, setRecovery] = useState(false)
@@ -173,7 +175,7 @@ export default function Setup({
 
   if (!opened) {
     return (
-      <Page title={again ? t.repair : t.door.signIn} text={t.door.setupPassword}>
+      <Page title={again ? t.repair : t.door.signIn} text={way === 'token' ? t.door.setupToken : t.door.setupPassword}>
         <StepForm
           step={step}
           go={t.door.next}
@@ -182,13 +184,29 @@ export default function Setup({
               signedIn(
                 challenge
                   ? await call('POST', '/setup/code', { setupCode, challenge, code, recovery })
-                  : await call('POST', '/setup/start', { setupCode, email, password }),
+                  : await call(
+                      'POST',
+                      '/setup/start',
+                      way === 'token' ? { setupCode, token } : { setupCode, email, password },
+                    ),
               ),
             )
           }
         >
           {challenge ? (
             <CodeFields {...{ code, setCode, recovery, setRecovery }} />
+          ) : way === 'token' ? (
+            <div>
+              <TextField
+                label={t.door.adminToken}
+                type="password"
+                autoComplete="off"
+                value={token}
+                onChange={(e) => setToken(e.target.value)}
+                required
+              />
+              <p className="mt-2 text-sm text-soft">{t.door.adminTokenHint}</p>
+            </div>
           ) : (
             <>
               <TextField
@@ -210,6 +228,15 @@ export default function Setup({
             </>
           )}
         </StepForm>
+        {!challenge && (
+          <Button
+            kind="quiet"
+            onClick={() => setWay(way === 'password' ? 'token' : 'password')}
+            className="-mt-3 self-center"
+          >
+            {way === 'password' ? t.door.useToken : t.door.usePassword}
+          </Button>
+        )}
         {onCancel && (
           <Button kind="quiet" onClick={onCancel} className="-mt-3 self-center">
             {t.door.goBack}

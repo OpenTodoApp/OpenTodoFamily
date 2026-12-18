@@ -456,6 +456,9 @@ export const it: Messages = {
     usePassword: 'Usa la password',
     token: 'Token di OpenTodo',
     tokenHint: 'In OpenTodo: Impostazioni, token API. Limitalo allo spazio di casa, con accesso completo.',
+    adminToken: 'Token di amministrazione di OpenTodo',
+    adminTokenHint:
+      'Per un account senza password, per esempio con accesso tramite single sign-on. In OpenTodo: Impostazioni, token API, con accesso da amministratore. Serve adesso e poi viene cancellato.',
     code: 'Codice',
     codeHint: 'Dalla tua app di autenticazione',
     useRecovery: 'Usa un codice di recupero',
@@ -473,6 +476,7 @@ export const it: Messages = {
     setupIntro: 'OpenTodoFamily lavora sopra uno spazio di OpenTodo. Collega il tuo una volta, per chiunque ci vive.',
     setupPassword:
       'Il tuo account OpenTodo, quello a cui appartiene lo spazio. La password serve adesso e non viene conservata.',
+    setupToken: 'Il tuo account OpenTodo, quello a cui appartiene lo spazio.',
     whichHome: 'Quale spazio è la tua casa?',
     noHome: 'Non hai ancora uno spazio tuo. Creane uno in OpenTodo, invita chi vive con te e torna qui.',
     willMake: 'Riceve queste liste in OpenTodo, per chi vive qui:',
@@ -570,6 +574,7 @@ export const it: Messages = {
     not_yours: 'Non spetta a te deciderlo.',
     wrong_password: 'La password non è giusta.',
     password_needed: 'Serve la tua password di OpenTodo.',
+    not_admin: 'OpenTodo non accetta questo token, oppure non ha accesso da amministratore.',
     not_shared: 'La lista c’è, ma non è stato possibile condividerla.',
     not_added: 'Non è riuscito. Riprova.',
     repeats: 'Si ripete in OpenTodo. Modificalo lì.',
