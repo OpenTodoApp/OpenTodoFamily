@@ -7,9 +7,10 @@ import { sees } from '../household/lists'
 import type { Day, Meal, Seers } from '../household/types'
 import type { Surface } from './surface'
 
-/** A password, or what follows it when the account has a second factor. */
+/** A password, or what follows it when the account has a second factor, or an admin token for an account without one. */
 export interface Proof {
   password?: string
+  token?: string
   challenge?: string
   code?: string
   recovery?: boolean
