@@ -77,7 +77,10 @@ the code to connect it.
 ## With an OpenTodo you already have
 
 Open the OpenTodoFamily address. It asks for the setup code (from the home network it does not), then where your
-OpenTodo is: its address as this server reaches it. Sign in with the account that owns the workspace of your home, choose
+OpenTodo is: its address as this server reaches it. You can type it, or choose **Scan the code from OpenTodo** and point
+the camera at the code OpenTodo shows in **Settings → Account → Security**, under **Connect an app** (OpenTodo after
+1.23.1). The camera works in browsers that read codes, such as Chrome on Android, and only over `https` or on the same
+computer; elsewhere, copy the address from there. Sign in with the account that owns the workspace of your home, choose
 it, say which of its members live with you, and look at the lists it is going to make there.
 
 The code is in the log:
