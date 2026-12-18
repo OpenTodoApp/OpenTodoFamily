@@ -52,6 +52,20 @@ var languages = map[string]words{
 		aisles: map[string]string{"produce": "Frutta e verdura", "bakery": "Pane", "dairy": "Latticini e uova", "meat": "Carne e pesce",
 			"pantry": "Dispensa", "frozen": "Surgelati", "drinks": "Bevande", "household": "Per la casa", "personal": "Igiene"},
 	},
+	"de": {
+		chores: "Hausarbeiten", people: "Personen", shopping: "Einkauf", holders: "Wer sich um was kümmert", roles: "Rollen",
+		role: "Rolle", may: "Darf ändern", mayPeople: "Personen", mayChores: "Hausarbeiten",
+		who: "Wer", asked: "Übergabe", drawing: "Zeichnung", colour: "Farbe", quantity: "Menge",
+		choresNote: "Die Hausarbeiten des Zuhauses. OpenTodoFamily zeigt sie auch.",
+		peopleNote: "Die Personen des Zuhauses, und wie OpenTodoFamily sie zeigt.",
+		meals:      "Essen", ingredients: "Zutaten", method: "Zubereitung", turns: "Reihum", away: "Weg",
+		dates: "Termine", since: "Seit", birthdayOf: "Geburtstag von", birthday: "Geburtstag von %s",
+		picture: "Bild", place: "Platz",
+		mealsNote: "Was es an welchem Tag zu essen gibt, und die Rezepte des Zuhauses als Notizen. OpenTodoFamily zeigt sie auch.",
+		mealtimes: []string{"Frühstück", "Mittagessen", "Abendessen"},
+		aisles: map[string]string{"produce": "Obst und Gemüse", "bakery": "Brot", "dairy": "Milchprodukte und Eier", "meat": "Fleisch und Fisch",
+			"pantry": "Vorrat", "frozen": "Tiefkühl", "drinks": "Getränke", "household": "Für den Haushalt", "personal": "Pflege"},
+	},
 }
 
 var aisleOrder = []string{"produce", "bakery", "dairy", "meat", "pantry", "frozen", "drinks", "household", "personal"}

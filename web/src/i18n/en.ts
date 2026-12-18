@@ -21,7 +21,7 @@ const span = (from: Day, to: Day) =>
   )
 
 export const en = {
-  lang: 'en' as 'it' | 'en',
+  lang: 'en' as 'it' | 'en' | 'de',
   nav: 'Main',
   today: 'Today',
   shopping: 'Shopping',

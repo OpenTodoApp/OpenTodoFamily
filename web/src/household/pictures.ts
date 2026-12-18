@@ -24,28 +24,43 @@ export const pictures = [
 export type Picture = (typeof pictures)[number]
 
 /**
- * Words people use, in both languages, the more particular first: "lavastoviglie" before
+ * Words people use, in each language, the more particular first: "lavastoviglie" before
  * "lava", "water the plants" before water.
  */
 const known: [RegExp, Picture][] = [
-  [/lavastovigli|stovigli|piatt|dishwasher|dishes|washing.up/, 'utensils-crossed'],
-  [/apparecchi|sparecchi|tavol|table|lunch ?box/, 'utensils'],
-  [/piant|fiori|annaffi|giardin|orto|plant|flower|garden|lawn|prato/, 'sprout'],
-  [/bucat|lavatric|stend|panni|laundry|washing|hang/, 'washing-machine'],
-  [/vestit|pieg|stir|cassett|clothes|fold|iron|wardrobe|armadio/, 'shirt'],
-  [/spazzatur|rifiut|immondizi|pattumier|differenziat|vetro|carta|plastic|bin|rubbish|trash|recycl|glass/, 'trash-2'],
-  [/gatt|cane|cani|pesc|criceto|lettier|ciotol|animal|cat\b|dog|fish|pet|litter|feed|walk/, 'paw-print'],
-  [/lett[oi]|bed/, 'bed-double'],
-  [/giocattol|giochi|lego|camerett|toys?\b|tidy|riordin/, 'toy-brick'],
-  [/zain|cartell|school ?bag|backpack/, 'backpack'],
-  [/compit|legg|studi|homework|read|study|practi/, 'book-open'],
-  [/bagn|docci|lavandin|wc|water|toilet|bath|shower|sink/, 'bath'],
-  [/pulis|spazz|scop|aspir|polver|pavimen|mocio|clean|sweep|mop|vacuum|hoover|dust|floor/, 'brush-cleaning'],
-  [/frigo|fridge/, 'refrigerator'],
-  [/cucin|fornell|forno|cena|pranzo|colazion|kitchen|hob|oven|stove|cook|dinner|lunch|breakfast|bake/, 'chef-hat'],
-  [/spesa|compr|supermerc|shop|buy|groceries/, 'shopping-cart'],
-  [/pacc|posta|parcel|post office|package/, 'package'],
-  [/accompagn|riprend|porta |macchin|auto\b|drive|pick up|drop off|car\b/, 'car'],
+  [/lavastovigli|stovigli|piatt|dishwasher|dishes|washing.up|abwasch|geschirr|spülmaschine|spülen/, 'utensils-crossed'],
+  [/apparecchi|sparecchi|tavol|table|lunch ?box|tisch|brotdose|pausenbrot/, 'utensils'],
+  [/piant|fiori|annaffi|giardin|orto|plant|flower|garden|lawn|prato|pflanz|blume|gieß|garten|rasen|beet/, 'sprout'],
+  [/bucat|lavatric|stend|panni|laundry|washing|hang|(?<!bett)wäsche|waschmaschine|aufhäng/, 'washing-machine'],
+  [/vestit|pieg|stir|cassett|clothes|fold|iron|wardrobe|armadio|kleid|falten|bügel/, 'shirt'],
+  [
+    /spazzatur|rifiut|immondizi|pattumier|differenziat|vetro|carta|plastic|bin|rubbish|trash|recycl|glass|müll|abfall|tonne|altpapier|altglas|gelbe/,
+    'trash-2',
+  ],
+  [
+    /gatt|cane|cani|pesc|criceto|lettier|ciotol|animal|cat\b|dog|fish|pet|litter|feed|walk|katze|hund|fisch|hamster|katzenklo|fütter|gassi|haustier/,
+    'paw-print',
+  ],
+  [/lett[oi]|bed|bett/, 'bed-double'],
+  [/giocattol|giochi|lego|camerett|toys?\b|tidy|riordin|spielzeug|spielsachen|kinderzimmer/, 'toy-brick'],
+  [/zain|cartell|school ?bag|backpack|ranzen|schultasche|rucksack/, 'backpack'],
+  [/compit|legg|studi|homework|read|study|practi|hausaufgabe|lesen|lernen|üben/, 'book-open'],
+  [
+    /bagn|docci|lavandin|wc|water|toilet|bath|shower|sink|\bbad\b|badezimmer|dusche|waschbecken|klo\b|toilette|wanne/,
+    'bath',
+  ],
+  [
+    /pulis|spazz|scop|aspir|polver|pavimen|mocio|clean|sweep|mop|vacuum|hoover|dust|floor|putz|fegen|kehren|saug|staub|wisch|boden/,
+    'brush-cleaning',
+  ],
+  [/frigo|fridge|kühlschrank/, 'refrigerator'],
+  [
+    /cucin|fornell|forno|cena|pranzo|colazion|kitchen|hob|oven|stove|cook|dinner|lunch|breakfast|bake|koch|essen|frühstück|backen/,
+    'chef-hat',
+  ],
+  [/spesa|compr|supermerc|shop|buy|groceries|einkauf|kaufen|supermarkt/, 'shopping-cart'],
+  [/pacc|posta|parcel|post office|package|paket|\bpost\b/, 'package'],
+  [/accompagn|riprend|porta |macchin|auto\b|drive|pick up|drop off|car\b|bringen|abholen|fahren/, 'car'],
 ]
 
 /** The chosen picture, or the one the title or else the room suggests; none when nothing does. */

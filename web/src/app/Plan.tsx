@@ -34,6 +34,15 @@ const usual: Record<Lang, Usual[]> = {
     ['Hall', [['Floor', 7], ['Shoes tidied', 7]]],
     ['Laundry', [['Floor', 14], ['Washing machine filter', 60]]],
   ],
+  de: [
+    ['Küche', [['Herd', 3], ['Boden', 7], ['Kühlschrank', 30], ['Backofen', 60], ['Dunstabzug', 180]]],
+    ['Bad', [['Waschbecken und WC', 7], ['Dusche', 7], ['Frische Handtücher', 7], ['Spiegel', 14]]],
+    ['Wohnzimmer', [['Staubsaugen', 7], ['Staubwischen', 14], ['Fenster', 60]]],
+    ['Schlafzimmer', [['Staubsaugen', 7], ['Bettwäsche', 14], ['Unter dem Bett', 30]]],
+    ['Kinderzimmer', [['Spielzeug aufräumen', 3], ['Staubsaugen', 7], ['Bettwäsche', 14]]],
+    ['Flur', [['Boden', 7], ['Schuhe aufräumen', 7]]],
+    ['Waschküche', [['Boden', 14], ['Flusensieb der Waschmaschine', 60]]],
+  ],
 }
 
 interface Planned {

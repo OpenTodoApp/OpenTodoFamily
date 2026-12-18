@@ -18,6 +18,17 @@ const mia: Person = { id: 'mia', name: 'Mia', icon: 'sailboat', hue: 'pink', acc
 
 const sectionIds = ['produce', 'bakery', 'dairy', 'meat', 'pantry', 'frozen', 'drinks', 'household', 'personal']
 const aisleNames: Record<Lang, string[]> = {
+  de: [
+    'Obst und Gemüse',
+    'Brot',
+    'Milchprodukte und Eier',
+    'Fleisch und Fisch',
+    'Vorrat',
+    'Tiefkühl',
+    'Getränke',
+    'Für den Haushalt',
+    'Pflege',
+  ],
   it: [
     'Frutta e verdura',
     'Pane',

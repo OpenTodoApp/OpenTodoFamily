@@ -1,7 +1,7 @@
 import { X } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { Household, Person, Week } from '../household/types'
-import { useMessages } from '../i18n'
+import { type Lang, useMessages } from '../i18n'
 import { Button, IconButton, Sheet } from '../ui/controls'
 import { Face, FacePicker } from '../ui/Face'
 import { Card } from '../ui/layout'
@@ -9,8 +9,25 @@ import { useSay } from '../ui/Toast'
 import { useSession } from './context'
 
 /** Its words, apart: Today loads the card only on Sunday evening and Monday. */
-export const weekWords = (lang: 'en' | 'it') => {
+export const weekWords = (lang: Lang) => {
   const list = (names: string[]) => new Intl.ListFormat(lang).format(names)
+  if (lang === 'de')
+    return {
+      title: 'Die Woche',
+      doing: 'Machen',
+      thinking: 'Denken',
+      much: { most: 'das meiste', some: 'einiges', little: 'wenig' },
+      oneSide: 'Diese Woche lag das Denken fast ganz an einer Stelle. Etwas abzugeben?',
+      shared: 'Die Woche war gut geteilt.',
+      counts: 'Jeder Teil zählt, auch das Denken.',
+      take: 'Ich übernehme etwas',
+      offered: (a: string) => `Du hast angeboten, dich um ${a} zu kümmern`,
+      thanks: 'Danke',
+      thankWho: 'Wem sagst du danke?',
+      thanked: (p: string) => `Zu ${p} gesagt`,
+      close: 'Woche schließen',
+      list,
+    }
   return lang === 'it'
     ? {
         title: 'La settimana',
