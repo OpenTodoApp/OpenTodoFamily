@@ -858,7 +858,7 @@ test.describe('Meals', () => {
     await nextWeek(page)
     await expect(days(page)).toHaveCount(7)
     await days(page)
-      .nth(2)
+      .nth(3)
       .getByRole('button', { name: /add a meal/ })
       .click()
     const sheet = page.getByRole('dialog')
@@ -867,7 +867,7 @@ test.describe('Meals', () => {
     await sheet.getByRole('button', { name: 'Leftovers' }).click()
     await expect(sheet).not.toContainText('Who cooks?')
     await page.keyboard.press('Escape')
-    await expect(days(page).nth(2)).toContainText('Leftovers')
+    await expect(days(page).nth(3)).toContainText('Leftovers')
   })
 
   test('a recipe is written, found, renamed and removed', async ({ page }) => {
