@@ -9,16 +9,18 @@ const tablet = { width: 1180, height: 820 }
 const openDay = (page: Page) => page.getByRole('button', { name: 'The day', expanded: false }).first().click()
 
 test.describe('The day beside the chores', () => {
-  const morning = async (page: Page, hour = 9) => {
+  const morning = async (page: Page, hour = 9, midweek = false) => {
     const at = new Date()
     at.setHours(hour, 0, 0, 0)
+    // From Sunday evening to Monday the week's card comes first on Today: a Wednesday is an ordinary day.
+    if (midweek) at.setDate(at.getDate() + ((3 - at.getDay() + 7) % 7))
     await page.clock.setFixedTime(at)
   }
   const day = (page: Page) => page.getByRole('region', { name: 'The day' })
 
   test('on a phone it is a line of pills, and the first chore is in view', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
-    await morning(page)
+    await morning(page, 9, true)
     await open(page, 'sample=generations')
     await expect(page.getByRole('button', { name: /^Done: Pick up/ })).toBeInViewport({ ratio: 1 })
     const pills = page.getByRole('list', { name: 'The day' })
