@@ -30,7 +30,7 @@ export default function AppToday({
   onSheet: () => void
 }) {
   const t = useMessages()
-  const { household, today, surface } = useSession()
+  const { household, today, surface, store } = useSession()
   const below = useBelow()
   const { next, meal } = useDayline(useNow())
   const said = useSaid()
@@ -61,7 +61,9 @@ export default function AppToday({
   const latest = useRef<(intent: Intent) => void>(() => {})
   useEffect(() => {
     latest.current = (intent) => {
-      const chore = household.chores.find((c) => c.id === ('id' in intent && intent.id) && !c.finished)
+      // A chore added a moment ago may have its server's id by now.
+      const id = 'id' in intent && store.idNow(intent.id)
+      const chore = household.chores.find((c) => c.id === id && !c.finished)
       if (intent.kind === 'tick' && chore) rows.tick(chore)
       else if (intent.kind === 'take' && chore) rows.take(chore)
       else if (intent.kind === 'chore' && chore) {
