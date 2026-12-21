@@ -1,9 +1,10 @@
 package household
 
 import (
-	"os"
 	"testing"
 	"time"
+
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
 )
 
 func TestWeekFrom(t *testing.T) {
@@ -39,8 +40,10 @@ func TestLoad(t *testing.T) {
 		f.Errorf("%+v", l.Lately)
 	}
 
-	// Who added what, when OpenTodo says it.
-	if os.Getenv("OTF_TEST_CREATED_BY") == "" {
+	// Who added what, when OpenTodo says it (created_by, since OpenTodo 1.25).
+	var task opentodo.Task
+	f.ot.Get(f.T, f.ot.Ari, "/tasks/"+bins, &task)
+	if task.CreatedBy == "" {
 		if l.Week != nil {
 			f.Errorf("a week without knowing who added things: %+v", l.Week)
 		}
