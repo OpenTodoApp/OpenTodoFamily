@@ -79,6 +79,7 @@ export const it: Messages = {
   taken: (c) => `${c}: per oggi ci pensi tu`,
   given: (c) => `${c}: oggi può farlo chiunque`,
   ticked: (c) => `${c}: fatto`,
+  stars: (n) => (n === 1 ? '1 stella' : `${n} stelle`),
   since: (days, day) => (days === 1 ? 'da ieri' : days < 7 ? `da ${weekday(day)}` : 'da un po’'),
   on: (days, day) => (days === 1 ? 'domani' : weekday(day)),
   doneMeans: 'Fatto significa',

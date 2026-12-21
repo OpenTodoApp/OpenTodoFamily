@@ -267,6 +267,8 @@ type ChoreInput struct {
 	Picture string `json:"picture"`
 	// Turns are the people who do it one after the other, in this order; HolderID then says whose turn it is.
 	Turns []string `json:"turns"`
+	// Stars is what it is worth, 1 to 10, or 0 for nothing said; nil leaves it as it is.
+	Stars *int `json:"stars"`
 }
 
 func (m *Home) properties(ctx context.Context, by Actor, v *view, in *ChoreInput) (map[string]any, error) {
@@ -298,6 +300,17 @@ func (m *Home) properties(ctx context.Context, by Actor, v *view, in *ChoreInput
 			return nil, err
 		}
 		p["fields"].(map[string]any)[v.lists.Picture] = orNull(in.Picture)
+	}
+	if in.Stars != nil {
+		if *in.Stars < 0 || *in.Stars > maxStars {
+			return nil, errMissing
+		}
+		if *in.Stars > 0 || v.lists.Stars != "" {
+			if err := m.fieldOf(ctx, by, v, &v.lists.Stars, v.lists.Chores, say(v.lists.Lang).stars, "number"); err != nil {
+				return nil, err
+			}
+			p["fields"].(map[string]any)[v.lists.Stars] = orZero(*in.Stars)
+		}
 	}
 	if in.Day != "" {
 		if _, err := time.Parse(time.DateOnly, in.Day); err != nil {
@@ -398,7 +411,8 @@ func (m *Home) changeChore(ctx context.Context, by Actor, choreID string, say fu
 
 // input is what a person would say to make the chore as it is.
 func (c *Chore) input() ChoreInput {
-	return ChoreInput{Title: c.Title, Day: c.Day, HolderID: c.HolderID, AreaID: c.AreaID, Repeat: c.Repeat, DoneMeans: c.DoneMeans, Picture: c.Picture, Turns: c.Turns}
+	stars := c.Stars
+	return ChoreInput{Title: c.Title, Day: c.Day, HolderID: c.HolderID, AreaID: c.AreaID, Repeat: c.Repeat, DoneMeans: c.DoneMeans, Picture: c.Picture, Turns: c.Turns, Stars: &stars}
 }
 
 // RemoveChore moves a chore to OpenTodo's trash.

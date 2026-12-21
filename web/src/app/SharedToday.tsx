@@ -13,6 +13,7 @@ import { useOneTap } from '../ui/useOneTap'
 import { useChoreActions, WhoDidIt } from './ticking'
 import { useSession } from './context'
 import { kitchenWords } from './kitchenWords'
+import { StarMark, StarsSheet, starWords } from './Stars'
 
 const One = lazy(() => import('./One'))
 
@@ -29,6 +30,7 @@ export default function SharedToday({ requests: cards }: { requests: React.React
   const [single, setSingle] = useState<string>()
   const [asking, setAsking] = useState<string>()
   const [requests, setRequests] = useState(false)
+  const [stars, setStars] = useState(false)
   const day = dayFor(household, personId, today)
   const due = [...day.mine, ...day.anyones, ...day.others]
   const people = inSharedOrder(household.people)
@@ -105,7 +107,7 @@ export default function SharedToday({ requests: cards }: { requests: React.React
           </ul>
         </section>
       )}
-      {(finished.length > 0 || waiting.length > 0) && (
+      {(finished.length > 0 || waiting.length > 0 || household.stars) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-card bg-card px-4 py-2">
           {finished.length > 0 && (
             <p className="flex min-h-12 items-center gap-3">
@@ -131,8 +133,21 @@ export default function SharedToday({ requests: cards }: { requests: React.React
               <ChevronRight aria-hidden className="size-5" strokeWidth={1.75} />
             </button>
           )}
+          {household.stars && (
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => setStars(true)}
+              className={`flex min-h-12 items-center gap-2 font-medium text-link ${waiting.length ? '' : 'ml-auto'}`}
+            >
+              <StarMark />
+              {starWords(t.lang).stars}
+              <ChevronRight aria-hidden className="size-5" strokeWidth={1.75} />
+            </button>
+          )}
         </div>
       )}
+      {stars && <StarsSheet onClose={() => setStars(false)} />}
       {requests && waiting.length > 0 && (
         <Sheet title={t.requests} onClose={() => setRequests(false)}>
           {cards}

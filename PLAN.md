@@ -77,8 +77,11 @@ I turni usano quelli di OpenTodo tra persone con account. Tra persone senza acco
 
 ### Stelle, spente all'inizio
 - **Insieme**, proposto per primo: tutte verso un obiettivo comune.
-- **Personali:** ognuno raccoglie le sue e sceglie un premio, approvato da chi ha il permesso.
-- Il valore si decide prima. Non si tolgono per punizione. Nessuna classifica. Niente soldi.
+- **Personali** (change `chore-points`, deciso il 21 dicembre): una casa le accende in Impostazioni. Ogni faccenda vale
+  da 1 a 10 stelle (1 se nessuno lo dice), e le stelle vanno a chi la fa. Ognuno vede le sue e quelle degli altri:
+  questa settimana, questo mese, in tutto, nell'ordine della casa. Ovunque: telefono, computer, tablet di casa, app.
+- Il valore si decide prima. Non si tolgono per punizione. Nessuna classifica. Nessun premio né soldi nell'app: quello
+  che una famiglia ne fa, anche una paghetta, resta fuori da Family.
 
 ### Poi
 - Quindici minuti a settimana: cosa pesa, cosa passa di mano.
@@ -180,7 +183,9 @@ Proposte dopo la 1, sulla stessa ricerca e su ciò che il piano aveva lasciato i
 - **B, fatta il 16 dicembre:** «Una settimana a testa»: un ambito passa da solo a un'altra persona ogni lunedì, anche con l'app chiusa.
 - **C, fatta il 16 dicembre:** la scheda della settimana (la 6), con «Prendo io qualcosa» (una proposta a chi tiene l'ambito) e «Grazie» (detto una volta nell'Oggi dell'altro). Per il «pensare» serve che OpenTodo dica chi ha creato un'attività (`created_by`): pull request in OpenTodo; con un OpenTodo più vecchio la scheda non compare.
 
-**Da decidere:** le stelle personali (sezione 4) contraddicono il «no» ai punti che comprano premi. La 9 costruisce solo quelle insieme.
+**Deciso il 21 dicembre:** le stelle personali (sezione 4) si fanno, spente di base, senza premi né soldi nell'app (change
+`chore-points`, issue #18, proposta di tioan). Per le case che le accendono valgono meno tre regole: «una spunta, una
+stella» del barattolo, «mai un numero accanto a un nome» e «niente da raccogliere» alla fine delle proprie faccende.
 
 ### Le app native (17 dicembre)
 
@@ -198,7 +203,8 @@ Ogni schermata nativa si sceglie prima: due o tre prototipi cliccabili, sceglie 
 
 **Più avanti, se servono:** testo, email, foto o voce da confermare; ricette da un link; calendario in sola lettura; più case per la stessa persona. L'AI solo con un fornitore scelto dall'admin, spenta di base.
 
-**Mai:** dispensa, budget, posizione delle persone, chat, carte e paghette, assistente autonomo.
+**Mai:** dispensa, budget, posizione delle persone, chat, carte e paghette dentro l'app, assistente autonomo. Le stelle
+personali non hanno importi: se una casa ci lega una paghetta, lo fa fuori da Family.
 
 ## 6. Dove stanno i dati in OpenTodo
 
@@ -214,6 +220,7 @@ Ogni schermata nativa si sceglie prima: due o tre prototipi cliccabili, sceglie 
 | Spesa | Lista riutilizzabile, corsie come sezioni |
 | Altre liste | Un progetto ciascuna, condiviso con chi la vede |
 | Pasti | Progetto "Pasti": una sezione per pasto, una voce con data; le ricette sono note |
+| Stelle personali | Campo numerico "Stelle" su "Faccende" (1-10, vuoto = 1), copiato da OpenTodo su ogni giorno fatto; il conto per persona si somma dalle faccende fatte, non si salva; l'interruttore è configurazione di Family |
 | Stelle, insieme | Una voce senza data nella sezione "Stelle" di "Faccende": titolo = l'obiettivo, campo "Stelle" = quante; le stelle si contano dalle faccende fatte da quando c'è |
 
 ## 7. Architettura

@@ -6,7 +6,10 @@ does not add it up.
 
 **One tick, one star.** A value for each chore would have to be agreed, argued about and kept fair, and would teach
 that a chore is worth what it pays. So every chore counts one, large or small, and the home only agrees on the size of the
-jar. A ride to school counts as any chore. Shopping, meals and dates do not count: they are not chores.
+jar. A ride to school counts as any chore. Shopping, meals and dates do not count: they are not chores. Amended on
+21 December 2026: a home that turns on each person's stars (`chore-points`) gives chores a value of 1 to 10, and then a
+chore puts its value in the jar, so that a star is the same thing everywhere. The jar still never shows a person. The
+goal's entry reuses the field "Stars" of the chores for how many it takes, and is never counted as a chore done.
 
 **The size, suggested.** When a goal is set, Family proposes how many stars: the chores the home did in the last seven days,
 rounded to the nearest five, at least ten. A new home without history gets twenty. It can be changed: a home that wants a

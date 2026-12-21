@@ -70,3 +70,24 @@ func (s *Store) SetWeekCardOff(ctx context.Context, off bool) error {
 	_, err := s.db.ExecContext(ctx, "INSERT INTO settings VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value", weekCardSetting, []byte(v))
 	return err
 }
+
+const starsSetting = "stars on"
+
+// StarsOn says whether the home turned each person's stars on.
+func (s *Store) StarsOn(ctx context.Context) (bool, error) {
+	v, err := s.setting(ctx, starsSetting)
+	if errors.Is(err, ErrNotFound) {
+		return false, nil
+	}
+	return string(v) == "1", err
+}
+
+// SetStarsOn turns them on for the home, or off again.
+func (s *Store) SetStarsOn(ctx context.Context, on bool) error {
+	v := "0"
+	if on {
+		v = "1"
+	}
+	_, err := s.db.ExecContext(ctx, "INSERT INTO settings VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value", starsSetting, []byte(v))
+	return err
+}

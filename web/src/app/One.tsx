@@ -9,6 +9,7 @@ import { Button, IconButton } from '../ui/controls'
 import { useOneTap } from '../ui/useOneTap'
 import { useSession } from './context'
 import { kitchenWords } from './kitchenWords'
+import { StarMark, starWords } from './Stars'
 
 /**
  * One's own chores of today, one by one, with nothing else on the screen. On a shared screen, `who`
@@ -99,6 +100,12 @@ export default function One({ onClose, who }: { onClose: () => void; who?: strin
             <div className="arrives flex flex-col items-center gap-5 text-center">
               <Face person={someone} size="xxl" />
               <h2 className="text-5xl font-semibold tracking-tight text-balance">{t.allDoneName(someone.name)}</h2>
+              {household.stars && (
+                <p className="flex items-center gap-2 text-2xl font-medium">
+                  <StarMark className="size-7" />
+                  {t.stars(household.stars.week[someone.id] ?? 0)} {starWords(t.lang).week}
+                </p>
+              )}
               <p className="text-lg text-soft">{t.backSoon}</p>
             </div>
           ) : (

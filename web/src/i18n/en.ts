@@ -82,6 +82,7 @@ export const en = {
   taken: (c: string) => `${c} is yours for today`,
   given: (c: string) => `${c} is anyone’s today`,
   ticked: (c: string) => `${c}: done`,
+  stars: (n: number) => (n === 1 ? '1 star' : `${n} stars`),
   since: (days: number, day: Day) =>
     days === 1 ? 'from yesterday' : days < 7 ? `from ${weekday(day)}` : 'from a while ago',
   on: (days: number, day: Day) => (days === 1 ? 'tomorrow' : weekday(day)),

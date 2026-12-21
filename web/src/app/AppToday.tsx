@@ -6,6 +6,7 @@ import { useSaid } from '../ui/Toast'
 import { useBelow, type useChoreRows } from './chores'
 import { useSession } from './context'
 import type { Intent } from './surface'
+import { starWords } from './Stars'
 import { todayView } from './todayView'
 import { useDayline, useNow } from './useDayline'
 
@@ -30,7 +31,8 @@ export default function AppToday({
   onSheet: () => void
 }) {
   const t = useMessages()
-  const { household, today, surface, store } = useSession()
+  const { household, today, surface, store, personId } = useSession()
+  const stars = household.stars && starWords(t.lang)
   const below = useBelow()
   const { next, meal } = useDayline(useNow())
   const said = useSaid()
@@ -45,6 +47,8 @@ export default function AppToday({
       brief: [
         next && { above: [next.from, next.who?.name], text: next.title },
         meal && { above: [meal.name, meal.cook?.name], text: meal.dish },
+        // Tapped, the page's Today, where the row opens everyone's stars.
+        stars && { above: [stars.yours], text: `${t.stars(household.stars!.week[personId] ?? 0)} ${stars.week}` },
       ].filter((b) => !!b),
       said,
     })

@@ -46,7 +46,9 @@ becoming a scoreboard and without asking anyone to organise a meeting.
 
 ## Out of scope
 
-- A score, a ranking, a number beside a name, a history by person, an export: never, also not in Settings.
+- A score, a ranking, a number beside a name, a history by person, an export: never, also not in Settings. Amended on
+  21 December 2026: a home that turns on each person's stars (`chore-points`) sees a number of stars beside each name,
+  in the home's order; a ranking, a history by person and an export stay out.
 - Rewards, stars for a person (that is `stars-together`, which counts the home only).
 - Anything on the shared screen: the suggestion and the card are on a person's own phone only.
 - A new kind of notification: the three of `few-notifications` stay the only ones.

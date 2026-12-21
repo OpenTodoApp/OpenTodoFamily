@@ -166,6 +166,13 @@ func (m *Home) view(ctx context.Context, by Actor) (*view, error) {
 	if h.WeekCardOff, err = m.Store.WeekCardOff(ctx); err != nil {
 		return nil, err
 	}
+	if on, err := m.Store.StarsOn(ctx); err != nil {
+		return nil, err
+	} else if on {
+		if h.Stars = src.stars(h, lists, m.Now()); by.Helper != "" {
+			h.Stars = h.Stars.only(by.Helper)
+		}
+	}
 	for i, p := range h.Outside {
 		h.Outside[i].Ready = slices.Contains(members.Reached, p.ID)
 	}

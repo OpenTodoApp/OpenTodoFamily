@@ -38,8 +38,8 @@ grow, without counting anyone against anyone.
 
 ## Out of scope
 
-- Stars for each person, prizes chosen by one person, a value for each chore, stars taken away: not in this change. PLAN.md
-  still lists personal stars, and whether they stay is a decision of the project, not of this change.
+- Stars for each person, prizes chosen by one person, a value for each chore, stars taken away: not in this change. Each
+  person's stars and a chore's value came with `chore-points` (21 December 2026); prizes and stars taken away stay out.
 - More than one goal at a time, stars carried over to the next goal, a history of past goals in Family (they stay in
   OpenTodo as done entries).
 
