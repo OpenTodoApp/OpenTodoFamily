@@ -6,6 +6,7 @@ import { JoinCode } from '../ui/JoinCode'
 import { Button, Chips, Sheet } from '../ui/controls'
 import { call, Refused, type Device } from './api'
 import { OpenTodo, useConnection } from './Connection'
+import { MealieSettings } from './Mealie'
 import { deviceName } from './device'
 import { useStep } from './form'
 import {
@@ -214,6 +215,7 @@ export default function LiveSettings({
       email={connection.now?.email}
       deviceFor={<LiveDeviceFor onShared={onShared} onSignOut={signOut} />}
       openTodo={<OpenTodo {...connection} home={home} onEnded={onSignedOut} />}
+      mealie={<MealieSettings />}
       notifications={!shared && <NotificationSettings lang={lang} />}
       devices={!shared && <Devices failed={failed} />}
       join={

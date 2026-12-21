@@ -162,6 +162,7 @@ export function Settings({
   email,
   deviceFor,
   openTodo,
+  mealie,
   notifications,
   devices,
   signOut,
@@ -175,6 +176,8 @@ export function Settings({
   email?: string
   deviceFor: ReactNode
   openTodo?: ReactNode
+  /** The home's Mealie, where there is a server to reach it. */
+  mealie?: ReactNode
   notifications?: ReactNode
   devices?: ReactNode
   signOut?: ReactNode
@@ -230,6 +233,7 @@ export function Settings({
       {join}
       <HomeLook />
       <Meals />
+      {mealie}
       <Calendars />
       <WeekCardSetting />
       {!shared && openTodo && <Group title="OpenTodo">{openTodo}</Group>}

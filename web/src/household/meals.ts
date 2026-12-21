@@ -44,13 +44,16 @@ function put(h: Household, day: Day, mealtime: string, next: Meal | undefined): 
 export function setMeal(h: Household, { day, mealtimeId, dish, cookId }: Meal): Change {
   const was = mealOn(h, day, mealtimeId)
   const name = tidy(dish)
-  if (!name || (was?.dish === name && was.cookId === cookId)) return nothing(h)
+  if (!name || was?.mealie || (was?.dish === name && was.cookId === cookId)) return nothing(h)
   if (mealtimeId && !h.mealtimes.some((m) => m.id === mealtimeId)) return nothing(h)
   return put(h, day, mealtimeId, { day, mealtimeId, dish: name, cookId })
 }
 
-export const removeMeal = (h: Household, day: Day, mealtime: string): Change =>
-  mealOn(h, day, mealtime) ? put(h, day, mealtime, undefined) : nothing(h)
+/** A meal from Mealie is changed there, alone or with a day or a week. */
+export const removeMeal = (h: Household, day: Day, mealtime: string): Change => {
+  const was = mealOn(h, day, mealtime)
+  return was && !was.mealie ? put(h, day, mealtime, undefined) : nothing(h)
+}
 
 /** One of many meals that change together. `was` is the dish that was seen there; an empty `dish` takes it away. */
 export interface MealChange {

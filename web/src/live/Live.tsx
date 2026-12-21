@@ -13,6 +13,7 @@ import { OpenTodo, useConnection } from './Connection'
 import { SignIn } from './SignIn'
 import { deviceName } from './device'
 import { helperLinks } from './helpers'
+import { toMealie } from './Mealie'
 import { follow, remoteStore, type RemoteStore } from './store'
 import { barOfApp, surfaceOfApp } from './shell'
 import { useApp } from './useApp'
@@ -233,6 +234,7 @@ export function Live() {
           invite={view.store.invite}
           addCalendar={view.store.addCalendar}
           weekOfMeals={view.store.weekOfMeals}
+          toMealie={toMealie}
         />
       )}
     </MessagesContext>

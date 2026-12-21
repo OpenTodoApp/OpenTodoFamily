@@ -621,6 +621,9 @@ export const en = {
     push_blocked: 'This browser blocks them. Allow them in its settings.',
     push_failed: 'It did not work. Try again later.',
     push_unknown: 'They do not work with this browser.',
+    mealie_address: 'That is not an address such as https://mealie.example.com.',
+    mealie_silent: 'There is no Mealie at this address, or it does not answer.',
+    mealie_key: 'Mealie does not accept this key.',
     signed_out: 'You have been signed out.',
   },
 

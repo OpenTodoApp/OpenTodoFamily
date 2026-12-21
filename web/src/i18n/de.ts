@@ -620,6 +620,9 @@ export const de: Messages = {
     push_blocked: 'Dieser Browser blockiert sie. Erlaube sie in seinen Einstellungen.',
     push_failed: 'Das hat nicht geklappt. Versuch es später nochmal.',
     push_unknown: 'In diesem Browser funktionieren sie nicht.',
+    mealie_address: 'Das ist keine Adresse wie https://mealie.example.com.',
+    mealie_silent: 'An dieser Adresse ist kein Mealie, oder es antwortet nicht.',
+    mealie_key: 'Mealie nimmt diesen Schlüssel nicht an.',
     signed_out: 'Du wurdest abgemeldet.',
   },
 

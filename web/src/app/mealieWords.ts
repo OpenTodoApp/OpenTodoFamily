@@ -1,0 +1,83 @@
+import type { Lang } from '../i18n'
+
+/** The words of Mealie, apart from the rest: a home without Mealie never reads them. */
+export const mealieWords = (lang: Lang) => {
+  const list = (names: string[]) => new Intl.ListFormat(lang).format(names)
+  if (lang === 'de')
+    return {
+      connect: 'Mealie verbinden',
+      address: 'Adresse',
+      key: 'API-Schlüssel',
+      keyHow:
+        'In Mealie: Profil → API-Tokens. Am besten für einen eigenen Mealie-Benutzer: Ein Schlüssel kann alles, was sein Benutzer kann.',
+      answers: (version: string) => `Antwortet, ${version}`,
+      silent: 'Antwortet gerade nicht',
+      refused: 'Nimmt den Schlüssel nicht mehr an',
+      importRecipes: 'Rezepte importieren',
+      imported: (n: number) =>
+        n === 0 ? 'Keine neuen Rezepte' : n === 1 ? '1 Rezept importiert' : `${n} Rezepte importiert`,
+      already: (names: string[]) => `Schon da: ${list(names)}`,
+      stopped: 'Mealie hat aufgehört zu antworten. Noch einmal importieren für den Rest.',
+      plan: 'Essensplan aus Mealie',
+      leftOut: (n: number) =>
+        n === 1
+          ? '1 Eintrag aus Mealie passt zu keiner Mahlzeit.'
+          : `${n} Einträge aus Mealie passen zu keiner Mahlzeit.`,
+      listTo: 'Zutaten kommen auf',
+      ownList: 'Einkauf',
+      disconnect: 'Trennen',
+      disconnectWhat: 'Family fragt Mealie nicht mehr. Rezepte und Mahlzeiten, die es gebracht hat, bleiben.',
+      planned: 'Geplant in Mealie, dort wird es geändert.',
+      onList: (n: number, name: string) => (n === 0 ? `Schon auf ${name}` : `${n} auf ${name} in Mealie`),
+      toList: (name: string) => `Zu ${name} in Mealie hinzufügen`,
+    }
+  return lang === 'it'
+    ? {
+        connect: 'Collega Mealie',
+        address: 'Indirizzo',
+        key: 'Chiave API',
+        keyHow:
+          'In Mealie: profilo → API Tokens. Meglio di un utente Mealie apposta: una chiave può tutto quello che può il suo utente.',
+        answers: (version: string) => `Risponde, ${version}`,
+        silent: 'In questo momento non risponde',
+        refused: 'Non accetta più la chiave',
+        importRecipes: 'Importa le ricette',
+        imported: (n: number) =>
+          n === 0 ? 'Nessuna ricetta nuova' : n === 1 ? '1 ricetta importata' : `${n} ricette importate`,
+        already: (names: string[]) => `Già qui: ${list(names)}`,
+        stopped: 'Mealie ha smesso di rispondere. Importa di nuovo per il resto.',
+        plan: 'Piano pasti da Mealie',
+        leftOut: (n: number) =>
+          n === 1 ? '1 voce di Mealie non va in nessun pasto.' : `${n} voci di Mealie non vanno in nessun pasto.`,
+        listTo: 'Gli ingredienti vanno in',
+        ownList: 'Spesa',
+        disconnect: 'Scollega',
+        disconnectWhat: 'Family smette di chiedere a Mealie. Ricette e pasti che ha portato restano.',
+        planned: 'Pianificato in Mealie, si cambia lì.',
+        onList: (n: number, name: string) => (n === 0 ? `Già su ${name}` : `${n} su ${name} in Mealie`),
+        toList: (name: string) => `Aggiungi a ${name} in Mealie`,
+      }
+    : {
+        connect: 'Connect Mealie',
+        address: 'Address',
+        key: 'API key',
+        keyHow: 'In Mealie: profile → API Tokens. Best for a Mealie user of its own: a key can do all its user can.',
+        answers: (version: string) => `Answers, ${version}`,
+        silent: 'Does not answer right now',
+        refused: 'No longer accepts the key',
+        importRecipes: 'Import recipes',
+        imported: (n: number) => (n === 0 ? 'No new recipes' : n === 1 ? '1 recipe imported' : `${n} recipes imported`),
+        already: (names: string[]) => `Already here: ${list(names)}`,
+        stopped: 'Mealie stopped answering. Import again for the rest.',
+        plan: 'Meal plan from Mealie',
+        leftOut: (n: number) =>
+          n === 1 ? '1 entry of Mealie fits no meal here.' : `${n} entries of Mealie fit no meal here.`,
+        listTo: 'Ingredients go to',
+        ownList: 'Shopping',
+        disconnect: 'Disconnect',
+        disconnectWhat: 'Family stops asking Mealie. Recipes and meals it brought stay.',
+        planned: 'Planned in Mealie, and changed there.',
+        onList: (n: number, name: string) => (n === 0 ? `Already on ${name}` : `${n} on ${name} in Mealie`),
+        toList: (name: string) => `Add to ${name} in Mealie`,
+      }
+}

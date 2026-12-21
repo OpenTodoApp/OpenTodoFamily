@@ -34,6 +34,9 @@ export type Invite = (proof: Proof) => Promise<{ challenge?: string; link?: stri
 /** Lets OpenTodo read a calendar for everyone. Throws an error with a `code` when it cannot. */
 export type AddCalendar = (input: CalendarInput & { address: string }) => Promise<void>
 
+/** Puts lines on the home's Mealie list, without those on it; `undo` takes away exactly what was added. */
+export type ToMealie = (lines: string[]) => Promise<{ added: number; there: number; undo: () => void }>
+
 /** Every meal of seven days. The household only has those of the last two weeks. */
 export type WeekOfMeals = (from: Day) => Promise<Meal[]>
 
@@ -51,6 +54,7 @@ export interface WithServer {
   admit?: Admit
   invite?: Invite
   addCalendar?: AddCalendar
+  toMealie?: ToMealie
   /** Missing when the household has every week. */
   weekOfMeals?: WeekOfMeals
 }
