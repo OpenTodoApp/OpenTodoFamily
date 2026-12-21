@@ -126,7 +126,9 @@ func (l *live) saw(who *visitor, what any) error {
 // Run does what happens without anyone asking, until ctx ends.
 func (s *Server) Run(ctx context.Context) {
 	poll, restore, expire := time.NewTicker(s.pollEvery), time.NewTicker(restoreEvery), time.NewTicker(time.Hour)
+	follow := time.NewTicker(followEvery)
 	go s.reminders(ctx)
+	defer follow.Stop()
 	defer poll.Stop()
 	defer restore.Stop()
 	defer expire.Stop()
@@ -142,6 +144,10 @@ func (s *Server) Run(ctx context.Context) {
 		case <-restore.C:
 			s.endSetups(ctx)
 			err = s.home.Settle(ctx, s.openTodo)
+		case <-follow.C:
+			err = s.followMealie(ctx)
+		case <-s.mealieState.now:
+			err = s.followMealie(ctx)
 		case <-expire.C:
 			_, err = s.Store.EndExpired(ctx, s.Now())
 			err = errors.Join(err, s.home.CloseMeals(ctx, s.openTodo), s.home.CloseDates(ctx, s.openTodo))

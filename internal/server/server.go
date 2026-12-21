@@ -53,18 +53,19 @@ type Config struct {
 // Server is the http.Handler of the app.
 type Server struct {
 	Config
-	public   atomic.Pointer[url.URL]
-	mux      *http.ServeMux
-	routes   []route
-	openTodo *opentodo.Client
-	home     *household.Home
-	limit    limiter
-	undos    undos
-	live     live
-	setup    setup
-	change   changeCode
-	push     *push.Sender // nil until needed
-	pushLock sync.Mutex
+	public      atomic.Pointer[url.URL]
+	mux         *http.ServeMux
+	routes      []route
+	openTodo    *opentodo.Client
+	home        *household.Home
+	limit       limiter
+	undos       undos
+	live        live
+	setup       setup
+	change      changeCode
+	push        *push.Sender // nil until needed
+	pushLock    sync.Mutex
+	mealieState mealieState
 
 	pollEvery time.Duration
 	tellAfter time.Duration
@@ -104,6 +105,7 @@ const (
 func New(c Config) *Server {
 	s := &Server{Config: c, mux: http.NewServeMux(), openTodo: opentodo.New(c.OpenTodoURL), pollEvery: pollEvery, tellAfter: tellAfter, closing: make(chan struct{}), look: make(chan struct{}, 1)}
 	s.public.Store(cmp.Or(c.PublicURL, c.LearnedURL))
+	s.mealieState.now = make(chan struct{}, 1)
 	s.home = &household.Home{Store: c.Store, Now: c.Now, Tell: s.tellSoon}
 	s.handle("GET /healthz", public("the container's health check"), s.health)
 	s.handle("/", public("the app's files hold no data"), s.app)
@@ -114,6 +116,7 @@ func New(c Config) *Server {
 	s.notifyRoutes()
 	s.connectionRoutes()
 	s.helperRoutes()
+	s.mealieRoutes()
 	return s
 }
 

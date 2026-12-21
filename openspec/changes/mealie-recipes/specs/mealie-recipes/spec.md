@@ -28,7 +28,11 @@ An import SHALL NOT change, rename or remove a recipe that is in the home alread
 
 #### Scenario: Second import
 - **WHEN** the import is run again after two recipes were added in Mealie
-- **THEN** only those two are added, and a recipe changed or deleted in Family in the meantime is not brought back or changed
+- **THEN** only those two are added, and a recipe changed in Family in the meantime is not changed
+
+#### Scenario: Deleted here
+- **WHEN** an imported recipe is deleted in Family and the import is run again
+- **THEN** it comes back, as OpenTodo does not list what is in its trash; a recipe the home does not want is deleted in Mealie too
 
 #### Scenario: Deleted in Mealie
 - **WHEN** a recipe that was imported is deleted in Mealie

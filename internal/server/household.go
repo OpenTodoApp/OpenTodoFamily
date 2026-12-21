@@ -58,6 +58,7 @@ func (s *Server) asPerson(ctx context.Context, v *visitor, call func(household.A
 }
 
 func (s *Server) readHousehold(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	s.followSoon(false)
 	return s.asPerson(r.Context(), v, func(by household.Actor) error {
 		h, err := s.home.Read(r.Context(), by)
 		if err != nil {

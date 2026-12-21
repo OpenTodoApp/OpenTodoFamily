@@ -20,6 +20,8 @@ type Meal struct {
 	Dish       string `json:"dish"`
 	// CookID is nil while nobody said who cooks.
 	CookID *string `json:"cookId"`
+	// Mealie says that it comes from Mealie's meal plan, and is changed there.
+	Mealie bool `json:"mealie,omitempty"`
 	task   *opentodo.Task
 }
 
@@ -41,7 +43,8 @@ func (s *source) planned(h *Household, l Lists, now time.Time) []Meal {
 		if t.DeletedAt != nil || t.ParentID != "" || t.Skipped || day < now.Add(-remembered).Format(time.DateOnly) || strings.TrimSpace(t.Title) == "" {
 			continue
 		}
-		all = append(all, Meal{day, sectionOf(h.Mealtimes, t), strings.TrimSpace(t.Title), h.holder(t.AssigneeID, text(t, l.Cook)), &s.meals[i]})
+		all = append(all, Meal{Day: day, MealtimeID: sectionOf(h.Mealtimes, t), Dish: strings.TrimSpace(t.Title), CookID: h.holder(t.AssigneeID, text(t, l.Cook)),
+			Mealie: s.mealiePlan && isFromMealie(t), task: &s.meals[i]})
 	}
 	// The newest first, and of one meal what was chosen for it before what repeats.
 	slices.SortStableFunc(all, func(a, b Meal) int {
@@ -149,6 +152,9 @@ func (v *view) set(ctx context.Context, by Actor, day, mealtimeID, dish string, 
 	p := map[string]any{"title": dish, "assignee_id": orNull(assigneeID), "fields": map[string]any{v.lists.Cook: orNull(who)}}
 	done := &put{day: day, mealtimeID: mealtimeID, dish: dish, cookID: cookID}
 	was := v.meal(day, mealtimeID)
+	if was != nil && was.Mealie {
+		return nil, errMealie
+	}
 	if was != nil && was.Dish == dish && is(was.CookID, cookID) {
 		return nil, nil
 	}
@@ -178,6 +184,8 @@ func (v *view) clear(ctx context.Context, by Actor, day, mealtimeID string) (*pu
 	switch {
 	case was == nil:
 		return nil, nil
+	case was.Mealie:
+		return nil, errMealie
 	case was.repeats():
 		return nil, errRepeats
 	}
@@ -254,8 +262,8 @@ func (m *Home) SetMeals(ctx context.Context, by Actor, key string, changes []Mea
 		if was != nil {
 			now = was.Dish
 		}
-		if seen[at] || now != c.Was {
-			continue
+		if seen[at] || now != c.Was || was != nil && was.Mealie {
+			continue // changed meanwhile, or planned in Mealie: left alone
 		}
 		seen[at] = true
 		var p *put

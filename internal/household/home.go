@@ -134,6 +134,11 @@ func (m *Home) view(ctx context.Context, by Actor) (*view, error) {
 		return nil, err
 	}
 	src.standIns, src.shared, src.calendarOf, src.rides = standIns, shared, calendarOf, rides
+	connected, err := m.Store.Mealie(ctx)
+	if err != nil {
+		return nil, err
+	}
+	src.mealiePlan = connected != nil && connected.Plan
 	members, err := m.membersOf(ctx, src.workspace)
 	if err != nil {
 		return nil, err
@@ -165,6 +170,9 @@ func (m *Home) view(ctx context.Context, by Actor) (*view, error) {
 	}
 	if h.WeekCardOff, err = m.Store.WeekCardOff(ctx); err != nil {
 		return nil, err
+	}
+	if connected != nil {
+		h.Mealie = &MealieUse{Plan: connected.Plan, List: connected.ListName}
 	}
 	for i, p := range h.Outside {
 		h.Outside[i].Ready = slices.Contains(members.Reached, p.ID)
