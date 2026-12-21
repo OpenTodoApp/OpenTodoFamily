@@ -1,5 +1,5 @@
 import { ShoppingBasket } from 'lucide-react'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { cooked, mealOn, recipeOf, suggestions, toBuy } from '../household/meals'
 import { daysBetween } from '../household/days'
 import type { Day, Recipe } from '../household/types'
@@ -11,6 +11,9 @@ import { useSay } from '../ui/Toast'
 import { useSession } from './context'
 import { RecipeForm } from './RecipeForm'
 import { CardList, labelClass } from '../ui/layout'
+
+// A home with Mealie gets these from a server; the demo has none, and does not carry them.
+const MealieParts = import.meta.env.MODE === 'demo' ? null : lazy(() => import('./MealieParts'))
 
 export function useDayName() {
   const t = useMessages()
@@ -76,7 +79,12 @@ export function MealSheet({
   return (
     <Sheet title={meal.dish} onClose={onClose}>
       <p className="-mt-4 text-soft first-letter:uppercase">{when}</p>
-      {cooked(meal.dish) && (
+      {meal.mealie && MealieParts && (
+        <Suspense>
+          <MealieParts />
+        </Suspense>
+      )}
+      {cooked(meal.dish) && !meal.mealie && (
         <div>
           <h3 className={`mb-1 ${labelClass}`}>{t.whoCooks}</h3>
           <FacePicker
@@ -109,20 +117,22 @@ export function MealSheet({
       {!recipe && cooked(meal.dish) && !household.missing.includes('meals') && (
         <Button onClick={() => setStep('write')}>{t.writeRecipe}</Button>
       )}
-      <div className="-my-2 -ml-4 flex flex-wrap">
-        <Button kind="quiet" onClick={() => setStep('choose')}>
-          {t.somethingElse}
-        </Button>
-        <Button
-          kind="quiet"
-          onClick={() => {
-            say(t.removed(meal.dish), act({ type: 'removeMeal', day, mealtime }))
-            onClose()
-          }}
-        >
-          {t.remove}
-        </Button>
-      </div>
+      {!meal.mealie && (
+        <div className="-my-2 -ml-4 flex flex-wrap">
+          <Button kind="quiet" onClick={() => setStep('choose')}>
+            {t.somethingElse}
+          </Button>
+          <Button
+            kind="quiet"
+            onClick={() => {
+              say(t.removed(meal.dish), act({ type: 'removeMeal', day, mealtime }))
+              onClose()
+            }}
+          >
+            {t.remove}
+          </Button>
+        </div>
+      )}
     </Sheet>
   )
 }
@@ -200,7 +210,20 @@ function Choose({
 }
 
 /** The ingredients that are not on the list yet; what is at home is left out with a tap. */
-export function Buy({ recipe, onClose }: { recipe: Recipe; onClose: () => void }) {
+/** The ingredients go to the home's list, or to its Mealie list when it chose one. */
+function BuyEither({ recipe, onClose }: { recipe: Recipe; onClose: () => void }) {
+  const { household, toMealie } = useSession()
+  const list = household.mealie?.list
+  if (list && toMealie && MealieParts)
+    return (
+      <Suspense>
+        <MealieParts buy={{ recipe, list, toMealie }} onClose={onClose} />
+      </Suspense>
+    )
+  return <BuyHere recipe={recipe} onClose={onClose} />
+}
+
+function BuyHere({ recipe, onClose }: { recipe: Recipe; onClose: () => void }) {
   const t = useMessages()
   const say = useSay()
   const { act, household } = useSession()
@@ -239,3 +262,5 @@ export function Buy({ recipe, onClose }: { recipe: Recipe; onClose: () => void }
     </Sheet>
   )
 }
+
+export const Buy = MealieParts ? BuyEither : BuyHere

@@ -18,8 +18,8 @@ export function Page({ title, text, children }: { title: string; text?: string; 
   )
 }
 
-/** Runs a step that can be refused, once at a time. */
-export function useStep() {
+/** Runs a step that can be refused, once at a time. `words` say what the messages do not, by code. */
+export function useStep(words?: Record<string, string>) {
   const t = useMessages()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
@@ -32,7 +32,7 @@ export function useStep() {
     } catch (e) {
       // Nothing was being saved here, so the sentence about saving would be wrong.
       const code = e instanceof Refused ? e.code : 'internal'
-      setError(code === 'offline' || code === 'unreachable' ? t.noAnswer : problem(t, code))
+      setError(code === 'offline' || code === 'unreachable' ? t.noAnswer : (words?.[code] ?? problem(t, code)))
     } finally {
       setBusy(false)
     }

@@ -101,6 +101,8 @@ type Household struct {
 	// Thanks are those for the person, of the last days; WeekCardOff says that the home turned the week at a glance off.
 	Thanks      []store.Thanks `json:"thanks,omitempty"`
 	WeekCardOff bool           `json:"weekCardOff,omitempty"`
+	// Mealie is nil when the home has no Mealie.
+	Mealie *MealieUse `json:"mealie,omitempty"`
 	// Stars are each person's, when the home turned them on; nil when it did not.
 	Stars *Stars `json:"stars,omitempty"`
 }
@@ -254,6 +256,7 @@ type source struct {
 	events                   []opentodo.Event
 	calendarOf               map[string]string // the person, by calendar
 	members                  []string          // the accounts that are in the home
+	mealiePlan               bool              // the meal plan comes from Mealie
 }
 
 // ErrGone says that the workspace itself is out of reach.

@@ -533,6 +533,17 @@ describe('weeks of meals', () => {
     expect([on(back, a), on(back, b)]).toEqual([['lunch Bread -', 'dinner Salad -'], ['breakfast Porridge -']])
     expect(setMeals(h, []).household).toBe(h)
   })
+
+  it('leave alone a meal from Mealie, which is changed there', () => {
+    const h = {
+      ...planned(),
+      meals: [{ ...meal(a, 'dinner', 'Soup'), mealie: true }, meal(b, 'breakfast', 'Porridge')],
+    }
+    const cleared = setMeals(h, clearDays(h, [a, b]))
+    expect([on(cleared.household, a), on(cleared.household, b)]).toEqual([['dinner Soup -'], []])
+    expect(setMeal(h, meal(a, 'dinner', 'Salad')).household).toBe(h)
+    expect(removeMeal(h, a, 'dinner').household).toBe(h)
+  })
 })
 
 describe('meals', () => {

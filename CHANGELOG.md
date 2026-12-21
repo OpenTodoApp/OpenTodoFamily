@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Mealie, if you use it.** In Settings, a home can connect its Mealie and import its recipes, take its meal plan
+  as the home's meals (on the kitchen tablet too), and send ingredients to one of its shopping lists. Each is off until
+  chosen, and nothing asks Mealie before it is connected. Drafted by tioan. See [Mealie](docs/mealie.md).
 - **Today puts you first.** On your phone, your chores come first, in your colour, with how many are left. The picture
   of a chore is its tick. The day (appointments, meals, rides) is a line of pills at the top that opens into the whole
   day. Chores nobody took are "Up for grabs", as tiles you can take with one tap, and everyone else's chores are behind

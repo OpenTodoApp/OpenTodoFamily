@@ -172,6 +172,8 @@ export interface Meal {
   dish: string
   /** Null while nobody said who cooks. */
   cookId: string | null
+  /** It comes from Mealie's meal plan, and is changed there. */
+  mealie?: boolean
 }
 
 /** How the home makes a dish. It belongs to the meals that have its name. */
@@ -257,6 +259,8 @@ export interface Household {
   thanks?: { id: string; from: string; at: number; to?: string }[]
   /** The home turned the week at a glance off. */
   weekCardOff?: boolean
+  /** What the home uses its Mealie for; missing without one. `list` is where ingredients go, or none for Shopping. */
+  mealie?: { plan: boolean; list?: string }
   /** Each person's stars, by person id, when the home turned them on (OpenSpec change chore-points). */
   stars?: Stars
 }
