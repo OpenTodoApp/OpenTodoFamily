@@ -17,6 +17,12 @@ computer the day is beside the chores. The next dates are at the end, or at the 
 
 When nothing is left, Today shows the faces of those who did something.
 
+**Stars** are off until someone turns them on, in **Settings → Stars for each person**. Then each chore is worth 1 to 10
+stars, set with **−** and **+** when it is added or changed, and 1 when nobody said. Whoever does a chore gets its stars.
+**Your stars** in Today says yours of this week, and opens everyone's: this week, this month and in all, in the home's
+order. On the kitchen tablet they open from **Stars** under the columns. Nobody is ranked, and stars buy nothing in the
+app: what a family does with them is up to them.
+
 ## The cleaning plan
 
 In **Cleaning**, choose **Make the cleaning plan**. With rooms there already, it is **Add** beside them.

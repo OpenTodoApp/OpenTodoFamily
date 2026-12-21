@@ -83,6 +83,7 @@ export const de: Messages = {
   taken: (c) => `${c} ist heute deins`,
   given: (c) => `${c} kann heute jemand anderes machen`,
   ticked: (c) => `${c}: erledigt`,
+  stars: (n) => (n === 1 ? '1 Stern' : `${n} Sterne`),
   since: (days, day) => (days === 1 ? 'von gestern' : days < 7 ? `von ${weekday(day)}` : 'von vor einer Weile'),
   on: (days, day) => (days === 1 ? 'morgen' : weekday(day)),
   doneMeans: 'Erledigt heißt',
@@ -620,9 +621,6 @@ export const de: Messages = {
     push_blocked: 'Dieser Browser blockiert sie. Erlaube sie in seinen Einstellungen.',
     push_failed: 'Das hat nicht geklappt. Versuch es später nochmal.',
     push_unknown: 'In diesem Browser funktionieren sie nicht.',
-    mealie_address: 'Das ist keine Adresse wie https://mealie.example.com.',
-    mealie_silent: 'An dieser Adresse ist kein Mealie, oder es antwortet nicht.',
-    mealie_key: 'Mealie nimmt diesen Schlüssel nicht an.',
     signed_out: 'Du wurdest abgemeldet.',
   },
 

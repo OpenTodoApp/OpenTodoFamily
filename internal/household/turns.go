@@ -254,6 +254,11 @@ func (m *Home) Settle(ctx context.Context, open *opentodo.Client) error {
 
 // field gives a text field that a home may not have yet, and makes it when it is first needed.
 func (m *Home) field(ctx context.Context, by Actor, v *view, id *string, project, name string) error {
+	return m.fieldOf(ctx, by, v, id, project, name, "text")
+}
+
+// fieldOf is field for a field of any of OpenTodo's kinds, such as "number".
+func (m *Home) fieldOf(ctx context.Context, by Actor, v *view, id *string, project, name, kind string) error {
 	if *id != "" {
 		return nil
 	}
@@ -264,12 +269,12 @@ func (m *Home) field(ctx context.Context, by Actor, v *view, id *string, project
 		return err
 	}
 	i := slices.IndexFunc(fields, func(f opentodo.Field) bool {
-		return f.ProjectID == project && f.Type == "text" && same(f.Name, name)
+		return f.ProjectID == project && f.Type == kind && same(f.Name, name)
 	})
 	if i >= 0 {
 		*id = fields[i].ID
 	} else {
-		made, err := by.Caller.CreateField(ctx, opentodo.Field{ProjectID: project, Name: name, Type: "text"})
+		made, err := by.Caller.CreateField(ctx, opentodo.Field{ProjectID: project, Name: name, Type: kind})
 		if err != nil {
 			return gone(err)
 		}
@@ -282,6 +287,7 @@ func (m *Home) field(ctx context.Context, by Actor, v *view, id *string, project
 	lists.Turns, lists.Away = cmp.Or(v.lists.Turns, lists.Turns), cmp.Or(v.lists.Away, lists.Away)
 	lists.Since, lists.BirthdayOf = cmp.Or(v.lists.Since, lists.Since), cmp.Or(v.lists.BirthdayOf, lists.BirthdayOf)
 	lists.Picture, lists.Place = cmp.Or(v.lists.Picture, lists.Picture), cmp.Or(v.lists.Place, lists.Place)
+	lists.Stars = cmp.Or(v.lists.Stars, lists.Stars)
 	return m.Store.SetLists(ctx, lists)
 }
 

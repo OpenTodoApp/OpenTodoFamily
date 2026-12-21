@@ -79,6 +79,7 @@ export const it: Messages = {
   taken: (c) => `${c}: per oggi ci pensi tu`,
   given: (c) => `${c}: oggi può farlo chiunque`,
   ticked: (c) => `${c}: fatto`,
+  stars: (n) => (n === 1 ? '1 stella' : `${n} stelle`),
   since: (days, day) => (days === 1 ? 'da ieri' : days < 7 ? `da ${weekday(day)}` : 'da un po’'),
   on: (days, day) => (days === 1 ? 'domani' : weekday(day)),
   doneMeans: 'Fatto significa',
@@ -617,9 +618,6 @@ export const it: Messages = {
     push_blocked: 'Questo browser le blocca. Permettile nelle sue impostazioni.',
     push_failed: 'Non ha funzionato. Riprova più tardi.',
     push_unknown: 'Con questo browser non funzionano.',
-    mealie_address: 'Non è un indirizzo come https://mealie.example.com.',
-    mealie_silent: 'A questo indirizzo non c’è un Mealie, o non risponde.',
-    mealie_key: 'Mealie non accetta questa chiave.',
     signed_out: 'L’accesso è terminato.',
   },
 

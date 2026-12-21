@@ -20,7 +20,8 @@ password: anyone at the tablet could already tick those chores. The order is fix
 then the order the chores were made), because a child learns a sequence; "Later" is not offered there, only Done and "Not
 today", which hands the chore back the same way as on a phone. The progress is a row of dots, as now.
 
-**The end.** "All done, Bo" with the face, large, and nothing to collect. After eight seconds, or a tap, back to everyone.
+**The end.** "All done, Bo" with the face, large, and nothing to collect (with each person's stars on, `chore-points`,
+one line under it: Bo's stars of the week). After eight seconds, or a tap, back to everyone.
 A sound only if the home turns it on, off by default.
 
 **Pictures.** The same set of drawings the faces use (lucide icons, one stroke, one colour), so the screen stays calm. A

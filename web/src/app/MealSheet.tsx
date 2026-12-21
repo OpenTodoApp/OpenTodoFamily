@@ -13,9 +13,7 @@ import { RecipeForm } from './RecipeForm'
 import { CardList, labelClass } from '../ui/layout'
 
 // A home with Mealie gets these from a server; the demo has none, and does not carry them.
-const mealie = import.meta.env.MODE === 'demo' ? null : () => import('./MealieParts')
-const Planned = mealie && lazy(() => mealie().then((m) => ({ default: m.Planned })))
-const BuyInMealie = mealie && lazy(() => mealie().then((m) => ({ default: m.BuyInMealie })))
+const MealieParts = import.meta.env.MODE === 'demo' ? null : lazy(() => import('./MealieParts'))
 
 export function useDayName() {
   const t = useMessages()
@@ -81,9 +79,9 @@ export function MealSheet({
   return (
     <Sheet title={meal.dish} onClose={onClose}>
       <p className="-mt-4 text-soft first-letter:uppercase">{when}</p>
-      {meal.mealie && Planned && (
+      {meal.mealie && MealieParts && (
         <Suspense>
-          <Planned />
+          <MealieParts />
         </Suspense>
       )}
       {cooked(meal.dish) && !meal.mealie && (
@@ -212,13 +210,14 @@ function Choose({
 }
 
 /** The ingredients that are not on the list yet; what is at home is left out with a tap. */
-export function Buy({ recipe, onClose }: { recipe: Recipe; onClose: () => void }) {
+/** The ingredients go to the home's list, or to its Mealie list when it chose one. */
+function BuyEither({ recipe, onClose }: { recipe: Recipe; onClose: () => void }) {
   const { household, toMealie } = useSession()
   const list = household.mealie?.list
-  if (list && toMealie && BuyInMealie)
+  if (list && toMealie && MealieParts)
     return (
       <Suspense>
-        <BuyInMealie recipe={recipe} list={list} toMealie={toMealie} onClose={onClose} />
+        <MealieParts buy={{ recipe, list, toMealie }} onClose={onClose} />
       </Suspense>
     )
   return <BuyHere recipe={recipe} onClose={onClose} />
@@ -263,3 +262,5 @@ function BuyHere({ recipe, onClose }: { recipe: Recipe; onClose: () => void }) {
     </Sheet>
   )
 }
+
+export const Buy = MealieParts ? BuyEither : BuyHere

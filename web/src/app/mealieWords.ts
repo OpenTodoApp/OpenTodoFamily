@@ -30,6 +30,11 @@ export const mealieWords = (lang: Lang) => {
       planned: 'Geplant in Mealie, dort wird es geändert.',
       onList: (n: number, name: string) => (n === 0 ? `Schon auf ${name}` : `${n} auf ${name} in Mealie`),
       toList: (name: string) => `Zu ${name} in Mealie hinzufügen`,
+      errors: {
+        mealie_address: 'Das ist keine Adresse wie https://mealie.example.com.',
+        mealie_silent: 'An dieser Adresse ist kein Mealie, oder es antwortet nicht.',
+        mealie_key: 'Mealie nimmt diesen Schlüssel nicht an.',
+      } as Record<string, string>,
     }
   return lang === 'it'
     ? {
@@ -56,6 +61,11 @@ export const mealieWords = (lang: Lang) => {
         planned: 'Pianificato in Mealie, si cambia lì.',
         onList: (n: number, name: string) => (n === 0 ? `Già su ${name}` : `${n} su ${name} in Mealie`),
         toList: (name: string) => `Aggiungi a ${name} in Mealie`,
+        errors: {
+          mealie_address: 'Non è un indirizzo come https://mealie.example.com.',
+          mealie_silent: 'A questo indirizzo non c’è un Mealie, o non risponde.',
+          mealie_key: 'Mealie non accetta questa chiave.',
+        } as Record<string, string>,
       }
     : {
         connect: 'Connect Mealie',
@@ -79,5 +89,10 @@ export const mealieWords = (lang: Lang) => {
         planned: 'Planned in Mealie, and changed there.',
         onList: (n: number, name: string) => (n === 0 ? `Already on ${name}` : `${n} on ${name} in Mealie`),
         toList: (name: string) => `Add to ${name} in Mealie`,
+        errors: {
+          mealie_address: 'That is not an address such as https://mealie.example.com.',
+          mealie_silent: 'There is no Mealie at this address, or it does not answer.',
+          mealie_key: 'Mealie does not accept this key.',
+        } as Record<string, string>,
       }
 }

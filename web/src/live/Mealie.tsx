@@ -46,7 +46,7 @@ export function MealieSettings() {
   const [state, setState] = useState<State>()
   const [sheet, setSheet] = useState<'connect' | 'disconnect'>()
   const [imported, setImported] = useState<Imported>()
-  const step = useStep()
+  const step = useStep(w.errors)
   useEffect(() => {
     if (mine) call<State>('GET', '/mealie').then(setState, () => {})
   }, [mine])
@@ -155,7 +155,7 @@ export function MealieSettings() {
 function Connect({ onDone, onClose }: { onDone: (state: State) => void; onClose: () => void }) {
   const t = useMessages()
   const w = mealieWords(t.lang)
-  const step = useStep()
+  const step = useStep(w.errors)
   const [address, setAddress] = useState('')
   const [key, setKey] = useState('')
   return (

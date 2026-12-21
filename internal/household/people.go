@@ -118,7 +118,7 @@ func (m *Home) ChangePerson(ctx context.Context, by Actor, id string, in PersonI
 	}, nil
 }
 
-// rename changes a name where it is written: on open chores, on meals to come, on birthdays, on areas and in the stand-ins.
+// rename changes a name where it is written: on open chores (and finished ones, with stars on), on meals to come, on birthdays, on areas and in the stand-ins.
 func (m *Home) rename(ctx context.Context, by Actor, v *view, from, to string) error {
 	if from == to {
 		return nil
@@ -131,11 +131,15 @@ func (m *Home) rename(ctx context.Context, by Actor, v *view, from, to string) e
 		}
 	}
 	for _, t := range v.src.chores {
-		if t.CompletedAt != nil || t.DeletedAt != nil {
+		fields := map[string]string{v.lists.Who: ", ", v.lists.Turns: ", ", v.lists.Asked: Arrow}
+		if t.DeletedAt != nil || t.CompletedAt != nil && v.Stars == nil {
 			continue // what is finished keeps the name of then
 		}
+		if t.CompletedAt != nil {
+			fields = map[string]string{v.lists.Who: ", "} // with stars on, who did it keeps their stars
+		}
 		change := map[string]any{}
-		for field, separator := range map[string]string{v.lists.Who: ", ", v.lists.Turns: ", ", v.lists.Asked: Arrow} {
+		for field, separator := range fields {
 			names := strings.Split(text(t, field), strings.TrimSpace(separator))
 			for i, name := range names {
 				if names[i] = strings.TrimSpace(name); same(name, from) {

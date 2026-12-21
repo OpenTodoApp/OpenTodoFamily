@@ -27,6 +27,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
   with admin access instead, at setup and wherever the password is asked for. It is used once and deleted at the end
   ([how](https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/install.md#an-account-without-a-password)).
 - **Family speaks German**, besides English and Italian: choose it in Settings, under you. Thanks to andreas-becker.
+- **Stars for each person, if a home wants them.** Off until someone turns them on in Settings. Then each chore is worth 1
+  to 10 stars, and whoever does it gets them: Today says yours of the week, and opens everyone's, this week, this month
+  and in all, in the home's order, never as a ranking. Also on the kitchen tablet and in the apps. Stars buy nothing in
+  the app ([how](https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/using.md#today)). Proposed by tioan (#18).
 
 ## 0.6.0 - 2026-12-17
 

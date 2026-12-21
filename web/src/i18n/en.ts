@@ -82,6 +82,7 @@ export const en = {
   taken: (c: string) => `${c} is yours for today`,
   given: (c: string) => `${c} is anyone’s today`,
   ticked: (c: string) => `${c}: done`,
+  stars: (n: number) => (n === 1 ? '1 star' : `${n} stars`),
   since: (days: number, day: Day) =>
     days === 1 ? 'from yesterday' : days < 7 ? `from ${weekday(day)}` : 'from a while ago',
   on: (days: number, day: Day) => (days === 1 ? 'tomorrow' : weekday(day)),
@@ -621,9 +622,6 @@ export const en = {
     push_blocked: 'This browser blocks them. Allow them in its settings.',
     push_failed: 'It did not work. Try again later.',
     push_unknown: 'They do not work with this browser.',
-    mealie_address: 'That is not an address such as https://mealie.example.com.',
-    mealie_silent: 'There is no Mealie at this address, or it does not answer.',
-    mealie_key: 'Mealie does not accept this key.',
     signed_out: 'You have been signed out.',
   },
 

@@ -46,6 +46,7 @@ type Lists struct {
 	Since, BirthdayOf        string // fields of People, for dates
 	Picture                  string // field of Chores, made when a picture is first chosen
 	Place                    string // field of People, made when the order on the shared screen is first set
+	Stars                    string // number field of Chores, made when stars are first turned on
 	Aisled                   bool   // the first aisles were made; from then on they are the home's own
 	Mealed                   bool   // the same for the first mealtimes
 	Lang                     string // the language of the words written in OpenTodo
@@ -102,6 +103,8 @@ type Household struct {
 	WeekCardOff bool           `json:"weekCardOff,omitempty"`
 	// Mealie is nil when the home has no Mealie.
 	Mealie *MealieUse `json:"mealie,omitempty"`
+	// Stars are each person's, when the home turned them on; nil when it did not.
+	Stars *Stars `json:"stars,omitempty"`
 }
 
 // Outsider has an account in the workspace and is not in the home.
@@ -141,6 +144,8 @@ type Chore struct {
 	DoneMeans string  `json:"doneMeans,omitempty"`
 	// Picture is the drawing someone chose for it; without one the app guesses from the title.
 	Picture string `json:"picture,omitempty"`
+	// Stars is what it is worth, 1 to 10; 0 when nobody said, which counts as 1.
+	Stars int `json:"stars,omitempty"`
 	// Turns are the people who do it one after the other. HolderID is then whose turn it is.
 	Turns []string `json:"turns,omitempty"`
 	// DoneAt is when it was last done, in milliseconds, or 0.
@@ -551,6 +556,7 @@ func (s *source) addChores(h *Household, l Lists, now time.Time) {
 		if l.Picture != "" {
 			c.Picture = drawingIn(text(t, l.Picture))
 		}
+		c.Stars = starsIn(t, l.Stars)
 		if slices.ContainsFunc(h.Areas, func(a Area) bool { return a.ID == t.SectionID }) {
 			c.AreaID = t.SectionID
 		}

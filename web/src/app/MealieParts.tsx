@@ -7,14 +7,21 @@ import { useSay } from '../ui/Toast'
 import type { ToMealie } from './context'
 import { mealieWords } from './mealieWords'
 
-/** Says why a meal from Mealie offers no change. */
-export function Planned() {
+/** Why a meal from Mealie offers no change, or with `buy` the sheet that sends ingredients to the home's Mealie list. */
+export default function MealieParts({
+  buy,
+  onClose,
+}: {
+  buy?: { recipe: Recipe; list: string; toMealie: ToMealie }
+  onClose?: () => void
+}) {
   const t = useMessages()
+  if (buy && onClose) return <BuyInMealie {...buy} onClose={onClose} />
   return <p>{mealieWords(t.lang).planned}</p>
 }
 
 /** The ingredients go to the home's list in Mealie, which leaves out what is on it. */
-export function BuyInMealie({
+function BuyInMealie({
   recipe,
   list,
   toMealie,
@@ -59,7 +66,7 @@ export function BuyInMealie({
             },
             (e: { code?: string; unreachable?: boolean }) => {
               setBusy(false)
-              setError(e.code && !e.unreachable ? problem(t, e.code) : t.noAnswer)
+              setError(e.code && !e.unreachable ? (w.errors[e.code] ?? problem(t, e.code)) : t.noAnswer)
             },
           )
         }}

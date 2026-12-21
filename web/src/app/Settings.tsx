@@ -16,6 +16,7 @@ import { chooseLook, readLook, type Look } from './look'
 import { PersonSheet } from './PersonSheet'
 import { SectionsSheet } from './sections'
 import { chooseStaysOn, readStaysOn } from './staysOn'
+import { starWords } from './Stars'
 
 const repo = 'https://github.com/OpenTodoApp/OpenTodoFamily'
 
@@ -155,6 +156,25 @@ function WeekCardSetting() {
   )
 }
 
+/** Each person's stars, on or off for the whole home (OpenSpec change chore-points). */
+function StarsSetting() {
+  const t = useMessages()
+  const say = useSay()
+  const { act, household, shared, allowed } = useSession()
+  if (shared || !allowed('people')) return null
+  const w = starWords(t.lang)
+  return (
+    <Group title={w.setting}>
+      <CheckField
+        label={w.show}
+        hint={w.hint}
+        on={!!household.stars}
+        set={(on) => say(t.changed(w.setting), act({ type: 'setStars', on }))}
+      />
+    </Group>
+  )
+}
+
 /** One column, the same in the demo and in a home, which fills in what only it has. */
 export function Settings({
   lang,
@@ -236,6 +256,7 @@ export function Settings({
       {mealie}
       <Calendars />
       <WeekCardSetting />
+      <StarsSetting />
       {!shared && openTodo && <Group title="OpenTodo">{openTodo}</Group>}
       <Group title={t.about}>
         <CardList>
