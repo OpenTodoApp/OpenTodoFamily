@@ -83,6 +83,7 @@ export const de: Messages = {
   taken: (c) => `${c} ist heute deins`,
   given: (c) => `${c} kann heute jemand anderes machen`,
   ticked: (c) => `${c}: erledigt`,
+  stars: (n) => (n === 1 ? '1 Stern' : `${n} Sterne`),
   since: (days, day) => (days === 1 ? 'von gestern' : days < 7 ? `von ${weekday(day)}` : 'von vor einer Weile'),
   on: (days, day) => (days === 1 ? 'morgen' : weekday(day)),
   doneMeans: 'Erledigt heißt',

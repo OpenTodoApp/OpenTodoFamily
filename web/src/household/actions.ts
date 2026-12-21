@@ -44,6 +44,8 @@ type Doing =
   /** "Thank you" to someone of the home; `id` keeps it once. */
   | { type: 'thank'; person: string }
   | { type: 'setWeekCard'; on: boolean }
+  /** Each person's stars, for the whole home. */
+  | { type: 'setStars'; on: boolean }
   /** Asks whoever holds an area to give it to me. */
   | { type: 'offer'; area: string }
   /** Puts a room in turns week by week, whose week it is first; fewer than two take it out of turns. */
@@ -140,6 +142,11 @@ export function apply(h: Household, a: Action, { me, now }: By): Change {
     case 'setWeekCard': {
       const was = h.weekCardOff
       return { household: { ...h, weekCardOff: !a.on }, undo: (x) => ({ ...x, weekCardOff: was }) }
+    }
+    case 'setStars': {
+      const was = h.stars
+      const none = { week: {}, month: {}, total: {} }
+      return { household: { ...h, stars: a.on ? (was ?? none) : undefined }, undo: (x) => ({ ...x, stars: was }) }
     }
     case 'offer':
       return offerArea(h, a.area, me)

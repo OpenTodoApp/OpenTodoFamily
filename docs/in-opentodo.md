@@ -38,6 +38,21 @@ Birthdays and other dates are in the section **Dates** of the list People in Ope
 task with a day, and the yearly ones repeat. Once a day is over the server moves a yearly date to the next year and ticks
 off the others.
 
+## Stars
+
+With **Settings → Stars for each person** on, a chore's value is the number field **Stars** of Chores (Stelle, Sterne),
+made the first time someone turns them on. A chore without a value, or with anything but a whole number from 1 to 10, is
+worth 1. When a day of a chore is done, OpenTodo keeps it as a finished task with the value of then, so changing the value
+later does not change what was done.
+
+Nobody's stars are stored: the app adds them up from the finished chores each time it reads the home. A finished chore
+counts for the name in **Who**, else for the account that completed it; for nobody when neither is someone of the home.
+"This week" starts on Monday and "this month" on the first, by the server's clock. Deleting finished chores in OpenTodo,
+or clearing completed ones, deletes their stars too.
+
+To show stars elsewhere, such as on a Home Assistant dashboard, read the finished tasks of Chores through OpenTodo's API
+and add them up the same way.
+
 ## Turns and being away
 
 When everyone who takes turns has an account, OpenTodo hands the chore over by itself. As soon as one person has none, the

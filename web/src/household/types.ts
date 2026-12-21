@@ -86,6 +86,15 @@ export interface Chore {
   doneAt?: number
   /** Set when a chore that does not repeat is finished. */
   finished?: boolean
+  /** What it is worth, 1 to 10; without, it counts as 1 when the home has stars on. */
+  stars?: number
+}
+
+/** What each person's chores were worth: since Monday, since the first of the month, and in all. Never a ranking. */
+export interface Stars {
+  week: Record<string, number>
+  month: Record<string, number>
+  total: Record<string, number>
 }
 
 export interface Completion {
@@ -248,6 +257,8 @@ export interface Household {
   thanks?: { id: string; from: string; at: number; to?: string }[]
   /** The home turned the week at a glance off. */
   weekCardOff?: boolean
+  /** Each person's stars, by person id, when the home turned them on (OpenSpec change chore-points). */
+  stars?: Stars
 }
 
 /** Counts by person, never shown as numbers: they choose whom a free chore is offered to, and draw the week. */

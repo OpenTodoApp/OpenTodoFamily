@@ -1,6 +1,6 @@
 import { addDays, addMonth, dayOf } from './days'
 import { after as follows, settle, withTurns } from './turns'
-import type { Change, Chore, Day, Household, Repeat } from './types'
+import type { Change, Chore, Day, Household, Repeat, Stars } from './types'
 
 const nothing = (household: Household): Change => ({ household, undo: (h) => h })
 
@@ -67,15 +67,30 @@ export function tick(
   const after: Chore = before.repeat
     ? { ...standing, holderId, day: nextDay(before, today), doneAt: now }
     : { ...before, finished: true }
-  const household = settle({ ...swap(h, after), completions: [...h.completions, completion] }, today)
+  // With stars on, whoever did it has the chore's at once; a chore nobody gave stars to is worth one.
+  const worth = h.stars && personId !== null ? before.stars || 1 : 0
+  const household = settle(
+    { ...swap(h, after), completions: [...h.completions, completion], stars: addStars(h.stars, personId, worth) },
+    today,
+  )
   const left = find(household, choreId)
   return {
     household,
     undo: (now) =>
       find(now, choreId) === left
-        ? { ...swap(now, before), completions: now.completions.filter((c) => c !== completion) }
+        ? {
+            ...swap(now, before),
+            completions: now.completions.filter((c) => c !== completion),
+            stars: addStars(now.stars, personId, -worth),
+          }
         : now,
   }
+}
+
+function addStars(stars: Stars | undefined, personId: string | null, n: number): Stars | undefined {
+  if (!stars || !personId || !n) return stars
+  const add = (by: Record<string, number>) => ({ ...by, [personId]: (by[personId] ?? 0) + n })
+  return { week: add(stars.week), month: add(stars.month), total: add(stars.total) }
 }
 
 /** What a person says about a chore. */
@@ -89,6 +104,8 @@ export interface ChoreInput {
   picture?: string
   turns?: string[]
   ride?: Chore['ride']
+  /** 1 to 10, or 0 for nothing said; left out, it stays as it is. */
+  stars?: number
 }
 
 /** Who gets a new chore of an area when nobody says: its only holder, or else anyone. */
@@ -113,6 +130,7 @@ export function changeChore(h: Household, choreId: string, input: ChoreInput): C
   // Today's stand-in stays only when neither the holder nor the day is what changed.
   const standIn = before.holderId === input.holderId && before.day === input.day ? before.standIn : undefined
   const { doneAt, ride } = before
+  const stars = input.stars ?? before.stars
   return change(
     h,
     before,
@@ -120,6 +138,7 @@ export function changeChore(h: Household, choreId: string, input: ChoreInput): C
       ...input,
       id: choreId,
       title,
+      stars: stars || undefined,
       ...(doneAt && { doneAt }),
       ...(ride && { ride }),
       ...(standIn && { standIn }),

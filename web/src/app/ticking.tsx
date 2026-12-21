@@ -7,7 +7,7 @@ import { useSay } from '../ui/Toast'
 import { useSession } from './context'
 
 export function useChoreActions() {
-  const { act, personId } = useSession()
+  const { act, personId, household } = useSession()
   const t = useMessages()
   const say = useSay()
   return {
@@ -15,7 +15,11 @@ export function useChoreActions() {
     giveBack: (c: Chore) => say(t.given(c.title), act({ type: 'giveBack', chore: c.id, person: personId })),
     tick: (c: Chore, by: string | null) => {
       navigator.vibrate?.(10)
-      say(t.ticked(c.title), act({ type: 'tick', chore: c.id, day: c.day, person: by }))
+      const done = t.ticked(c.title)
+      say(
+        household.stars && by ? `${done} · ${t.stars(c.stars || 1)}` : done,
+        act({ type: 'tick', chore: c.id, day: c.day, person: by }),
+      )
     },
   }
 }

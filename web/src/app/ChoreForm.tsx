@@ -1,17 +1,18 @@
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Minus, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { monthly, usualHolder } from '../household/chores'
 import { addDays } from '../household/days'
 import { pictureOf, pictures } from '../household/pictures'
 import type { Chore, Repeat } from '../household/types'
 import { useMessages } from '../i18n'
-import { Button, Chips, Sheet } from '../ui/controls'
+import { Button, Chips, IconButton, Sheet } from '../ui/controls'
 import { TextField } from '../ui/fields'
 import { ChorePicture, pictureIcons } from '../ui/ChorePicture'
 import { Face, FaceButton, FacePicker } from '../ui/Face'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
 import { pictureWords } from './pictureWords'
+import { StarMark, starWords } from './Stars'
 import { labelClass } from '../ui/layout'
 
 const repeats = {
@@ -47,6 +48,8 @@ export function ChoreForm({ chore, onClose }: { chore?: Chore; onClose: () => vo
   /** Chosen by someone; empty for the one guessed from the title. */
   const [picture, setPicture] = useState(chore?.picture ?? '')
   const [order, setOrder] = useState(chore?.turns ?? [])
+  /** What it is worth, with each person's stars on; a chore nobody gave stars to is worth one. */
+  const [stars, setStars] = useState(chore?.stars || 1)
   const tomorrow = addDays(today, 1)
   const usual = who !== undefined ? who : usualHolder(household, areaId)
   const turns = repeat !== 'once' && order.length > 1 ? order : undefined
@@ -71,6 +74,8 @@ export function ChoreForm({ chore, onClose }: { chore?: Chore; onClose: () => vo
       doneMeans: doneMeans.trim() || undefined,
       picture: picture || undefined,
       turns,
+      // Left as it is when the home has stars off, so that turning them on again finds it.
+      ...(household.stars && { stars }),
     }
     const undo = act(chore ? { type: 'changeChore', chore: chore.id, input } : { type: 'addChore', input })
     if (undo) say(chore ? t.changed(input.title) : t.added(input.title), undo)
@@ -134,6 +139,7 @@ export function ChoreForm({ chore, onClose }: { chore?: Chore; onClose: () => vo
             {every && often(kept) === 'other' && <option value="other">{every}</option>}
           </select>
         </label>
+        {household.stars && <StarsField value={stars} onChange={setStars} />}
         {repeat !== 'once' && household.people.length > 1 && (
           <div>
             <p className={`mb-1 ${labelClass}`}>{t.inTurns}</p>
@@ -212,6 +218,27 @@ export function ChoreForm({ chore, onClose }: { chore?: Chore; onClose: () => vo
         )}
       </form>
     </Sheet>
+  )
+}
+
+/** What a chore is worth, from 1 to 10 stars. */
+function StarsField({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  const t = starWords(useMessages().lang)
+  return (
+    <div className="flex items-center gap-3">
+      <span id="chore-stars" className={`min-w-0 flex-1 ${labelClass}`}>
+        {t.stars}
+      </span>
+      <IconButton icon={Minus} label={t.fewer} disabled={value <= 1} onClick={() => onChange(value - 1)} />
+      <output
+        aria-labelledby="chore-stars"
+        className="flex min-w-14 items-center justify-center gap-1 text-xl font-semibold tabular-nums"
+      >
+        <StarMark />
+        {value}
+      </output>
+      <IconButton icon={Plus} label={t.more} disabled={value >= 10} onClick={() => onChange(value + 1)} />
+    </div>
   )
 }
 

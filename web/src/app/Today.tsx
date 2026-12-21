@@ -27,6 +27,8 @@ const Days = lazy(() => import('./Days'))
 const SharedToday = lazy(() => import('./SharedToday'))
 /** From midday on one's own phone, with the chores suggested to this person first. */
 const WhoCan = lazy(() => import('./WhoCan'))
+/** Only in a home with each person's stars on. */
+const StarsRow = lazy(() => import('./Stars'))
 /** On Sunday evening and Monday, on one's own phone. */
 const WeekCard = lazy(() => import('./WeekCard'))
 
@@ -166,6 +168,11 @@ function ThisDay() {
         {later.length > 0 && <Group title={t.later}>{later.map((c) => row(c, face(c), false))}</Group>}
       </div>
       <div className="flex flex-col gap-6 empty:hidden lg:col-start-2">
+        {household.stars && (
+          <Suspense>
+            <StarsRow />
+          </Suspense>
+        )}
         {done}
         <NearDates soon={false} />
       </div>
