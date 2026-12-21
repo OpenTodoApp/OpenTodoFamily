@@ -12,7 +12,9 @@ With recipes and the plan coming from Mealie, "Put on the shopping list" still a
 
 Out of scope (V1): showing Mealie's list in Family, keeping ticked items in step, Mealie's labels and units, Family's aisles for Mealie's items, several Mealie lists in one home. Optional later (V2): show Mealie's list and keep the ticked state both ways; it needs matching and conflict rules and waits for V1.
 
-This is the one place where V1 writes to Mealie, which breaks the rule of the other two changes ("Mealie is only read") and the principle that household data lives in OpenTodo. It is therefore a separate choice that is off by default, and it is flagged **BREAKING** in that sense: it is the first thing Family keeps outside OpenTodo (in Mealie), and it is the reason this change is a separate request. No change to how data is laid out in OpenTodo and no new minimum OpenTodo version. Needs `mealie-connection` and a Mealie key that may write to shopping lists.
+This is the one place where V1 writes to Mealie, which breaks the rule of the other two changes ("Mealie is only read") and the principle that household data lives in OpenTodo. It is therefore a separate choice that is off by default: it is the first thing Family puts outside OpenTodo (in Mealie), and it is the reason this change is a separate request. No change to how data is laid out in OpenTodo and no new minimum OpenTodo version. Needs `mealie-connection` and a Mealie key that may write to shopping lists.
+
+Drafted by tioan (OpenTodoFamily#5) and built in this repository.
 
 ## Capabilities
 
@@ -22,7 +24,7 @@ This is the one place where V1 writes to Mealie, which breaks the rule of the ot
 
 ### Modified Capabilities
 
-`recipes` and `meals` (in `meals-and-recipes`): the action "Put on the shopping list" has a second destination.
+- `meals`: "Ingredients go to Shopping together" has a second destination; each ingredient can still be left out.
 
 ## Impact
 

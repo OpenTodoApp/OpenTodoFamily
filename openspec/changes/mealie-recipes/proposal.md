@@ -24,8 +24,10 @@ Advances the stage of PLAN.md about the dinner that is cooked from the tablet: s
 
 ### Modified Capabilities
 
-`recipes` (in `meals-and-recipes`): a recipe may come from Mealie; nothing else about it changes.
+- `recipes`: a recipe may come from Mealie, and then says so in its last line; nothing else about it changes.
 
 ## Impact
 
-Two settings and one action; two server routes (check the connection, import); outgoing requests to the one address a person typed. The key is stored encrypted like the other tokens. No new dependency.
+Two settings and one action; two server routes (check the connection, import); outgoing requests to the one address a person typed. The key is stored encrypted like the other tokens. The Mealie id of a recipe is in its note in OpenTodo, not in Family's database. No new dependency.
+
+Drafted by tioan (OpenTodoFamily#3) and built in this repository.

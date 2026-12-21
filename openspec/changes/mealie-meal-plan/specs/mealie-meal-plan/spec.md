@@ -8,7 +8,7 @@ Meals planned in Mealie, shown as the home's meals on every screen, including th
 
 ### Requirement: The plan of Mealie is the plan
 
-With Mealie set up, each entry of Mealie's meal plan inside the window SHALL be a meal of the same day and mealtime in Meals, in Today and on the shared tablet.
+With Mealie set up and its meal plan switched on, each entry of Mealie's meal plan inside the window SHALL be a meal of the same day and mealtime in Meals, in Today and on the shared tablet. The switch SHALL be off by default.
 
 #### Scenario: Dinner planned in Mealie
 - **WHEN** Mealie has "Baked pasta" for Thursday's dinner
@@ -26,9 +26,13 @@ With Mealie set up, each entry of Mealie's meal plan inside the window SHALL be 
 - **WHEN** Mealie has a snack and the home plans breakfast, lunch and dinner
 - **THEN** the snack is not added and Settings says that one meal was left out
 
-#### Scenario: Mealie not set up
-- **WHEN** a home has no Mealie address
-- **THEN** meals behave as before and nothing is contacted
+#### Scenario: Two dinners in Mealie
+- **WHEN** Mealie has two entries for Thursday's dinner
+- **THEN** the first in Mealie's order is Thursday's dinner, and Settings says that one meal was left out
+
+#### Scenario: Mealie not set up, or the switch off
+- **WHEN** a home has no Mealie address, or has not switched the meal plan on
+- **THEN** meals behave as before and no meal plan is read
 
 ### Requirement: Mealie stays the source
 
@@ -38,9 +42,17 @@ A meal that came from Mealie SHALL NOT be changed, moved or cleared in Family, a
 - **WHEN** a person opens an imported meal
 - **THEN** it says that it comes from Mealie and is changed there, and offers no edit
 
-#### Scenario: A meal of the home's own beside it
-- **WHEN** a person plans their own lunch on a day when Mealie has one too
-- **THEN** both are shown, and neither replaces the other
+#### Scenario: A meal of the home's own on the same meal
+- **WHEN** the home planned soup for Thursday's lunch, and Mealie plans baked pasta for it
+- **THEN** Thursday's lunch is baked pasta, one dish as always
+
+#### Scenario: A free meal
+- **WHEN** Mealie plans nothing for Friday's lunch
+- **THEN** anyone can choose Friday's lunch in Family as before
+
+#### Scenario: A week copied
+- **WHEN** someone copies this week to the next, where Mealie plans Tuesday's dinner
+- **THEN** Tuesday's dinner stays Mealie's, and the other free meals are filled
 
 #### Scenario: On the shared tablet
 - **WHEN** the screen is the shared tablet
@@ -48,7 +60,7 @@ A meal that came from Mealie SHALL NOT be changed, moved or cleared in Family, a
 
 ### Requirement: It follows Mealie
 
-The server SHALL read Mealie's plan when Meals or Today opens, at most once a minute, and by itself every fifteen minutes while Mealie is set up, so that the tablet is right when nobody opens Meals.
+The server SHALL read Mealie's plan when a device reads the home, at most once a minute, and by itself every fifteen minutes while the switch is on, so that the tablet is right when nobody opens Meals.
 
 #### Scenario: Changed in Mealie
 - **WHEN** dinner is changed in Mealie at four
@@ -66,9 +78,13 @@ The server SHALL read Mealie's plan when Meals or Today opens, at most once a mi
 - **WHEN** Mealie is not reachable
 - **THEN** the meals already there stay, nothing is removed, and Settings says when Mealie last answered
 
-#### Scenario: Not signed in
-- **WHEN** a refresh is asked without a signed-in person
+#### Scenario: Switched on by someone signed out
+- **WHEN** the switch is changed without a signed-in person
 - **THEN** the server refuses it and nothing is contacted
+
+#### Scenario: Switched on from the shared tablet
+- **WHEN** the shared tablet asks to change the switch
+- **THEN** the server refuses it
 
 ### Requirement: One meal once
 
@@ -84,7 +100,7 @@ A refresh that runs twice at once, or a meal read again, SHALL NOT create a seco
 
 ### Requirement: Nothing to undo, and a way out
 
-A refresh is not something a person does, so it SHALL offer no Undo. Removing the Mealie address SHALL stop it and SHALL leave the meals already copied as ordinary meals.
+A refresh is not something a person does, so it SHALL offer no Undo. Turning the switch off or removing the Mealie address SHALL stop it and SHALL leave the meals already copied as ordinary meals, which can be changed here again.
 
 #### Scenario: Mealie taken away
 - **WHEN** the Mealie address and key are removed

@@ -4,4 +4,4 @@
 - [ ] 1.2 Settings: destination and Mealie list, kept with the home's other settings. Verify: unit tests; default Family's list; choice not offered without Mealie.
 - [ ] 2.1 The action to Mealie: already-there check, bulk add, errors, Undo, one at a time. Verify: Go tests for every scenario of `mealie-shopping`; signed-out and error scenarios of the route; contract tests against a real Mealie.
 - [ ] 3.1 Settings "Shopping list" and the confirmation text. Verify: browser tests in the demo and against a real OpenTodo and Mealie; axe; looked at on phone and tablet, in light and dark.
-- [ ] 3.2 Documents and `CHANGELOG.md`, en and it, including that Mealie's list is outside OpenTodo. Verify: the text read against a real set-up.
+- [ ] 3.2 Documents and `CHANGELOG.md`, en, it and de, including that Mealie's list is outside OpenTodo. Verify: the text read against a real set-up.
