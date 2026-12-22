@@ -36,7 +36,7 @@ internet, the code is in the log of `family`.
 **Apps**, search for **OpenTodoFamily**, and **Install**. OpenTodo is there too. Set a **Setup code**, then **Apply**, and open the
 Web UI.
 
-Not in **Apps** yet, or no Community Applications? By hand:
+Without Community Applications, by hand:
 
 1. In the terminal of Unraid:
    `wget -P /boot/config/plugins/dockerMan/templates-user https://raw.githubusercontent.com/OpenTodoApp/OpenTodoFamily/main/deploy/unraid/opentodofamily.xml`
