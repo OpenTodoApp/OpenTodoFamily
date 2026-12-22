@@ -16,9 +16,10 @@
 
 ## 3. Our own stores
 
-- [ ] 3.1 Unraid: the template is in `OpenTodoApp/opentodo-unraid`, which Community Applications already reads.
-- [ ] 3.2 Runtipi: the app is in `OpenTodoApp/opentodo-runtipi`, and that store's tests pass.
-- [ ] 3.3 Home Assistant: the add-on is in `OpenTodoApp/opentodo-homeassistant-addons`, and follows the releases.
+- [x] 3.1 Unraid: the template is in `OpenTodoApp/opentodo-unraid`, which Community Applications already reads.
+- [x] 3.2 Runtipi: the app is in `OpenTodoApp/opentodo-runtipi`, and that store's tests pass.
+- [x] 3.3 Home Assistant: the add-on is in `OpenTodoApp/opentodo-homeassistant-addons`.
+- [ ] 3.4 The Home Assistant add-on follows the releases by itself. Until then its folder is copied after each release.
 
 ## 4. People
 
