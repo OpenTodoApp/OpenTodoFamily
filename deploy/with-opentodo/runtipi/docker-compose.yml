@@ -11,7 +11,7 @@ services:
       - ${APP_DATA_DIR}/opentodo:/opentodo
       - ${APP_DATA_DIR}/shared:/shared
   family:
-    image: ghcr.io/opentodoapp/opentodofamily:0.6.0
+    image: ghcr.io/opentodoapp/opentodofamily:0.7.0
     restart: unless-stopped
     depends_on:
       init:
