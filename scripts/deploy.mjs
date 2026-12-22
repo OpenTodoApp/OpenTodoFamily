@@ -70,6 +70,7 @@ const files = {
   <Overview>${xml(`${d.description} ${d.first}`)}</Overview>
   <Category>Productivity: Tools:</Category>
   <WebUI>http://[IP]:[PORT:${port}]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/OpenTodoApp/opentodo-unraid/main/templates/${id}.xml</TemplateURL>
   <Icon>${d.icon}</Icon>
   <ExtraParams>--user 99:100 --read-only --cap-drop ALL --security-opt no-new-privileges</ExtraParams>
   <Requires>OpenTodo 1.18 or later, for example from Community Applications. Leave Use Tailscale off: the image has no shell.</Requires>
@@ -228,8 +229,31 @@ x-runtipi:
       { type: 'url', label: v.OTF_PUBLIC_URL.label, hint: v.OTF_PUBLIC_URL.text, required: false, env_variable: 'OTF_PUBLIC_URL' },
     ],
     supported_architectures: ['arm64', 'amd64'],
+    // Our store's Renovate moves the version and these from here on; a store asks for a first value.
+    created_at: Date.parse('2026-12-17'),
+    updated_at: Date.parse('2026-12-17'),
     min_tipi_version: '4.7.0',
   }),
+  'runtipi/metadata/description.md': `# ${d.name}
+
+${d.description}
+
+## First start
+
+${d.first} The setup code is in the settings of the app, here in Runtipi.
+
+The address of your OpenTodo is the one of this machine, such as \`http://192.168.1.10:8400\`, not \`localhost\`. OpenTodo is in
+this store too: open its port when you install it.
+
+## Your data
+
+The home itself is in OpenTodo: back that up. The app's \`data\` folder has the sign-ins and the key that protects them.
+
+## Links
+
+- Guide: ${guide('runtipi')}
+- Problems: ${repo}/issues
+`,
 
   'synology/docker-compose.yml': `${note}# Synology DSM 7.2 or later, Container Manager: Project, path /volume1/docker/${id}.
 # Before you build, create the folder data in that path. user is the uid:gid of the DSM account it belongs to: 1026:100 is
@@ -606,6 +630,33 @@ schema:
     description: ${q(v.OTF_PUBLIC_URL.text)}
 network:
   ${port}/tcp: The address people open
+`,
+  'homeassistant/opentodofamily/README.md': `# Home Assistant add-on: ${d.name}
+
+${d.summary} It runs on Home Assistant OS or a Supervised
+installation, and needs an OpenTodo, version 1.18 or later, such as the add-on in this repository.
+`,
+  'homeassistant/opentodofamily/DOCS.md': `# ${d.name}
+
+1. You need an OpenTodo, version 1.18 or later. The **OpenTodo** add-on in this repository is one.
+2. Write a **Setup code** of 12 characters or more in **Configuration**, and start the add-on. The first install takes a
+   minute: Home Assistant builds it on your machine.
+3. **Open Web UI** opens it on port ${hostPort} of your Home Assistant machine. Enter the setup code, then the address of your
+   OpenTodo, such as \`http://192.168.1.10:8080\` (not \`localhost\`), and sign in with the account that owns the workspace of
+   your home.
+
+It answers only at the address where you connected the home. To move to another one, for example to https behind a
+reverse proxy, write it in **Address**. It opens in its own tab, not in Home Assistant's sidebar, because it needs an
+address of its own.
+
+The home itself is in OpenTodo. The add-on keeps the sign-ins and the key that protects them, and Home Assistant's
+backups include both; the add-on stops while they are copied.
+
+Guide: ${repo}/blob/main/docs/using.md. Problems: ${repo}/issues
+`,
+  'homeassistant/opentodofamily/CHANGELOG.md': `# Changelog
+
+Each version runs the ${d.name} release of the same number: ${repo}/releases
 `,
   'homeassistant/opentodofamily/Dockerfile': `${note}# The app's own image has no shell, and the options of an add-on are read by one.
 FROM ${fixed} AS app

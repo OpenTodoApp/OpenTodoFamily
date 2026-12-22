@@ -11,7 +11,9 @@ OpenTodo is in the app stores of many home servers. OpenTodoFamily can only be i
 - A folder that cannot be written is explained, with the command that puts it right.
 - One template per platform in `deploy/`, made from one list of facts, so that they cannot say different things.
 
-Out of scope: sending the app to a catalogue, which needs the owner's yes each time; an image that runs as root.
+- The app is in the project's own stores beside OpenTodo: Unraid's Community Applications, Runtipi and Home Assistant.
+
+Sending the app to somebody else's catalogue needs the owner's yes each time. Out of scope: an image that runs as root.
 
 ## Capabilities
 

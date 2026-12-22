@@ -33,6 +33,11 @@ internet, the code is in the log of `family`.
 
 ## Unraid
 
+**Apps**, search for **OpenTodoFamily**, and **Install**. OpenTodo is there too. Set a **Setup code**, then **Apply**, and open the
+Web UI.
+
+Not in **Apps** yet, or no Community Applications? By hand:
+
 1. In the terminal of Unraid:
    `wget -P /boot/config/plugins/dockerMan/templates-user https://raw.githubusercontent.com/OpenTodoApp/OpenTodoFamily/main/deploy/unraid/opentodofamily.xml`
 2. **Docker → Add Container**, and choose **opentodofamily** under Template.
@@ -42,9 +47,9 @@ internet, the code is in the log of `family`.
 
 It runs as an add-on, on Home Assistant OS or Supervised, and has a page of its own, not one in the sidebar.
 
-1. Copy the folder `deploy/homeassistant/opentodofamily` to `/addons` of your Home Assistant, for example with the Samba add-on.
-2. **Settings → Add-ons → Add-on store**, the menu, **Check for updates**. It is under *Local add-ons*: install it. It is built
-   on your machine, which takes a minute.
+1. **Settings → Add-ons → Add-on store**, the menu, **Repositories**: add
+   `https://github.com/OpenTodoApp/opentodo-homeassistant-addons`. OpenTodo is in it too.
+2. Install **OpenTodoFamily**. It is built on your machine, which takes a minute.
 3. Under **Configuration** set a **Setup code**, start it, and choose **Open Web UI**.
 
 Home Assistant's own backups include it.
@@ -68,8 +73,8 @@ It is not in the catalogue yet. Use **Apps → Discover → Custom App → Insta
 
 ## Runtipi
 
-It is not in the store yet. In an app store of your own, the folder `deploy/runtipi` goes to `apps/opentodofamily`. Runtipi makes
-the setup code: it is in the settings of the app.
+1. **Settings → App Stores → Add App Store**: `https://github.com/OpenTodoApp/opentodo-runtipi`. OpenTodo is in it too.
+2. Install **OpenTodoFamily** from it. Runtipi makes the setup code: it is in the settings of the app.
 
 ## Synology
 
