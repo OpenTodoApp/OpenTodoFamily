@@ -18,6 +18,8 @@ import { follow, remoteStore, type RemoteStore } from './store'
 import { barOfApp, surfaceOfApp } from './shell'
 import { useApp } from './useApp'
 
+const sendToMealie = toMealie(call)
+
 const loadSettings = () => import('./Settings')
 const LiveSettings = lazy(loadSettings)
 const HelperSettings = lazy(() => loadSettings().then((m) => ({ default: m.HelperSettings })))
@@ -234,7 +236,7 @@ export function Live() {
           invite={view.store.invite}
           addCalendar={view.store.addCalendar}
           weekOfMeals={view.store.weekOfMeals}
-          toMealie={toMealie}
+          toMealie={sendToMealie}
         />
       )}
     </MessagesContext>

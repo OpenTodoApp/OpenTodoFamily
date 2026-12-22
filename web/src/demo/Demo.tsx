@@ -1,5 +1,6 @@
 import { lazy, startTransition, useEffect, useMemo, useState } from 'react'
 import { App } from '../app/App'
+import type { ToMealie } from '../app/context'
 import { dayOf } from '../household/days'
 import { browserStore } from '../household/store'
 import type { Household } from '../household/types'
@@ -11,6 +12,7 @@ import { labelClass } from '../ui/layout'
 
 const loadSettings = () => import('./DemoSettings')
 const DemoSettings = lazy(loadSettings)
+const toMealie: ToMealie = async (lines) => (await import('./mealie')).toMealie(lines)
 
 interface Choice {
   sample: SampleId
@@ -93,8 +95,14 @@ export function Demo() {
         store={store}
         personId={choice.as}
         shared={choice.shared}
+        toMealie={toMealie}
         settings={
-          <DemoSettings lang={lang} setLang={(l) => choose({ lang: l })} onShared={(shared) => choose({ shared })} />
+          <DemoSettings
+            lang={lang}
+            setLang={(l) => choose({ lang: l })}
+            onShared={(shared) => choose({ shared })}
+            home={store}
+          />
         }
         banner={
           <aside

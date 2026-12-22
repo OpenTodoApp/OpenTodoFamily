@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Mealie in the demo.** The demo has a pretend Mealie in Settings, to try importing recipes, the meal plan and
+  sending ingredients to its list.
+
 ## 0.7.0 - 2026-12-22
 
 Nothing to do when you update.
