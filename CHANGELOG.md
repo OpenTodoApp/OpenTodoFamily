@@ -31,6 +31,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
   to 10 stars, and whoever does it gets them: Today says yours of the week, and opens everyone's, this week, this month
   and in all, in the home's order, never as a ranking. Also on the kitchen tablet and in the apps. Stars buy nothing in
   the app ([how](https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/using.md#today)). Proposed by tioan (#18).
+- **Beside OpenTodo in the stores.** The templates for Unraid, Runtipi and Home Assistant are ready for the project's own stores,
+  where OpenTodo already is ([how](https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/platforms.md)).
 
 ## 0.6.0 - 2026-12-17
 

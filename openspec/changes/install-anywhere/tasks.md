@@ -14,6 +14,12 @@
 - [x] 2.4 Cosmos, Podman, Dokploy, Easypanel, CapRover, Helm, Railway, Render, Fly.io.
 - [x] 2.5 Each starts with what the template says, as far as that can be done without the platform.
 
-## 3. People
+## 3. Our own stores
 
-- [ ] 3.1 Somebody installs it on each platform following only its page.
+- [ ] 3.1 Unraid: the template is in `OpenTodoApp/opentodo-unraid`, which Community Applications already reads.
+- [ ] 3.2 Runtipi: the app is in `OpenTodoApp/opentodo-runtipi`, and that store's tests pass.
+- [ ] 3.3 Home Assistant: the add-on is in `OpenTodoApp/opentodo-homeassistant-addons`, and follows the releases.
+
+## 4. People
+
+- [ ] 4.1 Somebody installs it on each platform following only its page.
