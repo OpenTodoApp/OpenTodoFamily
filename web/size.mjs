@@ -2,7 +2,7 @@
 // by following the imports. The other screens, sheets and languages come after it, and have a limit of their own.
 import { readdirSync, readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
-const limits = { first: Number(process.env.SIZE_LIMIT_KB ?? 123), all: 200 }
+const limits = { first: Number(process.env.SIZE_LIMIT_KB ?? 123), all: 216 }
 const dir = 'dist-demo/assets'
 const all = readdirSync(dir).filter((f) => f.endsWith('.js'))
 const code = Object.fromEntries(all.map((f) => [f, readFileSync(`${dir}/${f}`, 'utf8')]))

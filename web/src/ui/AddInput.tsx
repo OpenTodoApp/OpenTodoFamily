@@ -7,14 +7,14 @@ export function AddInput({
   value,
   onChange,
   onAdd,
-  floating,
+  large,
 }: {
   label: string
   value: string
   onChange: (value: string) => void
   onAdd: () => void
-  /** Over the screen, as the field at the bottom of a list. */
-  floating?: boolean
+  /** The field of a whole screen, as at the top of a list. */
+  large?: boolean
 }) {
   const t = useMessages()
   return (
@@ -23,7 +23,7 @@ export function AddInput({
         e.preventDefault()
         onAdd()
       }}
-      className={`flex items-center border bg-card pr-1 ${floating ? 'rounded-full border-line shadow-lg focus-within:border-edge' : 'rounded-xl border-edge'}`}
+      className={`flex items-center border bg-card pr-1 ${large ? 'rounded-full border-line focus-within:border-edge' : 'rounded-xl border-edge'}`}
     >
       <input
         aria-label={label}
@@ -32,7 +32,7 @@ export function AddInput({
         onChange={(e) => onChange(e.target.value)}
         enterKeyHint="done"
         autoComplete="off"
-        className={`min-w-0 flex-1 placeholder:text-soft ${floating ? 'min-h-13 rounded-full px-5' : 'min-h-12 rounded-xl px-4'}`}
+        className={`min-w-0 flex-1 placeholder:text-soft ${large ? 'min-h-13 rounded-full px-5' : 'min-h-12 rounded-xl px-4'}`}
       />
       {value.trim() && (
         <button

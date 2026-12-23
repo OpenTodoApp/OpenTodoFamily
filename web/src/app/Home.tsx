@@ -1,7 +1,8 @@
-import { BrushCleaning, ChevronRight, MonitorSmartphone, Plus, Settings, Tablet } from 'lucide-react'
+import { ChevronRight, MonitorSmartphone, Plus, Settings, Tablet } from 'lucide-react'
 import { useState } from 'react'
 import type { Person } from '../household/types'
 import { useMessages } from '../i18n'
+import { Drawing } from '../ui/Drawing'
 import { Face } from '../ui/Face'
 import { CardList, quiet, Row, Section } from '../ui/layout'
 import { useSession } from './context'
@@ -11,7 +12,7 @@ import { Dates } from './Dates'
 import { PersonSheet } from './PersonSheet'
 import { TabletOrder } from './TabletOrder'
 
-const faceFrame = 'flex w-full min-w-0 flex-col items-center gap-1 rounded-xl py-1 text-sm'
+const faceFrame = 'flex w-full min-w-0 flex-col items-center gap-1.5 rounded-xl py-1'
 
 export function Home() {
   const t = useMessages()
@@ -24,13 +25,13 @@ export function Home() {
     <div className={`flex flex-col gap-8 ${shared ? '' : 'lg:grid lg:grid-cols-2 lg:items-start lg:gap-10'}`}>
       <div className="flex flex-col gap-8">
         <Section title={t.people}>
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-x-2 gap-y-4">
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-x-2 gap-y-4">
             {household.people.map((p) => (
               <li key={p.id}>
                 {!p.account || (!shared && (p.id === personId || allowed('people'))) ? (
                   <button type="button" aria-haspopup="dialog" onClick={() => setLooking(p.id)} className={faceFrame}>
                     <span className="relative">
-                      <Face person={p} size="l" hidden />
+                      <Face person={p} size="xl" hidden />
                       {!p.account && (
                         <span
                           role="img"
@@ -44,15 +45,23 @@ export function Home() {
                     <span className={`w-full text-center break-words ${p.id === personId ? 'font-semibold' : ''}`}>
                       {!shared && p.id === personId ? t.youAre(p.name) : p.name}
                     </span>
-                    {roleOf(p) && <span className="-mt-1 w-full text-center break-words text-soft">{roleOf(p)}</span>}
-                    {p.away && <span className="-mt-1 w-full text-center text-soft">{t.awayDays(p.away)}</span>}
+                    {roleOf(p) && (
+                      <span className="-mt-1.5 w-full text-center text-sm break-words text-soft">{roleOf(p)}</span>
+                    )}
+                    {p.away && (
+                      <span className="-mt-1.5 w-full text-center text-sm text-soft">{t.awayDays(p.away)}</span>
+                    )}
                   </button>
                 ) : (
                   <div className={faceFrame}>
-                    <Face person={p} size="l" hidden />
+                    <Face person={p} size="xl" hidden />
                     <span className="w-full text-center break-words">{p.name}</span>
-                    {roleOf(p) && <span className="-mt-1 w-full text-center break-words text-soft">{roleOf(p)}</span>}
-                    {p.away && <span className="-mt-1 w-full text-center text-soft">{t.awayDays(p.away)}</span>}
+                    {roleOf(p) && (
+                      <span className="-mt-1.5 w-full text-center text-sm break-words text-soft">{roleOf(p)}</span>
+                    )}
+                    {p.away && (
+                      <span className="-mt-1.5 w-full text-center text-sm text-soft">{t.awayDays(p.away)}</span>
+                    )}
                   </div>
                 )}
               </li>
@@ -60,7 +69,7 @@ export function Home() {
             {!shared && allowed('people') && !household.missing.includes('people') && (
               <li>
                 <button type="button" aria-haspopup="dialog" onClick={() => setLooking(null)} className={faceFrame}>
-                  <span className="grid size-14 place-items-center rounded-full border border-dashed border-edge text-soft">
+                  <span className="grid size-20 place-items-center rounded-full border border-dashed border-edge text-soft">
                     <Plus aria-hidden className="size-6" strokeWidth={1.75} />
                   </span>
                   <span className="w-full text-center text-soft">{t.add}</span>
@@ -82,7 +91,7 @@ export function Home() {
           <li>
             <Row
               href="#/cleaning"
-              start={<BrushCleaning aria-hidden className="size-5 shrink-0 text-soft" strokeWidth={1.75} />}
+              start={<Drawing name="chore-brush-cleaning" className="size-10 shrink-0" />}
               title={t.cleaning}
               end={<ChevronRight aria-hidden className="size-4 shrink-0 text-soft" strokeWidth={1.75} />}
             />

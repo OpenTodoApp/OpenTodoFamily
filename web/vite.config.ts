@@ -49,7 +49,10 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         // The rules of a home are small files that Today needs nearly all of: one chunk, not thirty, is smaller compressed.
-        codeSplitting: { groups: [{ name: 'household', test: /src[\\/]household[\\/]/ }] },
+        // Reading a sentence and choosing a drawing are the exceptions: they come with the screens that do it.
+        codeSplitting: {
+          groups: [{ name: 'household', test: /src[\\/]household[\\/](?!sentence|drawn)/ }],
+        },
       },
     },
   },

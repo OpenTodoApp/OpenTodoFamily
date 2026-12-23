@@ -1,6 +1,6 @@
 import { ChevronDown, Minus, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { monthly, usualHolder } from '../household/chores'
+import { monthly, usualHolder, type ChoreInput } from '../household/chores'
 import { addDays } from '../household/days'
 import { pictureOf, pictures } from '../household/pictures'
 import type { Chore, Repeat } from '../household/types'
@@ -34,16 +34,25 @@ const often = (r?: Repeat): Often | 'other' =>
         return p?.days === r?.days && p?.from === r?.from
       }) ?? 'other')
 
-/** Adds a chore, or changes the one it is given. */
-export function ChoreForm({ chore, onClose }: { chore?: Chore; onClose: () => void }) {
+/** Adds a chore, or changes the one it is given. `start` is what is known of a new one. */
+export function ChoreForm({
+  chore,
+  start,
+  onClose,
+}: {
+  chore?: Chore
+  start?: Partial<ChoreInput>
+  onClose: () => void
+}) {
   const t = useMessages()
   const say = useSay()
   const { act, household, today } = useSession()
-  const [title, setTitle] = useState(chore?.title ?? '')
-  const [who, setWho] = useState<string | null | undefined>(chore?.holderId)
-  const [day, setDay] = useState(chore?.day ?? today)
-  const [areaId, setAreaId] = useState(chore?.areaId ?? '')
-  const [repeat, setRepeat] = useState(() => often(chore?.repeat))
+  const from = chore ?? start
+  const [title, setTitle] = useState(from?.title ?? '')
+  const [who, setWho] = useState<string | null | undefined>(from?.holderId)
+  const [day, setDay] = useState(from?.day ?? today)
+  const [areaId, setAreaId] = useState(from?.areaId ?? '')
+  const [repeat, setRepeat] = useState(() => often(from?.repeat))
   const [doneMeans, setDoneMeans] = useState(chore?.doneMeans ?? '')
   /** Chosen by someone; empty for the one guessed from the title. */
   const [picture, setPicture] = useState(chore?.picture ?? '')
@@ -59,7 +68,7 @@ export function ChoreForm({ chore, onClose }: { chore?: Chore; onClose: () => vo
       if (now.includes(id)) return now.filter((p) => p !== id)
       return !now.length && holderId && holderId !== id ? [holderId, id] : [...now, id]
     })
-  const kept = chore?.repeat
+  const kept = from?.repeat
   const every = kept && (kept.rule ? t.asInOpenTodo : t.everyDays(kept.days))
 
   const save = (e: React.FormEvent) => {

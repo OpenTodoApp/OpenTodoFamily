@@ -54,18 +54,19 @@ export function Cleaning() {
                       type="button"
                       aria-haspopup="dialog"
                       onClick={() => setOpen(a.id)}
-                      className="relative flex size-full flex-col gap-3 rounded-card bg-card p-3 text-left"
+                      className="relative flex size-full flex-col gap-3 rounded-3xl p-3 text-left"
+                      style={{ background: `var(--${person(a.holderIds[0])?.hue ?? 'tint'})` }}
                     >
-                      <RoomIcon name={a.name} className="size-11 rounded-xl bg-well p-2.5 text-ink" />
+                      <RoomIcon name={a.name} className="size-16" />
                       <span className="min-w-0 px-1">
-                        <span className="block font-semibold break-words">{a.name}</span>
-                        <span className="block text-sm text-soft">{detail || t.toDo(0)}</span>
+                        <span className="block font-display text-lg leading-tight font-bold break-words">{a.name}</span>
+                        <span className="block text-sm">{detail || t.toDo(0)}</span>
                       </span>
                       <span className="absolute top-3 right-3 flex -space-x-1.5">
                         {a.holderIds.length ? (
                           a.holderIds.slice(0, 3).map((id) => <Face key={id} person={person(id)!} />)
                         ) : (
-                          <span className="py-1 text-sm text-soft">{t.noOne}</span>
+                          <span className="rounded-full bg-card px-3 py-1 text-sm">{t.noOne}</span>
                         )}
                       </span>
                     </button>

@@ -53,12 +53,12 @@ test('in the app on a phone, the bar is the app’s', async ({ browser }) => {
       { id: 'home', label: 'Home' },
     ],
     current: 'today',
-    add: 'New chore',
+    add: 'Add something',
     colours: { bar: '#ffffff', ink: '#17191c' },
     dark: false,
   })
   await expect(page.getByRole('navigation')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'New chore' })).toHaveCount(0) // the app's + is beside its bar
+  await expect(page.getByRole('button', { name: 'Add something' })).toHaveCount(0) // the app's + is beside its bar
   await page.evaluate(() => dispatchEvent(new CustomEvent('family-intent', { detail: { kind: 'newChore' } })))
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.keyboard.press('Escape')

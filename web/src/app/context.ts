@@ -4,7 +4,8 @@ import { may, type Permission } from '../household/roles'
 import type { CalendarInput } from '../household/calendars'
 import type { HouseholdStore } from '../household/store'
 import { sees } from '../household/lists'
-import type { CalendarEvent, Day, Meal, Seers } from '../household/types'
+import type { CalendarEvent, Day, Household, Meal, Seers } from '../household/types'
+import type { Kind } from '../household/sentence'
 import type { Surface } from './surface'
 
 /** A password, or what follows it when the account has a second factor, or an admin token for an account without one. */
@@ -96,4 +97,17 @@ export function useSession() {
   const lists = household.lists.filter((l) => sees(l, personId, session.shared))
   const canInvite = household.canInvite && !!session.invite
   return { ...session, canInvite, household, lists, person, act, allowed }
+}
+
+/** What this person may add from the + of Today; nothing for a helper. */
+export function useMayAdd(): Kind[] {
+  const { household, helper, allowed } = useSession()
+  if (helper) return []
+  const there = (list: Household['missing'][number]) => !household.missing.includes(list)
+  return [
+    ...(allowed('chores') && there('chores') ? (['chore'] as const) : []),
+    ...(there('people') ? (['appointment'] as const) : []),
+    ...(there('shopping') ? (['shopping'] as const) : []),
+    ...(there('meals') ? (['meal'] as const) : []),
+  ]
 }
