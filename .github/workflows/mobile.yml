@@ -62,11 +62,14 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           image="system-images;android-35;google_apis;x86_64"
           yes | sdkmanager --install emulator platform-tools "$image" > /dev/null
-          echo no | avdmanager create avd -n shots -k "$image" -d pixel_7 > /dev/null
+          echo no | avdmanager create avd -n shots -k "$image" > /dev/null
+          printf 'hw.lcd.width=1080\nhw.lcd.height=2400\nhw.lcd.density=420\n' >> ~/.android/avd/shots.avd/config.ini
           "$ANDROID_HOME/emulator/emulator" -avd shots -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect > /dev/null 2>&1 &
           adb wait-for-device
           until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 3; done
-          adb install -r mobile/android/app/build/outputs/apk/debug/app-debug.apk > /dev/null
+          until adb shell pm path android > /dev/null 2>&1; do sleep 3; done
+          for i in 1 2 3 4 5; do adb install -r mobile/android/app/build/outputs/apk/debug/app-debug.apk && break; sleep 10; done
+          adb shell pm path app.opentodo.family
           adb reverse tcp:5180 tcp:5180
           printf '<map><string name="origin">http://127.0.0.1:5180</string></map>' > "$RUNNER_TEMP/family.xml"
           adb push "$RUNNER_TEMP/family.xml" /data/local/tmp/family.xml > /dev/null
