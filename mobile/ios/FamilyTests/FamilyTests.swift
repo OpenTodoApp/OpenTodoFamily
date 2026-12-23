@@ -239,6 +239,12 @@ final class TodayTests: XCTestCase {
         XCTAssertEqual(shown.groups[1].rows[0].picture?.key, "note")
     }
 
+    func testALaunchCanOpenAPageOfTheHomeOnly() {
+        XCTAssertEqual(AppModel.launchPath(["Family", "-open", "/#/lists"]), "/#/lists")
+        XCTAssertEqual(AppModel.launchPath(["Family", "-open", "https://elsewhere.example"]), "/")
+        XCTAssertNil(AppModel.launchPath(["Family"]))
+    }
+
     func testTheDisplayLettersAreThere() {
         XCTAssertNotNil(UIFont(name: "FamiljenGrotesk-Bold", size: 20))
     }

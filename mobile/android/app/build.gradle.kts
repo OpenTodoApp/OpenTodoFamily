@@ -121,5 +121,10 @@ tasks.register("checkStoreMetadata") {
             listOf("title", "short_description", "full_description").any { !File(listing, "$l/$it.txt").exists() }
         }
         if (missing.isNotEmpty()) throw GradleException("Store listing missing for $missing in store/listings")
+        // Google Play's limits, in characters.
+        for (l in listOf("en-US", "it-IT")) for ((name, most) in listOf("title" to 30, "short_description" to 80, "full_description" to 4000)) {
+            val n = File(listing, "$l/$name.txt").readText().trim().codePointCount(0, File(listing, "$l/$name.txt").readText().trim().length)
+            if (n > most) throw GradleException("store/listings/$l/$name.txt has $n characters, Google Play takes $most")
+        }
     }
 }

@@ -55,7 +55,13 @@ variables → Actions). Without them the tag still builds and tests, and the wor
 | `APP_STORE_CONNECT_KEY_P8_BASE64`, `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID` | an App Store Connect API key (App Manager) |
 | `APPLE_TEAM_ID` | the team that owns `app.open-todo.family` |
 
+The signed `.aab` and `.apk` are attached to the GitHub release. Secrets added after a tag: run the Apps workflow by hand
+(Actions → Apps → Run workflow) with the release, such as `v0.8.0`, to sign and send that release.
+
 Once, by hand: register the identifiers (`app.open-todo.family` at Apple, `app.opentodo.family` at Google), create the two
 apps in App Store Connect and Play Console, upload the first Android bundle by hand (Play needs one before the API can
 upload), and fill in the listings from `mobile/android/store` and `mobile/ios/store`, the data-safety form
-(`data-safety.md`) and a test home for the reviewers.
+(`data-safety.md`). Reviewers need no account: **Try the demo** on the first screen opens the demo home. The privacy
+policy is [privacy.md](privacy.md); the answers for each console are in `mobile/android/store/play-review.md` and
+`mobile/ios/store/review.md`, and the screenshots come from the Apps workflow (artifacts `android-screenshots` and
+`ios-screenshots`).
