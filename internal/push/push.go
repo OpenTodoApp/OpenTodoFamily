@@ -49,7 +49,7 @@ func IsInbox(t Target) bool {
 	})
 }
 
-// Message is what to send. Topic replaces an older one of the same kind that has not arrived yet.
+// Message is what to send. Topic, of 24 bytes or fewer, replaces an older one of the same kind that has not arrived yet.
 type Message struct {
 	Body  []byte
 	Topic string
@@ -163,8 +163,8 @@ func (s *Sender) Send(ctx context.Context, t Target, m Message) error {
 	r.Header.Set("Content-Type", "application/octet-stream")
 	r.Header.Set("Content-Encoding", "aes128gcm")
 	r.Header.Set("TTL", strconv.Itoa(int(m.Keep/time.Second)))
-	r.Header.Set("Urgency", "high") // a sleeping phone gets the others much later
-	r.Header.Set("Topic", m.Topic)
+	r.Header.Set("Urgency", "high")                            // a sleeping phone gets the others much later
+	r.Header.Set("Topic", enc.EncodeToString([]byte(m.Topic))) // Apple refuses one that is not base64url, such as "hello"
 	r.Header.Set("Authorization", signed)
 	answer, err := s.Client.Do(r)
 	if err != nil {
@@ -175,14 +175,26 @@ func (s *Sender) Send(ctx context.Context, t Target, m Message) error {
 		return fmt.Errorf("the push service does not answer: %w", err)
 	}
 	defer func() { _ = answer.Body.Close() }()
-	_, _ = io.Copy(io.Discard, io.LimitReader(answer.Body, 4096))
+	said, _ := io.ReadAll(io.LimitReader(answer.Body, 4096))
 	switch {
 	case answer.StatusCode == http.StatusNotFound || answer.StatusCode == http.StatusGone:
 		return ErrGone
 	case answer.StatusCode/100 != 2:
-		return fmt.Errorf("the push service at %s answers %s", endpoint.Host, answer.Status)
+		return fmt.Errorf("the push service at %s answers %s%s", endpoint.Host, answer.Status, reason(said))
 	}
 	return nil
+}
+
+// reason finds why Apple refused, such as BadWebPushTopic, for the log. Anything but one plain word is left out.
+func reason(said []byte) string {
+	var in struct {
+		Reason string `json:"reason"`
+	}
+	if json.Unmarshal(said, &in) != nil || in.Reason == "" || len(in.Reason) > 40 ||
+		strings.ContainsFunc(in.Reason, func(r rune) bool { return !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z') }) {
+		return ""
+	}
+	return ": " + in.Reason
 }
 
 const recordSize = 4096

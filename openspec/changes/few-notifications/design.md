@@ -7,7 +7,8 @@
 The message is encrypted for the one browser (RFC 8291) and signed with the server's key (RFC 8292). The code follows
 OpenTodo's, which has the same licence. No new dependency. The service of Apple, Google, Mozilla or Microsoft learns that
 this server wrote to that phone, when, and how urgently; not what. The contact in the signature is this project's page, not the home's
-address.
+address. The topic, which replaces an older notice of the same kind, is sent as base64url: Apple decodes it and refuses
+one that is not.
 
 ### D2. Only known push services
 
