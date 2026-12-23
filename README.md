@@ -36,34 +36,38 @@
 
 ## What it does
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/phones-dark.webp"><img src="docs/images/phones-light.webp" alt="Four phone screens: Today with meals and chores, the shopping list by aisle, what to clean and in which room, and the meals of the week"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/phones-dark.webp"><img src="docs/images/phones-light.webp" alt="Four phone screens: Today with a house whose windows light up as chores are done, the calendar of the home, the shopping list as drawings by aisle, and the meals of the week"></picture>
 
-- **Today.** What is yours, and what anyone could take. One tap takes it, for today only.
+- **Today.** What is yours, and what anyone could take. One tap takes it, for today only. Each chore done lights a window of
+  the house.
+- **One field for anything.** "Dentist for Bo Thursday at 15:30, Kai takes them", "milk, 6 eggs and bread", "bins every
+  Monday": write it as you would say it, and it goes where it belongs. It is read on your device, by rules and not by a model.
 - **Lists.** Write "milk, 6 eggs and bread": it is sorted by aisle, without duplicates. Pack a suitcase together, or plan a
   present that only you can see.
 - **Meals.** Plan the week with the mealtimes your home has, move or clear a day at once, and have a good week again. Say
   who cooks, keep your recipes, and put their ingredients on the shopping list.
-- **Calendar.** "Saturday 9:00 · Boiler check", "Sam's climbing, every Friday": the home writes it down once, and says
-  who drops off and who picks up if someone needs a lift. It also shows calendars from elsewhere, read only, with OpenTodo
-  1.21.1 or later.
+- **Calendar.** "Saturday 9:00 · Boiler check", "Sam's climbing, every Friday": the home writes it down once, and says who
+  drops off and who picks up if someone needs a lift, and what to bring, ready the day before. It also shows calendars from
+  elsewhere, read only, with OpenTodo 1.21.1 or later.
 - **Cleaning.** Choose your rooms, and the app proposes what to clean and how often, spreads the first days and remembers
-  when the shower was last done. Who looks after a room has its chores, alone or in turns.
+  when the shower was last done. Who looks after a room has its chores, alone or in turns. A chore can have steps, one by one.
 - **Dates.** "Luce's birthday, turns 8 · In 12 days". A week before, your phone reminds you of the present, and the list
   of ideas is hidden from Luce.
+- **Two homes, if you have them.** Off until you turn it on: who is where on which days, and what there is to do there.
 
 ### Fair, without keeping score
 
 Put a chore in turns and the next person is always known. Going away? Say from when until when: others take your turns
 and you get them back when you return. Ask someone to look after something, and they can say "not now".
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/details-dark.webp"><img src="docs/images/details-light.webp" width="720" alt="Three phone screens: a recipe with a button that puts it on the shopping list, a weekly chore in turns between three people, and the dates someone is away"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/details-dark.webp"><img src="docs/images/details-light.webp" width="720" alt="Three phone screens: a recipe with a button that puts it on the shopping list, a sentence that becomes an appointment, and the dates someone is away"></picture>
 
 ### One screen for everyone
 
 Any tablet can be the home's. People without a phone or an account, such as small children, are part of the home too and
 tick their own chores there.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/kitchen-dark.webp"><img src="docs/images/kitchen-light.webp" width="720" alt="Today on the kitchen tablet: the day in one line, a large column for each person with a picture for each chore, and the chores anyone can take"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/kitchen-dark.webp"><img src="docs/images/kitchen-light.webp" width="720" alt="Today on the kitchen tablet: the day in one line, a large card for each person in their colour with a picture for each chore, and the chores anyone can take"></picture>
 
 ## Why it is different
 
