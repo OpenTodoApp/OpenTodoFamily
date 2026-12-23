@@ -47,8 +47,8 @@ test('in the app on a phone, the bar is the app’s', async ({ browser }) => {
   await expect.poll(last).toMatchObject({
     places: [
       { id: 'today', label: 'Today' },
+      { id: 'calendar', label: 'Calendar' },
       { id: 'lists', label: 'Lists' },
-      { id: 'cleaning', label: 'Cleaning' },
       { id: 'meals', label: 'Meals' },
       { id: 'home', label: 'Home' },
     ],

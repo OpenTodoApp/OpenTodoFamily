@@ -9,7 +9,7 @@
 
 **Live with it**
 
-- [Using it](using.md): chores, the cleaning plan, lists, meals, dates, people, and a tablet for the kitchen.
+- [Using it](using.md): chores, the calendar, the cleaning plan, lists, meals, dates, people, and a tablet for the kitchen.
 - [What is in OpenTodo](in-opentodo.md): where everything is kept, and what you can change there.
 - [Mealie](mealie.md): recipes, the meal plan and the shopping list from a Mealie, if you use one.
 

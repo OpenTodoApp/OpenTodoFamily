@@ -122,6 +122,7 @@ class TabBar(private val bar: LinearLayout, private val open: (String) -> Unit, 
     companion object {
         val ICONS = mapOf(
             "today" to R.drawable.ic_place_today,
+            "calendar" to R.drawable.ic_place_calendar,
             "lists" to R.drawable.ic_place_lists,
             "cleaning" to R.drawable.ic_place_cleaning,
             "meals" to R.drawable.ic_place_meals,

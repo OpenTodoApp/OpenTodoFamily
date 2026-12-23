@@ -10,7 +10,7 @@ computer the day is beside the chores. The next dates are at the end, or at the 
 
 - **Yours** is what you look after. **I can't today** makes it anyone's, for that day only.
 - **Up for grabs** is what nobody has. **I'll take it** makes it yours, for that day only.
-- **Coming up** has what belongs to no room. The rest is in Cleaning.
+- **Coming up** has what belongs to no room. The rest is in Cleaning, which opens from Home.
 - **One at a time** goes through yours with nothing else on the screen: done, later, or not today.
 - The **calendar** at the top shows the next seven days: dates, appointments, meals and chores.
 - **+** adds a chore, once or again and again, also in turns. Under **More** it gets a room, and says what "done" means.
@@ -25,7 +25,7 @@ app: what a family does with them is up to them.
 
 ## The cleaning plan
 
-In **Cleaning**, choose **Make the cleaning plan**. With rooms there already, it is **Add** beside them.
+In **Home → Cleaning**, choose **Make the cleaning plan**. With rooms there already, it is **Add** beside them.
 
 1. **Which rooms?** Choose from those that are ready, or write another.
 2. **What, and how often?** Each room proposes what to clean. Leave out what you do not need, and name a cleaning day if
@@ -171,13 +171,27 @@ In the **app** for Android, iPhone and iPad ([Apps](apps.md)) nothing needs the 
 the phone and arrives on time, even without a network; the others reach the app when it looks at your server, about every
 half hour on Android and when iOS allows on an iPhone, so they can come later than in a browser.
 
-## Calendars
+## The calendar
+
+**Calendar** has what the home writes down itself, its dates, and the other calendars it reads. A phone shows one day after
+the other, or the month; a tablet or a computer seven days side by side, and a face above them shows one person's.
+
+**+** adds an appointment: what, whose, when and where. It can be one person's, several people's or everyone's, and come
+back every week or two. A change goes for every time it comes back.
+
+Does someone need a lift, to the station or to swimming? Choose **Someone drops off or picks up** and say who, or leave it
+to anyone. Each is a chore of that day, and moves or goes away with the appointment.
+
+In OpenTodo, appointments are tasks of the list **People**, in the section **Appointments**. When their day is over, Family
+ticks them there, or moves them to the next time.
+
+## Other calendars
 
 They need OpenTodo 1.21.1 or later; with an older one, Settings does not mention them. The owner of OpenTodo turns them on
 there once, in **Settings → Integrations → Calendars → Feeds**, unless you installed both with our Compose file.
 
 In **Settings → Calendars**, add a calendar by its address, often called secret or iCal address and ending in `.ics`, and say
-whose it is. OpenTodo reads it, usually once an hour, and everyone here sees its events in Today. Nothing is ever written to it.
+whose it is. OpenTodo reads it, usually once an hour, and everyone here sees its events in Today and in Calendar. Nothing is ever written to it.
 
 Tap an appointment to say **who drops off and who picks up**: a person, or anyone. Each is a chore of that day, with the
 appointment's time, and moves along when the appointment moves to another day. Tap a chosen face again to take it away. If the

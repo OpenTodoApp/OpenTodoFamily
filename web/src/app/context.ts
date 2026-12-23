@@ -4,7 +4,7 @@ import { may, type Permission } from '../household/roles'
 import type { CalendarInput } from '../household/calendars'
 import type { HouseholdStore } from '../household/store'
 import { sees } from '../household/lists'
-import type { Day, Meal, Seers } from '../household/types'
+import type { CalendarEvent, Day, Meal, Seers } from '../household/types'
 import type { Surface } from './surface'
 
 /** A password, or what follows it when the account has a second factor, or an admin token for an account without one. */
@@ -40,6 +40,9 @@ export type ToMealie = (lines: string[]) => Promise<{ added: number; there: numb
 /** Every meal of seven days. The household only has those of the last two weeks. */
 export type WeekOfMeals = (from: Day) => Promise<Meal[]>
 
+/** What the home's calendars have in the six weeks from a day on. The household only has these days. */
+export type EventsFrom = (from: Day) => Promise<CalendarEvent[]>
+
 /** The links for helpers: until when each is valid, and the ways to make and stop one. */
 export interface HelperLinks {
   list: () => Promise<{ person: string; until: number }[]>
@@ -57,6 +60,8 @@ export interface WithServer {
   toMealie?: ToMealie
   /** Missing when the household has every week. */
   weekOfMeals?: WeekOfMeals
+  /** Missing when the household has every day. */
+  eventsFrom?: EventsFrom
 }
 
 export interface Session extends WithServer {

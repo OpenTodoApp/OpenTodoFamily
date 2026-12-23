@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **A calendar the home writes itself.** Calendar is a place in the bar now: add an appointment for one person, several or
+  everyone, once or every week or two, and say who drops off and who picks up if someone needs a lift. A phone shows a day
+  at a time or the month, the kitchen tablet seven days side by side, with your dates and the other calendars in it.
+  Appointments are tasks in OpenTodo's list People
+  ([how](https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/using.md#the-calendar)).
+- **Cleaning opens from Home,** as Calendar has its place in the bar.
 - **A home that looks like one.** Today opens on a house: each chore done lights a window, whoever did it, and when
   nothing is left the whole house is lit. It has no numbers and starts again every day. Your chores are large tiles in
   your colour, and what anyone can take is a list with one button each.

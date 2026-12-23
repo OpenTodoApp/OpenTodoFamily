@@ -286,6 +286,7 @@ func (m *Home) fieldOf(ctx context.Context, by Actor, v *view, id *string, proje
 	}
 	lists.Turns, lists.Away = cmp.Or(v.lists.Turns, lists.Turns), cmp.Or(v.lists.Away, lists.Away)
 	lists.Since, lists.BirthdayOf = cmp.Or(v.lists.Since, lists.Since), cmp.Or(v.lists.BirthdayOf, lists.BirthdayOf)
+	lists.For, lists.Where = cmp.Or(v.lists.For, lists.For), cmp.Or(v.lists.Where, lists.Where)
 	lists.Picture, lists.Place = cmp.Or(v.lists.Picture, lists.Picture), cmp.Or(v.lists.Place, lists.Place)
 	lists.Stars = cmp.Or(v.lists.Stars, lists.Stars)
 	return m.Store.SetLists(ctx, lists)

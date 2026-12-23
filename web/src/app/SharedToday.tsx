@@ -1,5 +1,6 @@
 import { ChevronRight } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
+import { eventFor } from '../household/calendars'
 import { dayFor, doers, whose } from '../household/chores'
 import { inSharedOrder } from '../household/order'
 import { rideAt } from '../household/rides'
@@ -46,7 +47,7 @@ export default function SharedToday({ requests: cards }: { requests: React.React
   const roomOf = (c: Chore) => household.areas.find((a) => a.id === c.areaId)?.name
   /** When a ride is, and the room: what tells the chore apart besides its title. */
   const below = (c: Chore) => {
-    const event = c.ride && household.events.find((e) => e.id === c.ride!.eventId)
+    const event = eventFor(household, c)
     return [event && rideAt(event, c.ride!.way).time, roomOf(c)].filter(Boolean).join(' · ')
   }
 

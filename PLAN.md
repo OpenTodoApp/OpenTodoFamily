@@ -201,7 +201,7 @@ Ogni schermata nativa si sceglie prima: due o tre prototipi cliccabili, sceglie 
 
 ## 5. Più avanti e mai
 
-**Più avanti, se servono:** testo, email, foto o voce da confermare; ricette da un link; calendario in sola lettura; più case per la stessa persona. L'AI solo con un fornitore scelto dall'admin, spenta di base.
+**Più avanti, se servono:** testo, email, foto o voce da confermare; ricette da un link; più case per la stessa persona (scelta del 23 dicembre 2026: un'opzione spenta di base, dopo il calendario di casa e i passi in ordine). Gli altri calendari restano in sola lettura. L'AI solo con un fornitore scelto dall'admin, spenta di base.
 
 **Mai:** dispensa, budget, posizione delle persone, chat, carte e paghette dentro l'app, assistente autonomo. Le stelle
 personali non hanno importi: se una casa ci lega una paghetta, lo fa fuori da Family.
