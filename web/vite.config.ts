@@ -49,10 +49,11 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         // The rules of a home, the drawings of buttons and the smallest parts are little files that Today needs nearly all
-        // of: one chunk, not thirty, is smaller compressed.
+        // of: one chunk, not thirty, is smaller compressed. Reading a sentence and choosing a drawing are the exceptions:
+        // they come with the screens that do it.
         codeSplitting: {
           groups: [
-            { name: 'household', test: /src[\\/]household[\\/]/ },
+            { name: 'household', test: /src[\\/]household[\\/](?!sentence|drawn)/ },
             { name: 'icons', test: /lucide-react/ },
             { name: 'ui', test: /src[\\/]ui[\\/](use|Toast|controls|layout|ChorePicture|Tick)/ },
           ],

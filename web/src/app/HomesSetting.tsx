@@ -1,14 +1,63 @@
 import { useState } from 'react'
-import type { Homes } from '../household/types'
+import type { Homes, Which } from '../household/types'
 import { useMessages } from '../i18n'
-import { Button } from '../ui/controls'
+import { Button, Chips } from '../ui/controls'
 import { CheckField, TextField } from '../ui/fields'
-import { Card, Section } from '../ui/layout'
+import { Card, labelClass, Section } from '../ui/layout'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
+import { chooseHere } from './here'
 import { homeWords } from './homeWords'
 
 const plain = (name: string) => name.trim().toLowerCase()
+
+/** One of the two homes, or both. */
+function PickHome({
+  label,
+  value,
+  onChange,
+}: {
+  label: string
+  value: Which | 'both'
+  onChange: (home: Which | 'both') => void
+}) {
+  const w = homeWords(useMessages().lang)
+  const homes = useSession().household.homes!
+  return (
+    <Chips
+      label={label}
+      value={value}
+      options={[
+        { value: 'a', label: homes.a },
+        { value: 'b', label: homes.b },
+        { value: 'both', label: w.both },
+      ]}
+      onChange={onChange}
+    />
+  )
+}
+
+/** Where a room is, in its form. */
+export function RoomHome({ value, onChange }: { value: Which | ''; onChange: (home: Which | '') => void }) {
+  const w = homeWords(useMessages().lang)
+  return (
+    <div>
+      <p className={`mb-2 ${labelClass}`}>{w.lives}</p>
+      <PickHome label={w.lives} value={value || 'both'} onChange={(home) => onChange(home === 'both' ? '' : home)} />
+    </div>
+  )
+}
+
+/** Where a shared screen is, so that it shows what there is to do there. */
+export function ScreenHome() {
+  const w = homeWords(useMessages().lang)
+  const { household } = useSession()
+  return (
+    <Section title={w.screen}>
+      <PickHome label={w.screen} value={household.here ?? 'both'} onChange={chooseHere} />
+    </Section>
+  )
+}
 
 /** One home or two, for whoever may change the people. */
 export function HomesSetting() {

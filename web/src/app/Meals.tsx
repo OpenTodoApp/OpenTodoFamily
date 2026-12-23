@@ -4,6 +4,7 @@ import { findRecipes } from '../household/meals'
 import type { Recipe } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button, IconButton } from '../ui/controls'
+import { DishDrawing } from '../ui/DishDrawing'
 import { TextField } from '../ui/fields'
 import { Segmented } from '../ui/Segmented'
 import { CardList, Empty, quiet, Row, Section } from '../ui/layout'
@@ -80,7 +81,11 @@ function Recipes({ views }: { views: ReactNode }) {
         <CardList>
           {found.map((r) => (
             <li key={r.id}>
-              <Row href={`#/meals/${r.id}`} title={r.name} />
+              <Row
+                href={`#/meals/${r.id}`}
+                start={<DishDrawing dish={r.name} className="size-10 shrink-0" />}
+                title={r.name}
+              />
             </li>
           ))}
         </CardList>
@@ -108,8 +113,11 @@ function OneRecipe({ recipe }: { recipe: Recipe }) {
         <ArrowLeft aria-hidden className="size-5" strokeWidth={1.75} />
         {t.recipes}
       </a>
-      <div className="flex items-start justify-between gap-3">
-        <h2 className="min-w-0 pt-1.5 text-xl font-semibold break-words">{recipe.name}</h2>
+      <div className="flex items-center gap-4">
+        <DishDrawing dish={recipe.name} className="h-20 w-24 shrink-0" />
+        <h2 className="min-w-0 flex-1 font-display text-3xl leading-none font-bold tracking-tight break-words">
+          {recipe.name}
+        </h2>
         <IconButton
           icon={Pencil}
           label={t.changeNamed(recipe.name)}

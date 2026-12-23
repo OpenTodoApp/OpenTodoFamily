@@ -107,7 +107,16 @@ function OneList({ list }: { list: List }) {
 
   return (
     <>
-      <div className="flex flex-col gap-6 pb-20">
+      <div className="flex flex-col gap-6">
+        <AddField
+          label={t.listField}
+          onAdd={(line) => {
+            const entries = splitLine(line).map((name) => ({ name }))
+            if (!entries.length) return false
+            say(t.onList(entries.map((i) => i.name)), act({ type: 'addToList', list: list.id, entries }))
+            return true
+          }}
+        />
         <div className={toolbar}>
           <p className="px-1 text-soft">{open.length > 0 && t.left(open.length)}</p>
           <div className="flex">
@@ -146,15 +155,6 @@ function OneList({ list }: { list: List }) {
           </Section>
         )}
       </div>
-      <AddField
-        label={t.listField}
-        onAdd={(line) => {
-          const entries = splitLine(line).map((name) => ({ name }))
-          if (!entries.length) return false
-          say(t.onList(entries.map((i) => i.name)), act({ type: 'addToList', list: list.id, entries }))
-          return true
-        }}
-      />
       {changing && <ListSheet list={list} onClose={() => setChanging(false)} />}
     </>
   )

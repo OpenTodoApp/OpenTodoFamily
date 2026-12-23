@@ -92,8 +92,8 @@ type arrangement struct {
 	settled bool
 }
 
-// arrange is the one place that decides who has a chore: from what OpenTodo says, what was written down, the turns and
-// who is away.
+// arrange is the one place that decides who has a chore: from what OpenTodo says, what was written down, the turns, who
+// is away and, with two homes, who is in the other one.
 func (s *source) arrange(h *Household, t opentodo.Task, l Lists, today string) arrangement {
 	day, who := dayOf(&t), text(t, l.Who)
 	has := h.holder(t.AssigneeID, who)
@@ -124,10 +124,14 @@ func (s *source) arrange(h *Household, t opentodo.Task, l Lists, today string) a
 		}
 	}
 	on := max(day, today) // a chore from before is for today
-	away := a.usual != nil && h.isAway(*a.usual, on)
+	home := ""
+	if area := h.area(t.SectionID); area != nil {
+		home = area.Home
+	}
+	away := a.usual != nil && !h.canDo(*a.usual, on, home)
 	switch {
-	case away && (is(a.now, a.usual) || a.written.Away && (a.now == nil || h.isAway(*a.now, on))):
-		a.now, a.written.Away = after(a.turns, a.usual, func(id string) bool { return !h.isAway(id, on) }), true
+	case away && (is(a.now, a.usual) || a.written.Away && (a.now == nil || !h.canDo(*a.now, on, home))):
+		a.now, a.written.Away = after(a.turns, a.usual, func(id string) bool { return h.canDo(id, on, home) }), true
 	case !away && a.written.Away:
 		a.now, a.written.Away = a.usual, false
 	}
@@ -289,6 +293,7 @@ func (m *Home) fieldOf(ctx context.Context, by Actor, v *view, id *string, proje
 	lists.For, lists.Where = cmp.Or(v.lists.For, lists.For), cmp.Or(v.lists.Where, lists.Where)
 	lists.Picture, lists.Place = cmp.Or(v.lists.Picture, lists.Picture), cmp.Or(v.lists.Place, lists.Place)
 	lists.Stars, lists.Stay = cmp.Or(v.lists.Stars, lists.Stars), cmp.Or(v.lists.Stay, lists.Stay)
+	lists.Home = cmp.Or(v.lists.Home, lists.Home)
 	return m.Store.SetLists(ctx, lists)
 }
 
@@ -363,8 +368,7 @@ func (m *Home) SetAway(ctx context.Context, by Actor, id string, away *Away) (Un
 		return nil, gone(err)
 	}
 	was := p.Away
-	// What does not work now is done by the next look.
-	if err := m.settleAll(ctx, by); err != nil && !errors.Is(err, opentodo.ErrUnreachable) {
+	if err := m.settleSoon(ctx, by); err != nil {
 		return nil, err
 	}
 	return func(ctx context.Context, by Actor) error {

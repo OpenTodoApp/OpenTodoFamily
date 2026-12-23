@@ -25,7 +25,7 @@ import { setLook, type LookInput } from './home'
 import { addRole, changeRole, giveRole, removeRole, type RoleInput } from './roles'
 import { addSection, moveItem, orderSections, removeSection, renameSection } from './sections'
 import { addShopping, tickItem, type Entry, type Placed } from './shopping'
-import type { Away, Change, Day, Homes, Household, Seers, Stay } from './types'
+import type { Away, Change, Day, Homes, Household, Seers, Stay, Which } from './types'
 
 /** Everything a person can do. The server reads the same shape, in internal/server/household.go. */
 type Doing =
@@ -40,7 +40,8 @@ type Doing =
   /** Who brings someone to an appointment, and back. */
   | { type: 'setRides'; event: string; rides: RideInput[] }
   | { type: 'addRooms'; rooms: Room[] }
-  | { type: 'changeArea'; area: string; name: string; includes: string }
+  /** An empty `home` is both of two homes; left out, it stays. */
+  | { type: 'changeArea'; area: string; name: string; includes: string; home?: Which | '' }
   | { type: 'removeArea'; area: string; chores: boolean }
   | { type: 'takeBack'; area: string }
   | { type: 'hold' | 'answer'; area: string; person: string; on: boolean }
@@ -136,7 +137,7 @@ export function apply(h: Household, a: Action, { me, now }: By): Change {
     case 'addRooms':
       return addRooms(h, a.id, a.rooms)
     case 'changeArea':
-      return changeArea(h, a.area, a.name, a.includes)
+      return changeArea(h, a.area, a.name, a.includes, a.home, dayOf(new Date(now)))
     case 'removeArea':
       return removeArea(h, a.area, a.chores)
     case 'hold':
@@ -233,9 +234,9 @@ export function apply(h: Household, a: Action, { me, now }: By): Change {
     case 'setAway':
       return setAway(h, a.person, a.away, dayOf(new Date(now)))
     case 'setHomes':
-      return setHomes(h, a.homes)
+      return setHomes(h, a.homes, dayOf(new Date(now)))
     case 'setStay':
-      return setStay(h, a.person, a.stay)
+      return setStay(h, a.person, a.stay, dayOf(new Date(now)))
     case 'removePerson':
       return removePerson(h, a.person)
     case 'setLook':

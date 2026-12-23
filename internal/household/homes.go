@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
 )
 
 // Homes are the names of the two homes of people who live in two. A Household has none until someone turns them on.
@@ -25,10 +27,13 @@ const (
 )
 
 func (h Homes) name(which string) string {
-	if which == homeB {
+	switch which {
+	case homeA:
+		return h.A
+	case homeB:
 		return h.B
 	}
-	return h.A
+	return ""
 }
 
 func (h Homes) which(name string) string {
@@ -170,21 +175,80 @@ func (m *Home) keepHomes(ctx context.Context, kept homesKept) error {
 }
 
 // addHomes says who lives where, when the option is on.
-func (h *Household) addHomes(kept homesKept, src *source, l Lists) {
-	if !kept.On {
+func (s *source) addHomes(h *Household, l Lists) {
+	if !s.homes.On {
 		return
 	}
-	h.Homes = &kept.Homes
+	h.Homes = &s.homes.Homes
 	if l.Stay == "" {
 		return
 	}
-	for _, t := range src.people {
+	for _, t := range s.people {
 		for i := range h.People {
 			if p := &h.People[i]; p.entry == t.ID {
-				p.Stay = stayIn(text(t, l.Stay), kept.Homes)
+				p.Stay = stayIn(text(t, l.Stay), s.homes.Homes)
 			}
 		}
 	}
+}
+
+// withoutHomes is for a helper: whoever helps now and then need not know who sleeps where.
+func (h *Household) withoutHomes() {
+	h.Homes = nil
+	for i := range h.People {
+		h.People[i].Stay = nil
+	}
+	for i := range h.Areas {
+		h.Areas[i].Home = ""
+	}
+}
+
+// homeOn is the home someone is in on a day, or empty when nobody said. The app does the same; see homes.ts there.
+func (s *Stay) homeOn(day string) string {
+	if s == nil {
+		return ""
+	}
+	if s.Home != "" {
+		return s.Home
+	}
+	for _, c := range slices.Backward(s.Changes) {
+		if c.From <= day && day <= c.To {
+			return c.Home
+		}
+	}
+	from, err := time.Parse(time.DateOnly, s.From)
+	on, err2 := time.Parse(time.DateOnly, day)
+	if err != nil || err2 != nil || len(s.Runs) == 0 {
+		return ""
+	}
+	all := 0
+	for _, n := range s.Runs {
+		all += n
+	}
+	left := (int(on.Sub(from).Hours()/24)%all + all) % all
+	home := s.First
+	for _, n := range s.Runs {
+		if left < n {
+			break
+		}
+		left, home = left-n, other(home)
+	}
+	return home
+}
+
+// canDo says whether a person is there on a day for what is to do in one of the homes, or in both when home is empty.
+// Only those who go between the two are ever in the wrong one: whoever lives in one and still has a chore in the other
+// was given it on purpose.
+func (h *Household) canDo(id, day, home string) bool {
+	if h.isAway(id, day) {
+		return false
+	}
+	p := h.person(id)
+	if home == "" || p == nil || p.Stay == nil || p.Stay.Home != "" {
+		return true
+	}
+	at := p.Stay.homeOn(day)
+	return at == "" || at == home
 }
 
 func homeName(name string) (string, error) {
@@ -222,6 +286,9 @@ func (m *Home) SetHomes(ctx context.Context, by Actor, homes *Homes) (Undo, erro
 			return nil, errNameTaken
 		}
 	}
+	if err := m.renameHomes(ctx, by, v, was, now); err != nil {
+		return nil, err
+	}
 	return func(ctx context.Context, by Actor) error {
 		defer m.locks.lock(peopleLock)()
 		v, err := m.view(ctx, by)
@@ -229,27 +296,43 @@ func (m *Home) SetHomes(ctx context.Context, by Actor, homes *Homes) (Undo, erro
 			return err
 		}
 		return m.renameHomes(ctx, by, v, now, was)
-	}, m.renameHomes(ctx, by, v, was, now)
+	}, nil
 }
 
-// renameHomes writes the new names where people live. The caller holds the lock of the people.
+// renameHomes writes the new names where people live and where rooms are. The caller holds the lock of the people.
 func (m *Home) renameHomes(ctx context.Context, by Actor, v *view, from, to homesKept) error {
-	if v.lists.Stay != "" && from.Homes != to.Homes && from.A != "" && to.A != "" {
+	if from.Homes != to.Homes && from.A != "" && to.A != "" {
 		var errs []error
+		put := func(id, field, value string) {
+			_, err := by.Caller.PatchTask(ctx, id, map[string]any{"fields": map[string]any{field: value}})
+			errs = append(errs, gone(err))
+		}
 		for _, t := range v.src.people {
-			if t.DeletedAt != nil {
-				continue
+			if s := stayIn(text(t, v.lists.Stay), from.Homes); s != nil && t.DeletedAt == nil && v.lists.Stay != "" {
+				put(t.ID, v.lists.Stay, s.written(to.Homes))
 			}
-			if s := stayIn(text(t, v.lists.Stay), from.Homes); s != nil {
-				_, err := by.Caller.PatchTask(ctx, t.ID, map[string]any{"fields": map[string]any{v.lists.Stay: s.written(to.Homes)}})
-				errs = append(errs, gone(err))
+		}
+		for _, t := range v.src.chores {
+			if which := from.which(text(t, v.lists.Home)); which != "" && t.DeletedAt == nil && v.lists.Home != "" {
+				put(t.ID, v.lists.Home, to.name(which))
 			}
 		}
 		if err := errors.Join(errs...); err != nil {
 			return err
 		}
 	}
-	return m.keepHomes(ctx, to)
+	if err := m.keepHomes(ctx, to); err != nil {
+		return err
+	}
+	return m.settleSoon(ctx, by)
+}
+
+// settleSoon gives chores to whoever is there now. What does not work now is done by the next look.
+func (m *Home) settleSoon(ctx context.Context, by Actor) error {
+	if err := m.settleAll(ctx, by); err != nil && !errors.Is(err, opentodo.ErrUnreachable) {
+		return err
+	}
+	return nil
 }
 
 // SetStay says where someone lives. Everyone may say it of themselves.
@@ -281,6 +364,9 @@ func (m *Home) SetStay(ctx context.Context, by Actor, id string, stay Stay) (Und
 	}
 	if err != nil {
 		return nil, gone(err)
+	}
+	if err := m.settleSoon(ctx, by); err != nil {
+		return nil, err
 	}
 	was := Stay{}
 	if p.Stay != nil {

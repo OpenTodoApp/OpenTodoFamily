@@ -22,6 +22,7 @@ const home = (over: Partial<Household> = {}): Household =>
   ({
     people: [person('ari'), person('sam'), person('noor')],
     chores: [chore('bins')],
+    areas: [],
     completions: [...did('sam', 3), ...did('ari', 11), ...did('noor', 7)],
     ...over,
   }) as Household

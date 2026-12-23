@@ -1,9 +1,10 @@
-import { Cake, CalendarHeart, Star } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { coming, type Coming } from '../household/dates'
+import { eventOf } from '../household/drawnEvents'
 import type { HomeDate } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button } from '../ui/controls'
+import { Drawing } from '../ui/Drawing'
 import { CardList, Empty, Row as Line, Section, SectionAction } from '../ui/layout'
 import { useSession } from './context'
 
@@ -29,16 +30,15 @@ function Row({
 }) {
   const t = useMessages()
   const name = useDateName()
-  const Icon = date.birthday ? Cake : date.yearly ? CalendarHeart : Star
   const below = [years > 0 && date.yearly && (date.birthday ? t.turns(years) : t.years(years)), full && t.dayMonth(on)]
   return (
     <Line
       opens
       onClick={onOpen}
-      start={<Icon aria-hidden className="size-5 shrink-0 text-soft" strokeWidth={1.75} />}
+      start={<Drawing name={`event-${date.birthday ? 'cake' : eventOf(date.name)}`} className="size-10 shrink-0" />}
       title={name(date)}
       detail={below.filter(Boolean).join(' · ')}
-      end={!bare && <span className="shrink-0 font-medium">{left === 0 ? t.today : t.inDays(left)}</span>}
+      end={!bare && <span className="shrink-0 font-display font-bold">{left === 0 ? t.today : t.inDays(left)}</span>}
     />
   )
 }

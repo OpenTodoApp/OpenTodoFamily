@@ -30,7 +30,7 @@ import { IconButton } from '../ui/controls'
 import { Face } from '../ui/Face'
 import { ToastArea } from '../ui/Toast'
 import { showColour } from './colour'
-import { SessionContext, useSession, type WithServer } from './context'
+import { SessionContext, useMayAdd, useSession, type WithServer } from './context'
 import { LitHouse } from './LitHouse'
 import { useMood } from './mood'
 import { Today } from './Today'
@@ -45,6 +45,7 @@ const others = {
   cleaning: () => import('./Cleaning').then((m) => ({ default: m.Cleaning })),
   meals: () => import('./Meals').then((m) => ({ default: m.Meals })),
   home: () => import('./Home').then((m) => ({ default: m.Home })),
+  add: () => import('./AddSheet'),
   chore: () => import('./ChoreForm').then((m) => ({ default: m.ChoreForm })),
   open: () => import('./ChoreSheet'),
   meal: () => import('./MealSheet'),
@@ -62,7 +63,7 @@ const screens = {
   meals: lazy(others.meals),
   home: lazy(others.home),
 }
-const ChoreForm = lazy(others.chore)
+const AddSheet = lazy(others.add)
 /** It comes with the calendar: a tap before the calendar is there would be lost. */
 const NewAppointment = lazy(() => others.calendar().then((m) => ({ default: m.NewAppointment })))
 const AtRest = lazy(() => import('./AtRest').then((m) => ({ default: m.AtRest })))
@@ -133,16 +134,15 @@ const railFrame =
   'wide:inset-y-0 wide:right-auto wide:mx-0 wide:w-28 wide:flex-col wide:justify-center wide:gap-6 wide:border-r wide:border-line wide:px-3 wide:pb-0'
 
 /** Below, beside the places. */
-function NewChore() {
+function NewThing() {
   const t = useMessages()
-  const { allowed } = useSession()
   const [adding, setAdding] = useState(false)
-  if (!allowed('chores')) return null
+  if (!useMayAdd().length) return null
   return (
     <>
       <IconButton
         icon={Plus}
-        label={t.newChore}
+        label={t.addAnything}
         kind="main"
         size="l"
         onClick={() => setAdding(true)}
@@ -150,7 +150,7 @@ function NewChore() {
       />
       {adding && (
         <Suspense>
-          <ChoreForm onClose={() => setAdding(false)} />
+          <AddSheet onClose={() => setAdding(false)} />
         </Suspense>
       )}
     </>
@@ -173,26 +173,26 @@ function ToApp({
   add: boolean
 }) {
   const t = useMessages()
-  const { allowed, household } = useSession()
+  const { household } = useSession()
   const [adding, setAdding] = useState(false)
-  const chores = add && allowed('chores')
+  const anything = !!useMayAdd().length && add
   const appointments = current === 'calendar' && !household.missing.includes('people')
-  const plus = chores ? t.newChore : appointments ? t.newAppointment : undefined
+  const plus = anything ? t.addAnything : appointments ? t.newAppointment : undefined
   useEffect(() => {
     onPlaces({ places: places.map((s) => ({ id: s, label: t[s] })), current, add: plus })
   }, [onPlaces, places, t, current, plus])
   useEffect(() => {
-    if (!chores) return
+    if (!anything) return
     const hear = (e: Event) => {
       if ((e as CustomEvent<{ kind?: string }>).detail?.kind === 'newChore') setAdding(true)
     }
     addEventListener('family-intent', hear)
     return () => removeEventListener('family-intent', hear)
-  }, [chores])
+  }, [anything])
   return (
     adding && (
       <Suspense>
-        <ChoreForm onClose={() => setAdding(false)} />
+        <AddSheet onClose={() => setAdding(false)} />
       </Suspense>
     )
   )
@@ -330,7 +330,7 @@ export function App({
               {waits ? t.waits : t.stale}
             </p>
           )}
-          <div className="relative" data-living={ofToday || undefined}>
+          <div className="relative" data-living>
             {house && <LitHouse />}
             {picture && (
               <img
@@ -362,7 +362,9 @@ export function App({
                       <span className="inline-block first-letter:uppercase">{weekday(today, t.lang)}</span>
                     </h1>
                   ) : (
-                    <h1 className="font-display text-title font-bold tracking-tight">{days ? t.later : t[screen]}</h1>
+                    <h1 className="font-display text-4xl leading-none font-bold tracking-tight">
+                      {days ? t.later : t[screen]}
+                    </h1>
                   )}
                   {ofToday && <p className="mt-1.5 font-medium">{t.dayMonth(today)}</p>}
                 </div>
@@ -417,7 +419,7 @@ export function App({
             </nav>
             {/* In the rail it keeps its room on every screen, so that the places above never move. */}
             <div className="empty:hidden wide:empty:block wide:h-16 wide:self-center">
-              {screen === 'today' && !days && <NewChore />}
+              {screen === 'today' && !days && <NewThing />}
               {screen === 'calendar' && (
                 <Suspense>
                   <NewAppointment />
