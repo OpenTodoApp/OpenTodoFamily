@@ -100,7 +100,7 @@ jobs:
       - name: The names people follow
         env:
           DIGEST: ${{ steps.image.outputs.digest }}
-        run: docker buildx imagetools create -t "$IMAGE:${VERSION%.*}" -t "$IMAGE:latest" "$IMAGE@$DIGEST"
+        run: docker buildx imagetools create -t "$IMAGE:${VERSION%.*}" -t "$IMAGE:stable" -t "$IMAGE:latest" "$IMAGE@$DIGEST"
       - name: Anyone can download it
         run: |
           docker logout ghcr.io

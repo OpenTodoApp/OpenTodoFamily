@@ -25,8 +25,8 @@ same app as in the browser, with what only an app can do.
 
 | | Store | Without a store |
 | --- | --- | --- |
-| Android | Google Play | the APK attached to each [release](https://github.com/OpenTodoApp/OpenTodoFamily/releases) |
-| iPhone, iPad | App Store (TestFlight first) | build it with Xcode, below |
+| Android | Google Play, not yet | build it with Gradle, below |
+| iPhone, iPad | App Store, not yet | build it with Xcode, below |
 
 ## Building them
 
