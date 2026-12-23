@@ -1,0 +1,91 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+
+const at = async (page: Page, hour: number, query: string, screen = 'today') => {
+  const time = new Date()
+  time.setHours(hour, 0, 0, 0)
+  await page.clock.install({ time })
+  await page.goto(`/?lang=en&${query}#/${screen}`)
+  await page.getByRole('heading', { level: 1 }).waitFor()
+}
+const lit = (page: Page) => page.locator('.scene [data-lit]')
+/** Which drawings a part of the page shows, by their names. */
+const drawn = (page: Page, where: string) =>
+  page
+    .locator(where)
+    .first()
+    .locator('use')
+    .evaluateAll((all) => all.map((u) => u.getAttribute('href')!.split('#')[1]))
+
+test.describe('The house on top of Today', () => {
+  test('a window for each chore done, whoever did it, and Undo puts it out', async ({ page }) => {
+    await at(page, 10, 'sample=generations&shared=0')
+    await expect(lit(page)).toHaveCount(0)
+    await page.getByRole('button', { name: 'Done: Hang the washing' }).click()
+    await expect(lit(page)).toHaveCount(1)
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(lit(page)).toHaveCount(0)
+  })
+
+  test('all of them when nothing is left, and unlit again the next day', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await at(page, 23, 'sample=river&shared=0')
+    const ticks = page.getByRole('button', { name: /^Done:/ })
+    for (let left = await ticks.count(); left > 0; left--) {
+      await page.clock.runFor(1000) // another tap, not the second half of a double one
+      await ticks.first().click()
+      await expect(ticks).toHaveCount(left - 1)
+    }
+    await expect(lit(page)).toHaveCount(8)
+  })
+
+  for (const [name, hour, colorScheme] of [
+    ['by day', 10, 'light'],
+    ['in the evening', 18, 'light'],
+    ['in the dark', 23, 'dark'],
+  ] as const)
+    for (const [viewport, shared] of [
+      [{ width: 320, height: 640 }, 0],
+      [{ width: 390, height: 844 }, 0],
+      [{ width: 1180, height: 820 }, 1],
+      [{ width: 1440, height: 900 }, 0],
+    ] as const)
+      test(`${name} at ${viewport.width}: reads, and nothing to scroll sideways`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+        await page.setViewportSize(viewport)
+        await at(page, hour, `sample=generations&shared=${shared}`)
+        expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([])
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+      })
+
+  test('is only on Today', async ({ page }) => {
+    await at(page, 10, 'sample=generations&shared=0')
+    await expect(page.locator('.scene')).toHaveCount(1)
+    await page.getByRole('link', { name: 'Coming up' }).click()
+    await expect(page.locator('.scene')).toHaveCount(0)
+  })
+})
+
+test.describe('Faces', () => {
+  test('are happy once their part is done, and asleep at night', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await at(page, 10, 'sample=flatmates&shared=0')
+    expect(await drawn(page, 'header a[href="#/settings"]')).toEqual(['cat', 'cat-awake'])
+    await page.getByRole('button', { name: 'Done: Water the plants' }).click()
+    await expect(page.getByRole('region', { name: 'Your part is done' })).toBeVisible()
+    expect(await drawn(page, 'header a[href="#/settings"]')).toEqual(['cat', 'cat-happy'])
+    await page.clock.runFor(12 * 3600_000 + 120_000)
+    expect(await drawn(page, 'header a[href="#/settings"]')).toEqual(['cat', 'cat-asleep'])
+  })
+
+  test('a thing has no eyes, and things are offered first', async ({ page }) => {
+    await at(page, 10, 'sample=generations&shared=0', 'settings')
+    await page.getByRole('button', { name: /^Ari/ }).click()
+    await page.getByRole('button', { name: 'Photo or drawing' }).click()
+    const drawings = page.getByRole('dialog').getByRole('group', { name: 'Drawing' }).getByRole('button')
+    await expect(drawings).toHaveCount(48)
+    await expect(drawings.first()).toHaveAccessibleName('Leaf')
+    await expect(drawings.first().locator('use')).toHaveCount(1)
+    await expect(drawings.last().locator('use')).toHaveCount(2)
+  })
+})

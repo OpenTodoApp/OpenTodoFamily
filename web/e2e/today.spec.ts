@@ -6,7 +6,10 @@ const open = async (page: Page, query: string, screen = 'today') => {
   await page.getByRole('heading', { level: 1 }).waitFor()
 }
 const group = (page: Page, name: string) =>
-  page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true }) })
+  page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name, exact: true }) })
+    .or(page.getByRole('region', { name, exact: true }))
 const at = (hour: number, minute = 0) => {
   const then = new Date()
   then.setHours(hour, minute, 0, 0)
@@ -45,7 +48,7 @@ test.describe('One at a time', () => {
       await fine(page)
       await one.getByRole('button', { name: 'Back to Today' }).click()
       await expect(group(page, 'Done today')).toContainText('Hang the washing')
-      await expect(page.getByRole('heading', { name: 'Yours today' })).toHaveCount(0)
+      await expect(page.getByRole('region', { name: 'Yours today' })).toHaveCount(0)
     })
 
   test('a double tap does one', async ({ page }) => {

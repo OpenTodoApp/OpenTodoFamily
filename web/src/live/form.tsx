@@ -10,7 +10,7 @@ export function Page({ title, text, children }: { title: string; text?: string; 
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-5 py-10 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
       <header className="flex flex-col gap-3">
         <Logo className="mb-2 size-12" />
-        <h1 className="text-title font-semibold tracking-tight">{title}</h1>
+        <h1 className="font-display text-title font-bold tracking-tight">{title}</h1>
         {text && <p className="text-soft wrap-anywhere">{text}</p>}
       </header>
       {children}
