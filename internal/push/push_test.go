@@ -80,7 +80,7 @@ func TestSend(t *testing.T) {
 	if err := send(); err != nil {
 		t.Fatal(err)
 	}
-	if got.Get("TTL") != "3600" || got.Get("Topic") != "daily" || got.Get("Content-Encoding") != "aes128gcm" {
+	if got.Get("TTL") != "3600" || string(raw(t, got.Get("Topic"))) != "daily" || got.Get("Content-Encoding") != "aes128gcm" {
 		t.Error(got)
 	}
 
@@ -117,6 +117,39 @@ func TestSend(t *testing.T) {
 	service.Close()
 	if err := send(); err == nil || strings.Contains(err.Error(), "secret-path") {
 		t.Error("the browser's address is in the error:", err)
+	}
+}
+
+// Apple reads the topic as base64url and answers 400 BadWebPushTopic to one that is not, such as "hello".
+func TestAppleAcceptsTheTopic(t *testing.T) {
+	s := sender(t)
+	s.Allowed = func(*url.URL) bool { return true }
+	answer := `{"reason":"BadWebPushTopic"}`
+	service := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		topic := r.Header.Get("Topic")
+		if _, err := enc.DecodeString(topic); err != nil || len(topic) > 32 {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(answer))
+			return
+		}
+		w.WriteHeader(http.StatusCreated)
+	}))
+	defer service.Close()
+	send := func(topic string) error {
+		return s.Send(context.Background(), Target{service.URL, theirKey, theirs}, Message{Topic: topic})
+	}
+	for _, topic := range []string{"hello", "asked", "answered", "daily", "birthday"} {
+		if err := send(topic); err != nil {
+			t.Error(topic, err)
+		}
+	}
+	long := strings.Repeat("x", 25)
+	if err := send(long); err == nil || !strings.HasSuffix(err.Error(), "400 Bad Request: BadWebPushTopic") {
+		t.Error("the log does not say why:", err)
+	}
+	answer = `{"reason":"see https://example.com/secret"}`
+	if err := send(long); err == nil || !strings.HasSuffix(err.Error(), "400 Bad Request") {
+		t.Error("the log repeats what it was told:", err)
 	}
 }
 

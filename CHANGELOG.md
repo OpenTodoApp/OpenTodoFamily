@@ -11,6 +11,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
   sign-ins are listed as "OpenTodo Family" and earlier ones keep the old name.
 - **The image has a `stable` tag** from this release on, as OpenTodo's has. Here it is the same as `latest`: the newest
   release. Nothing to change.
+- **Notifications work on an iPhone, an iPad and in Safari on a Mac.** Apple refused the first one, so
+  they stayed off, with "400 Bad Request" in the log. After updating, turn them on in Settings. When Apple refuses one,
+  the log now says why.
 
 ## 0.8.0 - 2026-12-23
 
