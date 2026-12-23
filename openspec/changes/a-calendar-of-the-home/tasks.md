@@ -5,4 +5,4 @@
 - [x] 2.1 The calendar by week and month, the sheet, the place in the bar, Cleaning in Home. Verify: browser tests in the demo and against a real OpenTodo; axe; looked at on phone, tablet and computer, in light and dark.
 - [ ] 2.2 The icon in the bar of the apps. Verify: their CI builds.
 - [x] 2.3 Documents and the changelog.
-- [ ] 3.1 The owner confirms the seven columns on the tablet and the new limits of the web app's size.
+- [x] 3.1 The owner confirms the seven columns on the tablet and the new limit of the web app's size (23 December 2026).

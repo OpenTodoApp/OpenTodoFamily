@@ -3,7 +3,8 @@ import type { ReactNode } from 'react'
 import { tones } from '../app/colour'
 import { pictures } from '../household/pictures'
 import { hues } from '../household/types'
-import { pictureIcons } from '../ui/ChorePicture'
+import { ChorePicture } from '../ui/ChorePicture'
+import { Face } from '../ui/Face'
 import { faceIcons } from '../ui/icons'
 import { labelClass } from '../ui/layout'
 import { RoomIcon } from '../ui/RoomIcon'
@@ -88,7 +89,7 @@ export const Colours: Story = {
       </Group>
       <Group
         title="People"
-        note="Each person has a colour of their own, for their face and their column. Text in it uses the darker --on- colour, 4.5 to 1. A person is never only a colour: the face has a drawing or a letter, and a name for screen readers."
+        note="Each person has a colour of their own, for their face and their column. Text in it uses the darker --on- colour, 4.5 to 1. The full one is for what is all theirs: their tiles, the band of their column, their drawing. A person is never only a colour: the face has a drawing or a letter, and a name for screen readers."
       >
         <div className="flex flex-wrap gap-3">
           {hues.map((hue) => (
@@ -98,6 +99,15 @@ export const Colours: Story = {
               style={{ background: `var(--${hue})`, color: `var(--on-${hue})` }}
             >
               {hue}
+            </span>
+          ))}
+          {hues.map((hue) => (
+            <span
+              key={hue}
+              className="grid h-14 w-24 place-items-center rounded-xl text-sm font-medium"
+              style={{ background: `var(--${hue}-full)`, color: `var(--on-${hue}-full)` }}
+            >
+              {hue}-full
             </span>
           ))}
         </div>
@@ -126,7 +136,8 @@ export const Colours: Story = {
 }
 
 const sizes: [string, string, string][] = [
-  ['text-title font-semibold tracking-tight', 'Title · 28', 'The name of a place, once at the top'],
+  ['font-display text-title font-bold tracking-tight', 'Title · 28', 'The name of a place, once at the top'],
+  ['font-display text-xl font-bold tracking-tight', 'Section · 20', 'A heading where the new look is: Today'],
   ['text-xl font-semibold', 'Large · 20', 'A column on the shared screen, a recipe'],
   ['text-lg font-semibold', 'Heading · 18', 'The title of a sheet, of the week'],
   ['text-base', 'Body · 16', 'Rows, buttons, everything else. Fields never smaller, or phones zoom in'],
@@ -135,12 +146,12 @@ const sizes: [string, string, string][] = [
   ['text-xs', 'Small · 12', 'Only under the icons of the bar'],
 ]
 
-/** One font, Inter, in a few sizes. On a shared screen from 600 pixels, every size is 22/16 larger. */
+/** Inter for text and Familjen Grotesk for titles, in a few sizes. On a shared screen from 600 pixels, every size is 22/16 larger. */
 export const Type: Story = {
   render: () => (
     <Group
       title="Letters"
-      note="Inter, from 100 to 900, kept with the app. Sizes are in rem, so the shared screen makes all of them larger at once. One at a time and the screen at rest use 2xl to 5xl, to be read from across the room."
+      note="Inter for everything one reads, Familjen Grotesk for titles; both kept with the app. Sizes are in rem, so the shared screen makes all of them larger at once. One at a time and the screen at rest use 2xl to 5xl, to be read from across the room."
     >
       <div className="flex flex-col divide-y divide-line rounded-card bg-card">
         {sizes.map(([className, name, use]) => (
@@ -242,13 +253,18 @@ const Tile = ({ name, children }: { name: string; children: ReactNode }) => (
 export const Icons: Story = {
   render: () => (
     <>
-      <Group title="Faces" note="A person who has no photo chooses one of these, shown in their colour.">
+      <Group
+        title="Faces"
+        note="A person who has no photo chooses one of these, shown in their colour. Things come first and have no eyes: not everyone wants to be an animal."
+      >
         <div className="flex flex-wrap gap-2">
-          {Object.entries(faceIcons).map(([name, Icon]) => (
-            <Tile key={name} name={name}>
-              <span className="grid size-11 place-items-center rounded-full bg-tint">
-                <Icon aria-hidden className="size-[55%]" strokeWidth={1.75} />
-              </span>
+          {faceIcons.map((icon, i) => (
+            <Tile key={icon} name={icon}>
+              <Face
+                person={{ id: icon, name: icon, icon, hue: hues[i % hues.length], account: false }}
+                size="l"
+                hidden
+              />
             </Tile>
           ))}
         </div>
@@ -258,16 +274,11 @@ export const Icons: Story = {
         note="For those who do not read yet: guessed from the title or the room, or chosen under More."
       >
         <div className="flex flex-wrap gap-2">
-          {pictures.map((name) => {
-            const Icon = pictureIcons[name]
-            return (
-              <Tile key={name} name={name}>
-                <span className="grid size-10 place-items-center rounded-xl bg-tint">
-                  <Icon aria-hidden className="size-[58%]" strokeWidth={1.75} />
-                </span>
-              </Tile>
-            )
-          })}
+          {pictures.map((name) => (
+            <Tile key={name} name={name}>
+              <ChorePicture picture={name} />
+            </Tile>
+          ))}
         </div>
       </Group>
       <Group title="Rooms" note="Known by the words people use, in English and Italian; a house for any other.">

@@ -31,7 +31,12 @@ import { Face } from '../ui/Face'
 import { ToastArea } from '../ui/Toast'
 import { showColour } from './colour'
 import { SessionContext, useSession, type WithServer } from './context'
+import { LitHouse } from './LitHouse'
+import { useMood } from './mood'
 import { Today } from './Today'
+
+const weekday = (day: string, lang: string) =>
+  new Intl.DateTimeFormat(lang, { weekday: 'long', timeZone: 'UTC' }).format(new Date(day))
 
 /** The app opens on Today; the other screens come right after it, so that a tap finds them there. */
 const others = {
@@ -198,13 +203,18 @@ function ToSettings() {
   const t = useMessages()
   const { person, personId, shared } = useSession()
   const me = shared ? undefined : person(personId)
+  const moodOf = useMood()
   return (
     <a
       href="#/settings"
       aria-label={me ? t.settingsOf(me.name) : t.settings}
       className="-mt-1 grid size-11 shrink-0 place-items-center rounded-full text-soft"
     >
-      {me ? <Face person={me} size="m" hidden /> : <Settings aria-hidden className="size-6" strokeWidth={1.75} />}
+      {me ? (
+        <Face person={me} size="m" mood={moodOf(me.id)} hidden />
+      ) : (
+        <Settings aria-hidden className="size-6" strokeWidth={1.75} />
+      )}
     </a>
   )
 }
@@ -298,6 +308,9 @@ export function App({
   }, [])
   const days = screen === 'today' && at === 'days'
   useIcon(screen, at, days ? t.later : t[screen])
+  const ofToday = screen === 'today' && !days
+  /** The house of Today; a home with a picture of its own has that instead. */
+  const house = ofToday && !picture
   const Current = screen === 'settings' ? undefined : screens[screen]
   /** The place in the bar that this screen belongs to. */
   const place = screen === 'cleaning' ? 'home' : screen
@@ -317,7 +330,8 @@ export function App({
               {waits ? t.waits : t.stale}
             </p>
           )}
-          <div className="relative">
+          <div className="relative" data-living={ofToday || undefined}>
+            {house && <LitHouse />}
             {picture && (
               <img
                 src={picture}
@@ -330,7 +344,7 @@ export function App({
               className={`relative mx-auto px-5 pt-5 pb-[calc(8rem+env(safe-area-inset-bottom))] wide:pb-24 barred:pb-[calc(3rem+env(safe-area-inset-bottom))] ${shared ? '' : 'max-w-2xl lg:max-w-5xl lg:px-8 lg:pt-8'}`}
             >
               <header
-                className={`mb-5 flex items-start justify-between gap-3 ${picture ? 'pt-14 [--soft:var(--ink)]' : ''}`}
+                className={`mb-5 flex items-start justify-between gap-3 ${picture ? 'pt-14 [--soft:var(--ink)]' : ''} ${house ? 'over-house min-h-50 wide:min-h-[180px]' : ''}`}
               >
                 {(days || screen === 'cleaning') && (
                   <IconButton
@@ -342,11 +356,18 @@ export function App({
                   />
                 )}
                 <div className="min-w-0 flex-1 wide:flex wide:items-baseline wide:gap-4">
-                  <h1 className="text-title font-semibold tracking-tight">{days ? t.later : t[screen]}</h1>
-                  {screen === 'today' && !days && <p className="text-soft first-letter:uppercase">{t.date(today)}</p>}
+                  {ofToday ? (
+                    <h1 className="font-display text-[clamp(2rem,10.5vw,2.625rem)] leading-none font-bold tracking-tight">
+                      <span className="sr-only">{t.today}, </span>
+                      <span className="inline-block first-letter:uppercase">{weekday(today, t.lang)}</span>
+                    </h1>
+                  ) : (
+                    <h1 className="font-display text-title font-bold tracking-tight">{days ? t.later : t[screen]}</h1>
+                  )}
+                  {ofToday && <p className="mt-1.5 font-medium">{t.dayMonth(today)}</p>}
                 </div>
                 <div className="flex shrink-0 gap-1">
-                  {screen === 'today' && !days && (
+                  {ofToday && (
                     <IconButton
                       icon={CalendarDays}
                       label={t.later}

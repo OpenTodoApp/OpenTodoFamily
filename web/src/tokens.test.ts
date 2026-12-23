@@ -12,7 +12,7 @@ const [lightCss, darkCss] = css.split('@variant night {')
 const read = (text: string) =>
   Object.fromEntries([...text.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})/g)].map((m) => [m[1], m[2]]))
 const light = read(lightCss)
-const dark = read(darkCss)
+const dark = { ...light, ...read(darkCss) }
 
 type Rgb = number[]
 const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
@@ -49,9 +49,22 @@ describe.each([
     ...['page', 'card', 'well', 'tint'].flatMap((bg) => ['ink', 'soft', 'link'].map((fg) => [fg, bg])),
     ['on-act', 'act'],
     ...hues.map((h) => [`on-${h}`, h]),
+    ...hues.map((h) => [`on-${h}-full`, `${h}-full`]),
   ]
   it.each(pairs)('%s reads on %s', (fg, bg) => {
     expect(contrast(ofHex(theme[fg]), ofHex(theme[bg]))).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+describe('the sky of Today', () => {
+  const inside = (text: string, block: string) => read(text.split(block)[1].split('}')[0])
+  const [day, night] = css.split('.scene {\n').slice(1)
+  it.each([
+    ['by day', day.match(/--sky: (#\w+)/)![1], /\.over-house \{\s*color: (#\w+)/],
+    ['in the evening', inside(day, '&[data-evening] {').sky, /\.over-house \{\s*color: (#\w+)/],
+    ['in the dark', night.match(/--sky: (#\w+)/)![1], /night \{\s*\.over-house \{\s*color: (#\w+)/],
+  ])('%s, the title reads on it', (_, sky, ink) => {
+    expect(contrast(ofHex(css.match(ink)![1]), ofHex(sky))).toBeGreaterThanOrEqual(4.5)
   })
 })
 

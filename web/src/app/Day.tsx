@@ -5,7 +5,7 @@ import { Events } from './Events'
 import { useSession } from './context'
 import { DayMeals } from './DayMeals'
 import { useDayline, useNow } from './useDayline'
-import { labelClass } from '../ui/layout'
+import { headingClass } from '../ui/layout'
 
 /**
  * What the day has, besides chores: one line that opens where there is one column, all of it beside the chores.
@@ -26,7 +26,7 @@ export function DayCard({ strip = false, bare = false }: { strip?: boolean; bare
   ].filter((b) => !!b)
   return (
     <section aria-label={t.theDay} className="flex flex-col gap-2">
-      {!strip && <h2 className={`hidden px-1 ${labelClass} lg:block`}>{t.theDay}</h2>}
+      {!strip && <h2 className={`hidden px-1 ${headingClass} lg:block`}>{t.theDay}</h2>}
       <div className="overflow-hidden rounded-card bg-card">
         {folds && (
           <button

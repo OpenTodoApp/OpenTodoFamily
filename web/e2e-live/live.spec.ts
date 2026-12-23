@@ -20,7 +20,10 @@ const test = base.extend<{ house: House; home: House }>({
 })
 
 const group = (page: Page, name: string) =>
-  page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true }) })
+  page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name, exact: true }) })
+    .or(page.getByRole('region', { name, exact: true }))
 /** Opens the whole day on a phone, where it is a line of pills, and keeps trying until `check` passes. */
 const inTheDay = (page: Page, check: () => Promise<void>) =>
   expect(async () => {

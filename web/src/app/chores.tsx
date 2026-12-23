@@ -11,6 +11,7 @@ import { CardList, Section } from '../ui/layout'
 import { pictureOf } from '../household/pictures'
 import { ChorePicture } from '../ui/ChorePicture'
 import { PictureTick } from '../ui/Tick'
+import { useFinish } from '../ui/useFinish'
 import { useOneTap } from '../ui/useOneTap'
 import { useSession } from './context'
 import { useChoreActions, WhoDidIt } from './ticking'
@@ -39,22 +40,12 @@ function ChoreRow({
   const t = useMessages()
   const { household, shared, person } = useSession()
   const oneTap = useOneTapOfList()
-  const [done, setDone] = useState(false)
-  /** The filled circle is seen for a moment before the row goes. */
-  const finish = () => {
-    if (done) return
-    if (asks || matchMedia('(prefers-reduced-motion: reduce)').matches) return onTick!()
-    setDone(true)
-    setTimeout(() => {
-      onTick!()
-      setDone(false) // a chore that stays, as when the server refuses
-    }, 260)
-  }
+  const [done, finish] = useFinish(onTick ?? (() => {}), asks)
   const room = household.areas.find((a) => a.id === chore.areaId)?.name
   const below = useBelow()(chore, dated)
   const picture = pictureOf(chore, room)
   const line = (
-    <div className="flex min-h-14 items-center pr-3">
+    <div className="flex min-h-16 items-center gap-1.5 pr-3 pl-1.5">
       {onTick ? (
         <PictureTick
           label={t.tick(chore.title)}
@@ -63,12 +54,10 @@ function ChoreRow({
           done={done}
           onClick={(e) => oneTap(e) && finish()}
         />
-      ) : picture ? (
+      ) : (
         <span aria-hidden className="grid size-14 shrink-0 place-items-center">
           <ChorePicture picture={picture} hue={person(whose(chore))?.hue} />
         </span>
-      ) : (
-        <span className="w-4 shrink-0" />
       )}
       <button
         type="button"

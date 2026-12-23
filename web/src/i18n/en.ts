@@ -1,6 +1,6 @@
 import type { Colour } from '../household/home'
 import type { Away, Day, Hue, Repeat } from '../household/types'
-import type { faceIcons } from '../ui/icons'
+import type { FaceIcon } from '../ui/icons'
 
 const list = (names: string[]) => new Intl.ListFormat('en').format(names)
 const weekday = (day: Day) =>
@@ -57,7 +57,7 @@ export const en = {
   mine: 'Yours today',
   anyones: 'Up for grabs',
   others: 'Everyone else',
-  yoursLeft: (n: number) => (n === 1 ? 'One thing left' : `${n} things left`),
+  yoursLeft: (n: number, name: string) => (n === 1 ? `${name}, one thing left` : `${name}, ${n} things left`),
   partDone: 'Your part is done',
   later: 'Coming up',
   theDay: 'The day',
@@ -426,7 +426,7 @@ export const en = {
     ball: 'Ball',
     robot: 'Robot',
     tent: 'Tent',
-  } satisfies Record<keyof typeof faceIcons, string> as Record<keyof typeof faceIcons, string>,
+  } satisfies Record<FaceIcon, string> as Record<FaceIcon, string>,
   hues: {
     red: 'Red',
     orange: 'Orange',

@@ -4,7 +4,7 @@ import { hues } from '../household/types'
 import { ChorePicture } from './ChorePicture'
 import { PictureTick } from './Tick'
 
-/** A chore's picture that is its tick: a 56 pixel target around a 40 pixel picture, filled with a check for a moment. */
+/** A chore's picture that is its tick: a 56 pixel target around a 48 pixel picture, filled with a check for a moment. */
 const meta = {
   title: 'Components/Tick',
   component: PictureTick,
@@ -18,7 +18,7 @@ export const Done: Story = { args: { done: true } }
 
 /**
  * Each chore has a picture in the colour of whose it is, so that someone who does not read yet
- * finds theirs; a tick once done; an empty frame when nothing fits.
+ * finds theirs; a tick once done; a list with two ticks when nothing fits.
  */
 export const Pictures: Story = {
   render: () => (

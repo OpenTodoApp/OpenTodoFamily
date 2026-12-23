@@ -10,9 +10,11 @@ import { useMessages } from '../i18n'
 import { ChorePicture } from '../ui/ChorePicture'
 import { Sheet } from '../ui/controls'
 import { Face } from '../ui/Face'
+import { useFinish } from '../ui/useFinish'
 import { useOneTap } from '../ui/useOneTap'
 import { useChoreActions, WhoDidIt } from './ticking'
 import { useSession } from './context'
+import { useMood } from './mood'
 import { kitchenWords } from './kitchenWords'
 import { StarMark, StarsSheet, starWords } from './Stars'
 
@@ -28,6 +30,7 @@ export default function SharedToday({ requests: cards }: { requests: React.React
   const t = { ...m, ...kitchenWords(m.lang) }
   const { household, personId, today, store } = useSession()
   const actions = useChoreActions()
+  const moodOf = useMood()
   const [single, setSingle] = useState<string>()
   const [asking, setAsking] = useState<string>()
   const [requests, setRequests] = useState(false)
@@ -77,13 +80,11 @@ export default function SharedToday({ requests: cards }: { requests: React.React
                 type="button"
                 onClick={() => setSingle(p.id)}
                 className="flex min-h-16 items-center gap-2.5 px-3 py-2.5 text-left"
-                style={{ background: `var(--${p.hue})`, color: `var(--on-${p.hue})` }}
+                style={{ background: `var(--${p.hue}-full)`, color: `var(--on-${p.hue}-full)` }}
               >
-                <span className="rounded-full bg-card ring-2 ring-card">
-                  <Face person={p} size="m" hidden />
-                </span>
+                <Face person={p} size="l" mood={moodOf(p.id)} onFull hidden />
                 <span className="min-w-0 flex-1">
-                  <span id={`col-${p.id}`} className="block truncate text-xl font-semibold">
+                  <span id={`col-${p.id}`} className="block truncate font-display text-2xl leading-tight font-bold">
                     {p.name}
                   </span>
                   <span className="block text-sm">{t.choresLeft(chores.length)}</span>
@@ -98,7 +99,7 @@ export default function SharedToday({ requests: cards }: { requests: React.React
       )}
       {day.anyones.length > 0 && (
         <section aria-labelledby="col-anyone" className="overflow-hidden rounded-card bg-card">
-          <h2 id="col-anyone" className="flex min-h-14 items-center px-3 pt-2 text-xl font-semibold">
+          <h2 id="col-anyone" className="flex min-h-14 items-center px-3 pt-2 font-display text-2xl font-bold">
             {t.anyones}
           </h2>
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] border-t border-line">
@@ -114,7 +115,7 @@ export default function SharedToday({ requests: cards }: { requests: React.React
             <p className="flex min-h-12 items-center gap-3">
               <span className="text-soft">{t.allDoneToday}</span>
               {finished.map((p) => (
-                <Face key={p.id} person={p} size="m" />
+                <Face key={p.id} person={p} size="m" mood={moodOf(p.id)} />
               ))}
             </p>
           )}
@@ -181,24 +182,18 @@ function BigRow({
   const m = useMessages()
   const t = { ...m, ...kitchenWords(m.lang) }
   const oneTap = useOneTap()
-  const [done, setDone] = useState(false)
+  const [done, finish] = useFinish(onTick, whose(chore) === null, 400)
   return (
     <li>
       <button
         type="button"
         aria-pressed={done}
-        onClick={(e) => {
-          if (!oneTap(e) || done) return
-          if (whose(chore) === null || matchMedia('(prefers-reduced-motion: reduce)').matches) return onTick()
-          setDone(true)
-          setTimeout(() => {
-            onTick()
-            setDone(false) // a chore that stays, as when the server refuses
-          }, 400)
-        }}
+        onClick={(e) => oneTap(e) && finish()}
         className="flex min-h-16 w-full items-center gap-2.5 px-3 py-2 text-left"
       >
-        <ChorePicture picture={pictureOf(chore, room)} hue={hue} done={done} />
+        <span className={done ? 'pops' : ''}>
+          <ChorePicture picture={pictureOf(chore, room)} hue={hue} done={done} />
+        </span>
         <span className="min-w-0 flex-1">
           <span className="sr-only">{t.tick('')}</span>
           <span

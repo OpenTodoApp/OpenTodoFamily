@@ -34,5 +34,5 @@ repeat, and writing to Google or any other calendar, which stay read only.
 
 Three more actions and one route to read six weeks of the calendars, a section "Appointments" in the list People and two
 fields there, all made with the first appointment. No password, nothing to repair, no change in OpenTodo, no new
-dependency. A version of this app from before would show such appointments among the people. The web app grows: the limits
-in `web/size.mjs` go from 123 to 125 KB for the first load and from 196 to 205 KB in all.
+dependency. A version of this app from before would show such appointments among the people. The web app grows: the limit
+in `web/size.mjs` for all of it goes from 196 to 200 KB, and that of the first load stays.

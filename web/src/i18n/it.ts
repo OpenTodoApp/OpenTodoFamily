@@ -54,7 +54,7 @@ export const it: Messages = {
   mine: 'Tue di oggi',
   anyones: 'Da prendere',
   others: 'Tutti gli altri',
-  yoursLeft: (n: number) => (n === 1 ? 'Ne resta una' : `Ne restano ${n}`),
+  yoursLeft: (n: number, name: string) => (n === 1 ? `${name}, ti resta una cosa` : `${name}, ti restano ${n} cose`),
   partDone: 'La tua parte è fatta',
   later: 'Prossimi giorni',
   theDay: 'La giornata',

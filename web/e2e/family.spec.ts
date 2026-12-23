@@ -3,7 +3,10 @@ import { expect, test, type Page } from '@playwright/test'
 
 const open = (page: Page, query: string, screen = 'today') => page.goto(`/?lang=en&${query}#/${screen}`)
 const group = (page: Page, name: string) =>
-  page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true }) })
+  page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name, exact: true }) })
+    .or(page.getByRole('region', { name, exact: true }))
 const tablet = { width: 1180, height: 820 }
 /** On a phone the day is one line until it is opened. */
 const openDay = (page: Page) => page.getByRole('button', { name: 'The day', expanded: false }).first().click()
@@ -167,21 +170,21 @@ test.describe('The week at a glance', () => {
     await page.getByRole('button', { name: 'Close the week' }).click()
     await expect(page.getByRole('heading', { name: 'The week' })).toHaveCount(0)
     await page.reload()
-    await expect(page.getByRole('heading', { name: 'Yours today' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Yours today' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'The week' })).toHaveCount(0)
   })
 
   test('from Sunday at six, and not on Wednesday, nor on the shared screen', async ({ page }) => {
     await on(page, 0, 17)
     await open(page, 'sample=generations')
-    await expect(page.getByRole('heading', { name: 'Yours today' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Yours today' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'The week' })).toHaveCount(0)
     await on(page, 0, 19)
     await page.reload()
     await expect(page.getByRole('heading', { name: 'The week' })).toBeVisible()
     await on(page, 3, 10)
     await page.reload()
-    await expect(page.getByRole('heading', { name: 'Yours today' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Yours today' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'The week' })).toHaveCount(0)
     await on(page, 1, 10)
     await page.setViewportSize(tablet)
@@ -221,7 +224,7 @@ test.describe('The week at a glance', () => {
     await open(page, 'sample=generations', 'settings')
     await page.getByLabel('Show the week').uncheck()
     await page.getByRole('link', { name: 'Today' }).click()
-    await expect(page.getByRole('heading', { name: 'Yours today' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Yours today' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'The week' })).toHaveCount(0)
   })
 })
@@ -230,7 +233,7 @@ test.describe('Today on a phone', () => {
   test('starts with what is mine, then what is anyone’s', async ({ page }) => {
     await open(page, 'sample=flatmates')
     await expect(page.getByRole('heading', { level: 2 })).toHaveText([
-      'Yours today',
+      'Ari, one thing left',
       'Up for grabs',
       'Everyone else',
       'Coming up',
@@ -270,9 +273,10 @@ test.describe('Today on a phone', () => {
   test('late is plain words in the ordinary colour', async ({ page }) => {
     await open(page, 'sample=flatmates')
     const late = page.getByText('from yesterday')
-    const date = page.locator('header p')
+    // As the day of a chore still to come.
+    const ahead = group(page, 'Coming up').locator('li .text-soft').first()
     const colour = (l: typeof late) => l.evaluate((e) => getComputedStyle(e).color)
-    expect(await colour(late)).toBe(await colour(date))
+    expect(await colour(late)).toBe(await colour(ahead))
   })
 
   test('done is explained one tap away', async ({ page }) => {

@@ -15,6 +15,9 @@
 /* The app on a phone draws the bar itself (web/src/live/shell.ts): no bar below in the page. */
 @custom-variant barred ([data-bar] &);
 
+/* A screen with the new look, which goes from Today to the others one at a time; not the sheets over it. */
+@custom-variant living ([data-living] &:not(dialog *));
+
 /* A computer, or a tablet that the home shares: the places are in a rail on the left, not in a bar below. */
 @custom-variant wide {
   @media (min-width: 37.5rem) {
@@ -31,6 +34,14 @@
   font-family: 'Family Inter';
   src: url('./assets/fonts/InterVariable-latin.woff2') format('woff2');
   font-weight: 100 900;
+  font-display: swap;
+}
+
+/* For titles: the words that say where one is and what to do. */
+@font-face {
+  font-family: 'Family Display';
+  src: url('./assets/fonts/FamiljenGrotesk-latin.woff2') format('woff2');
+  font-weight: 400 700;
   font-display: swap;
 }
 
@@ -79,6 +90,31 @@
   --on-pink: #821344;
   --slate: #e8eaee;
   --on-slate: #384250;
+  /* The people's colours in full, the same in light and dark: a drawing, and a surface that is all theirs. */
+  --red-full: #f4646c;
+  --on-red-full: #3d0509;
+  --orange-full: #ff8a3d;
+  --on-orange-full: #4a1c00;
+  --yellow-full: #ffc83a;
+  --on-yellow-full: #402a00;
+  --lime-full: #a3cf45;
+  --on-lime-full: #1f3300;
+  --green-full: #4dbb6f;
+  --on-green-full: #04290f;
+  --teal-full: #2fc4a4;
+  --on-teal-full: #00332a;
+  --cyan-full: #3dbfdd;
+  --on-cyan-full: #003040;
+  --blue-full: #4d9bff;
+  --on-blue-full: #04204f;
+  --indigo-full: #8290ff;
+  --on-indigo-full: #10124a;
+  --violet-full: #9c82ff;
+  --on-violet-full: #1c0b45;
+  --pink-full: #ff7dae;
+  --on-pink-full: #470522;
+  --slate-full: #9aa8ba;
+  --on-slate-full: #16202d;
 }
 :root {
   @variant night {
@@ -142,6 +178,67 @@
   }
 }
 
+/* The dark and the light side of a drawing, from the full colour `--c`. */
+.drawn {
+  --d: color-mix(in oklab, var(--c) 70%, #101828);
+  --l: color-mix(in oklab, var(--c) 32%, #ffffff);
+}
+
+/* The home at the top of Today: by day, from late afternoon, and always at night in the dark. */
+.scene {
+  --sky: #bfe6ff;
+  --star: #ffd23f;
+  --hill: #a5ddb6;
+  --tree: #3fae74;
+  --trunk: #8a5a3b;
+  --chimney: #d9777f;
+  --wall: #ffffff;
+  --roof: var(--act);
+  --frame: #dce8f0;
+  --unlit: #a9c6dc;
+  &[data-evening] {
+    --sky: #ffb48f;
+    --star: #ffe27a;
+    --hill: #d77fa0;
+    --tree: #8e4a8c;
+    --trunk: #5a2c52;
+    --chimney: #b5476b;
+    --wall: #fff3ec;
+    --roof: #5b2a6e;
+    --frame: #f3d3cf;
+    --unlit: #b98fb4;
+  }
+}
+:root {
+  @variant night {
+    .scene {
+      --sky: #232f66;
+      --star: #f6efc8;
+      --hill: #2e3e82;
+      --tree: #1f6a66;
+      --trunk: #101838;
+      --chimney: #7a5b9c;
+      --wall: #4456a0;
+      --roof: #6b7cd0;
+      --frame: #2a3670;
+      --unlit: #1c2656;
+    }
+  }
+}
+
+.over-house {
+  color: #12202b;
+  --soft: #12202b;
+}
+:root {
+  @variant night {
+    .over-house {
+      color: #f3f6ff;
+      --soft: #f3f6ff;
+    }
+  }
+}
+
 /* The picture of the home melts into the page behind the title. Where the title is, `--shows` is how much of it is left:
    as much as leaves the text 4.5 to 1 over a black or a white picture. */
 :root {
@@ -156,6 +253,7 @@
 
 @theme inline {
   --font-sans: 'Family Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Family Display', 'Family Inter', ui-sans-serif, system-ui, sans-serif;
   --color-page: var(--page);
   --color-card: var(--card);
   --color-well: var(--well);
@@ -238,9 +336,24 @@ html[data-shared] h1 {
   .pops {
     animation: pop 0.2s ease-out;
   }
+  /* All of mine is done. */
+  .leaps {
+    animation: leap 0.6s ease-out 0.1s;
+  }
+  .window {
+    transition: fill 0.6s;
+  }
   @keyframes pop {
     50% {
       transform: scale(1.25);
+    }
+  }
+  @keyframes leap {
+    30% {
+      transform: translateY(-14%) rotate(-4deg);
+    }
+    60% {
+      transform: translateY(0) scale(1.06, 0.94);
     }
   }
   @keyframes arrive {
