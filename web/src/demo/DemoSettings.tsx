@@ -2,6 +2,8 @@ import { useMemo } from 'react'
 import { DeviceFor, Settings } from '../app/Settings'
 import type { Household } from '../household/types'
 import { useMessages, type Lang } from '../i18n'
+import { has, shell } from '../live/shell'
+import { Button } from '../ui/controls'
 import { MealieSettings } from '../live/Mealie'
 import { Card } from '../ui/layout'
 import { demoCall, filled } from './mealie'
@@ -26,6 +28,8 @@ export default function DemoSettings({
       setLang={setLang}
       deviceFor={<DeviceFor onChange={onShared} />}
       openTodo={<Card>{t.door.inDemo}</Card>}
+      // In the app, tried from its first screen: the way to one's own home (OpenSpec change native-lived-in).
+      signOut={has('server') && <Button onClick={() => shell()!.changeServer()}>{t.otherHome}</Button>}
       mealie={<MealieSettings call={call} filled={filled} />}
     />
   )

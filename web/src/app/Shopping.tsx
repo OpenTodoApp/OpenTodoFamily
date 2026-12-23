@@ -10,6 +10,8 @@ import { Drawing } from '../ui/Drawing'
 import { useSaid, useSay } from '../ui/Toast'
 import { useOneTap } from '../ui/useOneTap'
 import { useSession } from './context'
+import { faceOf } from './faceOf'
+import { useMood } from './mood'
 import { Gone } from './Gone'
 import { AddField } from './items'
 import { ItemSheet, SectionsButton, toolbar } from './sections'
@@ -21,6 +23,7 @@ export function Shopping() {
   /** What was said last, which the app's screen shows with its Undo. */
   const notice = useSaid()
   const { act, household, shared, helper, surface, lists, store } = useSession()
+  const mood = useMood()
   /** The app shows Shopping itself until the person asks for the page's (`page`). */
   const [page, setPage] = useState(false)
   /** The names just added: an item gets another id when the server answers. */
@@ -55,7 +58,7 @@ export function Shopping() {
         title: t.shopping,
         left: view.left > 0 ? t.left(view.left) : '',
         home: household.name,
-        faces: household.people.map((p) => ({ name: p.name, letter: [...p.name][0] ?? '', hue: p.hue })),
+        faces: household.people.map((p) => faceOf(p, mood)),
         sections: view.sections.map(({ section, items }) => ({
           name: section?.name ?? (household.aisles.length ? t.noSection : undefined),
           aisle: section?.key,

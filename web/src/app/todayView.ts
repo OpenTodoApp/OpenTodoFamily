@@ -4,9 +4,9 @@ import { whose } from '../household/chores'
 import { pictureOf } from '../household/pictures'
 import type { Chore, Day, Household, Person } from '../household/types'
 import type { Messages } from '../i18n/en'
-import type { FaceSurface, TodaySurface } from './surface'
-
-export const faceOf = (p: Person): FaceSurface => ({ name: p.name, letter: [...p.name][0] ?? '', hue: p.hue })
+import type { Mood } from '../ui/Face'
+import { faceOf } from './faceOf'
+import type { TodaySurface } from './surface'
 
 export function todayView({
   t,
@@ -16,10 +16,20 @@ export function todayView({
   below,
   brief,
   said,
+  me,
+  mood,
+  scene,
+  title,
 }: {
   t: Messages
   household: Household
   today: Day
+  /** Who is using the app. */
+  me?: Person
+  mood?: (id: string) => Mood
+  scene?: TodaySurface['scene']
+  /** The day's name, as the page's title has it. */
+  title?: string
   day: {
     mine: Chore[]
     anyones: Chore[]
@@ -33,7 +43,8 @@ export function todayView({
   said?: { text: string; undo?: () => void; n: number }
 }): TodaySurface {
   const person = (id: string | null | undefined) => household.people.find((p) => p.id === id)
-  const rows = (chores: Chore[], tick = true, face = false) =>
+  const face = (p: Person) => faceOf(p, mood)
+  const rows = (chores: Chore[], tick = true, withFace = false) =>
     chores.map((c) => {
       const owner = person(whose(c))
       const room = household.areas.find((a) => a.id === c.areaId)?.name
@@ -42,27 +53,35 @@ export function todayView({
         id: c.id,
         name: c.title,
         below: below(c),
-        picture: picture && { key: picture, hue: owner?.hue ?? 'teal' },
-        face: face && owner ? faceOf(owner) : undefined,
+        picture: { key: picture ?? 'note', hue: owner?.hue ?? 'teal' },
+        face: withFace && owner ? face(owner) : undefined,
         tick,
       }
     })
   const groups = [
-    { name: t.mine, take: false, rows: rows(day.mine) },
+    {
+      name: me && day.mine.length ? t.yoursLeft(day.mine.length, me.name) : t.mine,
+      take: false,
+      mine: !!me,
+      rows: rows(day.mine),
+    },
     { name: t.anyones, take: true, rows: rows(day.anyones) },
     { name: t.others, take: false, rows: rows(day.others, true, true) },
     { name: t.later, take: false, rows: rows(day.later, false, true) },
   ]
   return {
-    title: t.today,
-    lead: t.date(today),
+    title: title ?? t.today,
+    lead: title ? t.dayMonth(today) : t.date(today),
     home: household.name,
-    faces: household.people.map(faceOf),
+    faces: household.people.map(face),
+    me: me && face(me),
+    scene,
+    calm: me && !day.mine.length && day.done.some((c) => c.personId === me.id) ? t.partDone : undefined,
     day: brief,
     groups,
     done: day.done.map((c) => {
       const p = person(c.personId)
-      return { name: c.title, face: p && faceOf(p) }
+      return { name: c.title, face: p && face(p) }
     }),
     notice: said && { text: said.text, undo: !!said.undo, n: said.n },
     words: { take: t.take, done: t.done, empty: t.empty, undo: t.undo, day: t.theDay },

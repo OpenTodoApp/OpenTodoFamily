@@ -30,12 +30,11 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
     data class Item(val id: String, val name: String, val detail: String?)
     /** `picture`: a ready-made aisle's key and the name of its hue. */
     data class Section(val name: String?, val items: List<Item>, val picture: Pair<String, String>? = null)
-    data class Face(val name: String, val letter: String, val hue: String)
     data class Shown(
         val title: String,
         val left: String,
         val home: String,
-        val faces: List<Face>,
+        val faces: List<Kit.Face>,
         val sections: List<Section>,
         val ticked: List<Item>,
         val lists: List<Pair<String, String>>,
@@ -53,7 +52,7 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
     private val snackText = TextView(context)
     private val snackUndo = Button(context, null, android.R.attr.borderlessButtonStyle)
     private var colours: Map<String, Int> = emptyMap()
-    private var hues: Map<String, Pair<Int, Int>> = emptyMap()
+    private var hues: Map<String, Kit.Hue> = emptyMap()
     private var lastNotice = 0
     private var view: Shown? = null
 
@@ -103,7 +102,7 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
     }
 
     /** What the page sent: a view, or `''` for the page's own screen. */
-    fun show(json: String, colours: Map<String, Int>, hues: Map<String, Pair<Int, Int>> = emptyMap()) {
+    fun show(json: String, colours: Map<String, Int>, hues: Map<String, Kit.Hue> = emptyMap()) {
         this.colours = colours
         this.hues = hues
         val next = if (json.isEmpty()) null else parse(json)
@@ -124,7 +123,7 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
     }
 
     /** The page's colours changed: drawn again in them, if shown. */
-    fun recolour(colours: Map<String, Int>, hues: Map<String, Pair<Int, Int>>) {
+    fun recolour(colours: Map<String, Int>, hues: Map<String, Kit.Hue>) {
         if (colours == this.colours && hues == this.hues) return
         this.colours = colours
         this.hues = hues
@@ -143,7 +142,7 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
         val brand = colour("brand", R.color.brand)
         val link = colour("link", R.color.brand)
         // OpenTodo's glow at the top, in the home's colour and a warm one of Family's.
-        root.background = Kit.Glow(page, brand, hues["orange"]?.second ?: brand, dp(352))
+        root.background = Kit.Glow(page, brand, hues["orange"]?.ink ?: brand, dp(352))
         field.hint = v.words["add"]
         field.setTextColor(ink)
         field.setHintTextColor(soft)
@@ -167,7 +166,7 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
                 importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }, LinearLayout.LayoutParams(dp(22), dp(22)).apply { marginEnd = dp(8) })
             addView(text(v.home, 14f, ink, bold = true).apply { maxLines = 1 }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            addView(Kit.faces(context, v.faces.map { Kit.Face(it.name, it.letter, it.hue) }, hues, page, well, ink))
+            addView(Kit.faces(context, v.faces, hues, page))
         }
         rows.addView(top)
         rows.addView(text(v.title, 28f, ink, bold = true).apply {
@@ -289,8 +288,8 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
         val hue = picture?.let { hues[it.second] }
         if (icon != null && hue != null) addView(android.widget.ImageView(context).apply {
             setImageResource(icon)
-            imageTintList = android.content.res.ColorStateList.valueOf(hue.second)
-            background = rounded(hue.first, 8, null)
+            imageTintList = android.content.res.ColorStateList.valueOf(hue.ink)
+            background = rounded(hue.ground, 8, null)
             setPadding(dp(4), dp(4), dp(4), dp(4))
             importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(8) })
@@ -355,11 +354,7 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
                 title = o.getString("title").take(60),
                 left = o.optString("left").take(60),
                 home = o.optString("home").take(60),
-                faces = (0 until minOf(faces?.length() ?: 0, 6)).mapNotNull { i ->
-                    val f = faces!!.getJSONObject(i)
-                    val letter = f.optString("letter").take(2)
-                    if (letter.isBlank()) null else Face(f.optString("name").take(60), letter, f.optString("hue").take(20))
-                },
+                faces = (0 until minOf(faces?.length() ?: 0, 6)).mapNotNull { i -> Kit.faceOf(faces!!.optJSONObject(i)) },
                 sections = (0 until minOf(sections?.length() ?: 0, 50)).map { i ->
                     val s = sections!!.getJSONObject(i)
                     val picture = s.optString("aisle").let { key -> AISLES[key]?.let { key to it.second } }

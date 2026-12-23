@@ -1,5 +1,5 @@
 // Today as the app draws it on a phone (OpenSpec change native-today): the page sends the view and does what comes back.
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import type { Chore } from '../household/types'
 import { useMessages } from '../i18n'
 import { useSaid } from '../ui/Toast'
@@ -9,6 +9,10 @@ import type { Intent } from './surface'
 import { starWords } from './Stars'
 import { todayView } from './todayView'
 import { useDayline, useNow } from './useDayline'
+import { litWindows } from './LitHouse'
+import { useMood } from './mood'
+
+const capital = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1)
 
 export default function AppToday({
   shown,
@@ -31,11 +35,15 @@ export default function AppToday({
   onSheet: () => void
 }) {
   const t = useMessages()
-  const { household, today, surface, store, personId } = useSession()
+  const { household, today, surface, store, personId, person } = useSession()
   const stars = household.stars && starWords(t.lang)
   const below = useBelow()
-  const { next, meal } = useDayline(useNow())
+  const now = useNow()
+  const { next, meal } = useDayline(now)
   const said = useSaid()
+  const mood = useMood()
+  const { picture } = useSyncExternalStore(store.subscribe, store.get)
+  const hour = new Date(now).getHours()
   const view =
     shown &&
     todayView({
@@ -44,6 +52,11 @@ export default function AppToday({
       today,
       day,
       below: (c) => below(c),
+      me: person(personId),
+      mood,
+      // The house of the page's Today; a home with a picture of its own has none.
+      scene: picture ? undefined : { lit: litWindows(household, personId, today), evening: hour >= 17 || hour < 5 },
+      title: capital(new Intl.DateTimeFormat(t.lang, { weekday: 'long', timeZone: 'UTC' }).format(new Date(today))),
       brief: [
         next && { above: [next.from, next.who?.name], text: next.title },
         meal && { above: [meal.name, meal.cook?.name], text: meal.dish },

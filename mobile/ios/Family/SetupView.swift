@@ -10,6 +10,7 @@ struct SetupView: View {
     @State private var scanning = false
     @FocusState private var focused: Bool
 
+    static let demo = "https://demo-family.open-todo.app"
     static let installGuide = URL(string: "https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/install.md")!
 
     var body: some View {
@@ -59,7 +60,13 @@ struct SetupView: View {
                     .buttonStyle(.bordered)
                     .tint(Color("Brand"))
                 }
-                Link("setup_install", destination: SetupView.installGuide).padding(.top, 4)
+                // The public demo, as a home of one's own would open (native-lived-in): for a look first, and for the review.
+                Button("setup_demo") {
+                    address = SetupView.demo
+                    connect()
+                }
+                .frame(minHeight: 44).tint(Color("Brand")).padding(.top, 4)
+                Link("setup_install", destination: SetupView.installGuide)
             }
             .padding(24)
             .frame(maxWidth: 480)

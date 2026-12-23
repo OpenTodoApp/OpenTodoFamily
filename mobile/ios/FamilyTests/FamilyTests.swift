@@ -117,6 +117,13 @@ final class PlacesTests: XCTestCase {
         let places = Places.parse(##"{"places":[],"hues":{"orange":["#ffe9e1","#8b3104"],"x');":["#000000","#ffffff"],"blue":["red","#ffffff"]}}"##)!
         XCTAssertEqual(Array(places.hues.keys), ["orange"])
         XCTAssertEqual(places.hues["orange"]?.ground, Places.colour("#ffe9e1"))
+        XCTAssertNil(places.hues["orange"]?.full)
+    }
+
+    func testTheHuesHaveTheirFullColourToo() {
+        let places = Places.parse(##"{"places":[],"hues":{"orange":["#ffe9e1","#8b3104","#ff8a3d","#4a1c00"]}}"##)!
+        XCTAssertEqual(places.hues["orange"]?.full, Places.colour("#ff8a3d"))
+        XCTAssertEqual(places.hues["orange"]?.onFull, Places.colour("#4a1c00"))
     }
 
     func testThePageSaysItsPlacesInItsLanguage() {
@@ -203,10 +210,36 @@ final class TodayTests: XCTestCase {
         XCTAssertNil(TodayShown.parse("<html>"))
     }
 
-    func testEachPictureHasASymbol() {
-        for (key, symbol) in TodayShown.pictures {
-            XCTAssertNotNil(UIImage(systemName: symbol), key)
+    func testEachChorePictureOfThePageHasADrawing() {
+        for key in ["utensils", "utensils-crossed", "washing-machine", "shirt", "trash-2", "sprout", "flower-2", "paw-print", "bed-double", "toy-brick",
+                    "backpack", "book-open", "bath", "brush-cleaning", "chef-hat", "refrigerator", "shopping-cart", "car", "package", "note"] {
+            XCTAssertNotNil(Drawings.all["chore-\(key)"], key)
         }
+        XCTAssertNotNil(Drawings.all["house"])
+        // Every shape is only M, L, C and Z, with the numbers each one takes.
+        let url = Bundle.main.url(forResource: "drawings", withExtension: "json")!
+        let o = try! JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: [String: Any]]
+        for (name, d) in o {
+            for part in d["parts"] as! [[String: Any]] {
+                for (letter, numbers) in Drawings.commands(part["p"] as! String) {
+                    XCTAssertEqual(["M": 2, "L": 2, "C": 6, "Z": 0][letter], numbers.count, "\(name) \(letter)")
+                }
+            }
+        }
+    }
+
+    func testTheHouseMyTilesAndTheFacesDrawn() {
+        let shown = TodayShown.parse(##"{"title":"Mercoledì","lead":"23 dicembre","home":"Casa","faces":[],"me":{"name":"Ari","letter":"A","hue":"orange","drawing":"cat","mood":"happy"},"scene":{"lit":12,"evening":true},"calm":"La tua parte è fatta","groups":[{"name":"Ari, 2 cose","take":false,"mine":true,"rows":[{"id":"c1","name":"Pacco","picture":{"key":"package","hue":"orange"},"tick":true}]},{"name":"Altri","take":false,"rows":[{"id":"c2","name":"Letto","picture":{"key":"note","hue":"blue"},"face":{"name":"Bo","letter":"B","hue":"teal","drawing":"../x","mood":"sad"},"tick":true}]}],"done":[],"words":{}}"##)!
+        XCTAssertEqual(shown.me, ShoppingShown.Face(name: "Ari", letter: "A", hue: "orange", drawing: "cat", mood: "happy"))
+        XCTAssertEqual(shown.scene, TodayShown.Scene(lit: 8, evening: true))
+        XCTAssertEqual(shown.calm, "La tua parte è fatta")
+        XCTAssertEqual(shown.groups.map(\.mine), [true, false])
+        XCTAssertEqual(shown.groups[1].rows[0].face, ShoppingShown.Face(name: "Bo", letter: "B", hue: "teal"))
+        XCTAssertEqual(shown.groups[1].rows[0].picture?.key, "note")
+    }
+
+    func testTheDisplayLettersAreThere() {
+        XCTAssertNotNil(UIFont(name: "FamiljenGrotesk-Bold", size: 20))
     }
 
     func testAPhoneDrawsToday() {

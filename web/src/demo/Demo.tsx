@@ -1,5 +1,6 @@
 import { lazy, startTransition, useEffect, useMemo, useState } from 'react'
 import { App } from '../app/App'
+import { barOfApp, surfaceOfApp } from '../live/shell'
 import type { ToMealie } from '../app/context'
 import { dayOf } from '../household/days'
 import { browserStore } from '../household/store'
@@ -95,6 +96,9 @@ export function Demo() {
         store={store}
         personId={choice.as}
         shared={choice.shared}
+        // In the app, the demo is drawn as a real home is: its bar, Today and Shopping.
+        onPlaces={barOfApp()}
+        surface={surfaceOfApp()}
         toMealie={toMealie}
         settings={
           <DemoSettings

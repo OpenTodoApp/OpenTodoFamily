@@ -30,7 +30,7 @@ class ShoppingScreenTest {
                {"name":"Mio","aisle":"../x","items":[]}]}""",
         )!!
         assertEquals("Casa Rossi", shown.home)
-        assertEquals(listOf(ShoppingScreen.Face("Ari", "A", "orange")), shown.faces)
+        assertEquals(listOf(Kit.Face("Ari", "A", "orange")), shown.faces)
         assertEquals("produce" to "green", shown.sections[0].picture)
         assertNull(shown.sections[1].picture)
     }

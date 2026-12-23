@@ -1,6 +1,7 @@
 "setup_address" = "Your home's address";
 "setup_open" = "Open";
 "setup_install" = "I don't have it yet";
+"setup_demo" = "Try the demo";
 "setup_checking" = "Checking…";
 "setup_invalid" = "That is not an address.";
 "setup_needs_https" = "Only encrypted addresses work outside the home's network:";

@@ -5,6 +5,7 @@
     <string name="setup_address">L’indirizzo della tua casa</string>
     <string name="setup_open">Apri</string>
     <string name="setup_install">Non ce l’ho ancora</string>
+    <string name="setup_demo">Prova la demo</string>
     <string name="setup_checking">Controllo…</string>
     <string name="setup_invalid">Non è un indirizzo.</string>
     <string name="setup_needs_https">Fuori dalla rete di casa funzionano solo gli indirizzi cifrati: %1$s</string>
