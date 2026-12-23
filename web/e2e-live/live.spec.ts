@@ -443,6 +443,33 @@ test('an appointment: written on a phone, moved in the kitchen', async ({ browse
   await expect(aris.getByText(/Drop off Ari/)).toHaveCount(0)
 })
 
+test('steps: begun on a phone, finished on the other', async ({ browser, home }) => {
+  const [aris, sams] = [await enter(browser, home, home.ari), await enter(browser, home, home.sam)]
+  await aris.getByRole('button', { name: 'New chore' }).click()
+  await aris.getByRole('button', { name: 'Steps' }).click()
+  await aris.getByRole('button', { name: 'Close the home' }).click()
+  await aris.getByLabel('Steps').fill('Windows\nLights\nDoor')
+  await aris.getByLabel('Again').selectOption('daily')
+  await aris.getByRole('button', { name: 'Add', exact: true }).click()
+  const chore = (page: Page) => page.getByRole('button', { name: /^Close the home/ })
+  await expect(chore(sams)).toContainText('0 of 3 done', { timeout: 15_000 })
+  await chore(aris).click()
+  await aris.getByRole('button', { name: 'Step by step' }).click()
+  for (const step of ['Windows', 'Lights']) {
+    await expect(aris.getByRole('heading', { name: step })).toBeVisible()
+    await aris.getByRole('button', { name: 'Done', exact: true }).press('Enter')
+  }
+  await expect(chore(sams)).toContainText('2 of 3 done', { timeout: 15_000 })
+  await chore(sams).click()
+  await sams.getByRole('button', { name: 'Step by step' }).click()
+  await expect(sams.getByRole('heading', { name: 'Door' })).toBeVisible()
+  await sams.getByRole('button', { name: 'Done', exact: true }).press('Enter')
+  await expect(aris.getByText('Close the home: done')).toBeVisible({ timeout: 15_000 })
+  const { tasks } = await home.ari.call<{ tasks: { title: string; completed_at: number | null; series_id?: string }[] }>('GET', '/tasks') // prettier-ignore
+  const open = tasks.filter((x) => ['Windows', 'Lights', 'Door'].includes(x.title) && !x.series_id)
+  expect(open.map((x) => !!x.completed_at)).toEqual([false, false, false])
+})
+
 test('calendars: added on a phone, seen in the kitchen', async ({ browser, home }) => {
   test.setTimeout(150_000) // chores go along within half a minute, and here they do it twice
   const aris = await enter(browser, home, home.ari)

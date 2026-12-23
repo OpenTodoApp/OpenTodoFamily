@@ -129,11 +129,12 @@ func (m *Home) Tick(ctx context.Context, by Actor, choreID, day string, personID
 	if err != nil {
 		return nil, gone(err)
 	}
+	m.stepsAgain(context.WithoutCancel(ctx), by, v, c)
 	after = m.countFrom(context.WithoutCancel(ctx), by, c, after, done)
 	if err := m.settle(context.WithoutCancel(ctx), by, choreID); err != nil {
 		return nil, err
 	}
-	return m.untick(c, &before, dayOf(after)), nil
+	return m.untick(c, &before, v.src.stepsOf(choreID), dayOf(after)), nil
 }
 
 // countFrom puts right the next day of a chore that comes back some days after the last time, when it was ticked on
@@ -177,7 +178,7 @@ func dayOf(t *opentodo.Task) string {
 }
 
 // untick puts a finished day back. movedTo is the day the chore went to, if it repeats.
-func (m *Home) untick(was *Chore, before *opentodo.Task, movedTo string) Undo {
+func (m *Home) untick(was *Chore, before *opentodo.Task, steps []opentodo.Task, movedTo string) Undo {
 	return func(ctx context.Context, by Actor) error {
 		defer m.locks.lock(was.ID)()
 		v, err := m.view(ctx, by)
@@ -210,8 +211,10 @@ func (m *Home) untick(was *Chore, before *opentodo.Task, movedTo string) Undo {
 		for k, value := range v.held(before.AssigneeID, text(*before, v.lists.Who)) {
 			back[k] = value
 		}
-		_, err = by.Caller.PatchTask(ctx, was.ID, back)
-		return gone(err)
+		if _, err = by.Caller.PatchTask(ctx, was.ID, back); err != nil {
+			return gone(err)
+		}
+		return m.stepsBack(ctx, by, v, steps)
 	}
 }
 
@@ -269,6 +272,8 @@ type ChoreInput struct {
 	Turns []string `json:"turns"`
 	// Stars is what it is worth, 1 to 10, or 0 for nothing said; nil leaves it as it is.
 	Stars *int `json:"stars"`
+	// Steps are what it is made of, in order; nil leaves them as they are.
+	Steps []string `json:"steps"`
 }
 
 func (m *Home) properties(ctx context.Context, by Actor, v *view, in *ChoreInput) (map[string]any, error) {
@@ -332,6 +337,10 @@ func (m *Home) AddChore(ctx context.Context, by Actor, key string, in ChoreInput
 }
 
 func (m *Home) addChore(ctx context.Context, by Actor, v *view, key string, in ChoreInput) (id string, undo Undo, err error) {
+	steps, err := stepTitles(in.Steps)
+	if err != nil {
+		return "", nil, err
+	}
 	p, err := m.properties(ctx, by, v, &in)
 	if err != nil {
 		return "", nil, err
@@ -342,6 +351,9 @@ func (m *Home) addChore(ctx context.Context, by Actor, v *view, key string, in C
 		return "", nil, gone(err)
 	}
 	defer m.locks.lock(made.ID)()
+	if _, err := m.setSteps(ctx, by, v, made.ID, steps); err != nil {
+		return "", nil, errors.Join(err, by.Caller.DeleteTask(ctx, made.ID)) // not half a routine
+	}
 	// Whose turn it is, as it was made: someone may finish it in OpenTodo before it is read again.
 	if _, known := v.src.standIns[made.ID]; !known && in.Turns != nil && text(*made, v.lists.Turns) != "" {
 		turn := store.StandIn{ChoreID: made.ID, Day: dayOf(made), AssigneeID: made.AssigneeID, Who: text(*made, v.lists.Who), PersonID: by.ID}
@@ -396,16 +408,28 @@ func (m *Home) changeChore(ctx context.Context, by Actor, choreID string, say fu
 	} else if err := m.Store.EndStandIn(ctx, choreID); err != nil {
 		return nil, err
 	}
+	back := nothing
+	if in.Steps != nil {
+		steps, err := stepTitles(in.Steps)
+		if err != nil {
+			return nil, err
+		}
+		if back, err = m.setSteps(ctx, by, v, choreID, steps); err != nil {
+			return nil, errors.Join(err, back(ctx, by))
+		}
+	}
 	if _, err := by.Caller.PatchTask(ctx, choreID, p); err != nil {
-		return nil, gone(err)
+		return nil, errors.Join(gone(err), back(ctx, by))
 	}
 	if err := m.settle(ctx, by, choreID); err != nil {
 		return nil, err
 	}
 	was := c.input()
 	return func(ctx context.Context, by Actor) error {
-		_, err := m.changeChore(ctx, by, choreID, func(*view, *Chore) (ChoreInput, error) { return was, nil })
-		return err
+		if _, err := m.changeChore(ctx, by, choreID, func(*view, *Chore) (ChoreInput, error) { return was, nil }); err != nil {
+			return err
+		}
+		return back(ctx, by)
 	}, nil
 }
 
