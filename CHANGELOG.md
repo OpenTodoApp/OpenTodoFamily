@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Family has its own website**, [family.open-todo.app](https://family.open-todo.app), with the guides on it. **Guide** in
+  Settings opens them there.
+
 ## 0.7.0 - 2026-12-22
 
 Nothing to do when you update.
