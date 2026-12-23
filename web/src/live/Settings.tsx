@@ -215,7 +215,7 @@ export default function LiveSettings({
       email={connection.now?.email}
       deviceFor={<LiveDeviceFor onShared={onShared} onSignOut={signOut} />}
       openTodo={<OpenTodo {...connection} home={home} onEnded={onSignedOut} />}
-      mealie={<MealieSettings />}
+      mealie={<MealieSettings call={call} />}
       notifications={!shared && <NotificationSettings lang={lang} />}
       devices={!shared && <Devices failed={failed} />}
       join={
