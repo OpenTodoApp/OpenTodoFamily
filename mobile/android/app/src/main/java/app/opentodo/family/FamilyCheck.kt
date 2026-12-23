@@ -8,13 +8,16 @@ import java.net.URL
 import java.net.UnknownHostException
 import javax.net.ssl.SSLException
 
-/** Whether an address is an OpenTodoFamily server: its web app's manifest says so. Asks nothing else. */
+/** Whether an address is an OpenTodo Family server: its web app's manifest says so. Asks nothing else. */
 object FamilyCheck {
     enum class Result { OK, NO_ANSWER, NOT_FAMILY, UNTRUSTED }
 
+    /** The name, and the one that servers up to 0.8 give. */
+    private val NAMES = setOf("OpenTodo Family", "OpenTodoFamily")
+
     /** Reads the manifest's name; pure, so it is unit-tested. */
     fun isFamily(manifest: String): Boolean =
-        try { JSONObject(manifest).optString("name") == "OpenTodoFamily" } catch (e: Exception) { false }
+        try { JSONObject(manifest).optString("name") in NAMES } catch (e: Exception) { false }
 
     /** Blocks: call it off the main thread. */
     fun check(origin: String): Result {

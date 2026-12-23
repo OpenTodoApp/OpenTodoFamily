@@ -181,7 +181,7 @@ func (s *Server) call(t *testing.T, method string, as Person, path string, body,
 // Token makes a person's token for the workspace and returns a caller that uses it.
 func (s *Server) Token(t *testing.T, p Person) (*opentodo.Caller, *opentodo.Token) {
 	t.Helper()
-	token, err := p.Session.NewToken(context.Background(), "OpenTodoFamily", s.WorkspaceID)
+	token, err := p.Session.NewToken(context.Background(), "OpenTodo Family", s.WorkspaceID)
 	if err != nil {
 		t.Fatal(err)
 	}

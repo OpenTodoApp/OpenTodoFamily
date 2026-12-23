@@ -12,7 +12,7 @@ A release SHALL publish a container image for amd64 and arm64 that anyone can do
 
 #### Scenario: A computer with Docker and nothing else
 - **WHEN** someone downloads the Compose file of the latest release, writes their two addresses and a password in `.env` and starts it
-- **THEN** OpenTodo and OpenTodoFamily run, and the home can be connected in the browser
+- **THEN** OpenTodo and OpenTodo Family run, and the home can be connected in the browser
 
 #### Scenario: OpenTodo is already there
 - **WHEN** someone who runs OpenTodo starts only the image, with the address people open

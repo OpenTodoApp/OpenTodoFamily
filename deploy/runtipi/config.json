@@ -1,5 +1,5 @@
 {
-  "name": "OpenTodoFamily",
+  "name": "OpenTodo Family",
   "id": "opentodofamily",
   "available": true,
   "exposable": true,
@@ -11,7 +11,7 @@
     "utilities"
   ],
   "short_desc": "The home you share, on your own OpenTodo",
-  "description": "OpenTodoFamily is for the people you live with: who does what today, a shopping list sorted by aisle that works in the store without a network, meals, and a screen for the kitchen. It needs an OpenTodo, version 1.18 or later, on this server or anywhere it can reach; everything is kept there. Open it and enter the setup code. Then give the address of your OpenTodo, as this server reaches it, and sign in with the account that owns the workspace of your home.",
+  "description": "OpenTodo Family is for the people you live with: who does what today, a shopping list sorted by aisle that works in the store without a network, meals, and a screen for the kitchen. It needs an OpenTodo, version 1.18 or later, on this server or anywhere it can reach; everything is kept there. Open it and enter the setup code. Then give the address of your OpenTodo, as this server reaches it, and sign in with the account that owns the workspace of your home.",
   "author": "OpenTodo",
   "source": "https://github.com/OpenTodoApp/OpenTodoFamily",
   "website": "https://github.com/OpenTodoApp/OpenTodoFamily",

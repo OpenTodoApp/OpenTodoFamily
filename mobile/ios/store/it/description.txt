@@ -1,4 +1,4 @@
-OpenTodoFamily è un’app semplice per chi vive insieme: faccende, spesa, liste, pasti e la settimana, condivisi da tutta la casa.
+OpenTodo Family è un’app semplice per chi vive insieme: faccende, spesa, liste, pasti e la settimana, condivisi da tutta la casa.
 
 • Oggi: cosa tocca a te, cosa è di chiunque, cosa c’è più tardi. Una faccenda si prende con un tocco.
 • Spesa e liste: «latte, 6 uova e pane» in una volta; in negozio funziona anche senza rete.
@@ -6,8 +6,8 @@ OpenTodoFamily è un’app semplice per chi vive insieme: faccende, spesa, liste
 • Il tablet in cucina: tutto ciò che vede tutta la casa, con lo schermo acceso di giorno.
 • Niente colpa: niente rosso, classifiche o serie da non interrompere.
 
-L’app apre il server OpenTodoFamily della tua casa, che tiene i dati in OpenTodo. Nessun account da noi, nessun tracciamento, nessuna pubblicità: niente esce dal tuo server. Anche le notifiche arrivano dal tuo server, senza servizi push in mezzo.
+L’app apre il server OpenTodo Family della tua casa, che tiene i dati in OpenTodo. Nessun account da noi, nessun tracciamento, nessuna pubblicità: niente esce dal tuo server. Anche le notifiche arrivano dal tuo server, senza servizi push in mezzo.
 
-Serve un server OpenTodoFamily, a casa o in affitto. La guida all’installazione: https://github.com/OpenTodoApp/OpenTodoFamily
+Serve un server OpenTodo Family, a casa o in affitto. La guida all’installazione: https://github.com/OpenTodoApp/OpenTodoFamily
 
 Software libero, AGPL-3.0.

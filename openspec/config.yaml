@@ -2,7 +2,7 @@ schema: spec-driven
 
 # Constraints that guide every OpenSpec artifact. The map of the whole product is PLAN.md.
 context: |
-  OpenTodoFamily is a separate, optional, self-hosted web app for people who live together.
+  OpenTodo Family is a separate, optional, self-hosted web app for people who live together.
   It uses one workspace of an OpenTodo server. Promise: the home belongs to everyone, and so
   does remembering it. Every change respects these principles:
   - It takes work off someone. A feature that does not stays out.

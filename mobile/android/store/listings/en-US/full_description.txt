@@ -1,4 +1,4 @@
-OpenTodoFamily is a simple app for people who live together: chores, shopping, lists, meals and the week, shared by everyone in the home.
+OpenTodo Family is a simple app for people who live together: chores, shopping, lists, meals and the week, shared by everyone in the home.
 
 • Today: what is yours, what is anyone's, what comes later. Take a chore with one tap.
 • Shopping and lists: add "milk, 6 eggs and bread" at once; works in the shop without a network.
@@ -6,8 +6,8 @@ OpenTodoFamily is a simple app for people who live together: chores, shopping, l
 • The kitchen tablet: everything the whole home may see, with the screen kept on by day.
 • No blame: no red, no rankings, no streaks.
 
-The app opens your home's own OpenTodoFamily server, which keeps its data in OpenTodo. There is no account with us, no tracking and no advertising: nothing leaves your server. Notifications come from your server too, with no push service in between.
+The app opens your home's own OpenTodo Family server, which keeps its data in OpenTodo. There is no account with us, no tracking and no advertising: nothing leaves your server. Notifications come from your server too, with no push service in between.
 
-You need an OpenTodoFamily server, at home or rented. The install guide: https://github.com/OpenTodoApp/OpenTodoFamily
+You need an OpenTodo Family server, at home or rented. The install guide: https://github.com/OpenTodoApp/OpenTodoFamily
 
 Free software, AGPL-3.0.

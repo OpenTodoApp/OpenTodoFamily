@@ -1,4 +1,4 @@
-# App shells: OpenTodoFamily on the App Store and Google Play
+# App shells: OpenTodo Family on the App Store and Google Play
 
 ## Why
 

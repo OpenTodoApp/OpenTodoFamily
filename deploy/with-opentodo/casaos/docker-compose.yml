@@ -70,11 +70,11 @@ x-casaos:
   scheme: http
   icon: https://raw.githubusercontent.com/OpenTodoApp/OpenTodoFamily/main/web/public/icon-512.png
   title:
-    en_US: OpenTodoFamily with OpenTodo
+    en_US: OpenTodo Family with OpenTodo
   tagline:
     en_US: "The home you share, on your own OpenTodo"
   description:
-    en_US: "OpenTodoFamily is for the people you live with: who does what today, a shopping list sorted by aisle that works in the store without a network, meals, and a screen for the kitchen. This one brings its own OpenTodo, on port 8420."
+    en_US: "OpenTodo Family is for the people you live with: who does what today, a shopping list sorted by aisle that works in the store without a network, meals, and a screen for the kitchen. This one brings its own OpenTodo, on port 8420."
   tips:
     before_install:
       en_US: "Nothing to set. Open it from home and choose Create the home: one account for both apps."

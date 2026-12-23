@@ -1,4 +1,4 @@
-// A whole home on this computer: a throwaway OpenTodo with three people, and OpenTodoFamily on top of it.
+// A whole home on this computer: a throwaway OpenTodo with three people, and OpenTodo Family on top of it.
 // The tests use it, and `npm run house` keeps one running to look at.
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'

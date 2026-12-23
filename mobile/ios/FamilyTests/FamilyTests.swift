@@ -106,6 +106,7 @@ final class BridgeTests: XCTestCase {
     }
 
     func testFamilyIsKnownByItsManifest() {
+        XCTAssertTrue(FamilyCheck.isFamily(Data(#"{"name":"OpenTodo Family"}"#.utf8)))
         XCTAssertTrue(FamilyCheck.isFamily(Data(#"{"name":"OpenTodoFamily"}"#.utf8)))
         XCTAssertFalse(FamilyCheck.isFamily(Data(#"{"name":"OpenTodo"}"#.utf8)))
         XCTAssertFalse(FamilyCheck.isFamily(Data("<html>".utf8)))

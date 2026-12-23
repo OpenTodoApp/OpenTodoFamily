@@ -1,11 +1,11 @@
 # The apps
 
-OpenTodoFamily for Android phones and tablets, iPhone and iPad. Each app opens your home's own server: what you see is the
+OpenTodo Family for Android phones and tablets, iPhone and iPad. Each app opens your home's own server: what you see is the
 same app as in the browser, with what only an app can do.
 
 - **First start:** on an iPhone or iPad, tap **Scan the code** and point it at Settings → Add a phone on any device that
   is already in (the kitchen tablet, a partner's phone). Or type your home's address, as in the browser (for example
-  `family.example.com`); a whole link works too. The app checks that it is OpenTodoFamily before it keeps it. Plain
+  `family.example.com`); a whole link works too. The app checks that it is OpenTodo Family before it keeps it. Plain
   `http` works only for an address on your home's network. A phone's camera opens the same code in the browser.
 - **On a phone:** the places are in a floating bar at the bottom, as in OpenTodo's app, with + to add anything beside it on Today. On a
   tablet they stay in the rail on the left, as in the browser.

@@ -59,7 +59,7 @@ from it.
 
 ### D7. Identifiers and stores
 
-- iOS: `app.open-todo.family`, Android: `app.opentodo.family`, display name "OpenTodoFamily".
+- iOS: `app.open-todo.family`, Android: `app.opentodo.family`, display name "OpenTodo Family".
 - TestFlight and Play internal testing from CI on a release tag, as OpenTodo. F-Droid later, if asked.
 
 ## Risks / Trade-offs

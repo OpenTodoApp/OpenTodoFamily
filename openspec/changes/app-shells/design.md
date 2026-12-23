@@ -54,7 +54,7 @@ The Xcode project is generated from `project.yml` in CI and not committed.
 
 ### D6. Identifiers
 
-As `native-apps` D7: iOS `app.open-todo.family`, Android `app.opentodo.family` (debug `.debug`), name "OpenTodoFamily",
+As `native-apps` D7: iOS `app.open-todo.family`, Android `app.opentodo.family` (debug `.debug`), name "OpenTodo Family",
 shown as "Family" under the icon.
 
 ### D7. The bar on a phone is OpenTodo's

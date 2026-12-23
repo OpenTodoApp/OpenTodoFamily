@@ -2,13 +2,13 @@
 
 ## Purpose
 
-OpenTodoFamily as an app on phones and tablets, with the web app as its only engine.
+OpenTodo Family as an app on phones and tablets, with the web app as its only engine.
 
 ## ADDED Requirements
 
 ### Requirement: Found in the store, in by scanning
 
-A person SHALL be able to install OpenTodoFamily from the App Store or Google Play and join their home by scanning the code
+A person SHALL be able to install OpenTodo Family from the App Store or Google Play and join their home by scanning the code
 shown on the shared tablet, without typing an address.
 
 #### Scenario: A partner joins

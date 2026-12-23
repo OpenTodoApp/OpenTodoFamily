@@ -1,10 +1,10 @@
-# Native apps: OpenTodoFamily for iPhone, iPad and Android
+# Native apps: OpenTodo Family for iPhone, iPad and Android
 
 ## Why
 
 Family is a web app, and in a home that shows. The kitchen tablet goes dark when the browser lets it, and nobody can lock
 it to the app. On an iPhone a notification arrives only if the app was added to the Home Screen first, and a partner or a
-grandparent looks for "OpenTodoFamily" in the App Store, not for an address. The shopping list is used with one hand, in a
+grandparent looks for "OpenTodo Family" in the App Store, not for an address. The shopping list is used with one hand, in a
 shop, often without a network: that is where a web view feels least like a phone.
 
 OpenTodo answered the same questions with "one engine, native surfaces" (OpenTodo change `native-surfaces`): the web app
@@ -17,7 +17,7 @@ store pipelines.
 - **Two servers, two repositories, one install.** Decided on 2026-12-17: Family keeps its own server and repository, so
   its releases do not wait on OpenTodo's CI. "Install Family" starts OpenTodo and Family together (the `compose.yaml` of
   today, and the Umbrel and PikaPods templates); a home that already has OpenTodo starts only Family beside it. The apps'
-  first start asks "Do you already have OpenTodoFamily?": yes, scan the tablet's code or type the address; no, a link to
+  first start asks "Do you already have OpenTodo Family?": yes, scan the tablet's code or type the address; no, a link to
   the install guide, which starts both. The app's settings offer "Use OpenTodo too": the address of the home's OpenTodo,
   with a link and a QR code, where the same account signs in.
 - **A new capability, `native-apps`.** An app for iPhone, iPad and Android phones and tablets. The web app stays the engine:

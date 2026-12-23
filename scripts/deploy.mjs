@@ -60,7 +60,7 @@ const after = `    depends_on:
 const files = {
   'unraid/opentodofamily.xml': `<?xml version="1.0"?>
 <Container version="2">
-  <Name>${d.name}</Name>
+  <Name>OpenTodo-Family</Name>
   <Repository>${moving}</Repository>
   <Registry>${repo}/pkgs/container/${id}</Registry>
   <Network>bridge</Network>

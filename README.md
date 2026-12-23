@@ -1,6 +1,6 @@
 <h1 align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icon-dark.svg"><img src="brand/icon-light.svg" width="96" alt=""></picture>
-  <br>OpenTodoFamily
+  <br>OpenTodo Family
 </h1>
 
 <p align="center"><strong>The home belongs to everyone. So does remembering it.</strong></p>
@@ -86,7 +86,7 @@ English, Italian and German, light and dark.
 **Just looking?** The [demo](https://demo-family.open-todo.app) needs no account, and what you do there stays in your browser.
 
 **For your home** you need Docker on a computer that stays on, such as a small server or a Raspberry Pi, and about five
-minutes. One `docker compose up` starts OpenTodo and OpenTodoFamily together, with nothing to set: open it and choose
+minutes. One `docker compose up` starts OpenTodo and OpenTodo Family together, with nothing to set: open it and choose
 **Create the home**. Already have OpenTodo 1.18 or later? Start only this one beside it:
 
 ```sh
@@ -98,7 +98,7 @@ docker run -d --name family --restart unless-stopped -p 8081:8080 \
 
 ## Support
 
-OpenTodo and OpenTodoFamily are free, with no paid tier, and made by one person. If they make your home a little lighter:
+OpenTodo and OpenTodo Family are free, with no paid tier, and made by one person. If they make your home a little lighter:
 
 <p>
   <a href="https://github.com/sponsors/pixari"><img height="32" alt="Sponsor on GitHub" src="https://img.shields.io/badge/Sponsor%20on%20GitHub-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white"></a>

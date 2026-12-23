@@ -1328,7 +1328,7 @@ test('an icon opens the page it was saved from', async ({ browser, home }) => {
   const page = await enter(browser, home, home.sam)
   const browserSays = await page.context().newCDPSession(page)
   const manifest = async () => JSON.parse((await browserSays.send('Page.getAppManifest')).data!) // what it would install
-  expect(await manifest()).toMatchObject({ id: '/', start_url: '/', name: 'OpenTodoFamily' })
+  expect(await manifest()).toMatchObject({ id: '/', start_url: '/', name: 'OpenTodo Family' })
   await page.getByRole('link', { name: 'Meals' }).click()
   await expect.poll(manifest).toMatchObject({ id: '/?at=meals', start_url: '/#/meals', name: 'Meals' })
   const { installabilityErrors } = await browserSays.send('Page.getInstallabilityErrors')

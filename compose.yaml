@@ -1,4 +1,4 @@
-# OpenTodoFamily with the OpenTodo it works on. Nothing to set first: `docker compose up -d`, then open
+# OpenTodo Family with the OpenTodo it works on. Nothing to set first: `docker compose up -d`, then open
 # http://<this computer>:8081 and create the home. Step by step: docs/install.md
 # Already running OpenTodo? Leave its service and the shared volume out: the app asks for its address.
 services:

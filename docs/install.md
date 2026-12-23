@@ -13,14 +13,14 @@ curl -LO https://github.com/OpenTodoApp/OpenTodoFamily/releases/latest/download/
 docker compose up -d
 ```
 
-It starts OpenTodoFamily on port 8081 and the OpenTodo it works on, on port 8080. Is one of those ports taken? Write
+It starts OpenTodo Family on port 8081 and the OpenTodo it works on, on port 8080. Is one of those ports taken? Write
 `FAMILY_PORT=8091` or `OPENTODO_PORT=8090` in a file called `.env` there, and start it again.
 
 ## 2. Create the home
 
 On a phone or a computer at home, open `http://` and your computer's address on the home network with `:8081`, such as
 `http://192.168.1.10:8081`. Choose **Create the home**: your name, email and password make your account, the same one in
-OpenTodoFamily and in OpenTodo, and you own both. Then look at the lists it is going to make, and that is all.
+OpenTodo Family and in OpenTodo, and you own both. Then look at the lists it is going to make, and that is all.
 
 Everyone else opens the same address. Invite them from **People**; people without an account, such as small children, are
 added there too. OpenTodo itself is in **Settings**, under **Use OpenTodo too**, with the same account.
@@ -76,7 +76,7 @@ the code to connect it.
 
 ## With an OpenTodo you already have
 
-Open the OpenTodoFamily address. It asks for the setup code (from the home network it does not), then where your
+Open the OpenTodo Family address. It asks for the setup code (from the home network it does not), then where your
 OpenTodo is: its address as this server reaches it. You can type it, or choose **Scan the code from OpenTodo** and point
 the camera at the code OpenTodo shows in **Settings → Account → Security**, under **Connect an app** (OpenTodo after
 1.23.1). The camera works in browsers that read codes, such as Chrome on Android, and only over `https` or on the same
@@ -94,7 +94,7 @@ docker logs family 2>&1 | grep code=
 An OpenTodo account that signs in with single sign-on has no password. It uses tokens instead, made in OpenTodo under
 **Settings → API tokens**:
 
-- **To connect the home**, choose **Use a token instead** and give a token with **admin** access. OpenTodoFamily uses it
+- **To connect the home**, choose **Use a token instead** and give a token with **admin** access. OpenTodo Family uses it
   for this setup only, makes the token it keeps for you (limited to the home's workspace), and deletes the admin token at
   the end. The same works later wherever the password is asked for: sharing a list, adding someone, an invite link.
 - **To sign in**, choose **Use a token instead** and give a token limited to the home's workspace, with full access.

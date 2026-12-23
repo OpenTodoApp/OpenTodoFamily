@@ -1,12 +1,15 @@
 import Foundation
 
-/// Whether an address is an OpenTodoFamily server: its web app's manifest says so. Asks nothing else.
+/// Whether an address is an OpenTodo Family server: its web app's manifest says so. Asks nothing else.
 enum FamilyCheck {
     enum Result: Equatable { case ok, noAnswer, notFamily, untrusted }
 
+    /// The name, and the one that servers up to 0.8 give.
+    private static let names = ["OpenTodo Family", "OpenTodoFamily"]
+
     static func isFamily(_ data: Data) -> Bool {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return false }
-        return object["name"] as? String == "OpenTodoFamily"
+        return names.contains(object["name"] as? String ?? "")
     }
 
     static func check(_ origin: String) async -> Result {
