@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react'
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { eventFor } from '../household/calendars'
 import { dayFor, doers, whose } from '../household/chores'
 import { inSharedOrder } from '../household/order'
@@ -12,6 +12,7 @@ import { Sheet } from '../ui/controls'
 import { Face } from '../ui/Face'
 import { useFinish } from '../ui/useFinish'
 import { useOneTap } from '../ui/useOneTap'
+import { rested } from './AtRest'
 import { useChoreActions, WhoDidIt } from './ticking'
 import { useSession } from './context'
 import { useMood } from './mood'
@@ -22,7 +23,7 @@ const One = lazy(() => import('./One'))
 
 /**
  * Today on the shared screen, for those who use it most: people without a phone of their own.
- * One large column for each person with chores left, in the home's order; a tap on a face goes through
+ * What anyone can take first, then one large column for each person with chores left, in the home's order; a tap on a face goes through
  * theirs one at a time. The whole row is the tick.
  */
 export default function SharedToday({ requests: cards }: { requests: React.ReactNode }) {
@@ -41,7 +42,24 @@ export default function SharedToday({ requests: cards }: { requests: React.React
   const busy = people
     .map((p): [Person, Chore[]] => [p, due.filter((c) => whose(c) === p.id)])
     .filter(([, chores]) => chores.length > 0)
-  const finished = doers(household, today).filter((p) => !busy.some(([b]) => b.id === p.id))
+  // Whoever finishes keeps their place while someone is in front of the screen, so that no other column moves under a
+  // finger. Once it rests, their face joins the row of those who are done.
+  const ids = busy.map(([p]) => p.id).join()
+  const [kept, setKept] = useState({ today, ids: [] as string[] })
+  const before = kept.today === today ? kept.ids : []
+  if (kept.today !== today || busy.some(([p]) => !before.includes(p.id)))
+    setKept({ today, ids: [...new Set([...before, ...busy.map(([p]) => p.id)])] })
+  useEffect(() => {
+    const clear = () => setKept({ today, ids: ids ? ids.split(',') : [] })
+    addEventListener(rested, clear)
+    return () => removeEventListener(rested, clear)
+  }, [today, ids])
+  const columns = busy.length
+    ? people
+        .filter((p) => before.includes(p.id) || busy.some(([b]) => b.id === p.id))
+        .map((p): [Person, Chore[]] => [p, busy.find(([b]) => b.id === p.id)?.[1] ?? []])
+    : []
+  const finished = doers(household, today).filter((p) => !columns.some(([c]) => c.id === p.id))
   const waiting = household.areas.filter((a) => a.passing)
   const asked = household.chores.find((c) => c.id === (asking && store.idNow(asking)) && !c.finished)
   const roomOf = (c: Chore) => household.areas.find((a) => a.id === c.areaId)?.name
@@ -54,7 +72,7 @@ export default function SharedToday({ requests: cards }: { requests: React.React
   const column = (key: string, head: React.ReactNode, chores: Chore[], hue?: Hue) => (
     <section key={key} aria-labelledby={`col-${key}`} className="flex flex-col overflow-hidden rounded-card bg-card">
       {head}
-      <ul className="divide-y divide-line">
+      <ul className="divide-y divide-line empty:hidden">
         {chores.map((c) => (
           <BigRow
             key={c.id}
@@ -71,14 +89,25 @@ export default function SharedToday({ requests: cards }: { requests: React.React
 
   return (
     <div className="flex min-w-0 flex-col gap-5">
-      {busy.length > 0 && (
-        <div className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] items-start gap-4">
-          {busy.map(([p, chores]) =>
+      {(columns.length > 0 || day.anyones.length > 0) && (
+        <div className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] items-start gap-4">
+          {day.anyones.length > 0 &&
             column(
+              'anyone',
+              <h2
+                id="col-anyone"
+                className="flex min-h-16 items-center border-b border-line px-3 py-2.5 font-display text-2xl font-bold"
+              >
+                {t.anyones}
+              </h2>,
+              day.anyones,
+            )}
+          {columns.map(([p, chores]) => {
+            const Head = chores.length ? 'button' : 'div'
+            return column(
               p.id,
-              <button
-                type="button"
-                onClick={() => setSingle(p.id)}
+              <Head
+                {...(chores.length && { type: 'button', onClick: () => setSingle(p.id) })}
                 className="flex min-h-16 items-center gap-2.5 px-3 py-2.5 text-left"
                 style={{ background: `var(--${p.hue}-full)`, color: `var(--on-${p.hue}-full)` }}
               >
@@ -87,27 +116,15 @@ export default function SharedToday({ requests: cards }: { requests: React.React
                   <span id={`col-${p.id}`} className="block truncate font-display text-2xl leading-tight font-bold">
                     {p.name}
                   </span>
-                  <span className="block text-sm">{t.choresLeft(chores.length)}</span>
-                  <span className="sr-only">, {t.oneAtATime}</span>
+                  <span className="block text-sm">{chores.length ? t.choresLeft(chores.length) : t.allDone}</span>
+                  {chores.length > 0 && <span className="sr-only">, {t.oneAtATime}</span>}
                 </span>
-              </button>,
+              </Head>,
               chores,
               p.hue,
-            ),
-          )}
+            )
+          })}
         </div>
-      )}
-      {day.anyones.length > 0 && (
-        <section aria-labelledby="col-anyone" className="overflow-hidden rounded-card bg-card">
-          <h2 id="col-anyone" className="flex min-h-14 items-center px-3 pt-2 font-display text-2xl font-bold">
-            {t.anyones}
-          </h2>
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] border-t border-line">
-            {day.anyones.map((c) => (
-              <BigRow key={c.id} chore={c} room={roomOf(c)} below={below(c)} onTick={() => setAsking(c.id)} />
-            ))}
-          </ul>
-        </section>
       )}
       {(finished.length > 0 || waiting.length > 0 || household.stars) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-card bg-card px-4 py-2">
