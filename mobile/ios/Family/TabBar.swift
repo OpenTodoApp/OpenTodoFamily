@@ -15,12 +15,15 @@ struct Places: Equatable {
     var add: String?
     var colours: [String: UIColor]
     var dark: Bool?
-    /// Each of the page's hues: its ground and the ink on it, for faces and pictures.
+    /// Each of the page's hues: its ground and the ink on it, for faces and pictures; its full colour and the ink on that,
+    /// for drawings and tiles (native-lived-in).
     var hues: [String: Hue] = [:]
 
     struct Hue: Equatable {
         var ground: UIColor
         var ink: UIColor
+        var full: UIColor?
+        var onFull: UIColor?
     }
 
     static let symbols = ["today": "sun.max", "lists": "checklist", "cleaning": "bubbles.and.sparkles", "meals": "frying.pan",
@@ -45,9 +48,9 @@ struct Places: Equatable {
         let add = (o["add"] as? String).map { String($0.prefix(40)) }.flatMap { $0.isEmpty ? nil : $0 }
         var hues: [String: Hue] = [:]
         for (name, value) in ((o["hues"] as? [String: Any]) ?? [:]).prefix(30) {
-            guard isId(name), let pair = value as? [String], pair.count == 2, let ground = colour(pair[0]), let ink = colour(pair[1])
+            guard isId(name), let pair = value as? [String], pair.count >= 2, let ground = colour(pair[0]), let ink = colour(pair[1])
             else { continue }
-            hues[name] = Hue(ground: ground, ink: ink)
+            hues[name] = Hue(ground: ground, ink: ink, full: pair.count >= 4 ? colour(pair[2]) : nil, onFull: pair.count >= 4 ? colour(pair[3]) : nil)
         }
         return Places(places: places, current: current, add: add, colours: colours, dark: o["dark"] as? Bool, hues: hues)
     }

@@ -4,10 +4,10 @@ name: Apps
 # docs/apps.md lists. Without them a tag builds, tests and attaches the unsigned APK to nothing, and says so.
 on:
   pull_request:
-    paths: ['mobile/**', '.github/workflows/mobile.yml']
+    paths: ['mobile/**', '.github/workflows/mobile.yml', 'web/src/assets/drawings.svg', 'scripts/drawings.mjs']
   push:
     branches: [main]
-    paths: ['mobile/**', '.github/workflows/mobile.yml']
+    paths: ['mobile/**', '.github/workflows/mobile.yml', 'web/src/assets/drawings.svg', 'scripts/drawings.mjs']
     tags: ['v*']
   workflow_dispatch:
 permissions:
@@ -16,6 +16,17 @@ concurrency:
   group: apps-${{ github.ref }}
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 jobs:
+  drawings:
+    name: Drawings (the web app's, for the apps)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # OpenSpec change native-lived-in D1: mobile/shared/drawings/drawings.json is made from web/src/assets/drawings.svg.
+      - run: node scripts/drawings.mjs --check
+
   android:
     name: Android (test, lint, build)
     runs-on: ubuntu-latest

@@ -11,6 +11,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **New drawings for people and chores**, under the names you already chose, so there is nothing to choose again.
   Animals are happy when their part is done and sleep at night; a leaf, a mountain, a cup and the other things have no
   face, for who prefers it plain.
+- **The apps look the same.** On a phone, the Android and iOS apps draw Today with the same house, faces and drawings,
+  your chores as tiles you tick from the drawing, with a light tap of the phone.
 
 ## 0.7.0 - 2026-12-22
 

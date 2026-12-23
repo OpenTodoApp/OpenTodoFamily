@@ -30,6 +30,8 @@ android {
 
     // The cases both apps share (mobile/shared), read by the unit tests as server-address/cases.json.
     sourceSets.getByName("test").resources.srcDir("../../shared")
+    // The web app's drawings, made by scripts/drawings.mjs (OpenSpec change native-lived-in).
+    sourceSets.getByName("main").assets.srcDir("../../shared/drawings")
 
     signingConfigs {
         if (keystoreProps.getProperty("storeFile") != null) {

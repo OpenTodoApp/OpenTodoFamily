@@ -46,7 +46,12 @@ class TabBarTest {
         val state = TabBar.parse(
             """{"places":[],"hues":{"orange":["#ffe9e1","#8b3104"],"x');":["#000000","#ffffff"],"blue":["red","#ffffff"]}}""",
         )!!
-        assertEquals(mapOf("orange" to (0xFFFFE9E1.toInt() to 0xFF8B3104.toInt())), state.hues)
+        assertEquals(mapOf("orange" to Kit.Hue(0xFFFFE9E1.toInt(), 0xFF8B3104.toInt())), state.hues)
+    }
+
+    @Test fun theHuesHaveTheirFullColourToo() {
+        val state = TabBar.parse("""{"places":[],"hues":{"orange":["#ffe9e1","#8b3104","#ff8a3d","#4a1c00"]}}""")!!
+        assertEquals(Kit.Hue(0xFFFFE9E1.toInt(), 0xFF8B3104.toInt(), 0xFFFF8A3D.toInt(), 0xFF4A1C00.toInt()), state.hues["orange"])
     }
 
     @Test fun notJsonIsNothing() {

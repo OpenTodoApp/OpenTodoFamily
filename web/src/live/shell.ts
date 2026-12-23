@@ -61,8 +61,9 @@ export interface Bar extends Places {
     brand: string
     link: string
   }
-  /** Each of the page's hues, as the ground and the ink on it, for faces and pictures. */
-  hues: Record<string, readonly [string, string]>
+  /** Each of the page's hues: the ground and the ink on it, for faces and pictures, then its full colour and the ink on
+   * that, for drawings and tiles (OpenSpec change native-lived-in). */
+  hues: Record<string, readonly [string, string, string, string]>
   /** The page is dark: the system's bars take light icons. */
   dark: boolean
 }
@@ -178,7 +179,13 @@ function colours(): Pick<Bar, 'colours' | 'hues' | 'dark'> {
     const colours = Object.fromEntries(
       Object.entries(names).map(([name, variable]) => [name, of(`--${variable}`).hex]),
     ) as Bar['colours']
-    const pairs = hues.map((hue) => [hue, [of(`--${hue}`).hex, of(`--on-${hue}`).hex]] as const)
+    const pairs = hues.map(
+      (hue) =>
+        [
+          hue,
+          [of(`--${hue}`).hex, of(`--on-${hue}`).hex, of(`--${hue}-full`).hex, of(`--on-${hue}-full`).hex],
+        ] as const,
+    )
     return { colours, hues: Object.fromEntries(pairs), dark: of('--card').light < 128 }
   } finally {
     probe.remove()

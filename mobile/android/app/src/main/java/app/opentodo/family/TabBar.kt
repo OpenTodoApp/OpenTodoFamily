@@ -20,8 +20,8 @@ class TabBar(private val bar: LinearLayout, private val open: (String) -> Unit, 
         val colours: Map<String, Int>,
         val dark: Boolean?,
         val add: String? = null,
-        /** Each of the page's hues: its ground and the ink on it. */
-        val hues: Map<String, Pair<Int, Int>> = emptyMap(),
+        /** Each of the page's hues: its ground and the ink on it, its full colour and the ink on that. */
+        val hues: Map<String, Kit.Hue> = emptyMap(),
     )
 
     private val capsule = LinearLayout(bar.context).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(4), dp(4), dp(4), dp(4)) }
@@ -154,7 +154,9 @@ class TabBar(private val bar: LinearLayout, private val open: (String) -> Unit, 
                     val pair = h!!.optJSONArray(name) ?: continue
                     val ground = colourOf(pair.optString(0))
                     val ink = colourOf(pair.optString(1))
-                    if (ID.matches(name) && ground != null && ink != null) put(name, ground to ink)
+                    val full = colourOf(pair.optString(2))
+                    val onFull = colourOf(pair.optString(3))
+                    if (ID.matches(name) && ground != null && ink != null) put(name, Kit.Hue(ground, ink, full ?: ink, onFull ?: ground))
                 }
             }
             val add = o.optString("add").take(40).takeIf { o.has("add") && !o.isNull("add") && it.isNotBlank() }
