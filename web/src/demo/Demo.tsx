@@ -20,7 +20,7 @@ interface Choice {
 }
 
 const choiceKey = 'family-demo-choice'
-const homeKey = (c: Choice) => `family-demo-9-${c.sample}-${c.lang}`
+const homeKey = (c: Choice) => `family-demo-10-${c.sample}-${c.lang}`
 
 /** Storage may be full, switched off or hold something old; the demo works without it. */
 const read = (key: string): unknown => {

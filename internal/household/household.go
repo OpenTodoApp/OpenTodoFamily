@@ -49,6 +49,7 @@ type Lists struct {
 	For, Where               string // fields of People, for appointments
 	Picture                  string // field of Chores, made when a picture is first chosen
 	Place                    string // field of People, made when the order on the shared screen is first set
+	Stay                     string // field of People, made when it is first said who lives where
 	Stars                    string // number field of Chores, made when stars are first turned on
 	Aisled                   bool   // the first aisles were made; from then on they are the home's own
 	Mealed                   bool   // the same for the first mealtimes
@@ -108,6 +109,8 @@ type Household struct {
 	WeekCardOff bool           `json:"weekCardOff,omitempty"`
 	// Mealie is nil when the home has no Mealie.
 	Mealie *MealieUse `json:"mealie,omitempty"`
+	// Homes are the two homes, when someone turned them on; nil for everyone else.
+	Homes *Homes `json:"homes,omitempty"`
 	// Stars are each person's, when the home turned them on; nil when it did not.
 	Stars *Stars `json:"stars,omitempty"`
 }
@@ -131,6 +134,8 @@ type Person struct {
 	// Photo is where the app finds it, and empty when there is none.
 	Photo string `json:"photo,omitempty"`
 	Away  *Away  `json:"away,omitempty"`
+	// Stay is where they live, with two homes; nil when nobody said, which is in both.
+	Stay *Stay `json:"stay,omitempty"`
 	// Place is where the home put them on the shared screen, from 1; 0 when it did not.
 	Place int    `json:"place,omitempty"`
 	entry string // their task in the people project, if any

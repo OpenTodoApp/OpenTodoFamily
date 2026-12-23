@@ -18,6 +18,7 @@ import { Gone } from './Gone'
 
 const AppointmentSheet = lazy(() => import('./AppointmentSheet'))
 const EventSheet = lazy(() => import('./EventSheet'))
+const StaysOn = lazy(() => import('./homes').then((m) => ({ default: m.StaysOn })))
 const DateSheet = lazy(() => import('./DateSheet'))
 
 const days = (from: Day, count: number) => Array.from({ length: count }, (_, i) => addDays(from, i))
@@ -50,7 +51,6 @@ const hueOf = (p?: Person) =>
 
 type Open = { appointment?: string; day: Day } | { event: OnDay } | { date: string }
 
-/** The home's own calendar with those it reads: a day at a time on a phone, seven side by side where there is room. */
 /** Below, beside the places. The calendar hears it, as it knows which day is open; the apps' own + says the same. */
 export function NewAppointment() {
   const t = useMessages()
@@ -60,6 +60,7 @@ export function NewAppointment() {
   return <IconButton icon={Plus} label={t.newAppointment} kind="main" size="l" onClick={add} className="self-center" />
 }
 
+/** The home's own calendar with those it reads: a day at a time on a phone, seven side by side where there is room. */
 export default function Calendar({ at }: { at?: string }) {
   const m = useMessages()
   const t = { ...m, ...appointmentWords(m.lang) }
@@ -322,6 +323,11 @@ export default function Calendar({ at }: { at?: string }) {
                   </span>
                   {number(d, 'size-9 text-lg')}
                 </button>
+              )}
+              {household.homes && (
+                <Suspense>
+                  <StaysOn day={d} />
+                </Suspense>
               )}
               <ul className="divide-y divide-line overflow-hidden rounded-card bg-card wide:flex wide:flex-col wide:gap-1.5 wide:divide-y-0 wide:rounded-none wide:bg-transparent wide:shadow-none!">
                 {!events.length && !there.length && (
