@@ -1,4 +1,4 @@
-import { addChore, changeChore, removeChore, whose } from './chores'
+import { addChore, changeChore, inputOf, removeChore, whose } from './chores'
 import { addDays, dayOf } from './days'
 import type { CalendarEvent, Change, Chore, Day, Household } from './types'
 
@@ -47,8 +47,7 @@ export function setRides(h: Household, id: string, event: string, rides: RideInp
       const { title, day, person } = wanted
       then(addChore(now, `${id}-${way}`, { title, day, holderId: person, ride: { eventId: event, way } }))
     } else if (whose(chore) !== wanted.person) {
-      const { id: _, standIn: __, ...input } = chore
-      then(changeChore(now, chore.id, { ...input, holderId: wanted.person }))
+      then(changeChore(now, chore.id, { ...inputOf(chore), holderId: wanted.person }))
     }
   }
   return { household: now, undo: (later) => changes.reduce((x, c) => c.undo(x), later) }

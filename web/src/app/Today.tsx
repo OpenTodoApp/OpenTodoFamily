@@ -144,7 +144,7 @@ function ThisDay() {
         <YoursCard
           rows={rows}
           end={
-            day.mine.length > 1 && (
+            (day.mine.length > 1 || !!day.mine[0]?.steps) && (
               <button
                 type="button"
                 onClick={() => setSingle(true)}

@@ -1,4 +1,4 @@
-import { addChore, changeChore, removeChore, whose } from './chores'
+import { addChore, changeChore, inputOf, removeChore, whose } from './chores'
 import { addDays, daysBetween } from './days'
 import { rideOf, ways, type RideInput } from './rides'
 import type { Appointment, Change, Chore, Day, Household, Repeat } from './types'
@@ -67,9 +67,8 @@ function bring(h: Household, key: string, a: Appointment, input: AppointmentInpu
       then(addChore(now, `${key}-${way}`, { title, day: next, holderId: person, repeat, ride: { eventId: a.id, way } }))
       continue
     }
-    const { id: _, standIn: __, ...was } = chore
     const who = whose(chore) === person ? {} : { holderId: person, turns: undefined }
-    then(changeChore(now, chore.id, { ...was, ...who, title, repeat, day: moved ? next : chore.day }))
+    then(changeChore(now, chore.id, { ...inputOf(chore), ...who, title, repeat, day: moved ? next : chore.day }))
   }
   return { household: now, undo: (later) => undos.reduce((x, undo) => undo(x), later) }
 }

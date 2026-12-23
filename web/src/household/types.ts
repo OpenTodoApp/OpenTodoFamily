@@ -64,6 +64,12 @@ export interface Repeat {
   rule?: string
 }
 
+/** One of the things that make up a chore. Its title tells it apart. */
+export interface Step {
+  title: string
+  done?: boolean
+}
+
 export interface Chore {
   id: string
   title: string
@@ -78,6 +84,8 @@ export interface Chore {
   repeat?: Repeat
   areaId?: string
   doneMeans?: string
+  /** What it is made of, in order. */
+  steps?: Step[]
   /** A drawing someone chose; without one the app guesses from the title. */
   picture?: string
   /** The appointment it belongs to. */

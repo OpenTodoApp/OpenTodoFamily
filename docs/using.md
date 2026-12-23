@@ -12,6 +12,9 @@ computer the day is beside the chores. The next dates are at the end, or at the 
 - **Up for grabs** is what nobody has. **I'll take it** makes it yours, for that day only.
 - **Coming up** has what belongs to no room. The rest is in Cleaning, which opens from Home.
 - **One at a time** goes through yours with nothing else on the screen: done, later, or not today.
+- **Steps** are for a chore that is several things in order, such as closing the home at night. Add them when you make the
+  chore, or with **Change**. One at a time shows them one by one, and the last one finishes the chore. A chore that repeats
+  begins with the first one again. In OpenTodo they are its subtasks.
 - The **calendar** at the top shows the next seven days: dates, appointments, meals and chores.
 - **+** adds a chore, once or again and again, also in turns. Under **More** it gets a room, and says what "done" means.
 
