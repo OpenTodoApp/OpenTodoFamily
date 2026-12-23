@@ -10,6 +10,10 @@ on:
     paths: ['mobile/**', '.github/workflows/mobile.yml', 'web/src/assets/drawings.svg', 'scripts/drawings.mjs']
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      release:
+        description: 'Sign and send this release again, e.g. v0.8.0 (the tag is built with this workflow)'
+        required: false
 permissions:
   contents: read
 concurrency:
@@ -179,13 +183,14 @@ jobs:
 
   play:
     name: Google Play (internal testing)
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || startsWith(inputs.release, 'v')
     needs: android
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
-      contents: write # the APK on the GitHub release
+      contents: write # the APK and the bundle on the GitHub release
     env:
+      RELEASE: ${{ inputs.release || github.ref_name }}
       KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
     defaults:
@@ -195,6 +200,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ inputs.release || github.ref }}
       - name: Signing keys
         id: keys
         run: |
@@ -222,18 +228,18 @@ jobs:
       - name: Signed bundle and APK
         if: steps.keys.outputs.ready == 'true'
         run: |
-          export FAMILY_VERSION=${GITHUB_REF_NAME#v}
+          export FAMILY_VERSION=${RELEASE#v}
           ./gradlew --no-daemon :app:bundleRelease :app:assembleRelease
           mkdir -p ../../dist
           cp app/build/outputs/bundle/release/app-release.aab "../../dist/opentodofamily-android-$FAMILY_VERSION.aab"
           cp app/build/outputs/apk/release/app-release.apk "../../dist/opentodofamily-android-$FAMILY_VERSION.apk"
-      - name: The APK on the GitHub release
+      - name: The APK and the bundle on the GitHub release (the first Play upload is by hand)
         if: steps.keys.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for i in 1 2 3 4 5 6; do gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1 && break; sleep 60; done
-          gh release upload "$GITHUB_REF_NAME" ../../dist/*.apk -R "$GITHUB_REPOSITORY" --clobber
+          for i in 1 2 3 4 5 6; do gh release view "$RELEASE" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1 && break; sleep 60; done
+          gh release upload "$RELEASE" ../../dist/*.apk ../../dist/*.aab -R "$GITHUB_REPOSITORY" --clobber
       - name: To Google Play, internal testing
         if: steps.keys.outputs.ready == 'true' && env.PLAY_JSON != ''
         run: |
@@ -245,11 +251,12 @@ jobs:
 
   testflight:
     name: TestFlight
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || startsWith(inputs.release, 'v')
     needs: ios
     runs-on: macos-15
     timeout-minutes: 40
     env:
+      RELEASE: ${{ inputs.release || github.ref_name }}
       ASC_KEY: ${{ secrets.APP_STORE_CONNECT_KEY_P8_BASE64 }}
       ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
       ASC_ISSUER: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
@@ -261,6 +268,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ inputs.release || github.ref }}
       - name: Archive, sign and upload
         run: |
           if [ -z "$ASC_KEY" ] || [ -z "$TEAM" ]; then
@@ -268,7 +276,7 @@ jobs:
           fi
           brew install xcodegen
           xcodegen generate
-          version=${GITHUB_REF_NAME#v}
+          version=${RELEASE#v}
           IFS=. read -r a b c <<< "$version"
           build=$((a * 10000 + b * 100 + c))
           echo "$ASC_KEY" | base64 -d > "$RUNNER_TEMP/key.p8"
