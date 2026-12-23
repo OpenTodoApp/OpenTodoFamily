@@ -89,6 +89,7 @@ export const it: Messages = {
   someone: 'Un’altra persona',
 
   newAppointment: 'Nuovo appuntamento',
+  addAnything: 'Aggiungi qualcosa',
   newChore: 'Nuova faccenda',
   changeChore: 'Modifica la faccenda',
   firstChores: 'Da dove cominciamo?',

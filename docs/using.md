@@ -16,7 +16,10 @@ computer the day is beside the chores. The next dates are at the end, or at the 
   chore, or with **Change**. One at a time shows them one by one, and the last one finishes the chore. A chore that repeats
   begins with the first one again. In OpenTodo they are its subtasks.
 - The **calendar** at the top shows the next seven days: dates, appointments, meals and chores.
-- **+** adds a chore, once or again and again, also in turns. Under **More** it gets a room, and says what "done" means.
+- **+** adds anything: write it as you would say it, and it becomes a chore, an appointment, shopping or a meal. You see
+  what it understood before you add it; a tap on **Chore**, **Appointment**, **Shopping** or **Meal** puts it right.
+  **Details** opens the rest: a chore can come again and again, also in turns, and under **More** it gets a room, and says
+  what "done" means. The sentence is read on your device and sent nowhere.
 
 When nothing is left, Today shows the faces of those who did something.
 
@@ -58,7 +61,8 @@ becomes anyone's, and all of it comes back by itself when you do.
 ## Lists
 
 **Shopping** comes first. Write "milk, 6 eggs and bread" and each thing goes to its aisle; move one once and the app
-remembers. The button above the list changes the aisles and their order.
+remembers. A tap puts a thing in the cart, and a tap there puts it back. **Change**, or a long press on a thing, moves it or
+takes it off; **Aisles** beside it changes the aisles and their order.
 
 **+** makes another list: for a suitcase, a party, a present. Only you see it, or some people, or everyone. Sharing asks for
 your OpenTodo password, or an [admin token](install.md#an-account-without-a-password) when your account has none. Whoever may not see a list finds no trace of it, and the shared tablet shows only those for everyone.

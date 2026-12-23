@@ -69,8 +69,11 @@ async function toCleaning(page: Page) {
   await page.getByRole('link', { name: 'Cleaning' }).click()
 }
 async function addChore(page: Page, name: string, who?: string) {
-  await page.getByRole('button', { name: 'New chore' }).click()
+  await page.getByRole('button', { name: 'Add something' }).click()
   await page.getByLabel('What?').fill(name)
+  // A name such as "Dinner" would be a meal: here they are all chores.
+  await page.getByRole('group', { name: 'What is it?' }).getByRole('button', { name: 'Chore' }).click()
+  await page.getByRole('button', { name: 'Details' }).click()
   if (who) await page.getByRole('group', { name: 'Who?' }).getByRole('button', { name: who }).click()
   await page.getByRole('button', { name: 'Add', exact: true }).click()
 }
@@ -276,8 +279,9 @@ test('turns: done in OpenTodo, and someone without an account is away, said in t
   await sheet.getByRole('button', { name: 'Add', exact: true }).click()
   await expect(aris.getByRole('button', { name: /Bo$/ })).toBeVisible()
   await aris.getByRole('link', { name: 'Today' }).click()
-  await aris.getByRole('button', { name: 'New chore' }).click()
+  await aris.getByRole('button', { name: 'Add something' }).click()
   await sheet.getByLabel('What?').fill('Bins')
+  await sheet.getByRole('button', { name: 'Details' }).click()
   await sheet.getByLabel('Again').selectOption('Every day')
   for (const name of [/Ari/, /Bo/, /Sam/])
     await sheet.getByRole('group', { name: 'In turns' }).getByRole('button', { name }).click()
@@ -445,7 +449,9 @@ test('an appointment: written on a phone, moved in the kitchen', async ({ browse
 
 test('steps: begun on a phone, finished on the other', async ({ browser, home }) => {
   const [aris, sams] = [await enter(browser, home, home.ari), await enter(browser, home, home.sam)]
-  await aris.getByRole('button', { name: 'New chore' }).click()
+  await aris.getByRole('button', { name: 'Add something' }).click()
+  await aris.getByLabel('What?').fill('Close the home')
+  await aris.getByRole('button', { name: 'Details' }).click()
   await aris.getByRole('button', { name: 'Steps' }).click()
   await aris.getByRole('button', { name: 'Close the home' }).click()
   await aris.getByLabel('Steps').fill('Windows\nLights\nDoor')
@@ -646,6 +652,7 @@ test('sections: added and filled on one phone, removed and undone on another', a
   await aris.getByLabel('What do we need?').fill('milk, tahini')
   await aris.keyboard.press('Enter')
   await expect(group(aris, 'Other')).toContainText('tahini')
+  await aris.getByRole('button', { name: 'Change', exact: true }).click()
   await aris.getByRole('button', { name: 'Aisles' }).click()
   await aris.getByLabel('New aisle').fill('For the cat')
   await aris.keyboard.press('Enter')
@@ -657,6 +664,7 @@ test('sections: added and filled on one phone, removed and undone on another', a
   await aris.getByRole('button', { name: 'For the cat' }).click()
   await expect(group(sams, 'For the cat')).toContainText('tahini')
   await expect(group(sams, 'Fridge')).toContainText('milk')
+  await sams.getByRole('button', { name: 'Change', exact: true }).click()
   await sams.getByRole('button', { name: 'Aisles' }).click()
   await sams.getByRole('button', { name: 'Remove For the cat' }).click()
   await expect(group(aris, 'Other')).toContainText('tahini')
@@ -737,7 +745,14 @@ test('a whole trip to the store without a network', async ({ browser, home }) =>
     await page.waitForTimeout(500) // two taps in one place within half a second count as one
     await page.getByRole('checkbox', { name }).click()
   }
-  await expect(group(page, 'In the cart').getByRole('checkbox')).toHaveCount(10)
+  /** It shows the last few until it is opened. */
+  const inTheCart = async (p: Page) => {
+    const cart = group(p, 'In the cart')
+    const all = cart.getByRole('button', { name: '10 In the cart', expanded: false })
+    if (await all.count()) await all.click()
+    await expect(cart.getByRole('checkbox')).toHaveCount(10, { timeout: 15_000 })
+  }
+  await inTheCart(page)
   await field.fill('tahini')
   await page.keyboard.press('Enter')
   await expect(page.getByText('No connection. This will be saved later.')).toBeVisible()
@@ -752,10 +767,10 @@ test('a whole trip to the store without a network', async ({ browser, home }) =>
 
   page = await context.newPage()
   await page.goto(`${home.url}/#/lists`)
-  await expect(group(page, 'In the cart').getByRole('checkbox')).toHaveCount(10)
+  await expect(async () => inTheCart(page)).toPass()
   await context.setOffline(false)
   for (const p of [page, atHome]) {
-    await expect(group(p, 'In the cart').getByRole('checkbox')).toHaveCount(10, { timeout: 15_000 })
+    await expect(async () => inTheCart(p)).toPass()
     await expect(p.getByText('2 things')).toBeVisible()
     await expect(p.getByText('No connection')).toHaveCount(0)
   }
@@ -876,7 +891,7 @@ test('a role made for one person limits them and the tablet, and nobody else', a
   const screen = await enter(browser, home, home.ari, tablet, true)
   const aris = await enter(browser, home, home.ari)
   await addChore(aris, 'Dishes')
-  for (const page of [sams, screen]) await expect(page.getByRole('button', { name: 'New chore' })).toBeVisible()
+  for (const page of [sams, screen]) await expect(page.getByRole('button', { name: 'Add something' })).toBeVisible()
 
   await aris.getByRole('link', { name: 'Home' }).click()
   await aris.getByRole('button', { name: 'Sam', exact: true }).click()
@@ -887,7 +902,15 @@ test('a role made for one person limits them and the tablet, and nobody else', a
   await aris.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click()
   await expect(aris.getByRole('button', { name: 'Sam Guest' })).toBeVisible()
 
-  for (const page of [sams, screen]) await expect(page.getByRole('button', { name: 'New chore' })).toHaveCount(0)
+  const offersChores = async (page: Page, offered: boolean) => {
+    await page.getByRole('button', { name: 'Add something' }).click()
+    await page.getByLabel('What?').fill('Milk')
+    const kinds = page.getByRole('group', { name: 'What is it?' })
+    await expect(kinds.getByRole('button', { name: 'Chore', exact: true })).toHaveCount(offered ? 1 : 0)
+    await expect(kinds.getByRole('button', { name: 'Shopping' })).toBeVisible()
+    await page.keyboard.press('Escape')
+  }
+  for (const page of [sams, screen]) await expect(async () => offersChores(page, false)).toPass()
   await sams.getByRole('button', { name: 'Dishes', exact: true }).click()
   await expect(sams.getByRole('button', { name: 'Change', exact: true })).toHaveCount(0)
   await sams.getByRole('button', { name: 'I’ll take it', exact: true }).click()
@@ -903,7 +926,7 @@ test('a role made for one person limits them and the tablet, and nobody else', a
   await aris.getByRole('checkbox', { name: 'Chores and areas' }).check()
   await aris.getByRole('button', { name: 'Save' }).click()
   await expect(sams.getByRole('button', { name: 'Make the cleaning plan' })).toBeVisible()
-  await expect(screen.getByRole('button', { name: 'New chore' })).toBeVisible()
+  await offersChores(screen, true)
   await aris.getByRole('button', { name: 'Sam Guest' }).click()
   await audit(aris)
   await aris.getByRole('group', { name: 'Role' }).getByRole('button', { name: 'None' }).click()
@@ -1358,7 +1381,7 @@ test('a link for Nonna, who has no account: she takes a chore, and the link is s
   await expect(nonna.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
   expect(nonna.url()).not.toContain('helper')
   await expect(nonna.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['Today', 'Lists'])
-  await expect(nonna.getByRole('button', { name: 'New chore' })).toHaveCount(0)
+  await expect(nonna.getByRole('button', { name: 'Add something' })).toHaveCount(0)
   await nonna.getByRole('button', { name: 'I’ll take it: Water the plants' }).click()
   await expect(group(nonna, 'Yours today')).toContainText('Water the plants')
   await audit(nonna)

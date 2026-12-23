@@ -94,6 +94,7 @@ export const en = {
   someone: 'Someone else',
 
   newAppointment: 'New appointment',
+  addAnything: 'Add something',
   newChore: 'New chore',
   changeChore: 'Change the chore',
   firstChores: 'Where shall we start?',

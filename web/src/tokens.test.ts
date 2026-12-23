@@ -58,11 +58,13 @@ describe.each([
 
 describe('the sky of Today', () => {
   const inside = (text: string, block: string) => read(text.split(block)[1].split('}')[0])
-  const [day, night] = css.split('.scene {\n').slice(1)
+  const day = css.split('.scene {\n')[1]
+  const { sky: night } = inside(css, '@utility scene-night {')
   it.each([
     ['by day', day.match(/--sky: (#\w+)/)![1], /\.over-house \{\s*color: (#\w+)/],
     ['in the evening', inside(day, '&[data-evening] {').sky, /\.over-house \{\s*color: (#\w+)/],
-    ['in the dark', night.match(/--sky: (#\w+)/)![1], /night \{\s*\.over-house \{\s*color: (#\w+)/],
+    ['in the dark', night, /night \{\s*\.over-house \{\s*color: (#\w+)/],
+    ['at rest from 20:00', night, /\[data-late\] \.over-house \{\s*color: (#\w+)/],
   ])('%s, the title reads on it', (_, sky, ink) => {
     expect(contrast(ofHex(css.match(ink)![1]), ofHex(sky))).toBeGreaterThanOrEqual(4.5)
   })

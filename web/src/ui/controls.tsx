@@ -75,21 +75,24 @@ export function Chips<T extends string>({
   options,
   value,
   onChange,
+  small,
 }: {
   label: string
   options: { value: T; label: string }[]
   value: T | undefined
   onChange: (value: T) => void
+  /** Four in one row on a phone. */
+  small?: boolean
 }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+    <div role="group" aria-label={label} className={`flex flex-wrap ${small ? 'gap-1.5 text-sm' : 'gap-2'}`}>
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
-          className={chip}
+          className={`${chip} ${small ? 'grow justify-center px-3!' : ''}`}
         >
           {o.label}
         </button>

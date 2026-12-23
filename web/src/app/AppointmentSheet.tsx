@@ -12,16 +12,20 @@ import { Field, quiet } from '../ui/layout'
 import { useSay } from '../ui/Toast'
 import { appointmentWords } from './appointmentWords'
 import { bagOf } from '../household/bags'
-import { BagField, bagWords, thingsOf } from './Bag'
+import { BagField, thingsOf } from './Bag'
+import { bagWords } from './bagWords'
 import { useSession } from './context'
 
 /** Adds an appointment on a day, or changes the one it is given, which was opened on that day. */
 export default function AppointmentSheet({
   appointment,
+  start,
   day: shown,
   onClose,
 }: {
   appointment?: Appointment
+  /** What is known of a new one. */
+  start?: Omit<Appointment, 'id'> & { rides: Partial<Record<Way, string | null>> }
   day: Day
   onClose: () => void
 }) {
@@ -29,13 +33,15 @@ export default function AppointmentSheet({
   const t = { ...m, ...appointmentWords(m.lang) }
   const say = useSay()
   const { act, allowed, household } = useSession()
-  const [title, setTitle] = useState(appointment?.title ?? '')
-  const [people, setPeople] = useState(appointment?.people ?? [])
+  const from = appointment ?? start
+  const [title, setTitle] = useState(from?.title ?? '')
+  const [people, setPeople] = useState(from?.people ?? [])
   const [day, setDay] = useState(shown)
-  const [time, setTime] = useState(appointment?.time ?? '')
-  const [place, setPlace] = useState(appointment?.place ?? '')
-  const [repeat, setRepeat] = useState(appointment?.repeat)
+  const [time, setTime] = useState(from?.time ?? '')
+  const [place, setPlace] = useState(from?.place ?? '')
+  const [repeat, setRepeat] = useState(from?.repeat)
   const [who, setWho] = useState<Partial<Record<Way, string | null>>>(() => {
+    if (start) return start.rides
     const now = (way: Way) => {
       const ride = appointment && rideOf(household, appointment.id, way)
       return ride && whose(ride)
@@ -49,7 +55,7 @@ export default function AppointmentSheet({
 
   const keyOf = (r?: Repeat) => (r ? (r.rule ?? `${r.days}`) : '')
   const repeats: (Repeat | undefined)[] = [undefined, { days: 7, from: 'fixed' }, { days: 14, from: 'fixed' }]
-  if (!repeats.some((r) => keyOf(r) === keyOf(appointment?.repeat))) repeats.push(appointment?.repeat)
+  if (!repeats.some((r) => keyOf(r) === keyOf(from?.repeat))) repeats.push(from?.repeat)
 
   const save = (e: React.FormEvent) => {
     e.preventDefault()

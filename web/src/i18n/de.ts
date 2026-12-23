@@ -93,6 +93,7 @@ export const de: Messages = {
   someone: 'Jemand anderes',
 
   newAppointment: 'Neuer Termin',
+  addAnything: 'Etwas hinzufügen',
   newChore: 'Neue Hausarbeit',
   changeChore: 'Hausarbeit ändern',
   firstChores: 'Womit fangen wir an?',
