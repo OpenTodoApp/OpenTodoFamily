@@ -8,7 +8,7 @@ import { Button, Chips, Sheet } from '../ui/controls'
 import { CheckField, TextField } from '../ui/fields'
 import { CardList, Row } from '../ui/layout'
 import { useSay } from '../ui/Toast'
-import { call } from './api'
+import type { Call } from './api'
 import { StepForm, useStep } from './form'
 
 /** What the server says of the home's Mealie. The key is never in it. */
@@ -24,11 +24,13 @@ interface State {
 }
 
 /** Puts lines on the home's Mealie list; the server leaves out what is on it. */
-export const toMealie: ToMealie = async (lines) => {
-  const id = newId()
-  const done = await call<{ added: number; there: number }>('POST', '/mealie/shopping', { id, lines })
-  return { ...done, undo: () => void call('POST', '/undo', { id }).catch(() => {}) }
-}
+export const toMealie =
+  (call: Call): ToMealie =>
+  async (lines) => {
+    const id = newId()
+    const done = await call<{ added: number; there: number }>('POST', '/mealie/shopping', { id, lines })
+    return { ...done, undo: () => void call('POST', '/undo', { id }).catch(() => {}) }
+  }
 
 interface Imported {
   added: number
@@ -36,8 +38,8 @@ interface Imported {
   stopped: boolean
 }
 
-/** The home's Mealie, for whoever may change the home's settings on their own device. */
-export function MealieSettings() {
+/** The home's Mealie, for whoever may change the home's settings on their own device. `filled` starts the connect form. */
+export function MealieSettings({ call, filled }: { call: Call; filled?: { address: string; key: string } }) {
   const t = useMessages()
   const w = mealieWords(t.lang)
   const say = useSay()
@@ -49,7 +51,7 @@ export function MealieSettings() {
   const step = useStep(w.errors)
   useEffect(() => {
     if (mine) call<State>('GET', '/mealie').then(setState, () => {})
-  }, [mine])
+  }, [mine, call])
   if (!mine || !state) return null
   const change = (method: string, path: string, body?: unknown) =>
     void step.run(async () => setState(await call<State>(method, path, body)))
@@ -123,6 +125,8 @@ export function MealieSettings() {
       )}
       {sheet === 'connect' && (
         <Connect
+          call={call}
+          filled={filled}
           onDone={(next) => {
             setState(next)
             setSheet(undefined)
@@ -152,12 +156,22 @@ export function MealieSettings() {
   )
 }
 
-function Connect({ onDone, onClose }: { onDone: (state: State) => void; onClose: () => void }) {
+function Connect({
+  call,
+  filled,
+  onDone,
+  onClose,
+}: {
+  call: Call
+  filled?: { address: string; key: string }
+  onDone: (state: State) => void
+  onClose: () => void
+}) {
   const t = useMessages()
   const w = mealieWords(t.lang)
   const step = useStep(w.errors)
-  const [address, setAddress] = useState('')
-  const [key, setKey] = useState('')
+  const [address, setAddress] = useState(filled?.address ?? '')
+  const [key, setKey] = useState(filled?.key ?? '')
   return (
     <Sheet title={w.connect} onClose={onClose}>
       <StepForm

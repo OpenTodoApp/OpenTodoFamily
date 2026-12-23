@@ -74,7 +74,9 @@ export async function startHouse({
   for (const part of ['opentodo', 'family']) mkdirSync(join(data, part), { recursive: true, mode: 0o700 })
   const todoPort = keep && port ? port + 1 : await freePort()
   const todo = `http://${host}:${todoPort}`
-  const familyPort = port ?? (await freePort())
+  // A port is free only until something takes it: the second one asked for may be the first, which OpenTodo takes later.
+  let familyPort = port ?? (await freePort())
+  while (familyPort === todoPort) familyPort = await freePort()
   const url = `http://${host}:${familyPort}`
   let log = ''
   const run = (file: string, env: Record<string, string>) => {

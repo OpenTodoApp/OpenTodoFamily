@@ -87,7 +87,7 @@ export function Screen({
       store={store}
       personId={home.as ?? firstPerson[home.sample ?? 'generations']}
       shared={shared}
-      settings={<DemoSettings lang={lang} setLang={() => {}} onShared={() => {}} />}
+      settings={<DemoSettings lang={lang} setLang={() => {}} onShared={() => {}} home={store} />}
     />
   )
 }
