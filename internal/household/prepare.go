@@ -20,7 +20,7 @@ type words struct {
 	turns, away                              string
 	dates, since, birthdayOf, birthday       string
 	appointments, whose, where               string
-	picture, place, stars, stay              string
+	picture, place, stars, stay, home        string
 	aisles                                   map[string]string
 }
 
@@ -34,7 +34,7 @@ var languages = map[string]words{
 		meals:      "Meals", ingredients: "Ingredients", method: "Method", turns: "Turns", away: "Away",
 		dates: "Dates", since: "Since", birthdayOf: "Birthday of", birthday: "%s’s birthday",
 		appointments: "Appointments", whose: "For", where: "Where",
-		picture: "Picture", place: "Place", stars: "Stars", stay: "Lives in",
+		picture: "Picture", place: "Place", stars: "Stars", stay: "Lives in", home: "Home",
 		mealsNote: "What there is to eat on which day, and the home's recipes as notes. OpenTodoFamily shows them too.",
 		mealtimes: []string{"Breakfast", "Lunch", "Dinner"},
 		aisles: map[string]string{"produce": "Fruit and veg", "bakery": "Bakery", "dairy": "Dairy and eggs", "meat": "Meat and fish",
@@ -49,7 +49,7 @@ var languages = map[string]words{
 		meals:      "Pasti", ingredients: "Ingredienti", method: "Preparazione", turns: "Turni", away: "Via",
 		dates: "Date", since: "Dal", birthdayOf: "Compleanno di", birthday: "Compleanno di %s",
 		appointments: "Appuntamenti", whose: "Per", where: "Dove",
-		picture: "Immagine", place: "Posto", stars: "Stelle", stay: "Vive a",
+		picture: "Immagine", place: "Posto", stars: "Stelle", stay: "Vive a", home: "Casa",
 		mealsNote: "Cosa si mangia e quando, e le ricette di casa come note. Si vedono anche in OpenTodoFamily.",
 		mealtimes: []string{"Colazione", "Pranzo", "Cena"},
 		aisles: map[string]string{"produce": "Frutta e verdura", "bakery": "Pane", "dairy": "Latticini e uova", "meat": "Carne e pesce",
@@ -64,7 +64,7 @@ var languages = map[string]words{
 		meals:      "Essen", ingredients: "Zutaten", method: "Zubereitung", turns: "Reihum", away: "Weg",
 		dates: "Termine", since: "Seit", birthdayOf: "Geburtstag von", birthday: "Geburtstag von %s",
 		appointments: "Kalender", whose: "Für", where: "Wo",
-		picture: "Bild", place: "Platz", stars: "Sterne", stay: "Wohnt in",
+		picture: "Bild", place: "Platz", stars: "Sterne", stay: "Wohnt in", home: "Zuhause",
 		mealsNote: "Was es an welchem Tag zu essen gibt, und die Rezepte des Zuhauses als Notizen. OpenTodoFamily zeigt sie auch.",
 		mealtimes: []string{"Frühstück", "Mittagessen", "Abendessen"},
 		aisles: map[string]string{"produce": "Obst und Gemüse", "bakery": "Brot", "dairy": "Milchprodukte und Eier", "meat": "Fleisch und Fisch",

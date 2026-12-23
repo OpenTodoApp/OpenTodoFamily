@@ -60,7 +60,9 @@ export function Cleaning() {
                       <RoomIcon name={a.name} className="size-16" />
                       <span className="min-w-0 px-1">
                         <span className="block font-display text-lg leading-tight font-bold break-words">{a.name}</span>
-                        <span className="block text-sm">{detail || t.toDo(0)}</span>
+                        <span className="block text-sm">
+                          {[a.home && household.homes?.[a.home], detail || t.toDo(0)].filter(Boolean).join(' · ')}
+                        </span>
                       </span>
                       <span className="absolute top-3 right-3 flex -space-x-1.5">
                         {a.holderIds.length ? (

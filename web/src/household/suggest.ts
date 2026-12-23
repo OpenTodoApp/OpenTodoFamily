@@ -1,6 +1,7 @@
 import { whose } from './chores'
 import { suggestFrom } from './midday'
 import { inSharedOrder } from './order'
+import { homeOf, homeOn } from './stays'
 import { isAway } from './turns'
 import type { Chore, Day, Household } from './types'
 
@@ -31,13 +32,17 @@ export function askedToday(h: Household, today: Day, now: number): Map<string, s
   const people = inSharedOrder(h.people.filter((p) => p.account && !isAway(h, p.id, today)))
   const ranked = people.map((p, i) => ({ id: p.id, n: done(p.id), i })).sort((a, b) => a.n - b.n || a.i - b.i)
   if (!ranked.length) return out
+  const isThere = (id: string, c: Chore) => {
+    const home = homeOf(h, c)
+    return !home || (homeOn(h.people.find((p) => p.id === id)?.stay, today) ?? home) === home
+  }
   const shared = h.chores.filter((c) => sharedToday(c, today)).sort((a, b) => a.id.localeCompare(b.id))
   shared.forEach((c, slot) => {
     if (whose(c) !== null) return
     const giver = giverOf(c)
     for (let k = 0; k < ranked.length; k++) {
       const p = ranked[(slot + k) % ranked.length]
-      if (p.id === giver) continue
+      if (p.id === giver || !isThere(p.id, c)) continue
       out.set(c.id, p.id)
       return
     }
