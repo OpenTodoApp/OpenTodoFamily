@@ -78,6 +78,7 @@ jobs:
           adb shell run-as app.opentodo.family.debug mkdir -p shared_prefs
           adb shell run-as app.opentodo.family.debug cp /data/local/tmp/family.xml shared_prefs/family.xml
           adb shell settings put global sysui_demo_allowed 1
+          adb shell am broadcast -a com.android.systemui.demo -e command enter > /dev/null
           adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941 > /dev/null
           adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false > /dev/null
           mkdir -p shots
@@ -88,7 +89,7 @@ jobs:
               screen=${shot%-dark}
               adb shell cmd uimode night "$([ "$shot" = today-dark ] && echo yes || echo no)" > /dev/null
               adb shell am force-stop app.opentodo.family.debug
-              adb shell am start -n app.opentodo.family.debug/app.opentodo.family.MainActivity -e open "/?sample=generations#/$screen" > /dev/null
+              adb shell am start -n app.opentodo.family.debug/app.opentodo.family.MainActivity -e open "'/?sample=generations&shot#/$screen'" > /dev/null
               sleep 20
               adb exec-out screencap -p > "shots/android-$lang-$shot.png"
             done
@@ -157,7 +158,7 @@ jobs:
               screen=${shot%-dark}
               xcrun simctl ui "$sim" appearance "$([ "$shot" = today-dark ] && echo dark || echo light)"
               xcrun simctl terminate "$sim" app.open-todo.family 2> /dev/null || true
-              xcrun simctl launch "$sim" app.open-todo.family -origin http://127.0.0.1:5180 -open "/?sample=generations#/$screen" \
+              xcrun simctl launch "$sim" app.open-todo.family -origin http://127.0.0.1:5180 -open "/?sample=generations&shot#/$screen" \
                 -AppleLanguages "($lang)" -AppleLocale "$lang" > /dev/null
               sleep 20
               xcrun simctl io "$sim" screenshot "shots/ios-$lang-$shot.png"
