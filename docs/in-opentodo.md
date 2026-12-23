@@ -59,6 +59,7 @@ When everyone who takes turns has an account, OpenTodo hands the chore over by i
 order is in the field **Turns** of the chore, and this server hands over, also while nobody has the app open.
 
 With [two homes](using.md#two-homes), where someone lives is in the field **Lives in** there, in words you can change: `Mill
-Lane`, or `Mill Lane/River Street 7/7 2026-12-21` for seven days each from that day on.
+Lane`, or `Mill Lane/River Street 7/7 2026-12-21` for seven days each from that day on. The home of a room is in the
+field **Home** of its entry in the list Chores.
 
 Whoever is away has the days in the field **Away** in the list People. "Today" is the server's, see [`TZ`](server.md#settings).

@@ -1,6 +1,7 @@
 import { whose } from './chores'
 import { follow } from './rooms'
-import type { Area, Change, Day, Household } from './types'
+import { settle } from './turns'
+import type { Area, Change, Day, Household, Which } from './types'
 import { joinWeekly, tookWeekly } from './weekly'
 import { dayOf } from './days'
 
@@ -13,16 +14,30 @@ const swap = (h: Household, area: Area): Household => ({
 
 const without = ({ passing: _, ...area }: Area): Area => area
 
-export function changeArea(h: Household, areaId: string, name: string, includes?: string): Change {
+export function changeArea(
+  h: Household,
+  areaId: string,
+  name: string,
+  includes?: string,
+  home?: Which | '',
+  today: Day = dayOf(new Date()),
+): Change {
   const area = h.areas.find((a) => a.id === areaId)
   if (!area || !name.trim()) return nothing(h)
   const next = { ...area, name: name.trim(), includes: includes?.trim() || undefined }
+  if (home !== undefined && h.homes) next.home = home || undefined
   return {
-    household: swap(h, next),
-    undo: (now) => ({
-      ...now,
-      areas: now.areas.map((a) => (a.id === areaId ? { ...a, name: area.name, includes: area.includes } : a)),
-    }),
+    household: settle(swap(h, next), today),
+    undo: (now) =>
+      settle(
+        {
+          ...now,
+          areas: now.areas.map((a) =>
+            a.id === areaId ? { ...a, name: area.name, includes: area.includes, home: area.home } : a,
+          ),
+        },
+        today,
+      ),
   }
 }
 

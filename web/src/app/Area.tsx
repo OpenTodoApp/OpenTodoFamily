@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { choresOf, inputOf, whose } from '../household/chores'
 import { dayOf, daysBetween } from '../household/days'
 import { nameProblem } from '../household/people'
 import { every, givenTo, goesWith, intervals, moreOrLess } from '../household/rooms'
-import type { Area, Chore, Repeat } from '../household/types'
+import type { Area, Chore, Repeat, Which } from '../household/types'
 import { type Lang, useMessages } from '../i18n'
 import { Button, Sheet } from '../ui/controls'
 import { CheckField, TextField } from '../ui/fields'
@@ -17,6 +17,8 @@ import { ChoreForm } from './ChoreForm'
 import { useSession } from './context'
 import { useChoreActions, WhoDidIt } from './ticking'
 import { Card, CardList, labelClass } from '../ui/layout'
+
+const RoomHome = lazy(() => import('./homes').then((m) => ({ default: m.RoomHome })))
 
 /** The words of a room in turns, apart: only this sheet needs them. */
 export const weekWords = (lang: Lang) => {
@@ -325,6 +327,7 @@ function AreaForm({ area, onClose }: { area: Area; onClose: () => void }) {
   const { act, household } = useSession()
   const [name, setName] = useState(area.name)
   const [includes, setIncludes] = useState(area.includes ?? '')
+  const [home, setHome] = useState<Which | ''>(area.home ?? '')
   const [removing, setRemoving] = useState(false)
   const count = choresOf(household, area.id).length
   const remove = (chores: boolean) => {
@@ -339,7 +342,7 @@ function AreaForm({ area, onClose }: { area: Area; onClose: () => void }) {
         onSubmit={(e) => {
           e.preventDefault()
           if (!name.trim() || problem) return
-          const given = { name: name.trim(), includes: includes.trim() }
+          const given = { name: name.trim(), includes: includes.trim(), ...(household.homes && { home }) }
           const undo = act({ type: 'changeArea', area: area.id, ...given })
           if (undo) say(t.changed(given.name), undo)
           onClose()
@@ -359,6 +362,11 @@ function AreaForm({ area, onClose }: { area: Area; onClose: () => void }) {
           onChange={(e) => setIncludes(e.target.value)}
           autoComplete="off"
         />
+        {household.homes && (
+          <Suspense>
+            <RoomHome value={home} onChange={setHome} />
+          </Suspense>
+        )}
         <Button kind="main" type="submit" disabled={!name.trim() || !!problem}>
           {t.save}
         </Button>

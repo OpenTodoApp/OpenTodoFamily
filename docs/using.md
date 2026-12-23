@@ -124,8 +124,15 @@ other: a week each, two weeks each, 2, 2 and 3 days, 5 and 2 days, every other w
 next weeks: tap a day to put it in the other home, for a holiday or a swap.
 
 **Home** shows who is where today and until when, the **Calendar** who is where on each day, and **Today** who goes to the
-other home today or tomorrow. Lists, meals and chores stay the same for everyone, and everyone sees both homes. Someone
-with a [helper’s link](#someone-who-helps-now-and-then) is not told who lives where.
+other home today or tomorrow.
+
+**Rooms** can be in one of the two: open one in **Cleaning**, choose **Change the area**, and say where it is. Its chores
+are then for whoever is there. If it is the turn of someone who is in the other home that day, the next one has it, and it
+comes back by itself. Today shows what there is to do in the home where you are. On a shared screen, **Settings → Where is
+this screen?** says which home it shows.
+
+Lists and meals stay the same for everyone, and everyone sees both homes. Someone with a [helper’s
+link](#someone-who-helps-now-and-then) is not told who lives where.
 
 ## Someone who helps now and then
 

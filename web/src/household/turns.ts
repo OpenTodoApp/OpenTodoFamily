@@ -1,8 +1,20 @@
+import { homeOf, homeOn, moves } from './stays'
 import type { Away, Change, Chore, Day, Household } from './types'
 
 export const isAway = (h: Household, id: string, day: Day) => {
   const away = h.people.find((p) => p.id === id)?.away
   return !!away && away.from <= day && day <= away.to
+}
+
+/**
+ * Whether someone is there for a chore on a day. Only those who go between two homes are ever in the wrong one: whoever
+ * lives in one and still has a chore in the other was given it on purpose. The server does the same; see `canDo` there.
+ */
+const canDo = (h: Household, chore: Chore, day: Day) => (id: string) => {
+  if (isAway(h, id, day)) return false
+  const stay = h.people.find((p) => p.id === id)?.stay
+  const home = homeOf(h, chore)
+  return !home || !moves(stay) || (homeOn(stay, day) ?? home) === home
 }
 
 /** Whose turn follows a person's, among those who are there, or null when nobody is. */
@@ -25,16 +37,17 @@ export function withTurns<T extends Pick<Chore, 'turns' | 'repeat' | 'holderId'>
   return { ...chore, turns, holderId: turns.includes(chore.holderId ?? '') ? chore.holderId : turns[0] }
 }
 
-/** Gives the open days of whoever is away to others, and back. The server does the same; see `arrange` there. */
+/** Gives the open days of whoever is away, or in the other home, to others, and back. The server does the same; see `arrange` there. */
 export function settle(h: Household, today: Day): Household {
   const chores = h.chores.map((c) => {
     if (c.finished) return c
     const on = c.day > today ? c.day : today
     const { standIn, ...standing } = c
-    if (!c.holderId || !isAway(h, c.holderId, on)) return standIn?.away ? standing : c
-    const stays = standIn && (!standIn.away || (standIn.personId && !isAway(h, standIn.personId, on)))
+    const there = canDo(h, c, on)
+    if (!c.holderId || there(c.holderId)) return standIn?.away ? standing : c
+    const stays = standIn && (!standIn.away || (standIn.personId && there(standIn.personId)))
     if (stays) return c
-    const personId = after(c.turns ?? [], c.holderId, (id) => !isAway(h, id, on))
+    const personId = after(c.turns ?? [], c.holderId, there)
     return standIn && standIn.personId === personId ? c : { ...c, standIn: { personId, away: true } }
   })
   return chores.every((c, i) => c === h.chores[i]) ? h : { ...h, chores }

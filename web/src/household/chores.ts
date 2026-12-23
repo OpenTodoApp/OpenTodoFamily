@@ -1,4 +1,5 @@
 import { addDays, addMonth, dayOf } from './days'
+import { isHere } from './stays'
 import { after as follows, settle, withTurns } from './turns'
 import type { Change, Chore, Day, Household, Repeat, Stars, Step } from './types'
 
@@ -195,13 +196,18 @@ export function removeChore(h: Household, choreId: string): Change {
 export const choresOf = (h: Household, areaId: string) =>
   h.chores.filter((c) => c.areaId === areaId && !c.finished).sort((a, b) => a.day.localeCompare(b.day))
 
-/** Today's chores as one person sees them. */
 /** Who did something today, in the order of the home, and not how much. */
 export const doers = (h: Household, today: Day) =>
   h.people.filter((p) => h.completions.some((c) => c.personId === p.id && dayOf(new Date(c.at)) === today))
 
+/** Today's chores as one person sees them. With two homes, those of the one where they are, and what is theirs anyway. */
 export function dayFor(h: Household, personId: string, today: Day) {
-  const open = h.chores.filter((c) => !c.finished).sort((a, b) => a.day.localeCompare(b.day))
+  const open = h.chores
+    .filter(
+      (c) =>
+        !c.finished && ((!h.here && whose(c) === personId) || isHere(h, personId, c.day > today ? c.day : today)(c)),
+    )
+    .sort((a, b) => a.day.localeCompare(b.day))
   const due = open.filter((c) => c.day <= today)
   return {
     mine: due.filter((c) => whose(c) === personId),
