@@ -1,54 +1,16 @@
-import {
-  Backpack,
-  Bath,
-  BedDouble,
-  BookOpen,
-  BrushCleaning,
-  Car,
-  Check,
-  ChefHat,
-  Flower2,
-  Package,
-  PawPrint,
-  Refrigerator,
-  Shirt,
-  ShoppingCart,
-  Sprout,
-  ToyBrick,
-  Trash2,
-  Utensils,
-  UtensilsCrossed,
-  WashingMachine,
-  type LucideIcon,
-} from 'lucide-react'
+import { Check } from 'lucide-react'
 import type { Picture } from '../household/pictures'
 import type { Hue } from '../household/types'
+import { Drawing } from './Drawing'
 
-export const pictureIcons: Record<Picture, LucideIcon> = {
-  utensils: Utensils,
-  'utensils-crossed': UtensilsCrossed,
-  'washing-machine': WashingMachine,
-  shirt: Shirt,
-  'trash-2': Trash2,
-  sprout: Sprout,
-  'flower-2': Flower2,
-  'paw-print': PawPrint,
-  'bed-double': BedDouble,
-  'toy-brick': ToyBrick,
-  backpack: Backpack,
-  'book-open': BookOpen,
-  bath: Bath,
-  'brush-cleaning': BrushCleaning,
-  'chef-hat': ChefHat,
-  refrigerator: Refrigerator,
-  'shopping-cart': ShoppingCart,
-  car: Car,
-  package: Package,
-}
+/** A chore's drawing on its own; a list with two ticks when no picture fits. */
+export const ChoreDrawing = ({ picture, className }: { picture?: Picture; className?: string }) => (
+  <Drawing name={`chore-${picture ?? 'note'}`} className={className} />
+)
 
-const sizes = { m: 'size-10 rounded-xl', xl: 'size-40 rounded-[2.5rem]' }
+const sizes = { m: 'size-12 rounded-2xl', xl: 'size-40 rounded-[2.5rem]' }
 
-/** A chore's drawing in the colour of whose it is; a tick once it is done; an empty frame without one. */
+/** A chore's drawing on the pale colour of whose it is; a tick once it is done. */
 export function ChorePicture({
   picture,
   hue,
@@ -60,16 +22,17 @@ export function ChorePicture({
   done?: boolean
   size?: keyof typeof sizes
 }) {
-  const Icon = done ? Check : picture && pictureIcons[picture]
   return (
     <span
       aria-hidden
-      className={`grid shrink-0 place-items-center ${sizes[size]} ${done ? 'bg-act text-on-act' : Icon ? '' : 'border-2 border-line'}`}
-      style={
-        done || !Icon ? undefined : { background: `var(--${hue ?? 'tint'})`, color: `var(--on-${hue ?? 'green'})` }
-      }
+      className={`grid shrink-0 place-items-center ${sizes[size]} ${done ? 'bg-act text-on-act' : ''}`}
+      style={done ? undefined : { background: `var(--${hue ?? 'tint'})` }}
     >
-      {Icon && <Icon className="size-[58%]" strokeWidth={done ? 2.5 : size === 'xl' ? 1.5 : 1.75} />}
+      {done ? (
+        <Check className="size-[58%]" strokeWidth={2.5} />
+      ) : (
+        <ChoreDrawing picture={picture} className="size-[78%]" />
+      )}
     </span>
   )
 }

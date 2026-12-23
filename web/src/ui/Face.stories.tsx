@@ -48,6 +48,17 @@ export const Everyone: Story = {
   ),
 }
 
+/** On Today: awake, happy once their part is done, asleep at night. A thing, a photo and a letter have no moods. */
+export const Moods: Story = {
+  render: () => (
+    <div className="flex flex-wrap gap-3">
+      {(['awake', 'happy', 'asleep'] as const).flatMap((mood) =>
+        people.slice(0, 4).map((p) => <Face key={`${mood} ${p.id}`} person={p} size="l" mood={mood} />),
+      )}
+    </div>
+  ),
+}
+
 function Pick({ anyone }: { anyone?: boolean }) {
   const [chosen, setChosen] = useState<string | null>(anyone ? null : 'bo')
   return (

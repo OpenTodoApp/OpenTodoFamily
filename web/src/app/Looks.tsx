@@ -12,7 +12,6 @@ import { useSession } from './context'
 import { pictures } from './jpeg'
 
 const CutPhoto = lazy(() => import('./CutPhoto'))
-const drawings = Object.keys(faceIcons) as (keyof typeof faceIcons)[]
 
 /** The name of someone without an account, and the photo, or the drawing and colour, of anyone. */
 export function Looks({ person, onDone }: { person?: Person; onDone: () => void }) {
@@ -22,7 +21,7 @@ export function Looks({ person, onDone }: { person?: Person; onDone: () => void 
   const taken = household.people.filter((p) => p !== person)
   const [name, setName] = useState(person?.name ?? '')
   const [icon, setIcon] = useState(
-    () => person?.icon ?? drawings.find((d) => !taken.some((p) => p.icon === d)) ?? drawings[0],
+    () => person?.icon ?? faceIcons.find((d) => !taken.some((p) => p.icon === d)) ?? faceIcons[0],
   )
   const [hue, setHue] = useState<Hue>(() => person?.hue ?? hues.find((c) => !taken.some((p) => p.hue === c)) ?? hues[0])
   const [photo, setPhoto] = useState(person?.photo ?? '')
@@ -100,7 +99,7 @@ export function Looks({ person, onDone }: { person?: Person; onDone: () => void 
             aria-label={t.drawing}
             className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] justify-items-center gap-1"
           >
-            {drawings.map((d) => (
+            {faceIcons.map((d) => (
               <button
                 key={d}
                 type="button"
@@ -127,7 +126,7 @@ export function Looks({ person, onDone }: { person?: Person; onDone: () => void 
                 onClick={() => setHue(c)}
                 className={choice}
               >
-                <span className="size-8 rounded-full" style={{ background: `var(--on-${c})` }} />
+                <span className="size-8 rounded-full" style={{ background: `var(--${c}-full)` }} />
               </button>
             ))}
           </div>

@@ -2,6 +2,8 @@ import type { ComponentProps, ReactNode } from 'react'
 
 /** The small grey words above a group of things, or above a field that is not a text field. */
 export const labelClass = 'text-sm font-medium text-soft'
+/** The heading of a section: as small as a label, or in the display letters where the new look is. */
+export const headingClass = `${labelClass} living:font-display living:text-xl living:font-bold living:tracking-tight living:text-ink`
 
 /**
  * Things under a small heading, with room for one quiet action beside it. The action never makes the heading taller,
@@ -28,11 +30,11 @@ export function Section({
       {title !== undefined &&
         (action ? (
           <div className="flex items-center justify-between gap-3 px-1">
-            <Heading className={labelClass}>{title}</Heading>
+            <Heading className={headingClass}>{title}</Heading>
             {action}
           </div>
         ) : (
-          <Heading className={`px-1 ${labelClass}`}>{title}</Heading>
+          <Heading className={`px-1 ${headingClass}`}>{title}</Heading>
         ))}
       {children}
     </section>
