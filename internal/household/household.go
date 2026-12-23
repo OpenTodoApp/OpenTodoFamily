@@ -147,6 +147,8 @@ type Chore struct {
 	Repeat    *Repeat `json:"repeat,omitempty"`
 	AreaID    string  `json:"areaId,omitempty"`
 	DoneMeans string  `json:"doneMeans,omitempty"`
+	// Steps are what it is made of, in order.
+	Steps []Step `json:"steps,omitempty"`
 	// Picture is the drawing someone chose for it; without one the app guesses from the title.
 	Picture string `json:"picture,omitempty"`
 	// Stars is what it is worth, 1 to 10; 0 when nobody said, which counts as 1.
@@ -558,7 +560,7 @@ func (s *source) addChores(h *Household, l Lists, now time.Time) {
 			h.Completions = append(h.Completions, c)
 			continue
 		}
-		c := Chore{ID: t.ID, Title: t.Title, Day: day, Repeat: repeat(t.Recurrence), DoneMeans: t.Description, DoneAt: doneAt[t.ID], position: t.Position}
+		c := Chore{ID: t.ID, Title: t.Title, Day: day, Repeat: repeat(t.Recurrence), DoneMeans: t.Description, Steps: s.steps(t.ID), DoneAt: doneAt[t.ID], position: t.Position}
 		if l.Picture != "" {
 			c.Picture = drawingIn(text(t, l.Picture))
 		}

@@ -95,7 +95,8 @@ export function useBelow() {
           : undefined
     const event = eventFor(household, chore)
     const room = household.areas.find((a) => a.id === chore.areaId)?.name
-    return [event && rideAt(event, chore.ride!.way).time, room, when].filter(Boolean).join(' · ')
+    const steps = chore.steps && t.doneOf(chore.steps.filter((s) => s.done).length, chore.steps.length)
+    return [event && rideAt(event, chore.ride!.way).time, room, when, steps].filter(Boolean).join(' · ')
   }
 }
 
@@ -130,6 +131,7 @@ export function useChoreRows() {
   const [stopAsking] = useState(() => () => setAsking(undefined))
   const opened = household.chores.find((c) => c.id === (open && store.idNow(open)) && !c.finished)
   const asked = household.chores.find((c) => c.id === (asking && store.idNow(asking)) && !c.finished)
+  const tick = (c: Chore) => (shared && whose(c) === null ? setAsking(c.id) : actions.tick(c, whose(c) ?? personId))
   return {
     /** `dated` says on which day it is, unless what is around it does. */
     row: (c: Chore, end?: React.ReactNode, tickable = true, dated = true, under?: React.ReactNode) => {
@@ -170,14 +172,14 @@ export function useChoreRows() {
     sheetOpen: !!opened,
     take: actions.take,
     /** Ticks a chore as a row would. */
-    tick: (c: Chore) => (shared && whose(c) === null ? setAsking(c.id) : actions.tick(c, whose(c) ?? personId)),
+    tick,
     /** Goes around everything that has such rows. */
     around: (children: React.ReactNode) => (
       <OneTapContext value={oneTap}>
         {children}
         {opened && (
           <Suspense>
-            <ChoreSheet chore={opened} onClose={() => setOpen(undefined)} />
+            <ChoreSheet chore={opened} onTick={() => tick(opened)} onClose={() => setOpen(undefined)} />
           </Suspense>
         )}
         {asked && <WhoDidIt chore={asked} onClose={stopAsking} />}

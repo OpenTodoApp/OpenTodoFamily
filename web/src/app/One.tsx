@@ -9,17 +9,18 @@ import { Button, IconButton } from '../ui/controls'
 import { useOneTap } from '../ui/useOneTap'
 import { useSession } from './context'
 import { kitchenWords } from './kitchenWords'
+import { stepWords } from './stepWords'
 import { StarMark, starWords } from './Stars'
 
 /**
  * One's own chores of today, one by one, with nothing else on the screen. On a shared screen, `who`
  * is the person whose face was tapped: their chores come in the order of Today, without later, and
- * the end goes back to everyone by itself.
+ * the end goes back to everyone by itself. A chore with steps shows them one by one; `only` goes through a single chore.
  */
-export default function One({ onClose, who }: { onClose: () => void; who?: string }) {
+export default function One({ onClose, who, only }: { onClose: () => void; who?: string; only?: string }) {
   const m = useMessages()
   const t = { ...m, ...kitchenWords(m.lang) }
-  const { act, household, personId: me, today } = useSession()
+  const { act, household, personId: me, shared, today } = useSession()
   const personId = who ?? me
   const someone = who ? household.people.find((p) => p.id === who) : undefined
   const oneTap = useOneTap()
@@ -29,10 +30,18 @@ export default function One({ onClose, who }: { onClose: () => void; who?: strin
   const [done, setDone] = useState(0)
   const [undo, setUndo] = useState<() => void>()
   const day = dayFor(household, me, today)
-  const left = who
-    ? [...day.mine, ...day.anyones, ...day.others].filter((c) => whose(c) === who)
-    : day.mine.toSorted((a, b) => later.indexOf(a.id) - later.indexOf(b.id))
+  const all = [...day.mine, ...day.anyones, ...day.others]
+  const left = only
+    ? all.filter((c) => c.id === only)
+    : who
+      ? all.filter((c) => whose(c) === who)
+      : day.mine.toSorted((a, b) => later.indexOf(a.id) - later.indexOf(b.id))
   const chore = left.at(0)
+  const steps = chore?.steps ?? []
+  const at = steps.filter((s) => s.done).length
+  /** The one to do now, if it has any. */
+  const step = steps.find((s) => !s.done)
+  const [one] = useState(chore?.title)
   const area = household.areas.find((a) => a.id === chore?.areaId)
   useEffect(() => {
     const dialog = ref.current
@@ -55,6 +64,7 @@ export default function One({ onClose, who }: { onClose: () => void; who?: strin
       setUndo(undefined)
     })
   }
+  const [past, total] = step ? [at, steps.length] : [done, done + left.length]
   return (
     <dialog
       ref={ref}
@@ -73,16 +83,19 @@ export default function One({ onClose, who }: { onClose: () => void; who?: strin
               <span className="truncate">{someone.name}</span>
             </p>
           )}
-          <p className="flex flex-wrap gap-1.5" role="img" aria-label={t.doneOf(done, done + left.length)}>
-            {Array.from({ length: done + left.length }, (_, i) => (
-              <span key={i} className={`h-1.5 w-6 rounded-full ${i < done ? 'bg-link' : 'bg-edge opacity-40'}`} />
+          <p className="flex flex-wrap gap-1.5" role="img" aria-label={t.doneOf(past, total)}>
+            {Array.from({ length: total }, (_, i) => (
+              <span key={i} className={`h-1.5 w-6 rounded-full ${i < past ? 'bg-link' : 'bg-edge opacity-40'}`} />
             ))}
           </p>
           <IconButton icon={X} label={t.close} iconSize="l" onClick={onClose} className="-mr-2" />
         </header>
         <div aria-live="polite" className="flex flex-1 flex-col justify-center">
           {chore ? (
-            <div key={chore.id} className={`arrives flex flex-col gap-3 ${who ? 'items-center text-center' : ''}`}>
+            <div
+              key={`${chore.id} ${step?.title}`}
+              className={`arrives flex flex-col gap-3 ${who ? 'items-center text-center' : ''}`}
+            >
               {(who || pictureOf(chore, area?.name)) && (
                 <ChorePicture
                   picture={pictureOf(chore, area?.name)}
@@ -90,11 +103,11 @@ export default function One({ onClose, who }: { onClose: () => void; who?: strin
                   size="xl"
                 />
               )}
-              {area && <p className="text-lg text-soft">{area.name}</p>}
+              {(step || area) && <p className="text-lg text-soft">{step ? chore.title : area!.name}</p>}
               <h2 className="text-4xl leading-tight font-semibold tracking-tight text-balance break-words">
-                {chore.title}
+                {step?.title ?? chore.title}
               </h2>
-              {chore.doneMeans && <p className="text-lg whitespace-pre-line text-soft">{chore.doneMeans}</p>}
+              {chore.doneMeans && !step && <p className="text-lg whitespace-pre-line text-soft">{chore.doneMeans}</p>}
             </div>
           ) : someone ? (
             <div className="arrives flex flex-col items-center gap-5 text-center">
@@ -113,7 +126,9 @@ export default function One({ onClose, who }: { onClose: () => void; who?: strin
               <span className="grid size-24 place-items-center rounded-full bg-tint text-link">
                 <Check aria-hidden className="size-12" strokeWidth={1.75} />
               </span>
-              <h2 className="text-3xl font-semibold tracking-tight text-balance">{t.allYours}</h2>
+              <h2 className="text-3xl font-semibold tracking-tight text-balance">
+                {only && one ? stepWords(t.lang).allDone(one) : t.allYours}
+              </h2>
             </div>
           )}
         </div>
@@ -131,7 +146,18 @@ export default function One({ onClose, who }: { onClose: () => void; who?: strin
                 onClick={(e) => {
                   if (!oneTap(e)) return
                   navigator.vibrate?.(10)
-                  moveOn(act({ type: 'tick', chore: chore.id, day: chore.day, person: personId }), 1)
+                  if (step && at < steps.length - 1)
+                    moveOn(act({ type: 'tickStep', chore: chore.id, day: chore.day, name: step.title, on: true }), 0)
+                  else
+                    moveOn(
+                      act({
+                        type: 'tick',
+                        chore: chore.id,
+                        day: chore.day,
+                        person: only ? (whose(chore) ?? (shared ? null : me)) : personId,
+                      }),
+                      1,
+                    )
                 }}
               >
                 <Check aria-hidden className="size-6" strokeWidth={2} />
@@ -147,13 +173,15 @@ export default function One({ onClose, who }: { onClose: () => void; who?: strin
                     {t.afterwards}
                   </Button>
                 )}
-                <Button
-                  onClick={(e) => {
-                    if (oneTap(e)) moveOn(act({ type: 'giveBack', chore: chore.id, person: personId }), 0)
-                  }}
-                >
-                  {t.cannot}
-                </Button>
+                {!only && (
+                  <Button
+                    onClick={(e) => {
+                      if (oneTap(e)) moveOn(act({ type: 'giveBack', chore: chore.id, person: personId }), 0)
+                    }}
+                  >
+                    {t.cannot}
+                  </Button>
+                )}
               </div>
             </>
           ) : (

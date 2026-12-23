@@ -14,7 +14,7 @@ import (
 var helpersToo = policy{kind: "signed in", reason: "also for a helper's link"}
 
 // helperDoes is what a helper may do: the chores and lists of the day, and nothing about the home.
-var helperDoes = map[string]bool{"take": true, "giveBack": true, "tick": true,
+var helperDoes = map[string]bool{"take": true, "giveBack": true, "tick": true, "tickStep": true,
 	"addShopping": true, "addToList": true, "tickItem": true, "moveItem": true, "removeItem": true}
 
 // helperDays are how long a link may last.
