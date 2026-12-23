@@ -26,6 +26,7 @@ export const en = {
   today: 'Today',
   shopping: 'Shopping',
   lists: 'Lists',
+  calendar: 'Calendar',
   cleaning: 'Cleaning',
   meals: 'Meals',
   home: 'Home',
@@ -90,6 +91,7 @@ export const en = {
   whoDid: 'Who did it?',
   someone: 'Someone else',
 
+  newAppointment: 'New appointment',
   newChore: 'New chore',
   changeChore: 'Change the chore',
   firstChores: 'Where shall we start?',

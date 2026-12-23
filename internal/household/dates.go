@@ -37,7 +37,7 @@ const everyYear = "every year"
 
 // isDate tells a date from a person in the same project, also when its section is gone.
 func isDate(t opentodo.Task, l Lists) bool {
-	return l.Dates != "" && t.SectionID == l.Dates || text(t, l.Since) != ""
+	return !isAppointment(t, l) && (l.Dates != "" && t.SectionID == l.Dates || text(t, l.Since) != "")
 }
 
 // inYear is a day in another year; 29 February is the 28th where there is none.
@@ -104,9 +104,9 @@ func (s *source) addDates(h *Household, l Lists, now time.Time) {
 
 func (v *view) birthday(name string) string { return fmt.Sprintf(say(v.lists.Lang).birthday, name) }
 
-// datesSection gives the section of the dates, and makes it when it is first needed.
-func (m *Home) datesSection(ctx context.Context, by Actor, v *view) error {
-	if hasSection(v.src.sections, v.lists.Dates) {
+// peopleSection gives a section of the people project, and makes it when it is first needed.
+func (m *Home) peopleSection(ctx context.Context, by Actor, v *view, id *string, name string) error {
+	if hasSection(v.src.sections, *id) {
 		return nil
 	}
 	defer m.locks.lock("field")()
@@ -114,24 +114,23 @@ func (m *Home) datesSection(ctx context.Context, by Actor, v *view) error {
 	if err != nil {
 		return err
 	}
-	name := say(v.lists.Lang).dates
 	i := slices.IndexFunc(sections, func(s opentodo.Section) bool {
 		return s.ProjectID == v.lists.People && s.DeletedAt == nil && s.ID != v.lists.Roles && same(s.Name, name)
 	})
 	if i >= 0 {
-		v.lists.Dates = sections[i].ID
+		*id = sections[i].ID
 	} else {
 		made, err := by.Caller.CreateSection(ctx, opentodo.Section{ProjectID: v.lists.People, Name: name, Position: 1e6 + 1})
 		if err != nil {
 			return gone(err)
 		}
-		v.lists.Dates = made.ID
+		*id = made.ID
 	}
 	var lists Lists
 	if err := m.Store.Lists(ctx, &lists); err != nil {
 		return err
 	}
-	lists.Dates = v.lists.Dates
+	lists.Dates, lists.Appointments = v.lists.Dates, v.lists.Appointments
 	return m.Store.SetLists(ctx, lists)
 }
 
@@ -164,7 +163,7 @@ func (m *Home) dateProperties(ctx context.Context, by Actor, v *view, in DateInp
 	if slices.Contains(v.Missing, "people") {
 		return nil, errMissing
 	}
-	if err := m.datesSection(ctx, by, v); err != nil {
+	if err := m.peopleSection(ctx, by, v, &v.lists.Dates, say(v.lists.Lang).dates); err != nil {
 		return nil, err
 	}
 	w := say(v.lists.Lang)

@@ -22,6 +22,8 @@ export function rideAt(event: CalendarEvent, way: Way): { day: Day; time?: strin
   const at = way === 'there' ? event.from : event.to
   // A whole day ends where the next one begins.
   if (at.length === 10) return { day: way === 'there' || at <= event.from ? event.from : addDays(at, -1) }
+  // Nobody said when it ends.
+  if (way === 'back' && event.from === event.to) return { day: event.to.slice(0, 10) }
   const when = new Date(at)
   const time = `${when.getHours()}:${String(when.getMinutes()).padStart(2, '0')}`
   // At midnight it is still the evening before.

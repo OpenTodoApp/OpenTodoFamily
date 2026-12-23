@@ -1,0 +1,110 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+
+const open = async (page: Page, query: string, at = 'calendar') => {
+  await page.goto(`/?lang=en&shared=0&${query}#/${at}`)
+  await page.getByRole('heading', { level: 1 }).waitFor()
+}
+const entry = (page: Page, name: RegExp) => page.getByRole('main').getByRole('button', { name })
+const sheet = (page: Page) => page.getByRole('dialog')
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-16T09:00:00')) // a Wednesday
+})
+
+test('flatmates write an appointment, change it, and take it back', async ({ page }) => {
+  await open(page, 'sample=flatmates&as=ari')
+  await page.getByRole('button', { name: 'New appointment', exact: true }).last().click()
+  await sheet(page).getByLabel('What?').fill('Train to Mum')
+  await sheet(page).getByRole('button', { name: 'Ari' }).click()
+  await sheet(page).getByLabel('When?').fill('2026-12-17')
+  await sheet(page).getByLabel('Time').fill('18:15')
+  await sheet(page).getByLabel('Where').fill('Central station')
+  // Nobody is asked who takes whom until they want to say it.
+  await expect(sheet(page).getByText('Who drops off?')).toHaveCount(0)
+  await sheet(page).getByRole('button', { name: 'Someone drops off or picks up' }).click()
+  await sheet(page).getByRole('group', { name: 'Who drops off?' }).getByRole('button', { name: 'Sam' }).click()
+  await sheet(page).getByRole('button', { name: 'Add' }).click()
+  const train = entry(page, /Train to Mum/)
+  await expect(train).toContainText('18:15')
+  await expect(train).toContainText('Ari · Central station')
+  await expect(train).toContainText('Sam drops off')
+
+  await train.click()
+  await sheet(page).getByLabel('Time').fill('19:00')
+  await sheet(page).getByRole('button', { name: 'Save' }).click()
+  await expect(train).toContainText('19:00')
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(train).toContainText('18:15')
+
+  await train.click()
+  await sheet(page).getByRole('button', { name: 'Remove' }).click()
+  await expect(train).toHaveCount(0)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(train).toBeVisible()
+})
+
+test('what repeats is there every week, and changes as a whole', async ({ page }) => {
+  await open(page, 'sample=flatmates&as=ari')
+  await expect(entry(page, /Climbing/)).toContainText('19:00')
+  await page.getByRole('button', { name: 'The week after' }).click()
+  await entry(page, /Climbing/)
+    .first()
+    .click()
+  await expect(sheet(page).getByText('This changes every time it comes.')).toBeVisible()
+  await sheet(page).getByLabel('When?').fill('2026-12-26') // a Saturday instead of the Friday
+  await sheet(page).getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'The week before' }).click()
+  await expect(page.getByRole('region', { name: 'Saturday 19 December' })).toContainText('Climbing')
+  await expect(page.getByRole('region', { name: 'Friday 18 December' })).not.toContainText('Climbing')
+})
+
+test('a month, and one of its days', async ({ page }) => {
+  await open(page, 'sample=generations')
+  await page.getByRole('link', { name: 'Month' }).click()
+  await expect(page.getByRole('heading', { name: 'December 2026' })).toBeVisible()
+  await page.getByRole('button', { name: /^Thursday 31 December/ }).click()
+  await expect(page.getByRole('region', { name: 'Thursday 31 December' })).toContainText('Choir')
+  await page.getByRole('button', { name: 'Later' }).click()
+  await expect(page.getByRole('heading', { name: 'January 2027' })).toBeVisible()
+})
+
+test('seven days side by side on the shared tablet, and one person', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 })
+  await open(page, 'sample=generations&shared=1')
+  await expect(page.getByRole('region', { name: /December$/ })).toHaveCount(7)
+  await page.getByRole('button', { name: 'Only Kai' }).click()
+  await expect(page.getByRole('button', { name: 'Only Kai' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: /^New appointment: Sunday/ }).click()
+  await sheet(page).getByLabel('What?').fill('Lunch together')
+  await sheet(page).getByRole('button', { name: 'Add' }).click()
+  await expect(page.getByRole('region', { name: 'Sunday 20 December' })).toContainText('Lunch together')
+})
+
+test('Today has the appointments of the day, and Cleaning is in Home', async ({ page }) => {
+  await open(page, 'sample=flatmates&as=ari', 'today/days')
+  await page.getByRole('button', { name: /Internet technician/ }).click()
+  await expect(sheet(page).getByLabel('What?')).toHaveValue('Internet technician')
+  await sheet(page).getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('link', { name: 'Home' }).click()
+  await page.getByRole('link', { name: 'Cleaning' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cleaning')
+  await page.getByRole('main').getByRole('link', { name: 'Home' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Home')
+})
+
+for (const [kind, width, height, shared] of [
+  ['phone', 390, 844, 0],
+  ['tablet', 1180, 820, 1],
+] as const)
+  for (const scheme of ['light', 'dark'] as const)
+    test(`${kind}, ${scheme}: readable, and nothing sticks out`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await page.emulateMedia({ colorScheme: scheme })
+      for (const at of ['calendar', 'calendar/month']) {
+        await open(page, `sample=generations&shared=${shared}`, at)
+        await page.getByRole('heading', { name: 'December 2026' }).waitFor()
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+      }
+    })

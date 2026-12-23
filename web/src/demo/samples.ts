@@ -1,5 +1,14 @@
 import { addDays, mondayOf } from '../household/days'
-import { hues, type Chore, type Day, type HomeDate, type Household, type Person, type Repeat } from '../household/types'
+import {
+  type Appointment,
+  hues,
+  type Chore,
+  type Day,
+  type HomeDate,
+  type Household,
+  type Person,
+  type Repeat,
+} from '../household/types'
 import type { Lang } from '../i18n'
 
 const daily: Repeat = { days: 1, from: 'fixed' }
@@ -113,6 +122,19 @@ const events = (today: Day, list: [string, string, string?, string?, string?, nu
     to: to ? `${addDays(today, days)}T${to}` : addDays(today, days + 1),
   }))
 
+/** `[title, days from today, time, whose, every so many days, place]`; without a time it is the whole day. */
+const appointments = (today: Day, list: [string, number, string, string[], number?, string?][]): Appointment[] =>
+  list.map(([title, days, time, people, every, place], i) => ({
+    id: `a${i}`,
+    title,
+    // What repeats began a while ago.
+    day: addDays(today, days - (every ?? 0) * 6),
+    people,
+    ...(time && { time }),
+    ...(place && { place }),
+    ...(every && { repeat: { days: every, from: 'fixed' as const } }),
+  }))
+
 const base = (lang: Lang) => ({
   completions: [],
   aisles: sectionIds.map((id, i) => ({ id, name: aisleNames[lang][i], key: id })),
@@ -130,6 +152,7 @@ const base = (lang: Lang) => ({
   recipes: [],
   calendars: [],
   events: [],
+  appointments: [],
   dates: [],
   missing: [],
 })
@@ -200,6 +223,11 @@ const flatmates: Build = (today, lang) => {
         s('Curry di lenticchie', 'Lentil curry'),
         s('250 g lenticchie, 1 cipolla, pomodori, latte di cocco', '250 g lentils, 1 onion, tomatoes, coconut milk'),
       ],
+    ]),
+    appointments: appointments(today, [
+      [s('Tecnico di internet', 'Internet technician'), 1, '10:00', []],
+      [s('Arrampicata', 'Climbing'), 2, '19:00', ['sam'], 7, s('Palestra', 'Climbing hall')],
+      [s('Cena di casa', 'House dinner'), 4, '20:00', ['ari', 'sam']],
     ]),
     calendars: [{ id: 'sam', name: s('Uscite', 'Going out'), personId: 'sam', mine: false }],
     events: events(today, [['sam', s('Cena con Noor', 'Dinner with Noor'), '20:00', '22:30']]),
@@ -432,6 +460,12 @@ const generations: Build = (today, lang) => {
           'Mix everything, the apples last. 180° for 45 minutes.',
         ),
       ],
+    ]),
+    appointments: appointments(today, [
+      [s('Judo', 'Judo'), 2, '16:30', ['bo'], 7, s('Palestra', 'Gym')],
+      [s('Coro', 'Choir'), 1, '20:30', ['kai'], 7],
+      [s('Controllo della caldaia', 'Boiler check'), 3, '09:00', []],
+      [s('Cena da Pia', 'Dinner at Pia’s'), 5, '19:30', ['toni', 'ari']],
     ]),
     calendars: [
       { id: 'school', name: s('Scuola di Bo', 'Bo’s school'), personId: 'bo', mine: true },

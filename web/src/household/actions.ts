@@ -1,4 +1,5 @@
 import { answerArea, changeArea, hold, offerArea, passArea, removeArea, takeBackArea } from './areas'
+import { addAppointment, changeAppointment, removeAppointment, type AppointmentInput } from './appointments'
 import { changeCalendar, removeCalendar, type CalendarInput } from './calendars'
 import { addDate, changeDate, removeDate, type DateInput } from './dates'
 import { dayOf } from './days'
@@ -79,6 +80,9 @@ type Doing =
   | ({ type: 'addDate' } & DateInput)
   | ({ type: 'changeDate'; date: string } & DateInput)
   | { type: 'removeDate'; date: string }
+  | { type: 'addAppointment'; plan: AppointmentInput }
+  | { type: 'changeAppointment'; appointment: string; plan: AppointmentInput }
+  | { type: 'removeAppointment'; appointment: string }
   | ({ type: 'addPerson' } & PersonInput)
   | ({ type: 'changePerson'; person: string } & PersonInput)
   | { type: 'removePerson'; person: string }
@@ -206,6 +210,12 @@ export function apply(h: Household, a: Action, { me, now }: By): Change {
       return changeDate(h, a.date, a)
     case 'removeDate':
       return removeDate(h, a.date)
+    case 'addAppointment':
+      return addAppointment(h, a.id, a.plan, dayOf(new Date(now)))
+    case 'changeAppointment':
+      return changeAppointment(h, a.id, a.appointment, a.plan, dayOf(new Date(now)))
+    case 'removeAppointment':
+      return removeAppointment(h, a.appointment)
     case 'addPerson':
       return addPerson(h, a.id, a)
     case 'changePerson':

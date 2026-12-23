@@ -234,6 +234,7 @@ export function Live() {
           invite={view.store.invite}
           addCalendar={view.store.addCalendar}
           weekOfMeals={view.store.weekOfMeals}
+          eventsFrom={view.store.eventsFrom}
           toMealie={toMealie}
         />
       )}
