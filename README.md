@@ -96,6 +96,14 @@ docker run -d --name family --restart unless-stopped -p 8081:8080 \
 
 **[Install it with Docker →](docs/install.md)** · **[with Coolify →](docs/coolify.md)** · **[on Unraid, Home Assistant, Synology and more →](docs/platforms.md)** · [all guides](docs/README.md)
 
+## The OpenTodo ecosystem
+
+Three apps you host yourself. Family needs an OpenTodo server; Read runs on its own.
+
+- **[OpenTodo](https://github.com/OpenTodoApp/OpenTodo)**: tasks, notes and a calendar for your day, your home and your team.
+- **OpenTodo Family**: chores, shopping and meals for the people you live with, on your OpenTodo.
+- **[OpenTodo Read](https://github.com/OpenTodoApp/OpenTodoRead)**: what you follow, and what you keep of it.
+
 ## Support
 
 OpenTodo and OpenTodo Family are free, with no paid tier, and made by one person. If they make your home a little lighter:
@@ -115,7 +123,7 @@ A Go server with SQLite, and a React app inside it. To start the demo on your co
 cd web && npm ci && npm run dev:demo
 ```
 
-[The app](web/README.md) · `scripts/check-go.sh` checks the server · what it should do is written first, in
+[How to contribute](CONTRIBUTING.md) · [the app](web/README.md) · `scripts/check-go.sh` checks the server · what it should do is written first, in
 [openspec/](openspec/) · [the plan](PLAN.md) (in Italian) · [report a security problem](SECURITY.md) ·
 [talk to us on Discord](https://discord.gg/mmSsuCRduD)
 

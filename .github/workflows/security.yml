@@ -1,0 +1,83 @@
+name: Security scans
+
+# Static security analysis, as in OpenTodo: CodeQL for the Go server and the TypeScript app, and gosec for the Go code.
+# Results go to the repository's code scanning (Security tab); the findings on main are the baseline. Weekly runs pick up
+# new queries and advisories for unchanged code. Known vulnerabilities (govulncheck) fail the server check in ci.yml.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: go
+            build-mode: manual
+          - language: javascript-typescript
+            build-mode: none
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: matrix.language == 'go'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          # Built files are not ours to fix.
+          config: |
+            paths-ignore:
+              - web/dist
+              - web/storybook-static
+      # Without the web build an empty folder is enough for the embed to compile.
+      - if: matrix.language == 'go'
+        run: mkdir -p web/dist && touch web/dist/.keep && go build ./...
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          category: /language:${{ matrix.language }}
+
+  gosec:
+    name: gosec
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      # As in OpenTodo, G101 (names like secrets that hold none) and G304 (files opened from the data folder) are left out.
+      - run: |
+          mkdir -p web/dist && touch web/dist/.keep
+          GOTOOLCHAIN=$(go env GOVERSION) go run github.com/securego/gosec/v2/cmd/gosec@v2.29.0 \
+            -exclude=G101,G304 -exclude-generated -quiet -no-fail -fmt sarif -out gosec.sarif ./...
+      - uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: gosec.sarif
+          category: gosec
