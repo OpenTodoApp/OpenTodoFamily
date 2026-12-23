@@ -23,7 +23,7 @@ func TestTheCalendarOverHTTP(t *testing.T) {
 	decode(t, ask(s, "POST", "/api/setup/finish", js(map[string]any{"setup": open.Setup, "workspace": ot.WorkspaceID, "lang": "en", "people": []string{}})), &struct{}{})
 	tablet := onDevice(t, s, ot.Ari, "", true)
 	act := func(id string, change ...func(*http.Request)) *httptest.ResponseRecorder {
-		return ask(s, "POST", "/api/actions", js(map[string]any{"id": id, "type": "addAppointment", "appointment": map[string]any{
+		return ask(s, "POST", "/api/actions", js(map[string]any{"id": id, "type": "addAppointment", "plan": map[string]any{
 			"title": "Boiler check", "day": time.Now().AddDate(0, 0, 3).Format(time.DateOnly), "time": "09:00", "people": []string{},
 		}}), change...)
 	}
@@ -46,7 +46,7 @@ func TestTheCalendarOverHTTP(t *testing.T) {
 	if got := ask(s, "GET", month, "", tablet); got.Code != http.StatusOK {
 		t.Errorf("the tablet: %d %s", got.Code, got.Body)
 	}
-	if got := ask(s, "GET", "/api/calendar/2026-02-30", "", tablet); got.Code != http.StatusBadRequest {
+	if got := ask(s, "GET", "/api/calendar/2026-02-30", "", tablet); code(t, got) != "not_found" {
 		t.Errorf("no such day: %d %s", got.Code, got.Body)
 	}
 }
