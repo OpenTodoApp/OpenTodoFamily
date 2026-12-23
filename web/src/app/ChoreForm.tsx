@@ -6,12 +6,13 @@ import { pictureOf, pictures } from '../household/pictures'
 import type { Chore, Repeat } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button, Chips, IconButton, Sheet } from '../ui/controls'
-import { TextField } from '../ui/fields'
+import { TextArea, TextField } from '../ui/fields'
 import { ChoreDrawing, ChorePicture } from '../ui/ChorePicture'
 import { Face, FaceButton, FacePicker } from '../ui/Face'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
 import { pictureWords } from './pictureWords'
+import { stepWords } from './stepWords'
 import { StarMark, starWords } from './Stars'
 import { labelClass } from '../ui/layout'
 
@@ -56,6 +57,8 @@ export function ChoreForm({
   const [doneMeans, setDoneMeans] = useState(chore?.doneMeans ?? '')
   /** Chosen by someone; empty for the one guessed from the title. */
   const [picture, setPicture] = useState(chore?.picture ?? '')
+  /** One per line; undefined until someone wants them. */
+  const [steps, setSteps] = useState(chore?.steps?.map((s) => s.title).join('\n'))
   const [order, setOrder] = useState(chore?.turns ?? [])
   /** What it is worth, with each person's stars on; a chore nobody gave stars to is worth one. */
   const [stars, setStars] = useState(chore?.stars || 1)
@@ -83,6 +86,7 @@ export function ChoreForm({
       doneMeans: doneMeans.trim() || undefined,
       picture: picture || undefined,
       turns,
+      steps: steps?.split('\n'),
       // Left as it is when the home has stars off, so that turning them on again finds it.
       ...(household.stars && { stars }),
     }
@@ -101,6 +105,14 @@ export function ChoreForm({
           autoFocus={!chore}
           enterKeyHint="done"
           autoComplete="off"
+        />
+        <Steps
+          value={steps}
+          onChange={setSteps}
+          onReady={([name, ...all]) => {
+            if (!title.trim()) setTitle(name)
+            setSteps(all.join('\n'))
+          }}
         />
         <div>
           <p className={`mb-1 ${labelClass}`}>{turns ? t.whoseTurn : t.who}</p>
@@ -227,6 +239,40 @@ export function ChoreForm({
         )}
       </form>
     </Sheet>
+  )
+}
+
+/** What a chore is made of, in order: behind one line until someone wants it, with some to begin with. */
+function Steps({
+  value,
+  onChange,
+  onReady,
+}: {
+  value?: string
+  onChange: (steps: string) => void
+  onReady: (ready: string[]) => void
+}) {
+  const t = stepWords(useMessages().lang)
+  if (value === undefined)
+    return (
+      <Button kind="quiet" onClick={() => onChange('')} className="-my-2 -ml-4 self-start">
+        <Plus aria-hidden className="mr-1 inline size-4.5" strokeWidth={2} />
+        {t.steps}
+      </Button>
+    )
+  return (
+    <div className="flex flex-col gap-2">
+      <TextArea label={t.steps} hint={t.onePerLine} value={value} onChange={(e) => onChange(e.target.value)} />
+      {!value.trim() && (
+        <div className="flex flex-wrap gap-2">
+          {t.ready.map((ready) => (
+            <Button key={ready[0]} onClick={() => onReady(ready)} className="text-sm">
+              {ready[0]}
+            </Button>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }
 

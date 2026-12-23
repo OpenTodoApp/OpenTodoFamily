@@ -1,6 +1,6 @@
 import { addDays, addMonth, dayOf } from './days'
 import { after as follows, settle, withTurns } from './turns'
-import type { Change, Chore, Day, Household, Repeat, Stars } from './types'
+import type { Change, Chore, Day, Household, Repeat, Stars, Step } from './types'
 
 const nothing = (household: Household): Change => ({ household, undo: (h) => h })
 
@@ -65,7 +65,14 @@ export function tick(
   const by = personId !== null && before.turns?.includes(personId) ? personId : before.holderId
   const holderId = before.turns ? follows(before.turns, by) : before.holderId
   const after: Chore = before.repeat
-    ? { ...standing, holderId, day: nextDay(before, today), doneAt: now }
+    ? {
+        ...standing,
+        holderId,
+        day: nextDay(before, today),
+        doneAt: now,
+        // The next day begins with the first one.
+        ...(before.steps && { steps: before.steps.map(({ title }) => ({ title })) }),
+      }
     : { ...before, finished: true }
   // With stars on, whoever did it has the chore's at once; a chore nobody gave stars to is worth one.
   const worth = h.stars && personId !== null ? before.stars || 1 : 0
@@ -87,6 +94,26 @@ export function tick(
   }
 }
 
+/** Ticks a step of the day the person saw, or opens it again. The last one is for `tick`, which says who did the chore. */
+export function tickStep(h: Household, choreId: string, day: Day, title: string, on: boolean): Change {
+  const before = find(h, choreId)
+  const step = before?.steps?.find((s) => s.title === title)
+  if (!before || before.finished || before.day !== day || !step || !!step.done === on) return nothing(h)
+  return change(h, before, { ...before, steps: before.steps!.map((s) => (s === step ? { ...s, done: on } : s)) })
+}
+
+/** The steps a person wrote, each once. One that keeps its title keeps its tick. */
+function stepsFrom(titles: string[], old: Step[] = []): Step[] | undefined {
+  const key = (title: string) => title.toLowerCase()
+  const steps = new Map<string, Step>()
+  for (const title of titles.map((s) => s.trim().replace(/\s+/g, ' '))) {
+    if (!title || steps.has(key(title))) continue
+    const done = old.find((s) => key(s.title) === key(title))?.done
+    steps.set(key(title), { title, ...(done && { done }) })
+  }
+  return steps.size ? [...steps.values()] : undefined
+}
+
 function addStars(stars: Stars | undefined, personId: string | null, n: number): Stars | undefined {
   if (!stars || !personId || !n) return stars
   const add = (by: Record<string, number>) => ({ ...by, [personId]: (by[personId] ?? 0) + n })
@@ -104,8 +131,16 @@ export interface ChoreInput {
   picture?: string
   turns?: string[]
   ride?: Chore['ride']
+  /** In order; left out, they stay as they are. */
+  steps?: string[]
   /** 1 to 10, or 0 for nothing said; left out, it stays as it is. */
   stars?: number
+}
+
+/** What a person would say to leave a chore as it is. Its steps stay when nothing is said of them. */
+export function inputOf(chore: Chore): ChoreInput {
+  const { id: _, standIn: __, finished: ___, doneAt: ____, steps: _____, ...input } = chore
+  return input
 }
 
 /** Who gets a new chore of an area when nobody says: its only holder, or else anyone. */
@@ -118,7 +153,7 @@ export function addChore(h: Household, id: string, input: ChoreInput): Change {
   const title = input.title.trim()
   if (!title) return nothing(h)
   return {
-    household: { ...h, chores: [...h.chores, withTurns({ ...input, id, title })] },
+    household: { ...h, chores: [...h.chores, withTurns({ ...input, id, title, steps: stepsFrom(input.steps ?? []) })] },
     undo: (now) => ({ ...now, chores: now.chores.filter((c) => c.id !== id) }),
   }
 }
@@ -139,6 +174,7 @@ export function changeChore(h: Household, choreId: string, input: ChoreInput): C
       id: choreId,
       title,
       stars: stars || undefined,
+      steps: input.steps ? stepsFrom(input.steps, before.steps) : before.steps,
       ...(doneAt && { doneAt }),
       ...(ride && { ride }),
       ...(standIn && { standIn }),

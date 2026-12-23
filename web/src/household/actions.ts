@@ -5,7 +5,7 @@ import { addDate, changeDate, removeDate, type DateInput } from './dates'
 import { dayOf } from './days'
 import { setWeekly } from './weekly'
 import { setAway } from './turns'
-import { addChore, changeChore, giveBack, removeChore, take, tick, type ChoreInput } from './chores'
+import { addChore, changeChore, giveBack, removeChore, take, tick, tickStep, type ChoreInput } from './chores'
 import {
   addRecipe,
   changeRecipe,
@@ -31,6 +31,8 @@ type Doing =
   | { type: 'take' | 'giveBack'; chore: string; person: string }
   /** `person` is null when nobody says who did it. */
   | { type: 'tick'; chore: string; day: Day; person: string | null }
+  /** `name` is the step's title. */
+  | { type: 'tickStep'; chore: string; day: Day; name: string; on: boolean }
   | { type: 'addChore'; input: ChoreInput }
   | { type: 'changeChore'; chore: string; input: ChoreInput }
   | { type: 'removeChore'; chore: string }
@@ -117,6 +119,8 @@ export function apply(h: Household, a: Action, { me, now }: By): Change {
       return giveBack(h, a.chore, a.person)
     case 'tick':
       return tick(h, { choreId: a.chore, day: a.day, personId: a.person, now })
+    case 'tickStep':
+      return tickStep(h, a.chore, a.day, a.name, a.on)
     case 'addChore':
       return addChore(h, a.id, a.input)
     case 'changeChore':
