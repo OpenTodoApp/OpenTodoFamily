@@ -36,6 +36,7 @@ import { Today } from './Today'
 /** The app opens on Today; the other screens come right after it, so that a tap finds them there. */
 const others = {
   lists: () => import('./Lists').then((m) => ({ default: m.Lists })),
+  calendar: () => import('./Calendar'),
   cleaning: () => import('./Cleaning').then((m) => ({ default: m.Cleaning })),
   meals: () => import('./Meals').then((m) => ({ default: m.Meals })),
   home: () => import('./Home').then((m) => ({ default: m.Home })),
@@ -46,23 +47,30 @@ const others = {
   one: () => import('./One'),
   plan: () => import('./Plan'),
   date: () => import('./DateSheet'),
+  appointment: () => import('./AppointmentSheet'),
 }
 const screens = {
   today: Today,
+  calendar: lazy(others.calendar),
   lists: lazy(others.lists),
   cleaning: lazy(others.cleaning),
   meals: lazy(others.meals),
   home: lazy(others.home),
 }
 const ChoreForm = lazy(others.chore)
+/** It comes with the calendar: a tap before the calendar is there would be lost. */
+const NewAppointment = lazy(() => others.calendar().then((m) => ({ default: m.NewAppointment })))
 const AtRest = lazy(() => import('./AtRest').then((m) => ({ default: m.AtRest })))
 type Screen = keyof typeof screens
+/** Those with a place in the bar. The cleaning opens from Home. */
+const barred: Screen[] = ['today', 'calendar', 'lists', 'meals', 'home']
 /** Someone who helps now and then, with a link: the chores and lists of the day. */
 const forHelpers: Screen[] = ['today', 'lists']
 /** Settings are rare: they open from the face at the top, not from the bar. */
 type Place = Screen | 'settings'
 const icons: Record<Screen, LucideIcon> = {
   today: Sun,
+  calendar: CalendarDays,
   lists: ListChecks,
   cleaning: BrushCleaning,
   meals: CookingPot,
@@ -160,19 +168,22 @@ function ToApp({
   add: boolean
 }) {
   const t = useMessages()
-  const { allowed } = useSession()
+  const { allowed, household } = useSession()
   const [adding, setAdding] = useState(false)
-  const plus = add && allowed('chores') ? t.newChore : undefined
+  const chores = add && allowed('chores')
+  const appointments = current === 'calendar' && !household.missing.includes('people')
+  const plus = chores ? t.newChore : appointments ? t.newAppointment : undefined
   useEffect(() => {
     onPlaces({ places: places.map((s) => ({ id: s, label: t[s] })), current, add: plus })
   }, [onPlaces, places, t, current, plus])
   useEffect(() => {
+    if (!chores) return
     const hear = (e: Event) => {
       if ((e as CustomEvent<{ kind?: string }>).detail?.kind === 'newChore') setAdding(true)
     }
     addEventListener('family-intent', hear)
     return () => removeEventListener('family-intent', hear)
-  }, [])
+  }, [chores])
   return (
     adding && (
       <Suspense>
@@ -228,6 +239,7 @@ export function App({
   addCalendar,
   toMealie,
   weekOfMeals,
+  eventsFrom,
   onPlaces,
   surface,
 }: AppProps) {
@@ -249,6 +261,7 @@ export function App({
       addCalendar,
       toMealie,
       weekOfMeals,
+      eventsFrom,
       surface,
     }),
     [
@@ -265,6 +278,7 @@ export function App({
       addCalendar,
       toMealie,
       weekOfMeals,
+      eventsFrom,
       surface,
     ],
   )
@@ -285,10 +299,9 @@ export function App({
   const days = screen === 'today' && at === 'days'
   useIcon(screen, at, days ? t.later : t[screen])
   const Current = screen === 'settings' ? undefined : screens[screen]
-  const places = useMemo(
-    () => (Object.keys(screens) as Screen[]).filter((s) => !helper || forHelpers.includes(s)),
-    [helper],
-  )
+  /** The place in the bar that this screen belongs to. */
+  const place = screen === 'cleaning' ? 'home' : screen
+  const places = useMemo(() => barred.filter((s) => !helper || forHelpers.includes(s)), [helper])
   useLayoutEffect(() => {
     document.documentElement.toggleAttribute('data-bar', !!onPlaces)
     return () => onPlaces?.(null) // signed out: no places
@@ -319,11 +332,11 @@ export function App({
               <header
                 className={`mb-5 flex items-start justify-between gap-3 ${picture ? 'pt-14 [--soft:var(--ink)]' : ''}`}
               >
-                {days && (
+                {(days || screen === 'cleaning') && (
                   <IconButton
                     icon={ArrowLeft}
-                    label={t.backToToday}
-                    href="#/today"
+                    label={days ? t.backToToday : t.home}
+                    href={days ? '#/today' : '#/home'}
                     iconSize="l"
                     className="-mt-1 -mr-2 -ml-3"
                   />
@@ -353,7 +366,7 @@ export function App({
           <ToApp
             onPlaces={onPlaces}
             places={places}
-            current={screen === 'settings' ? null : screen}
+            current={place === 'settings' ? null : place}
             add={screen === 'today' && !days}
           />
         )}
@@ -370,7 +383,7 @@ export function App({
                     <li key={s} className="flex-1">
                       <a
                         href={`#/${s}`}
-                        aria-current={s === screen ? 'page' : undefined}
+                        aria-current={s === screen ? 'page' : s === place ? 'true' : undefined}
                         className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-xs text-soft wide:rounded-xl aria-[current]:bg-well aria-[current]:font-medium aria-[current]:text-ink"
                       >
                         <Icon aria-hidden className="size-5.5" strokeWidth={1.75} />
@@ -384,6 +397,11 @@ export function App({
             {/* In the rail it keeps its room on every screen, so that the places above never move. */}
             <div className="empty:hidden wide:empty:block wide:h-16 wide:self-center">
               {screen === 'today' && !days && <NewChore />}
+              {screen === 'calendar' && (
+                <Suspense>
+                  <NewAppointment />
+                </Suspense>
+              )}
             </div>
           </div>
         )}

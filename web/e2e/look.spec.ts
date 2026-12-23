@@ -54,7 +54,7 @@ test.describe('The look of the home', () => {
       const shown = home(page).getByRole('img', { name: 'The picture of your home' })
       await expect(shown).toBeVisible()
       expect(await shown.evaluate((i: HTMLImageElement) => Math.max(i.naturalWidth, i.naturalHeight))).toBe(1600)
-      for (const screen of ['today', 'lists', 'cleaning', 'meals', 'home']) {
+      for (const screen of ['today', 'calendar', 'lists', 'cleaning', 'meals', 'home']) {
         await open(page, screen)
         await expect(behind(page)).toBeVisible()
         await audit(page)

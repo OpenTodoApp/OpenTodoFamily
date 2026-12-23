@@ -6,7 +6,8 @@
 //     account; an area is a section of that project;
 //   - who holds an area is a task of the section "Who holds what", with the area's name as its title;
 //   - a person without an account, and anyone's drawing and colour, is a task of the people project;
-//   - a role is a task of its section "Roles", and a date one of its section "Dates";
+//   - a role is a task of its section "Roles", a date one of its section "Dates", and an appointment one of
+//     its section "Appointments";
 //   - a thing to buy is a task of the shopping project, whose sections are the aisles;
 //   - a meal is a task of the meals project, with the dish as its title, and a recipe is a note there;
 //   - every other project of the workspace is a list, and OpenTodo decides who sees it;
@@ -44,6 +45,8 @@ type Lists struct {
 	Away                     string // field of People, made when someone is away
 	Dates                    string // the section of People with the dates, made with the first one
 	Since, BirthdayOf        string // fields of People, for dates
+	Appointments             string // the section of People with the home's own calendar, made with the first one
+	For, Where               string // fields of People, for appointments
 	Picture                  string // field of Chores, made when a picture is first chosen
 	Place                    string // field of People, made when the order on the shared screen is first set
 	Stars                    string // number field of Chores, made when stars are first turned on
@@ -89,6 +92,8 @@ type Household struct {
 	CalendarsOff bool `json:"calendarsOff,omitempty"`
 	// Events are those of these days, by when they begin.
 	Events []Event `json:"events"`
+	// Appointments are those of the home's own calendar, also some that are over.
+	Appointments []Appointment `json:"appointments"`
 	// Dates are the birthdays and other days to look forward to.
 	Dates []Date `json:"dates"`
 	// Colour is the home's own, and Picture where the app finds its picture; both may be empty.
@@ -355,7 +360,7 @@ func text(t opentodo.Task, field string) string {
 func (s *source) household(l Lists, now time.Time) *Household {
 	h := &Household{
 		ID: s.workspace.ID, Name: s.workspace.Name, OwnerID: s.workspace.OwnerID, Roles: s.roles(l),
-		Chores: []Chore{}, Completions: []Completion{}, Areas: []Area{}, Aisles: []Section{}, Shopping: []Item{}, Meals: []Meal{}, Mealtimes: []Section{}, Recipes: []Recipe{}, Lists: []List{}, Bought: []Bought{}, Events: []Event{}, Dates: []Date{}, Missing: []string{},
+		Chores: []Chore{}, Completions: []Completion{}, Areas: []Area{}, Aisles: []Section{}, Shopping: []Item{}, Meals: []Meal{}, Mealtimes: []Section{}, Recipes: []Recipe{}, Lists: []List{}, Bought: []Bought{}, Events: []Event{}, Appointments: []Appointment{}, Dates: []Date{}, Missing: []string{},
 	}
 	h.People, h.Outside = s.persons(l, h.Roles, now.Format(time.DateOnly))
 	for _, list := range []struct{ id, name string }{{l.Chores, "chores"}, {l.People, "people"}, {l.Shopping, "shopping"}, {l.Meals, "meals"}} {
@@ -372,6 +377,7 @@ func (s *source) household(l Lists, now time.Time) *Household {
 	s.addMeals(h, l, now)
 	s.addRecipes(h)
 	s.addCalendars(h)
+	s.addAppointments(h, l, now)
 	s.addDates(h, l, now)
 	h.Load = s.load(h, l, now)
 	return h
@@ -395,7 +401,7 @@ func (s *source) persons(l Lists, roles []Role, today string) (in []Person, outs
 	slices.SortStableFunc(entries, func(a, b opentodo.Task) int { return cmp.Compare(a.Position, b.Position) })
 	for _, t := range entries {
 		name := strings.TrimSpace(t.Title)
-		if t.DeletedAt != nil || t.CompletedAt != nil || t.ParentID != "" || name == "" || t.SectionID == l.Roles && l.Roles != "" || isDate(t, l) {
+		if t.DeletedAt != nil || t.CompletedAt != nil || t.ParentID != "" || name == "" || t.SectionID == l.Roles && l.Roles != "" || isDate(t, l) || isAppointment(t, l) {
 			continue
 		}
 		i := slices.IndexFunc(people, func(p Person) bool { return p.entry == "" && p.Account && p.ID == t.AssigneeID })

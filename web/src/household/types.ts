@@ -204,6 +204,20 @@ export interface CalendarEvent {
   to: string
 }
 
+/** Something in the home's own calendar. */
+export interface Appointment {
+  id: string
+  title: string
+  place?: string
+  /** The first one when it repeats. */
+  day: Day
+  /** As on a clock, `17:00`; missing for the whole day. */
+  time?: string
+  repeat?: Repeat
+  /** Whose it is; nobody named means everyone. */
+  people: string[]
+}
+
 /** A day to look forward to. */
 export interface HomeDate {
   id: string
@@ -244,6 +258,8 @@ export interface Household {
   calendarsOff?: boolean
   /** Those of these days. */
   events: CalendarEvent[]
+  /** The home's own calendar, also with some that are over. */
+  appointments: Appointment[]
   dates: HomeDate[]
   /** The home's own colour; one the app does not know is as none. */
   colour?: string

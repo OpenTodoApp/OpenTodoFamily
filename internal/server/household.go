@@ -16,6 +16,7 @@ import (
 func (s *Server) householdRoutes() {
 	s.handle("GET /api/household", helpersToo, s.readHousehold)
 	s.handle("GET /api/meals/{from}", signedIn, s.weekOfMeals)
+	s.handle("GET /api/calendar/{from}", signedIn, s.eventsFrom)
 	s.handle("GET /api/photos/{person}", helpersToo, s.photo)
 	s.handle("POST /api/actions", helpersToo, s.act)
 	s.handle("POST /api/undo", helpersToo, s.undo)
@@ -75,6 +76,17 @@ func (s *Server) weekOfMeals(w http.ResponseWriter, r *http.Request, v *visitor)
 		meals, err := s.home.WeekOfMeals(r.Context(), by, r.PathValue("from"))
 		if err == nil {
 			s.answer(w, http.StatusOK, map[string]any{"meals": meals})
+		}
+		return err
+	})
+}
+
+// eventsFrom gives six weeks of the home's calendars; the household only has those of these days.
+func (s *Server) eventsFrom(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	return s.asPerson(r.Context(), v, func(by household.Actor) error {
+		events, err := s.home.EventsFrom(r.Context(), by, r.PathValue("from"))
+		if err == nil {
+			s.answer(w, http.StatusOK, map[string]any{"events": events})
 		}
 		return err
 	})
@@ -146,6 +158,9 @@ type action struct {
 	Date     string `json:"date"`
 	Yearly   bool   `json:"yearly"`
 	Birthday bool   `json:"birthday"`
+	// Appointment is the id of one, and Plan what it says.
+	Appointment string                     `json:"appointment"`
+	Plan        household.AppointmentInput `json:"plan"`
 }
 
 var actionID = regexp.MustCompile(`^[A-Za-z0-9-]{8,64}$`)
@@ -157,6 +172,7 @@ var everyday = map[string]bool{
 	"addSection": true, "renameSection": true, "removeSection": true, "orderSections": true,
 	"setAway": true, "setMeal": true, "removeMeal": true, "setMeals": true, "addRecipe": true, "changeRecipe": true, "removeRecipe": true,
 	"addDate": true, "changeDate": true, "removeDate": true,
+	"addAppointment": true, "changeAppointment": true, "removeAppointment": true,
 }
 
 func (s *Server) do(ctx context.Context, by household.Actor, a action) (household.Undo, error) {
@@ -276,6 +292,12 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 		return h.ChangeDate(ctx, by, a.Date, date)
 	case "removeDate":
 		return h.RemoveDate(ctx, by, a.Date)
+	case "addAppointment":
+		return h.AddAppointment(ctx, by, a.ID, a.Plan)
+	case "changeAppointment":
+		return h.ChangeAppointment(ctx, by, a.ID, a.Appointment, a.Plan)
+	case "removeAppointment":
+		return h.RemoveAppointment(ctx, by, a.Appointment)
 	case "addPerson":
 		return h.AddPerson(ctx, by, a.ID, look)
 	case "changePerson":

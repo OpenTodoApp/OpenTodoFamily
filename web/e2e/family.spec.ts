@@ -8,6 +8,11 @@ const tablet = { width: 1180, height: 820 }
 /** On a phone the day is one line until it is opened. */
 const openDay = (page: Page) => page.getByRole('button', { name: 'The day', expanded: false }).first().click()
 
+const toCleaning = async (page: Page) => {
+  await page.getByRole('link', { name: 'Home' }).click()
+  await page.getByRole('link', { name: 'Cleaning' }).click()
+}
+
 test.describe('The day beside the chores', () => {
   const morning = async (page: Page, hour = 9, midweek = false) => {
     const at = new Date()
@@ -67,7 +72,7 @@ test.describe('The day beside the chores', () => {
     await open(page, 'sample=generations')
     await expect(group(page, 'Coming up').getByRole('listitem')).toHaveCount(1)
     await expect(group(page, 'Coming up')).toContainText('Vacuum the hall')
-    await page.getByRole('link', { name: 'Cleaning' }).click()
+    await toCleaning(page)
     await expect(group(page, 'Coming up')).toContainText('Shower')
     await expect(group(page, 'Coming up')).not.toContainText('Vacuum the hall')
   })
@@ -191,7 +196,7 @@ test.describe('The week at a glance', () => {
     await page.getByRole('button', { name: 'I’ll take something' }).click()
     await expect(page.getByRole('status')).toContainText('You offered to look after Pets')
     await expect(card(page)).toHaveCount(0)
-    await page.getByRole('link', { name: 'Cleaning' }).click()
+    await toCleaning(page)
     await page.getByRole('button', { name: /^Pets/ }).click()
     await expect(page.getByRole('dialog')).toContainText('Waiting for Luce to answer')
     await page.getByRole('button', { name: 'Never mind' }).click()
@@ -520,8 +525,8 @@ test.describe('Areas', () => {
     await open(page, 'sample=generations', 'cleaning')
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText([
       'Today',
+      'Calendar',
       'Lists',
-      'Cleaning',
       'Meals',
       'Home',
     ])
@@ -533,9 +538,9 @@ test.describe('Areas', () => {
     await expect(group(page, 'Done today')).toContainText('Hang the washing')
     await page.getByRole('button', { name: 'Undo' }).click()
     await expect(group(page, 'Yours today')).toContainText('Hang the washing')
-    await page.getByRole('link', { name: 'Cleaning' }).click()
+    await toCleaning(page)
     await expect(due.getByRole('listitem')).toHaveCount(3)
-    await page.getByRole('link', { name: 'Home' }).click()
+    await page.getByRole('navigation').getByRole('link', { name: 'Home' }).click()
     await expect(page.getByRole('heading', { name: 'Rooms and areas' })).toHaveCount(0)
   })
 
@@ -740,7 +745,7 @@ test.describe('People', () => {
     await expect(page.getByRole('button', { name: /^Mia Small hands/ })).toBeVisible()
     await expect(page.getByRole('button', { name: /Luce/ })).toHaveCount(0)
     await expect(page.getByRole('button', { name: /^Mia’s birthday/ })).toBeVisible()
-    await page.getByRole('link', { name: 'Cleaning' }).click()
+    await toCleaning(page)
     await expect(page.getByRole('button', { name: /^Pets/ }).getByRole('img', { name: 'Mia' })).toBeVisible()
   })
 })
@@ -1133,7 +1138,17 @@ for (const [kind, viewport, shared] of [
     test.describe(`Everyone can use it: ${kind}, ${colorScheme}`, () => {
       test.use({ viewport, colorScheme, contextOptions: { reducedMotion: 'reduce' } })
       for (const sample of ['generations', 'crowd'])
-        for (const screen of ['today', 'lists', 'cleaning', 'meals', 'meals/recipes', 'home', 'settings'])
+        for (const screen of [
+          'today',
+          'calendar',
+          'calendar/month',
+          'lists',
+          'cleaning',
+          'meals',
+          'meals/recipes',
+          'home',
+          'settings',
+        ])
           test(`${sample} ${screen}`, async ({ page }) => {
             await open(page, `sample=${sample}&shared=${shared}`, screen)
             await page.getByRole('heading', { level: 1 }).waitFor()

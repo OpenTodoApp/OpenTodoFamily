@@ -78,14 +78,21 @@ func (s *source) addCalendars(h *Household) {
 		h.Calendars = append(h.Calendars, calendar)
 	}
 	slices.SortStableFunc(h.Calendars, func(a, b Calendar) int { return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) })
-	for _, e := range s.events {
+	h.Events = h.eventsIn(s.events)
+}
+
+// eventsIn are those in the home's calendars, by when they begin.
+func (h *Household) eventsIn(events []opentodo.Event) []Event {
+	list := []Event{}
+	for _, e := range events {
 		title := strings.Join(strings.Fields(e.Summary), " ")
 		if title == "" || h.calendar(e.SubscriptionID) == nil {
 			continue
 		}
-		h.Events = append(h.Events, Event{e.ID, e.SubscriptionID, title, strings.Join(strings.Fields(e.Location), " "), moment(e.Start, e.AllDay), moment(e.End, e.AllDay)})
+		list = append(list, Event{e.ID, e.SubscriptionID, title, strings.Join(strings.Fields(e.Location), " "), moment(e.Start, e.AllDay), moment(e.End, e.AllDay)})
 	}
-	slices.SortStableFunc(h.Events, func(a, b Event) int { return strings.Compare(a.From, b.From) })
+	slices.SortStableFunc(list, func(a, b Event) int { return strings.Compare(a.From, b.From) })
+	return list
 }
 
 func moment(w opentodo.When, allDay bool) string {

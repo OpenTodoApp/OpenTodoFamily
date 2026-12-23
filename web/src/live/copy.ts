@@ -20,7 +20,7 @@ export interface Copy {
 
 const key = 'family-home'
 /** Goes up when a household looks different. The actions in `waiting` only ever grow, as the server takes old ones too. */
-const version = 9
+const version = 10
 
 /** Storage may be full, forbidden or hold something old; the app then works while it stays open. */
 export function readCopy(): Copy | undefined {

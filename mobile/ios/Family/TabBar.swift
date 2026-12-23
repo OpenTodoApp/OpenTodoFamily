@@ -23,7 +23,7 @@ struct Places: Equatable {
         var ink: UIColor
     }
 
-    static let symbols = ["today": "sun.max", "lists": "checklist", "cleaning": "bubbles.and.sparkles", "meals": "frying.pan",
+    static let symbols = ["today": "sun.max", "calendar": "calendar", "lists": "checklist", "cleaning": "bubbles.and.sparkles", "meals": "frying.pan",
                           "home": "house"]
 
     /// The page's word, checked: places it names with a short id and label, colours as `#rrggbb`.

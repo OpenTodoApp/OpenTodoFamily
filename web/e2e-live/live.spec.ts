@@ -61,6 +61,10 @@ async function enter(
   if (shared) await share(page)
   return page
 }
+async function toCleaning(page: Page) {
+  await page.getByRole('link', { name: 'Home' }).click()
+  await page.getByRole('link', { name: 'Cleaning' }).click()
+}
 async function addChore(page: Page, name: string, who?: string) {
   await page.getByRole('button', { name: 'New chore' }).click()
   await page.getByLabel('What?').fill(name)
@@ -406,6 +410,34 @@ test('meals: chosen in the kitchen, cooked from a recipe written in OpenTodo', a
     const at = tasks.find((x) => x.title === 'Apple')!.section_id
     expect(sections.find((x) => x.id === at)!.name).toBe('Snack')
   }).toPass()
+})
+
+test('an appointment: written on a phone, moved in the kitchen', async ({ browser, home }) => {
+  const aris = await enter(browser, home, home.ari)
+  const kitchen = await enter(browser, home, home.sam, tablet, true)
+  for (const page of [aris, kitchen]) await page.goto(`${home.url}/#/calendar`)
+  await aris.getByRole('button', { name: 'New appointment', exact: true }).click()
+  const sheet = (page: Page) => page.getByRole('dialog')
+  await sheet(aris).getByLabel('What?').fill('Train')
+  await sheet(aris).getByRole('button', { name: 'Ari' }).click()
+  await sheet(aris).getByLabel('Time').fill('18:15')
+  await sheet(aris).getByRole('button', { name: 'Someone drops off or picks up' }).click()
+  await sheet(aris).getByRole('group', { name: 'Who drops off?' }).getByRole('button', { name: 'Sam' }).click()
+  await sheet(aris).getByRole('button', { name: 'Add' }).click()
+  const train = (page: Page) => page.getByRole('main').getByRole('button', { name: /Train/ })
+  await expect(train(kitchen)).toContainText(/18:15[^]*Sam drops off/, { timeout: 15_000 })
+  await train(kitchen).click()
+  await sheet(kitchen).getByLabel('Time').fill('19:00')
+  await sheet(kitchen).getByRole('button', { name: 'Save' }).click()
+  await expect(train(aris)).toContainText('19:00', { timeout: 15_000 })
+  const { tasks } = await home.ari.call<{ tasks: { title: string; due: { time?: string } }[] }>('GET', '/tasks')
+  expect(tasks.find((x) => x.title === 'Train')!.due.time).toBe('19:00')
+  await train(aris).click()
+  await sheet(aris).getByRole('button', { name: 'Remove' }).click()
+  await expect(train(kitchen)).toHaveCount(0, { timeout: 15_000 })
+  await aris.goto(`${home.url}/#/today`)
+  await expect(aris.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
+  await expect(aris.getByText(/Drop off Ari/)).toHaveCount(0)
 })
 
 test('calendars: added on a phone, seen in the kitchen', async ({ browser, home }) => {
@@ -787,14 +819,14 @@ test('a role made for one person limits them and the tablet, and nobody else', a
   await audit(aris)
   await aris.getByRole('group', { name: 'Role' }).getByRole('button', { name: 'None' }).click()
   await aris.getByRole('button', { name: 'Close' }).click()
-  await sams.getByRole('link', { name: 'Home' }).click()
+  await sams.getByRole('navigation').getByRole('link', { name: 'Home' }).click()
   await expect(sams.getByRole('button', { name: 'Add', exact: true })).toBeVisible()
 })
 
 test('a cleaning plan on two phones, done in turns', async ({ browser, home }) => {
   const sams = await enter(browser, home, home.sam)
   const aris = await enter(browser, home, home.ari)
-  for (const page of [sams, aris]) await page.getByRole('link', { name: 'Cleaning' }).click()
+  for (const page of [sams, aris]) await toCleaning(page)
   await aris.getByRole('button', { name: 'Make the cleaning plan' }).click()
   const sheet = aris.getByRole('dialog')
   for (const room of ['Kitchen', 'Bathroom']) await sheet.getByRole('button', { name: room, exact: true }).click()
@@ -823,7 +855,7 @@ test('a cleaning plan on two phones, done in turns', async ({ browser, home }) =
 test('a week each, set on one phone, kept by the server and seen on the other', async ({ browser, home }) => {
   const sams = await enter(browser, home, home.sam)
   const aris = await enter(browser, home, home.ari)
-  await aris.getByRole('link', { name: 'Cleaning' }).click()
+  await toCleaning(aris)
   await aris.getByRole('button', { name: 'Make the cleaning plan' }).click()
   const sheet = aris.getByRole('dialog')
   await sheet.getByRole('button', { name: 'Bathroom', exact: true }).click()
@@ -839,7 +871,7 @@ test('a week each, set on one phone, kept by the server and seen on the other', 
 
   await sams.reload()
   await expect(sams.getByRole('status').filter({ hasText: 'This week it’s yours: Bathroom' })).toBeVisible()
-  await sams.getByRole('link', { name: 'Cleaning' }).click()
+  await toCleaning(sams)
   await sams.getByRole('button', { name: /^Bathroom/ }).click()
   await expect(sams.getByRole('dialog')).toContainText('This week Sam, then Ari')
   await aris.reload()

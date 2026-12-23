@@ -43,8 +43,9 @@
   present that only you can see.
 - **Meals.** Plan the week with the mealtimes your home has, move or clear a day at once, and have a good week again. Say
   who cooks, keep your recipes, and put their ingredients on the shopping list.
-- **Calendars.** "15:30 · Dentist", with Bo's face, where everyone looks. Read only, and it needs OpenTodo 1.21.1
-  or later.
+- **Calendar.** "Saturday 9:00 · Boiler check", "Sam's climbing, every Friday": the home writes it down once, and says
+  who drops off and who picks up if someone needs a lift. It also shows calendars from elsewhere, read only, with OpenTodo
+  1.21.1 or later.
 - **Cleaning.** Choose your rooms, and the app proposes what to clean and how often, spreads the first days and remembers
   when the shower was last done. Who looks after a room has its chores, alone or in turns.
 - **Dates.** "Luce's birthday, turns 8 · In 12 days". A week before, your phone reminds you of the present, and the list

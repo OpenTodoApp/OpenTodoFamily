@@ -3,8 +3,16 @@ import { dayOf } from '../household/days'
 import { sectionsOf } from '../household/sections'
 import { itemKey } from '../household/shopping'
 import { listeners, type HouseholdStore } from '../household/store'
-import { newId, type AddCalendar, type Admit, type Invite, type Share, type WeekOfMeals } from '../app/context'
-import type { Chore, Household, Meal } from '../household/types'
+import {
+  newId,
+  type AddCalendar,
+  type Admit,
+  type EventsFrom,
+  type Invite,
+  type Share,
+  type WeekOfMeals,
+} from '../app/context'
+import type { CalendarEvent, Chore, Household, Meal } from '../household/types'
 import { received, Refused, type Call, type Sent } from './api'
 import type { Kept, KeptAction } from './copy'
 
@@ -26,6 +34,7 @@ export interface RemoteStore extends HouseholdStore {
   invite: Invite
   addCalendar: AddCalendar
   weekOfMeals: WeekOfMeals
+  eventsFrom: EventsFrom
 }
 
 export interface Start {
@@ -91,7 +100,19 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
   }
   const rename = (action: Action): Action => {
     const copy = { ...action } as Record<string, unknown>
-    for (const field of ['chore', 'area', 'item', 'person', 'section', 'role', 'list', 'recipe', 'mealtime', 'date']) {
+    for (const field of [
+      'chore',
+      'area',
+      'item',
+      'person',
+      'section',
+      'role',
+      'list',
+      'recipe',
+      'mealtime',
+      'date',
+      'appointment',
+    ]) {
       const id = named.get(copy[field] as string)
       if (id) copy[field] = id
     }
@@ -103,6 +124,10 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
       copy.input = { ...action.input, holderId: holderId && now(holderId), areaId: areaId && now(areaId), turns: turns?.map(now) } // prettier-ignore
     }
     if (action.type === 'setRides') copy.rides = action.rides.map((r) => ({ ...r, person: r.person && now(r.person) }))
+    if (action.type === 'addAppointment' || action.type === 'changeAppointment') {
+      const { people, rides } = action.plan
+      copy.plan = { ...action.plan, people: people.map(now), rides: rides.map((r) => ({ ...r, person: r.person && now(r.person) })) } // prettier-ignore
+    }
     if (action.type === 'addRooms') copy.rooms = action.rooms.map((r) => ({ ...r, holderIds: r.holderIds.map(now) }))
     if (action.type === 'setMeals')
       copy.meals = action.meals.map((m) => ({ ...m, mealtime: now(m.mealtime), person: m.person && now(m.person) }))
@@ -124,7 +149,7 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
     if (action.type === 'addToList')
       match((h) => h.lists.find((l) => l.id === action.list)?.items ?? [], (i) => itemKey(i.name)) // prettier-ignore
     if (action.type === 'addSection') match((h) => sectionsOf(h, action.list) ?? [], (s) => s.name) // prettier-ignore
-    if (action.type === 'addChore' || action.type === 'setRides') match((h) => h.chores, (c) => c.title) // prettier-ignore
+    if (action.type === 'addChore' || action.type === 'setRides' || action.type === 'addAppointment' || action.type === 'changeAppointment') match((h) => h.chores, (c) => c.title) // prettier-ignore
     if (action.type === 'addRooms') {
       match((h) => h.areas, (a) => a.name) // prettier-ignore
       // Two rooms have a floor each.
@@ -134,6 +159,7 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
     if (action.type === 'addRole') match((h) => h.roles, (r) => r.name) // prettier-ignore
     if (action.type === 'addRecipe') match((h) => h.recipes, (r) => r.name) // prettier-ignore
     if (action.type === 'addDate') match((h) => h.dates, (d) => `${d.name} ${d.day}`) // prettier-ignore
+    if (action.type === 'addAppointment') match((h) => h.appointments, (a) => `${a.title} ${a.day} ${a.time}`) // prettier-ignore
     if (action.type === 'addPerson') match((h) => h.people, (p) => p.name) // prettier-ignore
   }
 
@@ -275,6 +301,7 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
       }
     },
     weekOfMeals: async (from) => (await call<{ meals: Meal[] }>('GET', `/meals/${from}`)).meals,
+    eventsFrom: async (from) => (await call<{ events: CalendarEvent[] }>('GET', `/calendar/${from}`)).events,
     invite: (proof) => call('POST', '/people/invite', proof),
     act: (action, by) => {
       const next = apply(shown, rename(action), by).household

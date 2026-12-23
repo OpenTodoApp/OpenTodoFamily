@@ -1,9 +1,9 @@
-import { MonitorSmartphone, Plus, Settings, Tablet } from 'lucide-react'
+import { BrushCleaning, ChevronRight, MonitorSmartphone, Plus, Settings, Tablet } from 'lucide-react'
 import { useState } from 'react'
 import type { Person } from '../household/types'
 import { useMessages } from '../i18n'
 import { Face } from '../ui/Face'
-import { quiet, Section } from '../ui/layout'
+import { CardList, quiet, Row, Section } from '../ui/layout'
 import { useSession } from './context'
 import { Gone } from './Gone'
 import { AddPerson } from './AddPerson'
@@ -78,6 +78,16 @@ export function Home() {
         <Gone list="people" />
       </div>
       <div className="flex flex-col gap-8">
+        <CardList>
+          <li>
+            <Row
+              href="#/cleaning"
+              start={<BrushCleaning aria-hidden className="size-5 shrink-0 text-soft" strokeWidth={1.75} />}
+              title={t.cleaning}
+              end={<ChevronRight aria-hidden className="size-4 shrink-0 text-soft" strokeWidth={1.75} />}
+            />
+          </li>
+        </CardList>
         <Dates />
         {!shared && (
           <a href="#/settings" className={`-mt-4 ${quiet}`}>
