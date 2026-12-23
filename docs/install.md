@@ -86,8 +86,8 @@ sha256sum -c --ignore-missing SHA256SUMS && chmod +x opentodofamily-linux-amd64
 OTF_DATA_DIR=./data OTF_PUBLIC_URL=http://192.168.1.10:8080 TZ=Europe/Rome ./opentodofamily-linux-amd64
 ```
 
-The code to connect it is in what it prints. The [settings](server.md#settings) are the same; to update, replace the
-file and start it again.
+The code to connect it is in what it prints. The [settings](server.md#settings) are the same. To update, download the new file beside it, check it, stop the server,
+move the new file in its place and start it again.
 
 ## With an OpenTodo you already have
 

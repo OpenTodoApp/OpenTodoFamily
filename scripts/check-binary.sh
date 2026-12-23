@@ -10,6 +10,7 @@ server=$!
 trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; rm -rf "$data"' EXIT
 for _ in $(seq 30); do
   "$bin" healthcheck 2>/dev/null && echo "$(basename "$bin"): starts" && exit 0
+  kill -0 "$server" 2>/dev/null || break
   sleep 1
 done
 cat "$data/log"
