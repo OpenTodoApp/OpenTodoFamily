@@ -146,6 +146,8 @@ export interface Area {
     /** The other one asked to take it, and whoever holds it answers. */
     offered?: boolean
   }
+  /** Which of the two homes it is in; missing for both. */
+  home?: Which
   /** In turns week by week: its people in turn order, turned so that whose week it is follows from the date. */
   weekly?: string[]
 }
@@ -267,6 +269,8 @@ export interface Household {
   people: Person[]
   /** The two homes, when someone turned them on; missing for everyone else. */
   homes?: Homes
+  /** Which of the two a shared screen is in, or both; missing on a person's own device, which goes where they go. */
+  here?: Which | 'both'
   outside: Outsider[]
   /** Whether whoever asks may invite others. */
   canInvite: boolean

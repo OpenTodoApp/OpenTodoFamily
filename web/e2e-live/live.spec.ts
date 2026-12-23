@@ -491,7 +491,30 @@ test('two homes: turned on, a person given both, and another name', async ({ bro
   await aris.getByLabel('First home').fill('Mill')
   await aris.getByRole('button', { name: 'Save' }).click()
   await expect(sams.getByRole('region', { name: 'Mill' })).toContainText(/Sam until/, { timeout: 15_000 })
+  // A room by the river: what there is to do in it is nothing to Sam, who is at the mill this week.
+  const act = (page: Page, action: object) =>
+    page.evaluate(
+      (a) => fetch('/api/actions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(a) }).then((r) => r.json()), // prettier-ignore
+      action,
+    )
+  const made = await act(aris, { type: 'addRooms', id: crypto.randomUUID(), rooms: [{ name: 'Boat house', holderIds: [], chores: [{ title: 'Dry the ropes', day: await aris.evaluate(() => new Date().toLocaleDateString('sv')), repeat: null }] }] }) // prettier-ignore
+  await at(sams, 'today')
+  await expect(sams.getByText('Dry the ropes')).toBeVisible({ timeout: 15_000 })
+  const household = made.household ?? made
+  const room = household.areas.find((a: { name: string }) => a.name === 'Boat house').id
+  await act(aris, {
+    type: 'changeArea',
+    id: crypto.randomUUID(),
+    area: room,
+    name: 'Boat house',
+    includes: '',
+    home: 'b',
+  })
+  await expect(sams.getByText('Dry the ropes')).toHaveCount(0, { timeout: 15_000 })
+  await act(aris, { type: 'removeArea', id: crypto.randomUUID(), area: room, chores: true })
   // The other tests have one home.
+  await at(sams, 'home')
+  await at(aris, 'settings')
   await aris.getByRole('checkbox', { name: /two homes/ }).uncheck()
   await expect(sams.getByRole('region', { name: 'Mill' })).toHaveCount(0, { timeout: 15_000 })
 })

@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { samples } from '../demo/samples'
 import { apply } from './actions'
+import { dayFor } from './chores'
 import { addDays } from './days'
-import { flip, goesOn, homeOn, inHome, movesOn, putOn, rhythmOf, rhythms, setHomes, setStay } from './homes'
+import { flip, goesOn, inHome, movesOn, putOn, rhythmOf, rhythms, setHomes, setStay } from './homes'
+import { homeOn } from './stays'
+import { askedToday } from './suggest'
+import { settle } from './turns'
 import type { Stay } from './types'
 
 const monday = '2026-12-21'
@@ -55,7 +59,7 @@ describe('two homes', () => {
 
   it('say who goes where, and until when', () => {
     const h = { ...samples.flatmates(monday, 'en'), homes: { a: 'Hill', b: 'River' } }
-    const sam = setStay(setStay(h, 'sam', weeks).household, 'ari', { home: 'a' }).household
+    const sam = setStay(setStay(h, 'sam', weeks, monday).household, 'ari', { home: 'a' }, monday).household
     expect(inHome(sam, 'a', monday).map((p) => p.id)).toEqual(['ari', 'sam'])
     expect(movesOn(sam, addDays(monday, 7)).map((m) => [m.to, m.people.map((p) => p.id)])).toEqual([['b', ['sam']]])
     expect(movesOn(sam, addDays(monday, 3))).toEqual([])
@@ -66,8 +70,8 @@ describe('two homes', () => {
   it('go away and come back with one Undo', () => {
     const by = { me: 'ari', now: Date.now() }
     const h = samples.flatmates(monday, 'en')
-    expect(setStay(h, 'sam', weeks).household).toBe(h)
-    expect(setHomes(h, { a: 'Hill', b: ' ' }).household).toBe(h)
+    expect(setStay(h, 'sam', weeks, monday).household).toBe(h)
+    expect(setHomes(h, { a: 'Hill', b: ' ' }, monday).household).toBe(h)
     const on = apply(h, { id: '1', type: 'setHomes', homes: { a: 'Hill', b: 'River' } }, by).household
     const stay = apply(on, { id: '2', type: 'setStay', person: 'sam', stay: weeks }, by)
     expect(stay.household.people.find((p) => p.id === 'sam')?.stay).toEqual(weeks)
@@ -77,5 +81,46 @@ describe('two homes', () => {
     expect(off.household.people.some((p) => p.stay)).toBe(false)
     expect(off.undo(off.household).homes).toEqual({ a: 'Hill', b: 'River' })
     expect(off.undo(off.household).people.find((p) => p.id === 'sam')?.stay).toEqual(weeks)
+  })
+
+  it('a room is in one of them, and its chores are for whoever is there', () => {
+    const by = { me: 'ari', now: new Date(`${monday}T09:00:00`).getTime() }
+    const base = samples.flatmates(monday, 'en')
+    const chore = { day: monday, repeat: { days: 1, from: 'fixed' as const }, areaId: 'bath' }
+    const chores = [
+      { ...chore, id: 'mirror', title: 'Mirror', holderId: 'sam' },
+      { ...chore, id: 'floor', title: 'Floor', holderId: 'sam', turns: ['sam', 'ari'] },
+      { ...chore, id: 'free', title: 'Free', holderId: null },
+      { ...chore, id: 'mail', title: 'Mail', holderId: 'sam', areaId: undefined },
+    ]
+    const h = setStay({ ...base, chores, homes: { a: 'Hill', b: 'River' } }, 'sam', weeks, monday).household
+    const seen = (x: typeof h, id: string, day = monday) => {
+      const { mine, anyones, others } = dayFor(x, id, day)
+      return [mine, anyones, others].map((list) => list.map((c) => c.id).join(',')).join(' | ')
+    }
+    expect(seen(h, 'sam')).toBe('mirror,floor,mail | free | ')
+    const moved = apply(h, { id: '1', type: 'changeArea', area: 'bath', name: 'Bath', includes: '', home: 'b' }, by)
+    // Sam is on the hill: the room by the river is nothing to Sam today, and the turn is Ari's.
+    expect(seen(moved.household, 'sam')).toBe('mail |  | ')
+    expect(seen(moved.household, 'ari')).toBe('floor | mirror,free | mail')
+    expect(seen(moved.undo(moved.household), 'sam')).toBe('mirror,floor,mail | free | ')
+    // Another look, a week later: Sam is there.
+    expect(seen(settle(moved.household, addDays(monday, 7)), 'sam', addDays(monday, 7))).toBe(
+      'mirror,floor,mail | free | ',
+    )
+    // A shared screen shows its own home, or both.
+    expect(seen({ ...moved.household, here: 'a' }, 'ari')).toBe(' |  | mail')
+    expect(seen({ ...moved.household, here: 'both' }, 'sam')).toBe('mail | mirror,free | floor')
+    // Whoever lives in one for good was given the other's chores on purpose.
+    const fixed = setStay(moved.household, 'sam', { home: 'a' }, monday).household
+    expect(seen(fixed, 'sam')).toBe('mirror,floor,mail |  | ')
+    // Free chores are offered to those who are there.
+    const midday = new Date(`${monday}T13:00:00`).getTime()
+    expect(askedToday(moved.household, monday, midday).get('free')).toBe('ari')
+    // With one home again, nothing of it is left.
+    const off = apply(moved.household, { id: '2', type: 'setHomes', homes: null }, by)
+    expect(seen(off.household, 'sam')).toBe('mirror,floor,mail | free | ')
+    expect(off.household.areas.some((a) => a.home)).toBe(false)
+    expect(seen(off.undo(off.household), 'sam')).toBe('mail |  | ')
   })
 })

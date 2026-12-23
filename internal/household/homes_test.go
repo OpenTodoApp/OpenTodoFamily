@@ -1,8 +1,10 @@
 package household
 
 import (
+	"cmp"
 	"errors"
 	"reflect"
+	"strconv"
 	"testing"
 )
 
@@ -111,5 +113,87 @@ func TestTwoHomes(t *testing.T) {
 	f.ok(on(ctx, f.ari))
 	if f.read().Homes != nil {
 		t.Error("still two homes")
+	}
+}
+
+func TestWhereSomeoneIs(t *testing.T) {
+	for _, c := range []struct {
+		stay *Stay
+		want string // from 2026-12-20, a day before the rhythm begins
+	}{
+		{nil, "--------"},
+		{&Stay{Home: "b"}, "bbbbbbbb"},
+		{&Stay{From: "2026-12-21", First: "a", Runs: []int{2, 2, 3, 2, 2, 3}}, "baabbaaa"},
+		{&Stay{From: "2026-12-21", First: "a", Runs: []int{7, 7}, Changes: []StayChange{{"2026-12-22", "2026-12-23", "b"}}}, "babbaaaa"},
+		{&Stay{Changes: []StayChange{{"2026-12-21", "2026-12-21", "b"}}}, "-b------"},
+	} {
+		got := ""
+		for i := range len(c.want) {
+			got += cmp.Or(c.stay.homeOn("2026-12-"+strconv.Itoa(20+i)), "-")
+		}
+		if got != c.want {
+			t.Errorf("%+v: %s, not %s", c.stay, got, c.want)
+		}
+	}
+}
+
+func TestRoomsOfTwoHomes(t *testing.T) {
+	f := setUp(t)
+	sam, now := f.sam.ID, day(0)
+	daily := &Repeat{Days: 1, From: "fixed"}
+	hill, river := "a", "b"
+	f.must(f.home.AddRooms(ctx, f.ari, f.key(), []Room{{Name: "Bath", HolderIDs: []string{}}}))
+	bath := f.read().Areas[0].ID
+	change := func(home *string) (Undo, error) { return f.home.ChangeArea(ctx, f.ari, bath, "Bath", "Tiles", home) }
+	if _, err := change(&hill); !errors.Is(err, errMissing) {
+		t.Error("one home, and still:", err)
+	}
+	f.add(ChoreInput{Title: "Mirror", AreaID: bath, HolderID: &sam, Repeat: daily})
+	f.add(ChoreInput{Title: "Floor", AreaID: bath, Repeat: daily, Turns: []string{sam, f.ari.ID}})
+	f.add(ChoreInput{Title: "Mail", HolderID: &sam, Repeat: daily})
+	there := func(mirror, floor string) {
+		f.Helper()
+		f.want("Mirror", now+mirror)
+		f.want("Floor", now+floor)
+		f.want("Mail", now+" Sam")
+	}
+
+	f.must(f.home.SetHomes(ctx, f.ari, &Homes{"Hill", "River"}))
+	f.must(f.home.SetStay(ctx, f.sam, sam, Stay{From: now, First: "a", Runs: []int{7, 7}}))
+	there(" Sam", " Sam")
+
+	// The room is in the home where Sam is not: whoever is there does it.
+	undo := f.must(change(&river))
+	there(" Sam, today anyone", " Sam, today Ari")
+	f.ok(undo(ctx, f.ari))
+	there(" Sam", " Sam")
+	f.must(change(&river))
+	f.must(f.home.SetHomes(ctx, f.ari, &Homes{"Hill", "Lake"}))
+	there(" Sam, today anyone", " Sam, today Ari")
+	f.must(f.home.ChangeArea(ctx, f.ari, bath, "Bath", "Tiles and tub", nil))
+	if got := f.read().Areas[0].Home; got != "b" {
+		t.Errorf("after another name and other words: %q", got)
+	}
+
+	// Sam goes there, once or for good.
+	undo = f.must(f.home.SetStay(ctx, f.sam, sam, Stay{From: now, First: "a", Runs: []int{7, 7}, Changes: []StayChange{{now, now, "b"}}}))
+	there(" Sam", " Sam")
+	f.ok(undo(ctx, f.sam))
+	there(" Sam, today anyone", " Sam, today Ari")
+	f.must(f.home.SetStay(ctx, f.sam, sam, Stay{Home: "a"})) // given on purpose
+	there(" Sam", " Sam")
+	f.must(f.home.SetStay(ctx, f.sam, sam, Stay{From: now, First: "a", Runs: []int{7, 7}}))
+
+	// One home again, and two.
+	undo = f.must(f.home.SetHomes(ctx, f.ari, nil))
+	there(" Sam", " Sam")
+	f.must(f.home.ChangeArea(ctx, f.ari, bath, "Bath", "Tiles", nil))
+	f.ok(undo(ctx, f.ari))
+	there(" Sam, today anyone", " Sam, today Ari")
+	helper := f.ari
+	helper.Helper = f.bo
+	seen, err := f.home.Read(ctx, helper)
+	if f.ok(err); seen.Areas[0].Home != "" {
+		t.Error("a helper's link says where the room is")
 	}
 }

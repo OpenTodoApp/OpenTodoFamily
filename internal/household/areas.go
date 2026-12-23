@@ -33,6 +33,14 @@ func (m *Home) writeArea(ctx context.Context, by Actor, v *view, a *Area) error 
 	if v.lists.Turns != "" {
 		fields[v.lists.Turns] = orNull(v.names(a.Weekly))
 	}
+	if v.Homes != nil && a.Home != "" {
+		if err := m.field(ctx, by, v, &v.lists.Home, v.lists.Chores, say(v.lists.Lang).home); err != nil {
+			return err
+		}
+	}
+	if v.Homes != nil && v.lists.Home != "" { // with one home, what is there stays for when there are two again
+		fields[v.lists.Home] = orNull(v.Homes.name(a.Home))
+	}
 	p := map[string]any{"title": a.Name, "description": a.Includes, "fields": fields}
 	if a.entry != "" {
 		_, err := by.Caller.PatchTask(ctx, a.entry, p)
@@ -79,8 +87,8 @@ func (m *Home) onArea(ctx context.Context, by Actor, areaID string, change func(
 	}, nil
 }
 
-// ChangeArea renames an area and says what it includes.
-func (m *Home) ChangeArea(ctx context.Context, by Actor, areaID, name, includes string) (Undo, error) {
+// ChangeArea renames an area, says what it includes and, unless home is nil, in which of two homes it is.
+func (m *Home) ChangeArea(ctx context.Context, by Actor, areaID, name, includes string, home *string) (Undo, error) {
 	name, err := checkName(name)
 	if err != nil {
 		return nil, err
@@ -89,6 +97,7 @@ func (m *Home) ChangeArea(ctx context.Context, by Actor, areaID, name, includes 
 		_, err := by.Caller.PatchSection(ctx, areaID, map[string]any{"name": to})
 		return gone(err)
 	}
+	moved := false
 	old := ""
 	undo, err := m.onArea(ctx, by, areaID, func(v *view, a *Area) error {
 		if !v.may(by, mayChores) {
@@ -98,13 +107,29 @@ func (m *Home) ChangeArea(ctx context.Context, by Actor, areaID, name, includes 
 			return errNameTaken
 		}
 		old, a.Name, a.Includes = a.Name, name, strings.TrimSpace(includes)
+		if home != nil && *home != a.Home {
+			if v.Homes == nil || *home != "" && !isHome(*home) {
+				return errMissing
+			}
+			moved, a.Home = true, *home
+		}
 		if old == name {
 			return nil
 		}
 		return rename(ctx, by, name)
 	})
-	if err != nil || old == name {
+	if err != nil {
 		return undo, err
+	}
+	if moved {
+		if err := m.settleSoon(ctx, by); err != nil {
+			return nil, err
+		}
+		write := undo
+		undo = func(ctx context.Context, by Actor) error { return errors.Join(write(ctx, by), m.settleSoon(ctx, by)) }
+	}
+	if old == name {
+		return undo, nil
 	}
 	return func(ctx context.Context, by Actor) error {
 		return errors.Join(rename(ctx, by, old), undo(ctx, by))

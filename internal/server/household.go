@@ -161,6 +161,8 @@ type action struct {
 	// Homes is nil to have one home again, and Stay is where someone lives.
 	Homes *household.Homes `json:"homes"`
 	Stay  household.Stay   `json:"stay"`
+	// Home is where a room is, "a" or "b", or empty for both; nil leaves it.
+	Home *string `json:"home"`
 	// Appointment is the id of one, and Plan what it says.
 	Appointment string                     `json:"appointment"`
 	Plan        household.AppointmentInput `json:"plan"`
@@ -221,7 +223,7 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 	case "addRooms":
 		return h.AddRooms(ctx, by, a.ID, a.Rooms)
 	case "changeArea":
-		return h.ChangeArea(ctx, by, a.Area, a.Name, a.Includes)
+		return h.ChangeArea(ctx, by, a.Area, a.Name, a.Includes, a.Home)
 	case "removeArea":
 		return h.RemoveArea(ctx, by, a.Area, a.Chores)
 	case "hold":

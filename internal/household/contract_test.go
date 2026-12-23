@@ -386,7 +386,7 @@ func TestHousehold(t *testing.T) {
 			return nil
 		}
 		id := area().ID
-		f.must(f.home.ChangeArea(ctx, f.ari, id, "Kitchen", "Dishes, hob"))
+		f.must(f.home.ChangeArea(ctx, f.ari, id, "Kitchen", "Dishes, hob", nil))
 		if _, err := f.home.AddRooms(ctx, f.ari, f.key(), []Room{{Name: "Hall"}, {Name: "hall"}}); err != errNameTaken {
 			f.Error(err)
 		}
@@ -420,7 +420,7 @@ func TestHousehold(t *testing.T) {
 			f.Errorf("%+v", a)
 		}
 		f.must(f.home.TakeBack(ctx, f.ari, id))
-		f.must(f.home.ChangeArea(ctx, f.ari, id, "Cooking", "Meals"))
+		f.must(f.home.ChangeArea(ctx, f.ari, id, "Cooking", "Meals", nil))
 		i := slices.IndexFunc(f.read().Areas, func(a Area) bool { return a.Name == "Cooking" })
 		if i < 0 || len(f.read().Areas[i].HolderIDs) != 2 {
 			f.Error("renaming lost the holders")
@@ -556,7 +556,7 @@ func TestHousehold(t *testing.T) {
 		nobody(try(f.home.ChangeChore(ctx, f.sam, chore, ChoreInput{Title: "X", Day: now})))
 		nobody(try(f.home.RemoveChore(ctx, f.sam, chore)))
 		nobody(try(f.home.AddRooms(ctx, f.sam, f.key(), []Room{{Name: "X"}})))
-		nobody(try(f.home.ChangeArea(ctx, f.sam, area, "X", "")))
+		nobody(try(f.home.ChangeArea(ctx, f.sam, area, "X", "", nil)))
 		nobody(try(f.home.RemoveArea(ctx, f.sam, area, false)))
 		nobody(try(f.home.Hold(ctx, f.sam, area, ari, true)))
 		nobody(try(f.home.AddPerson(ctx, f.sam, f.key(), PersonInput{Name: "X"})))
