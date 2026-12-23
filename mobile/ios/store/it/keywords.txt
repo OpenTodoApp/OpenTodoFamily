@@ -1,1 +1,1 @@
-faccende,spesa,famiglia,casa,pasti,liste,cucina,condivisa,self-hosted
+faccende,calendario,spesa,famiglia,casa,pasti,liste,coinquilini,cucina,self-hosted

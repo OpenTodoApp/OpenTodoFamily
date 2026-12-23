@@ -1,13 +1,17 @@
-OpenTodoFamily è un’app semplice per chi vive insieme: faccende, spesa, liste, pasti e la settimana, condivisi da tutta la casa.
+OpenTodoFamily è un'app tranquilla per chi vive insieme: faccende, calendario, spesa, pasti e liste, per tutta la casa. Coppie, coinquilini, famiglie, nonni: nessuno deve tenere tutto a mente da solo.
 
-• Oggi: cosa tocca a te, cosa è di chiunque, cosa c’è più tardi. Una faccenda si prende con un tocco.
-• Spesa e liste: «latte, 6 uova e pane» in una volta; in negozio funziona anche senza rete.
-• Pasti: cosa c’è per cena, e gli ingredienti dritti nella spesa.
-• Il tablet in cucina: tutto ciò che vede tutta la casa, con lo schermo acceso di giorno.
-• Niente colpa: niente rosso, classifiche o serie da non interrompere.
+• Oggi: una casetta che accende le finestre man mano che le faccende del giorno sono fatte. Le tue sono riquadri grandi nel tuo colore, che spunti con un tocco; quelle di chiunque hanno un pulsante per prenderle.
+• Calendario: chi ha cosa, e i giorni della casa, in un posto solo.
+• Spesa e liste: «latte, 6 uova e pane» in una volta. In negozio funziona anche senza rete.
+• Pasti: cosa c'è per cena, e gli ingredienti dritti nella spesa. Anche con Mealie, se lo usi.
+• Passi in ordine, per chi li vuole, e due case, per chi le ha.
+• Il tablet in cucina: quello che vede tutta la casa, con lo schermo acceso di giorno.
+• Niente colpa: niente rosso, classifiche o serie da non interrompere. Ognuno ha una faccia, disegnata nel suo colore.
 
-L’app apre il server OpenTodoFamily della tua casa, che tiene i dati in OpenTodo. Nessun account da noi, nessun tracciamento, nessuna pubblicità: niente esce dal tuo server. Anche le notifiche arrivano dal tuo server, senza servizi push in mezzo.
+Prova la demo dalla prima schermata: nessun account, niente da installare.
 
-Serve un server OpenTodoFamily, a casa o in affitto. La guida all’installazione: https://github.com/OpenTodoApp/OpenTodoFamily
+Per la tua casa, l'app apre il tuo server OpenTodoFamily, a casa o in affitto, che tiene i dati in OpenTodo. Nessun account da noi, nessun tracciamento, nessuna pubblicità: niente esce dal tuo server. Anche le notifiche arrivano dal tuo server, senza servizi push in mezzo.
+
+Guida all'installazione: https://family.open-todo.app
 
 Software libero, AGPL-3.0.

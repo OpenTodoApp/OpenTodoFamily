@@ -63,7 +63,8 @@ jobs:
           image="system-images;android-35;google_apis;x86_64"
           yes | sdkmanager --install emulator platform-tools "$image" > /dev/null
           echo no | avdmanager create avd -n shots -k "$image" > /dev/null
-          printf 'hw.lcd.width=1080\nhw.lcd.height=2400\nhw.lcd.density=420\n' >> ~/.android/avd/shots.avd/config.ini
+          # 9:16, as Google Play takes them.
+          printf 'hw.lcd.width=1080\nhw.lcd.height=1920\nhw.lcd.density=420\n' >> ~/.android/avd/shots.avd/config.ini
           "$ANDROID_HOME/emulator/emulator" -avd shots -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect > /dev/null 2>&1 &
           adb wait-for-device
           until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 3; done
@@ -80,15 +81,16 @@ jobs:
           adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941 > /dev/null
           adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false > /dev/null
           mkdir -p shots
+          # Each place of the bar in light, and Today in dark, in English and Italian.
           for lang in en it; do
             adb shell cmd locale set-app-locales app.opentodo.family.debug --locales "$lang"
-            for look in no yes; do
-              adb shell cmd uimode night "$look" > /dev/null
+            for shot in today calendar lists meals home today-dark; do
+              screen=${shot%-dark}
+              adb shell cmd uimode night "$([ "$shot" = today-dark ] && echo yes || echo no)" > /dev/null
               adb shell am force-stop app.opentodo.family.debug
-              adb shell am start -n app.opentodo.family.debug/app.opentodo.family.MainActivity > /dev/null
-              sleep 25
-              name=$([ "$look" = yes ] && echo dark || echo light)
-              adb exec-out screencap -p > "shots/android-today-$lang-$name.png"
+              adb shell am start -n app.opentodo.family.debug/app.opentodo.family.MainActivity -e open "/?sample=generations#/$screen" > /dev/null
+              sleep 20
+              adb exec-out screencap -p > "shots/android-$lang-$shot.png"
             done
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -149,13 +151,16 @@ jobs:
           xcrun simctl install "$sim" mobile/ios/build/Build/Products/Debug-iphonesimulator/Family.app
           xcrun simctl status_bar "$sim" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
           mkdir -p shots
+          # Each place of the bar in light, and Today in dark, in English and Italian.
           for lang in en it; do
-            for look in light dark; do
-              xcrun simctl ui "$sim" appearance "$look"
+            for shot in today calendar lists meals home today-dark; do
+              screen=${shot%-dark}
+              xcrun simctl ui "$sim" appearance "$([ "$shot" = today-dark ] && echo dark || echo light)"
               xcrun simctl terminate "$sim" app.open-todo.family 2> /dev/null || true
-              xcrun simctl launch "$sim" app.open-todo.family -origin http://127.0.0.1:5180 -AppleLanguages "($lang)" -AppleLocale "$lang" > /dev/null
+              xcrun simctl launch "$sim" app.open-todo.family -origin http://127.0.0.1:5180 -open "/?sample=generations#/$screen" \
+                -AppleLanguages "($lang)" -AppleLocale "$lang" > /dev/null
               sleep 20
-              xcrun simctl io "$sim" screenshot "shots/ios-today-$lang-$look.png"
+              xcrun simctl io "$sim" screenshot "shots/ios-$lang-$shot.png"
             done
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

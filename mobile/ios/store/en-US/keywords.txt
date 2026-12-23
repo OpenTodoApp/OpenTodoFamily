@@ -1,1 +1,1 @@
-chores,shopping,family,household,meals,lists,home,kitchen,self-hosted,shared
+chores,calendar,shopping,family,household,meals,lists,flatmates,kitchen,self-hosted
