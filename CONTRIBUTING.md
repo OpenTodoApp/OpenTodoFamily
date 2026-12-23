@@ -44,7 +44,7 @@ That is the demo, with made-up people and no server. `npm run house` keeps a rea
 
 In a pull request: the version in `web/package.json` and its lock file, `node scripts/deploy.mjs`, and the lines under
 "Unreleased" in `CHANGELOG.md` moved to a section for the version. Once it is merged, a tag `vX.Y.Z` on main publishes the
-image and the release (`.github/workflows/release.yml`). The phone apps: [docs/apps.md](docs/apps.md#releasing-the-owner).
+image, the Linux binaries with `SHA256SUMS`, and the release (`.github/workflows/release.yml`). The phone apps: [docs/apps.md](docs/apps.md#releasing-the-owner).
 
 ## Security and conduct
 
