@@ -98,8 +98,7 @@ test.describe('The next days', () => {
     for (const sample of ['generations', 'crowd'])
       test(`${sample} at ${viewport.width}: seven days with all they have`, async ({ page }) => {
         await page.setViewportSize(viewport)
-        await open(page, `sample=${sample}&shared=${shared}`)
-        await page.getByRole('link', { name: 'Coming up' }).click()
+        await open(page, `sample=${sample}&shared=${shared}`, 'today/days')
         await expect(days(page)).toHaveCount(7)
         await fine(page)
         if (sample !== 'generations') return
@@ -264,9 +263,17 @@ test.describe('The kitchen tablet, for everyone', () => {
     await fine(page)
   })
 
-  test('someone with nothing left steps aside to the row of faces', async ({ page }) => {
+  test('someone with nothing left keeps their place until the tablet rests, then joins the row of faces', async ({
+    page,
+  }) => {
+    await page.clock.install()
     await open(page, 'sample=generations&shared=1')
+    const before = await names(page)
     await page.getByRole('button', { name: 'Done: Feed the cat' }).click()
+    await page.clock.runFor(1000)
+    await expect(columns(page).filter({ hasText: 'Luce' })).toContainText('All done')
+    expect(await names(page)).toEqual(before)
+    await page.clock.runFor(3 * 60_000)
     await expect(columns(page).filter({ hasText: 'Luce' })).toHaveCount(0)
     await expect(page.getByText('All done today').locator('..').getByRole('img', { name: 'Luce' })).toBeVisible()
   })
@@ -283,7 +290,7 @@ test.describe('The kitchen tablet, for everyone', () => {
     await fine(page)
     await page.clock.runFor(8_500)
     await expect(one).toHaveCount(0)
-    await expect(page.getByText('All done today').locator('..').getByRole('img', { name: 'Bo' })).toBeVisible()
+    await expect(columns(page).filter({ hasText: 'Bo' })).toContainText('All done')
   })
 
   test('the home chooses the order, with Undo', async ({ page }) => {

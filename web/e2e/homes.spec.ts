@@ -21,6 +21,7 @@ test('one home until someone turns on two, and nothing is lost when it is off ag
   await sheet(page).getByRole('button', { name: 'Close' }).click()
 
   await page.getByRole('link', { name: 'Settings', exact: true }).click()
+  await page.getByRole('link', { name: 'The home', exact: true }).click()
   await page.getByRole('checkbox', { name: /two homes/ }).check()
   await page.getByLabel('First home').fill('Hill')
   await page.getByLabel('Second home').fill('hill')
@@ -38,6 +39,7 @@ test('one home until someone turns on two, and nothing is lost when it is off ag
   await expect(page.getByRole('region', { name: 'River' }).getByText('Sam')).toBeVisible()
 
   await page.getByRole('link', { name: 'Settings', exact: true }).click()
+  await page.getByRole('link', { name: 'The home', exact: true }).click()
   await page.getByRole('checkbox', { name: /two homes/ }).uncheck()
   await expect(page.getByLabel('First home')).toHaveCount(0)
   await page.getByRole('button', { name: 'Undo' }).click()

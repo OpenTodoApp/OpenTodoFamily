@@ -220,7 +220,7 @@ test.describe('The week at a glance', () => {
 
   test('turned off in Settings, for the whole home', async ({ page }) => {
     await on(page, 1, 10)
-    await open(page, 'sample=generations', 'settings')
+    await open(page, 'sample=generations', 'settings/home')
     await page.getByLabel('Show the week').uncheck()
     await page.getByRole('link', { name: 'Today' }).click()
     await expect(page.getByRole('region', { name: 'Yours today' })).toBeVisible()
@@ -625,6 +625,7 @@ test.describe('Dates', () => {
     await open(page, 'sample=generations', 'home')
     const birthday = (name: string) =>
       group(page, 'Dates').getByRole('button', { name: new RegExp(`^${name}’s birthday`) })
+    await page.getByRole('button', { name: 'Show all (5)' }).click()
     await birthday('Ari').click()
     await expect(page.getByRole('button', { name: 'Ideas for the present' })).toHaveCount(0)
     await page.getByRole('button', { name: 'Close' }).click()
@@ -645,6 +646,7 @@ test.describe('Dates', () => {
     await expect(page).toHaveURL(/#\/lists\/./)
     // There was one for Toni already.
     await page.getByRole('link', { name: 'Home' }).click()
+    await page.getByRole('button', { name: /^Show all/ }).click()
     await birthday('Toni').click()
     await page.getByRole('button', { name: 'Ideas for the present' }).click()
     await expect(page.getByRole('navigation', { name: 'Lists' }).locator('[aria-current]')).toContainText(
@@ -827,7 +829,14 @@ test.describe('Meals', () => {
     await expect(page.getByRole('heading', { name: /^Next week/ })).toBeVisible()
   }
   const plan = async (page: Page, day: number, mealtime: string, dish: string) => {
-    await days(page).nth(day).getByRole('button', { name: /add a meal/ }).click() // prettier-ignore
+    // A day that has something keeps it behind its ⋯.
+    const more = days(page)
+      .nth(day)
+      .getByRole('button', { name: /move, copy or clear/ })
+    if (await more.isVisible()) {
+      await more.click()
+      await page.getByRole('dialog').getByRole('button', { name: 'Add a meal' }).click()
+    } else await days(page).nth(day).getByRole('button', { name: /add a meal/ }).click() // prettier-ignore
     const sheet = page.getByRole('dialog')
     await sheet.getByRole('button', { name: mealtime, exact: true }).click()
     await sheet.getByRole('textbox').fill(dish)
@@ -999,7 +1008,7 @@ test.describe('Meals', () => {
   })
 
   test('the home says in Settings which meals it plans', async ({ page }) => {
-    await open(page, 'sample=flatmates', 'settings')
+    await open(page, 'sample=flatmates', 'settings/home')
     await page.getByRole('button', { name: 'Breakfast, Lunch, Dinner' }).click()
     const sheet = page.getByRole('dialog', { name: 'Meals' })
     await sheet.getByRole('button', { name: 'Remove Lunch' }).click()
@@ -1018,7 +1027,7 @@ test.describe('Meals', () => {
   })
 
   test('what was planned for a meal that is removed stays', async ({ page }) => {
-    await open(page, 'sample=generations', 'settings')
+    await open(page, 'sample=generations', 'settings/home')
     await page.getByRole('button', { name: /^Breakfast, Lunch/ }).click()
     const sheet = page.getByRole('dialog', { name: 'Meals' })
     await sheet.getByRole('button', { name: 'Remove Lunch' }).click()
@@ -1047,7 +1056,7 @@ test.describe('Calendars', () => {
   })
 
   test('whose one is, is said in Settings, and removing it can be undone', async ({ page }) => {
-    await open(page, 'sample=generations', 'settings')
+    await open(page, 'sample=generations', 'settings/home')
     const calendars = group(page, 'Calendars')
     await calendars.getByRole('button', { name: /^Bin days/ }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Kai' }).click()
@@ -1160,6 +1169,8 @@ for (const [kind, viewport, shared] of [
           'meals/recipes',
           'home',
           'settings',
+          'settings/home',
+          'settings/about',
         ])
           test(`${sample} ${screen}`, async ({ page }) => {
             await open(page, `sample=${sample}&shared=${shared}`, screen)
@@ -1229,7 +1240,7 @@ test.describe('Settings', () => {
   test('the version, and where to support the project', async ({ page }) => {
     const elsewhere: string[] = []
     page.on('request', (r) => new URL(r.url()).hostname === '127.0.0.1' || elsewhere.push(r.url()))
-    await open(page, 'sample=flatmates', 'settings')
+    await open(page, 'sample=flatmates', 'settings/about')
     await expect(group(page, 'About')).toContainText(/Version\d+\.\d+\.\d+/)
     for (const [name, href] of [
       ['Buy me a coffee', 'https://buymeacoffee.com/pixari'],
