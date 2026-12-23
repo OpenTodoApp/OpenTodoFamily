@@ -1,6 +1,6 @@
-# OpenTodoFamily
+# OpenTodo Family
 
-OpenTodoFamily is for the people you live with: who does what today, a shopping list sorted by aisle that works in the store without a network, meals, and a screen for the kitchen. It needs an OpenTodo, version 1.18 or later, on this server or anywhere it can reach; everything is kept there.
+OpenTodo Family is for the people you live with: who does what today, a shopping list sorted by aisle that works in the store without a network, meals, and a screen for the kitchen. It needs an OpenTodo, version 1.18 or later, on this server or anywhere it can reach; everything is kept there.
 
 ## First start
 

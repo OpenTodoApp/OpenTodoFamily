@@ -31,7 +31,7 @@ var (
 )
 
 // tokenName is what people see in OpenTodo's list of tokens.
-const tokenName = "OpenTodoFamily"
+const tokenName = "OpenTodo Family"
 
 // device is what a sign-in says about the screen it happens on.
 type device struct {

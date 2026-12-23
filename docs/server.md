@@ -70,6 +70,6 @@ with "Make it" where the app misses it.
 docker compose rm -sf family
 ```
 
-Everything stays in OpenTodo, readable there. Revoke the tokens called "OpenTodoFamily" in each account's settings.
+Everything stays in OpenTodo, readable there. Revoke the tokens called "OpenTodo Family" or "OpenTodoFamily" in each account's settings.
 
 What the server knows, whom it contacts and what protects it is in [Security](../SECURITY.md).

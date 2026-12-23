@@ -74,7 +74,7 @@ jobs:
           tags: ${{ env.IMAGE }}:${{ env.VERSION }}
           build-args: SOURCE_COMMIT=${{ github.sha }}
           labels: |
-            org.opencontainers.image.title=OpenTodoFamily
+            org.opencontainers.image.title=OpenTodo Family
             org.opencontainers.image.description=Chores, shopping and meals for the people you live with, on your own OpenTodo
             org.opencontainers.image.version=${{ env.VERSION }}
             org.opencontainers.image.revision=${{ github.sha }}
@@ -100,7 +100,7 @@ jobs:
       - name: The names people follow
         env:
           DIGEST: ${{ steps.image.outputs.digest }}
-        run: docker buildx imagetools create -t "$IMAGE:${VERSION%.*}" -t "$IMAGE:latest" "$IMAGE@$DIGEST"
+        run: docker buildx imagetools create -t "$IMAGE:${VERSION%.*}" -t "$IMAGE:stable" -t "$IMAGE:latest" "$IMAGE@$DIGEST"
       - name: Anyone can download it
         run: |
           docker logout ghcr.io
@@ -109,4 +109,4 @@ jobs:
       - name: GitHub release, with the Compose file
         run: |
           ./scripts/release-notes.sh "$VERSION" >notes.md
-          gh release create "v$VERSION" compose.yaml --verify-tag --title "OpenTodoFamily $VERSION" --notes-file notes.md
+          gh release create "v$VERSION" compose.yaml --verify-tag --title "OpenTodo Family $VERSION" --notes-file notes.md

@@ -1,7 +1,7 @@
 import SwiftUI
 import UserNotifications
 
-/// OpenTodoFamily on iPhone and iPad (OpenSpec change app-shells): the home's own web app in a frame.
+/// OpenTodo Family on iPhone and iPad (OpenSpec change app-shells): the home's own web app in a frame.
 @main
 struct FamilyApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate

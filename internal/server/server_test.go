@@ -41,7 +41,7 @@ func newServerFor(t *testing.T, openTodo *url.URL) (*Server, *bytes.Buffer) {
 	return New(Config{
 		PublicURL: address, OpenTodoURL: openTodo, Store: st, Now: func() time.Time { return now },
 		Log: slog.New(slog.NewTextHandler(&log, &slog.HandlerOptions{Level: slog.LevelDebug})),
-		App: fstest.MapFS{"index.html": {Data: []byte("<p>app")}, "assets/a-1.js": {Data: []byte("1")}, ".keep": {}, "manifest.json": {Data: []byte(`{"id":"/","name":"OpenTodoFamily","start_url":"/","display":"standalone"}`)}},
+		App: fstest.MapFS{"index.html": {Data: []byte("<p>app")}, "assets/a-1.js": {Data: []byte("1")}, ".keep": {}, "manifest.json": {Data: []byte(`{"id":"/","name":"OpenTodo Family","start_url":"/","display":"standalone"}`)}},
 	}), &log
 }
 
@@ -169,11 +169,11 @@ func TestErrorsTellNothingInternal(t *testing.T) {
 func TestSavedIconOpensItsPage(t *testing.T) {
 	s, _ := newServer(t)
 	for query, want := range map[string][3]string{
-		"":                         {"/", "/", "OpenTodoFamily"},
+		"":                         {"/", "/", "OpenTodo Family"},
 		"?at=meals&name=Pasti":     {"/?at=meals", "/#/meals", "Pasti"},
-		"?at=lists/a-1&name=":      {"/?at=lists/a-1", "/#/lists/a-1", "OpenTodoFamily"},
-		"?at=//evil.example&name=": {"/", "/", "OpenTodoFamily"},
-		"?at=settings&name=A":      {"/", "/", "OpenTodoFamily"},
+		"?at=lists/a-1&name=":      {"/?at=lists/a-1", "/#/lists/a-1", "OpenTodo Family"},
+		"?at=//evil.example&name=": {"/", "/", "OpenTodo Family"},
+		"?at=settings&name=A":      {"/", "/", "OpenTodo Family"},
 	} {
 		w := ask(s, "GET", "/manifest.json"+query, "")
 		var m map[string]string

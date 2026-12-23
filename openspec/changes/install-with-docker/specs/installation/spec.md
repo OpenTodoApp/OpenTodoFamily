@@ -12,7 +12,7 @@ A release SHALL publish a container image for amd64 and arm64 that anyone can do
 
 #### Scenario: A computer with Docker and nothing else
 - **WHEN** someone downloads the Compose file of the latest release, writes their two addresses and a password in `.env` and starts it
-- **THEN** OpenTodo and OpenTodoFamily run, and the home can be connected in the browser
+- **THEN** OpenTodo and OpenTodo Family run, and the home can be connected in the browser
 
 #### Scenario: OpenTodo is already there
 - **WHEN** someone who runs OpenTodo starts only the image, with the address people open
@@ -32,7 +32,7 @@ A new release SHALL replace the old one by downloading it and starting again, an
 
 ### Requirement: Only what was checked is released
 
-An image SHALL be published only from a commit of `main` on which every check has passed, with the version that the app shows in its settings. The names that people follow, such as `latest`, SHALL move only after the image has started on both processors.
+An image SHALL be published only from a commit of `main` on which every check has passed, with the version that the app shows in its settings. The names that people follow, `X.Y`, `stable` and `latest`, SHALL move only after the image has started on both processors.
 
 #### Scenario: A check fails
 - **WHEN** a version is tagged and a check fails

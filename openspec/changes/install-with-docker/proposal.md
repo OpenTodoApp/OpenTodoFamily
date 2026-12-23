@@ -2,7 +2,7 @@
 
 ## Why
 
-OpenTodoFamily can be installed only by cloning its repository and building it, which takes minutes, memory and Git.
+OpenTodo Family can be installed only by cloning its repository and building it, which takes minutes, memory and Git.
 OpenTodo is one image to download. Someone who reads about this app should be able to have it the same way.
 
 ## What Changes

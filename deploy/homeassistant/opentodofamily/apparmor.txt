@@ -1,7 +1,7 @@
 #include <tunables/global>
 
-# AppArmor profile for the OpenTodoFamily add-on: the s6 init and run.sh may run what they need,
-# and OpenTodoFamily itself runs in its own profile that may only read its binary, a few system
+# AppArmor profile for the OpenTodo Family add-on: the s6 init and run.sh may run what they need,
+# and OpenTodo Family itself runs in its own profile that may only read its binary, a few system
 # files and write its data in /data.
 profile opentodofamily flags=(attach_disconnected,mediate_deleted) {
   #include <abstractions/base>
@@ -33,10 +33,10 @@ profile opentodofamily flags=(attach_disconnected,mediate_deleted) {
   /tmp/** rwk,
   /run.sh rix,
 
-  # The add-on's options and OpenTodoFamily's data
+  # The add-on's options and OpenTodo Family's data
   /data/** rw,
 
-  # OpenTodoFamily runs in its own profile
+  # OpenTodo Family runs in its own profile
   /usr/bin/opentodofamily cx -> opentodofamily,
 
   profile opentodofamily flags=(attach_disconnected,mediate_deleted) {

@@ -1,4 +1,4 @@
-# The OpenTodoFamily iOS app (OpenSpec change app-shells). The Xcode project is generated from this file in CI
+# The OpenTodo Family iOS app (OpenSpec change app-shells). The Xcode project is generated from this file in CI
 # (`xcodegen generate`) and not committed; docs/apps.md says how to build it on a Mac.
 name: Family
 options:

@@ -1,5 +1,5 @@
 # Written by scripts/deploy.mjs.
-name: OpenTodoFamily
+name: OpenTodo Family
 version: "0.8.0"
 slug: opentodofamily
 description: "Chores, shopping and meals for the people you live with, on your own OpenTodo."

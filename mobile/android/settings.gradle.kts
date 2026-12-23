@@ -1,4 +1,4 @@
-// The OpenTodoFamily Android app (OpenSpec change app-shells): one `app` module.
+// The OpenTodo Family Android app (OpenSpec change app-shells): one `app` module.
 pluginManagement {
     repositories {
         google()

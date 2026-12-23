@@ -1,13 +1,13 @@
 # Privacy
 
-OpenTodoFamily, its Android and iOS apps and its demo. Italiano più sotto.
+OpenTodo Family, its Android and iOS apps and its demo. Italiano più sotto.
 
-**The short version: we collect nothing.** OpenTodoFamily is software you run on your own server. The apps have no
+**The short version: we collect nothing.** OpenTodo Family is software you run on your own server. The apps have no
 account with us, no analytics, no advertising and no tracking, and they send nothing to us or to anyone else.
 
 ## The apps
 
-- **Where your data goes.** Only to the OpenTodoFamily server whose address you type, or scan, at the first start: your
+- **Where your data goes.** Only to the OpenTodo Family server whose address you type, or scan, at the first start: your
   home's own server, run by you or by someone you chose. What you write there (chores, lists, meals, the calendar,
   people's names and photos) is kept on that server and in the OpenTodo it uses, under the rules of whoever runs it.
 - **What stays on the phone.** The server's address, the time of the daily notification, and what the web app keeps to
@@ -37,10 +37,10 @@ Changes to this page are in the repository's history. Questions: https://github.
 
 # Privacy (italiano)
 
-**In breve: non raccogliamo niente.** OpenTodoFamily è un software che gira sul tuo server. Le app non hanno account da
+**In breve: non raccogliamo niente.** OpenTodo Family è un software che gira sul tuo server. Le app non hanno account da
 noi, né statistiche, né pubblicità, né tracciamento, e non mandano niente né a noi né ad altri.
 
-- **Dove vanno i tuoi dati.** Solo al server OpenTodoFamily di cui scrivi, o inquadri, l'indirizzo al primo avvio: il server
+- **Dove vanno i tuoi dati.** Solo al server OpenTodo Family di cui scrivi, o inquadri, l'indirizzo al primo avvio: il server
   della tua casa, gestito da te o da chi hai scelto. Quello che ci scrivi (faccende, liste, pasti, calendario, nomi e
   foto delle persone) resta su quel server e nell'OpenTodo che usa.
 - **Cosa resta sul telefono.** L'indirizzo del server, l'ora della notifica del giorno e quello che l'app web tiene per

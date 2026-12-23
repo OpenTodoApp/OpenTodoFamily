@@ -28,6 +28,6 @@ run_as_context:
 screenshots: []
 sources:
 - https://github.com/OpenTodoApp/OpenTodoFamily
-title: OpenTodoFamily
+title: OpenTodo Family
 train: community
 version: 1.0.0

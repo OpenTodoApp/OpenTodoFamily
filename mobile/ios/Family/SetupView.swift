@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The first start: the address of the home's OpenTodoFamily, checked before it is kept (app-shells).
+/// The first start: the address of the home's OpenTodo Family, checked before it is kept (app-shells).
 struct SetupView: View {
     @EnvironmentObject private var model: AppModel
     @State private var address = ""
@@ -18,7 +18,7 @@ struct SetupView: View {
             VStack(spacing: 16) {
                 Image("Logo").resizable().scaledToFit().frame(width: 72, height: 72).accessibilityHidden(true)
                     .padding(.top, 48)
-                Text("OpenTodoFamily").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                Text("OpenTodo Family").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
                 VStack(alignment: .leading, spacing: 8) {
                     Text("setup_address").font(.body)
                     TextField("family.example.com", text: $address)

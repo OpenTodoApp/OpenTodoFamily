@@ -11,7 +11,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import java.util.concurrent.Executors
 
-/** The first start: the address of the home's OpenTodoFamily, checked before it is kept (app-shells). */
+/** The first start: the address of the home's OpenTodo Family, checked before it is kept (app-shells). */
 class SetupActivity : AppCompatActivity() {
     private val worker = Executors.newSingleThreadExecutor()
     private lateinit var address: EditText

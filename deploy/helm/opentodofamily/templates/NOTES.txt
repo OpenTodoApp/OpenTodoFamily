@@ -1,4 +1,4 @@
-OpenTodoFamily {{ .Chart.AppVersion }} is starting ({{ include "opentodofamily.image" . }}).
+OpenTodo Family {{ .Chart.AppVersion }} is starting ({{ include "opentodofamily.image" . }}).
 
 {{- if .Values.ingress.enabled }}
 Open {{ if .Values.ingress.tls }}https{{ else }}http{{ end }}://{{ .Values.ingress.host }}

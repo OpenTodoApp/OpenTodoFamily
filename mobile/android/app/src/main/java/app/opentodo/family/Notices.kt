@@ -23,7 +23,7 @@ import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
 
 /**
- * The three notifications of OpenTodoFamily (app-shells D2): the server's own words, which name nobody, shown as they
+ * The three notifications of OpenTodo Family (app-shells D2): the server's own words, which name nobody, shown as they
  * come out of the inbox; the daily one scheduled on the phone, so that it is on time and needs no network.
  */
 object Notices {

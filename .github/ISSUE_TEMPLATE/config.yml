@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/OpenTodoApp/OpenTodo/discussions
+    about: Ask how to set something up, or discuss an idea, in the discussions of the whole OpenTodo ecosystem.
+  - name: Discord
+    url: https://discord.gg/mmSsuCRduD
+    about: Talk to us.
+  - name: Security vulnerability
+    url: https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/SECURITY.md
+    about: Please report vulnerabilities privately as described in SECURITY.md, not in a public issue.

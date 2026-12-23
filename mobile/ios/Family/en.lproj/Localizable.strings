@@ -6,7 +6,7 @@
 "setup_invalid" = "That is not an address.";
 "setup_needs_https" = "Only encrypted addresses work outside the home's network:";
 "setup_no_answer" = "Nothing answers at this address.";
-"setup_not_family" = "This address is not OpenTodoFamily.";
+"setup_not_family" = "This address is not OpenTodo Family.";
 "setup_untrusted" = "The certificate of this address is not trusted.";
 "trouble_no_answer" = "Your home does not answer.";
 "try_again" = "Try again";

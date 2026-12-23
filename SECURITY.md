@@ -52,7 +52,7 @@ still learns that this server wrote to that phone, and when. The browser's addre
   app open.
 - Signing out on a person's last device forgets their token here. The token itself **stays valid in OpenTodo** until it
   is revoked there, or until the person signs in again: an access token is not allowed to revoke itself.
-- Disconnecting the home forgets all tokens here in the same way: revoke those called "OpenTodoFamily" in OpenTodo.
+- Disconnecting the home forgets all tokens here in the same way: revoke those called "OpenTodo Family" or "OpenTodoFamily" in OpenTodo.
 - The password is used once to sign in to OpenTodo, and that session is closed at the end. Setup keeps it open for at
   most fifteen minutes, in memory; if this server is stopped meanwhile, it ends when OpenTodo lets it expire.
 - An account without a password gives an admin token in its place. It is checked to be an admin token of that person,

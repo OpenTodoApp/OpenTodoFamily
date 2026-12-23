@@ -1,4 +1,4 @@
-# OpenTodoFamily
+# OpenTodo Family
 
 1. You need an OpenTodo, version 1.18 or later. The **OpenTodo** add-on in this repository is one.
 2. Write a **Setup code** of 12 characters or more in **Configuration**, and start the add-on. The first install takes a

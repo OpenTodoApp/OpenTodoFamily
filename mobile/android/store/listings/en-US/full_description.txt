@@ -1,4 +1,4 @@
-OpenTodoFamily is a calm app for people who share a home: chores, the calendar, shopping, meals and lists, for everyone who lives there. Couples, flatmates, families, grandparents: nobody has to keep it all in their head.
+OpenTodo Family is a calm app for people who share a home: chores, the calendar, shopping, meals and lists, for everyone who lives there. Couples, flatmates, families, grandparents: nobody has to keep it all in their head.
 
 • Today: a little house whose windows light up as the day's chores get done. Yours are big tiles in your colour, ticked with one tap; what anyone can do has a button to take it.
 • Calendar: who has what, and the home's own days, in one place.
@@ -10,7 +10,7 @@ OpenTodoFamily is a calm app for people who share a home: chores, the calendar, 
 
 Try the demo from the first screen: no account, nothing to install.
 
-For your own home, the app opens your OpenTodoFamily server, at home or rented, which keeps its data in OpenTodo. There is no account with us, no tracking and no advertising, and nothing leaves your server. Notifications come from your server too, with no push service in between.
+For your own home, the app opens your OpenTodo Family server, at home or rented, which keeps its data in OpenTodo. There is no account with us, no tracking and no advertising, and nothing leaves your server. Notifications come from your server too, with no push service in between.
 
 Install guide: https://family.open-todo.app
 

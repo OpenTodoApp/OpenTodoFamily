@@ -1,6 +1,6 @@
 <h1 align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icon-dark.svg"><img src="brand/icon-light.svg" width="96" alt=""></picture>
-  <br>OpenTodoFamily
+  <br>OpenTodo Family
 </h1>
 
 <p align="center"><strong>The home belongs to everyone. So does remembering it.</strong></p>
@@ -86,7 +86,7 @@ English, Italian and German, light and dark.
 **Just looking?** The [demo](https://demo-family.open-todo.app) needs no account, and what you do there stays in your browser.
 
 **For your home** you need Docker on a computer that stays on, such as a small server or a Raspberry Pi, and about five
-minutes. One `docker compose up` starts OpenTodo and OpenTodoFamily together, with nothing to set: open it and choose
+minutes. One `docker compose up` starts OpenTodo and OpenTodo Family together, with nothing to set: open it and choose
 **Create the home**. Already have OpenTodo 1.18 or later? Start only this one beside it:
 
 ```sh
@@ -96,9 +96,17 @@ docker run -d --name family --restart unless-stopped -p 8081:8080 \
 
 **[Install it with Docker →](docs/install.md)** · **[with Coolify →](docs/coolify.md)** · **[on Unraid, Home Assistant, Synology and more →](docs/platforms.md)** · [all guides](docs/README.md)
 
+## The OpenTodo ecosystem
+
+Three apps you host yourself. Family needs an OpenTodo server; Read runs on its own.
+
+- **[OpenTodo](https://github.com/OpenTodoApp/OpenTodo)**: tasks, notes and a calendar for your day, your home and your team.
+- **OpenTodo Family**: chores, shopping and meals for the people you live with, on your OpenTodo.
+- **[OpenTodo Read](https://github.com/OpenTodoApp/OpenTodoRead)**: what you follow, and what you keep of it.
+
 ## Support
 
-OpenTodo and OpenTodoFamily are free, with no paid tier, and made by one person. If they make your home a little lighter:
+OpenTodo and OpenTodo Family are free, with no paid tier, and made by one person. If they make your home a little lighter:
 
 <p>
   <a href="https://github.com/sponsors/pixari"><img height="32" alt="Sponsor on GitHub" src="https://img.shields.io/badge/Sponsor%20on%20GitHub-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white"></a>
@@ -115,7 +123,7 @@ A Go server with SQLite, and a React app inside it. To start the demo on your co
 cd web && npm ci && npm run dev:demo
 ```
 
-[The app](web/README.md) · `scripts/check-go.sh` checks the server · what it should do is written first, in
+[How to contribute](CONTRIBUTING.md) · [the app](web/README.md) · `scripts/check-go.sh` checks the server · what it should do is written first, in
 [openspec/](openspec/) · [the plan](PLAN.md) (in Italian) · [report a security problem](SECURITY.md) ·
 [talk to us on Discord](https://discord.gg/mmSsuCRduD)
 

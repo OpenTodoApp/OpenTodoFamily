@@ -2,7 +2,7 @@
 
 ## Why
 
-OpenTodo is in the app stores of many home servers. OpenTodoFamily can only be installed by hand, and three things stop it in such a store: it needs its address before it starts, its setup code is only in a log that some platforms hide, and it stops without a useful word when its folder belongs to someone else.
+OpenTodo is in the app stores of many home servers. OpenTodo Family can only be installed by hand, and three things stop it in such a store: it needs its address before it starts, its setup code is only in a log that some platforms hide, and it stops without a useful word when its folder belongs to someone else.
 
 ## What Changes
 

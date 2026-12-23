@@ -46,7 +46,8 @@ class DailyPlanTest {
     }
 
     @Test fun familyIsKnownByItsManifest() {
-        assertTrue(FamilyCheck.isFamily("""{"name":"OpenTodoFamily","short_name":"Family"}"""))
+        assertTrue(FamilyCheck.isFamily("""{"name":"OpenTodo Family","short_name":"Family"}"""))
+        assertTrue(FamilyCheck.isFamily("""{"name":"OpenTodoFamily"}"""))
         assertFalse(FamilyCheck.isFamily("""{"name":"OpenTodo"}"""))
         assertFalse(FamilyCheck.isFamily("<html>"))
     }

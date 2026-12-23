@@ -2,7 +2,7 @@
 # A Podman Quadlet (Podman 4.6 or later). https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/platforms.md#podman
 
 [Unit]
-Description=OpenTodoFamily
+Description=OpenTodo Family
 Wants=network-online.target
 After=network-online.target
 

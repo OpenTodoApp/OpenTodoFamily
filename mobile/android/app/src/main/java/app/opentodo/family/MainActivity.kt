@@ -30,7 +30,7 @@ import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 
 /**
- * The home's own OpenTodoFamily in a web view (app-shells D1). The page is the app: this only frames it, keeps it on its
+ * The home's own OpenTodo Family in a web view (app-shells D1). The page is the app: this only frames it, keeps it on its
  * origin, holds the launch screen until it has drawn, and answers the bridge.
  */
 class MainActivity : AppCompatActivity(), Bridge.Host {

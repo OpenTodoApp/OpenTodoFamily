@@ -1,9 +1,16 @@
 # Changelog
 
-What changed for the people who use or run OpenTodoFamily. Versions follow [Semantic Versioning](https://semver.org);
+What changed for the people who use or run OpenTodo Family. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
+
+- **The name is OpenTodo Family, in two words,** like OpenTodo Read: in the app, the guides, the stores of home servers and the
+  phone apps. Nothing to do when you update: addresses, the Docker image, settings and data stay as they are. An app on
+  your phone from before this version still opens your home; to add a new home with it, update it first. In OpenTodo, new
+  sign-ins are listed as "OpenTodo Family" and earlier ones keep the old name.
+- **The image has a `stable` tag** from this release on, as OpenTodo's has. Here it is the same as `latest`: the newest
+  release. Nothing to change.
 
 ## 0.8.0 - 2026-12-23
 
