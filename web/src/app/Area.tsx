@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { choresOf, whose } from '../household/chores'
+import { choresOf, inputOf, whose } from '../household/chores'
 import { dayOf, daysBetween } from '../household/days'
 import { nameProblem } from '../household/people'
 import { every, givenTo, goesWith, intervals, moreOrLess } from '../household/rooms'
@@ -115,8 +115,10 @@ function AreaChores({ area, onEdit, onAsk }: { area: Area; onEdit: (c: Chore) =>
   const [title, setTitle] = useState('')
   const chores = choresOf(household, area.id)
   const change = (c: Chore, days: number) => {
-    const { id, standIn: _, finished: __, doneAt: ___, ...input } = c
-    say(t.changed(c.title), act({ type: 'changeChore', chore: id, input: { ...input, ...moreOrLess(c, days, today) } }))
+    say(
+      t.changed(c.title),
+      act({ type: 'changeChore', chore: c.id, input: { ...inputOf(c), ...moreOrLess(c, days, today) } }),
+    )
   }
   return (
     <>

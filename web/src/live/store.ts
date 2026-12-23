@@ -54,7 +54,7 @@ const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
  * These say what should be true, so it does no harm to send them late or twice. A ticked chore names the day that the
  * person saw. The rest depends on who was first.
  */
-const late = ['addShopping', 'tickItem', 'moveItem', 'addToList', 'tick']
+const late = ['addShopping', 'tickItem', 'moveItem', 'addToList', 'tick', 'tickStep']
 
 /**
  * Keeps what the server said last, and shows the changes still on their way on top of it. They are sent one at a time
@@ -85,7 +85,7 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
     if ('undo' in w) return waiting.some((x) => !('undo' in x) && x.action.id === w.undo && canWait(x))
     if (!late.includes(w.action.type)) return false
     // Adding the chore may still fail, and then there is nothing to tick.
-    return !(w.unnamed && w.action.type === 'tick' && !named.has(w.action.chore))
+    return !(w.unnamed && 'chore' in w.action && !named.has(w.action.chore))
   }
   const show = () => {
     const now = standing()
@@ -306,7 +306,9 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
     act: (action, by) => {
       const next = apply(shown, rename(action), by).household
       if (next === shown) return undefined
-      const unnamed = action.type === 'tick' && !base.chores.some((c) => c.id === store.idNow(action.chore))
+      const unnamed =
+        (action.type === 'tick' || action.type === 'tickStep') &&
+        !base.chores.some((c) => c.id === store.idNow(action.chore))
       const w: Waiting = { action, by, unnamed }
       waiting = [...waiting, w]
       show()

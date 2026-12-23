@@ -1,5 +1,5 @@
 import { ChevronRight, Coffee, Heart } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { mealtimes } from '../household/sections'
 import { useMessages, type Lang } from '../i18n'
 import { Button, Chips } from '../ui/controls'
@@ -17,6 +17,8 @@ import { PersonSheet } from './PersonSheet'
 import { SectionsSheet } from './sections'
 import { chooseStaysOn, readStaysOn } from './staysOn'
 import { starWords } from './Stars'
+
+const HomesSetting = lazy(() => import('./homes').then((m) => ({ default: m.HomesSetting })))
 
 const repo = 'https://github.com/OpenTodoApp/OpenTodoFamily'
 
@@ -205,7 +207,7 @@ export function Settings({
   join?: ReactNode
 }) {
   const t = useMessages()
-  const { shared, helper, person, personId } = useSession()
+  const { shared, helper, person, personId, allowed, household } = useSession()
   const [look, setLook] = useState(readLook)
   const button = 'flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-2 font-medium active:opacity-80'
   const language = (
@@ -257,6 +259,11 @@ export function Settings({
       <Calendars />
       <WeekCardSetting />
       <StarsSetting />
+      {!shared && allowed('people') && !household.missing.includes('people') && (
+        <Suspense>
+          <HomesSetting />
+        </Suspense>
+      )}
       {!shared && openTodo && <Group title="OpenTodo">{openTodo}</Group>}
       <Group title={t.about}>
         <CardList>

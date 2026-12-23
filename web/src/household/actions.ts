@@ -5,7 +5,7 @@ import { addDate, changeDate, removeDate, type DateInput } from './dates'
 import { dayOf } from './days'
 import { setWeekly } from './weekly'
 import { setAway } from './turns'
-import { addChore, changeChore, giveBack, removeChore, take, tick, type ChoreInput } from './chores'
+import { addChore, changeChore, giveBack, removeChore, take, tick, tickStep, type ChoreInput } from './chores'
 import {
   addRecipe,
   changeRecipe,
@@ -20,17 +20,20 @@ import { addList, addToList, removeItem, removeList, renameList, shareList, tick
 import { addPerson, admit, changePerson, orderPeople, removePerson, type PersonInput } from './people'
 import { setRides, type RideInput } from './rides'
 import { addRooms, type Room } from './rooms'
+import { setHomes, setStay } from './homes'
 import { setLook, type LookInput } from './home'
 import { addRole, changeRole, giveRole, removeRole, type RoleInput } from './roles'
 import { addSection, moveItem, orderSections, removeSection, renameSection } from './sections'
 import { addShopping, tickItem, type Entry, type Placed } from './shopping'
-import type { Away, Change, Day, Household, Seers } from './types'
+import type { Away, Change, Day, Homes, Household, Seers, Stay } from './types'
 
 /** Everything a person can do. The server reads the same shape, in internal/server/household.go. */
 type Doing =
   | { type: 'take' | 'giveBack'; chore: string; person: string }
   /** `person` is null when nobody says who did it. */
   | { type: 'tick'; chore: string; day: Day; person: string | null }
+  /** `name` is the step's title. */
+  | { type: 'tickStep'; chore: string; day: Day; name: string; on: boolean }
   | { type: 'addChore'; input: ChoreInput }
   | { type: 'changeChore'; chore: string; input: ChoreInput }
   | { type: 'removeChore'; chore: string }
@@ -89,6 +92,9 @@ type Doing =
   | ({ type: 'setLook' } & LookInput)
   /** Null when they are here. */
   | { type: 'setAway'; person: string; away: Away | null }
+  /** Null to have one home again. */
+  | { type: 'setHomes'; homes: Homes | null }
+  | { type: 'setStay'; person: string; stay: Stay }
   | { type: 'orderPeople'; order: string[] }
   /** Only without a server, which may need a password for it. An empty `as` is nobody. */
   | { type: 'admit'; people: string[]; as: string }
@@ -117,6 +123,8 @@ export function apply(h: Household, a: Action, { me, now }: By): Change {
       return giveBack(h, a.chore, a.person)
     case 'tick':
       return tick(h, { choreId: a.chore, day: a.day, personId: a.person, now })
+    case 'tickStep':
+      return tickStep(h, a.chore, a.day, a.name, a.on)
     case 'addChore':
       return addChore(h, a.id, a.input)
     case 'changeChore':
@@ -224,6 +232,10 @@ export function apply(h: Household, a: Action, { me, now }: By): Change {
       return orderPeople(h, a.order)
     case 'setAway':
       return setAway(h, a.person, a.away, dayOf(new Date(now)))
+    case 'setHomes':
+      return setHomes(h, a.homes)
+    case 'setStay':
+      return setStay(h, a.person, a.stay)
     case 'removePerson':
       return removePerson(h, a.person)
     case 'setLook':

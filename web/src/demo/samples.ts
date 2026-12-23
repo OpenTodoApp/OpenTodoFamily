@@ -71,6 +71,9 @@ const items = (list: Item[]) =>
   list.map(([name, sectionId, quantity], i) => ({ id: `s${i}`, name, sectionId, quantity }))
 const chores = (list: Omit<Chore, 'id'>[]): Chore[] => list.map((c, i) => ({ ...c, id: `c${i}` }))
 
+const steps = (titles: string, done = 0) =>
+  titles.split(', ').map((title, i) => ({ title, ...(i < done && { done: true }) }))
+
 /** A birthday so many days from today, of someone who turns so many years. */
 const birthday = (today: Day, { id, name }: Person, days: number, years: number): HomeDate => {
   const next = addDays(today, days)
@@ -204,6 +207,7 @@ const flatmates: Build = (today, lang) => {
         day: today,
         repeat: loosely,
         areaId: 'bath',
+        steps: steps(s('Specchio, Lavandino, Doccia, WC, Pavimento', 'Mirror, Sink, Shower, Toilet, Floor'), 2),
       },
       { title: s('Pagare internet', 'Pay the internet bill'), holderId: 'ari', day: addDays(today, 2) },
     ]),
@@ -304,7 +308,12 @@ const generations: Build = (today, lang) => {
           'Everything in its place, the cutlery basket too.',
         ),
       },
-      { title: s('Stendere il bucato', 'Hang the washing'), holderId: 'ari', day: today, areaId: 'laundry' },
+      {
+        title: s('Stendere il bucato', 'Hang the washing'),
+        holderId: 'ari',
+        day: today,
+        areaId: 'laundry',
+      },
       {
         title: s('Ritirare il pacco in posta prima che chiuda', 'Pick up the parcel before the post office closes'),
         holderId: 'ari',
@@ -331,6 +340,12 @@ const generations: Build = (today, lang) => {
         repeat: loosely,
         doneAt: ago(13),
         areaId: 'kitchen',
+        steps: steps(
+          s(
+            'Buttare quello che è scaduto, Lavare i ripiani, Asciugare',
+            'Throw out what is old, Wash the shelves, Dry',
+          ),
+        ),
       },
       {
         title: s('Innaffiare l’orto', 'Water the garden'),
@@ -545,7 +560,13 @@ const centre: Build = (today, lang) => {
     id: 'centre',
     name: s('Casa in centro', 'Flat in town'),
     ownerId: 'kai',
-    people: [kai, sam],
+    homes: { a: s('Centro', 'In town'), b: s('Fiume', 'By the river') },
+    people: [
+      { ...kai, stay: { from: addDays(mondayOf(today), -3), first: 'b', runs: [2, 12] } },
+      { ...sam, stay: { home: 'a' } },
+      { ...toni, stay: { home: 'b' } },
+      { ...bo, stay: { from: mondayOf(today), first: 'a', runs: [7, 7] } },
+    ],
     areas: [{ id: 'kitchen', name: s('Cucina', 'Kitchen'), holderIds: ['sam', 'kai'] }],
     chores: chores([
       { title: s('Passare l’aspirapolvere', 'Vacuum'), holderId: null, day: today, repeat: loosely },

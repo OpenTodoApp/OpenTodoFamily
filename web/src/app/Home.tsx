@@ -1,5 +1,5 @@
 import { BrushCleaning, ChevronRight, MonitorSmartphone, Plus, Settings, Tablet } from 'lucide-react'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import type { Person } from '../household/types'
 import { useMessages } from '../i18n'
 import { Face } from '../ui/Face'
@@ -10,6 +10,8 @@ import { AddPerson } from './AddPerson'
 import { Dates } from './Dates'
 import { PersonSheet } from './PersonSheet'
 import { TabletOrder } from './TabletOrder'
+
+const WhoIsWhere = lazy(() => import('./homes').then((m) => ({ default: m.WhoIsWhere })))
 
 const faceFrame = 'flex w-full min-w-0 flex-col items-center gap-1 rounded-xl py-1 text-sm'
 
@@ -75,6 +77,11 @@ export function Home() {
             </button>
           )}
         </Section>
+        {household.homes && (
+          <Suspense>
+            <WhoIsWhere />
+          </Suspense>
+        )}
         <Gone list="people" />
       </div>
       <div className="flex flex-col gap-8">
