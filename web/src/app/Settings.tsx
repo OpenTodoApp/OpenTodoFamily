@@ -264,11 +264,11 @@ export function Settings({
             <Row compact title={t.version} end={<span className="text-soft">{__APP_VERSION__}</span>} />
           </li>
           {[
-            [t.guide, `${repo}/blob/main/docs/README.md`],
+            [t.guide, 'https://family.open-todo.app/docs/'],
             [t.report, `${repo}/issues`],
             [t.source, repo],
             ['Discord', 'https://discord.gg/mmSsuCRduD'],
-            ['open-todo.app', 'https://open-todo.app'],
+            ['family.open-todo.app', 'https://family.open-todo.app'],
           ].map(([label, href]) => (
             <li key={label}>
               <Away href={href}>{label}</Away>

@@ -12,7 +12,7 @@
   <a href="#install"><strong>Install</strong></a> ·
   <a href="docs/README.md"><strong>Guides</strong></a> ·
   <a href="https://github.com/OpenTodoApp/OpenTodo"><strong>OpenTodo</strong></a> ·
-  <a href="https://open-todo.app"><strong>Website</strong></a>
+  <a href="https://family.open-todo.app"><strong>Website</strong></a>
 </p>
 
 <p align="center">
