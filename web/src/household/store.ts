@@ -30,8 +30,11 @@ export function listeners<T extends unknown[]>() {
   }
 }
 
-/** Keeps a household in this browser and nowhere else. */
-export function browserStore(first: Household, save: (h: Household) => void): HouseholdStore {
+/** Keeps a household in this browser and nowhere else. `put` stands in for a server that changes it. */
+export function browserStore(
+  first: Household,
+  save: (h: Household) => void,
+): HouseholdStore & { put: (h: Household) => void } {
   let household = first
   const changed = listeners()
   const set = (next: Household) => {
@@ -42,6 +45,7 @@ export function browserStore(first: Household, save: (h: Household) => void): Ho
   }
   return {
     get: () => household,
+    put: set,
     subscribe: changed.add,
     fresh: () => true,
     waits: () => false,

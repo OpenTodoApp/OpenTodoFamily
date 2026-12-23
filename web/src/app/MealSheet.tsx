@@ -13,8 +13,8 @@ import { useSession } from './context'
 import { RecipeForm } from './RecipeForm'
 import { CardList, labelClass } from '../ui/layout'
 
-// A home with Mealie gets these from a server; the demo has none, and does not carry them.
-const MealieParts = import.meta.env.MODE === 'demo' ? null : lazy(() => import('./MealieParts'))
+// Only a home with Mealie loads these.
+const MealieParts = lazy(() => import('./MealieParts'))
 
 export function useDayName() {
   const t = useMessages()
@@ -81,7 +81,7 @@ export function MealSheet({
     <Sheet title={meal.dish} onClose={onClose}>
       <p className="-mt-4 text-soft first-letter:uppercase">{when}</p>
       <DishDrawing dish={meal.dish} className="mx-auto h-28 w-44" />
-      {meal.mealie && MealieParts && (
+      {meal.mealie && (
         <Suspense>
           <MealieParts />
         </Suspense>
@@ -212,12 +212,11 @@ function Choose({
   )
 }
 
-/** The ingredients that are not on the list yet; what is at home is left out with a tap. */
 /** The ingredients go to the home's list, or to its Mealie list when it chose one. */
-function BuyEither({ recipe, onClose }: { recipe: Recipe; onClose: () => void }) {
+export function Buy({ recipe, onClose }: { recipe: Recipe; onClose: () => void }) {
   const { household, toMealie } = useSession()
   const list = household.mealie?.list
-  if (list && toMealie && MealieParts)
+  if (list && toMealie)
     return (
       <Suspense>
         <MealieParts buy={{ recipe, list, toMealie }} onClose={onClose} />
@@ -226,6 +225,7 @@ function BuyEither({ recipe, onClose }: { recipe: Recipe; onClose: () => void })
   return <BuyHere recipe={recipe} onClose={onClose} />
 }
 
+/** The ingredients that are not on the list yet; what is at home is left out with a tap. */
 function BuyHere({ recipe, onClose }: { recipe: Recipe; onClose: () => void }) {
   const t = useMessages()
   const say = useSay()
@@ -265,5 +265,3 @@ function BuyHere({ recipe, onClose }: { recipe: Recipe; onClose: () => void }) {
     </Sheet>
   )
 }
-
-export const Buy = MealieParts ? BuyEither : BuyHere
