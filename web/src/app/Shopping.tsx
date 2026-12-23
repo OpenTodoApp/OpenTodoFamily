@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { foodOf } from '../household/drawn'
 import type { Intent, ShoppingSurface } from './surface'
 import { itemKey, placed, shoppingView } from '../household/shopping'
+import { toBuy } from '../household/toBuy'
 import type { Hue, ShoppingItem } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button } from '../ui/controls'
@@ -15,14 +16,14 @@ import { useMood } from './mood'
 import { Gone } from './Gone'
 import { AddField } from './items'
 import { ItemSheet, SectionsButton, toolbar } from './sections'
-import { Empty, Section } from '../ui/layout'
+import { Empty } from '../ui/layout'
 
 export function Shopping() {
   const t = useMessages()
   const say = useSay()
   /** What was said last, which the app's screen shows with its Undo. */
   const notice = useSaid()
-  const { act, household, shared, helper, surface, lists, store } = useSession()
+  const { act, household, helper, surface, lists, store } = useSession()
   const mood = useMood()
   /** The app shows Shopping itself until the person asks for the page's (`page`). */
   const [page, setPage] = useState(false)
@@ -32,14 +33,12 @@ export function Shopping() {
   /** A tap opens a thing instead of taking it. */
   const [changing, setChanging] = useState(false)
   const [sheet, setSheet] = useState<string>()
-  const list = useRef<HTMLDivElement>(null)
   const gone = household.missing.includes('shopping')
   const view = shoppingView(household)
   const native = !!surface && !page && !gone
 
   useEffect(() => {
     if (!pointed.length) return
-    list.current?.querySelector(`[data-item="${CSS.escape(pointed[0])}"]`)?.scrollIntoView({ block: 'nearest' })
     const timer = setTimeout(() => setPointed([]), 2000)
     return () => clearTimeout(timer)
   }, [pointed])
@@ -109,11 +108,12 @@ export function Shopping() {
     [surface, store],
   )
 
-  const tile = (i: ShoppingItem, hue: Hue) => (
+  const tile = (i: ShoppingItem, hue: Hue, aisle?: string) => (
     <Tile
       key={i.id}
       item={i}
       hue={hue}
+      aisle={aisle}
       lit={pointed.includes(itemKey(i.name))}
       changing={changing}
       onTap={(e) => {
@@ -126,8 +126,8 @@ export function Shopping() {
   const opened = household.shopping.find((i) => i.id === sheet)
   return (
     <>
-      <div ref={list} className="flex flex-col gap-6">
-        {!gone && <AddField label={t.shoppingField} onAdd={add} />}
+      <div className="flex flex-col gap-6">
+        {!gone && <AddField label={t.shoppingField} onAdd={add} offer={(line) => toBuy(household, t.lang, line)} />}
         {!gone && (
           <div className={toolbar}>
             <p className="px-1 text-soft">{view.left > 0 && t.left(view.left)}</p>
@@ -148,18 +148,16 @@ export function Shopping() {
             {t.shoppingEmpty}
           </Empty>
         )}
-        <div className={shared ? 'gap-6 sm:columns-2' : 'flex flex-col gap-6 lg:block lg:columns-2'}>
-          {view.sections.map(({ section, items }) => (
-            <Section
-              key={section?.id ?? ''}
-              title={section?.name ?? (household.aisles.length ? t.noSection : undefined)}
-              className={shared ? 'mb-6 break-inside-avoid' : 'lg:mb-6 lg:break-inside-avoid'}
-            >
-              <ul className="grid grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] gap-2">
-                {items.map((i) => tile(i, hueOf(section?.key)))}
-              </ul>
-            </Section>
-          ))}
+        {/* One tile after the other, in the order of the store: an aisle begins where its name is. */}
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] gap-x-2 gap-y-1">
+          {view.sections.map(({ section, items }) => {
+            const name = section?.name ?? (household.aisles.length ? t.noSection : undefined)
+            return (
+              <section key={section?.id ?? ''} aria-label={name} className="contents">
+                <ul className="contents">{items.map((i, n) => tile(i, hueOf(section?.key), n ? undefined : name))}</ul>
+              </section>
+            )
+          })}
         </div>
         {view.ticked.length > 0 && <Cart items={view.ticked} onBack={(i, e) => oneTap(e) && tick(i, false)} />}
       </div>
@@ -200,6 +198,7 @@ function Thing({ name, className }: { name: string; className: string }) {
 function Tile({
   item,
   hue,
+  aisle,
   lit,
   changing,
   onTap,
@@ -207,6 +206,8 @@ function Tile({
 }: {
   item: ShoppingItem
   hue: Hue
+  /** The aisle that begins here. */
+  aisle?: string
   /** Just added. */
   lit: boolean
   /** A tap opens it instead. */
@@ -217,7 +218,14 @@ function Tile({
 }) {
   const t = useMessages()
   return (
-    <li data-item={itemKey(item.name)} className="flex">
+    <li data-item={itemKey(item.name)} className="row-span-2 grid grid-rows-subgrid">
+      {aisle ? (
+        <h2 className="self-end px-1 pt-2 text-sm leading-tight font-semibold text-pretty break-words hyphens-auto">
+          {aisle}
+        </h2>
+      ) : (
+        <span />
+      )}
       <button
         type="button"
         {...(changing

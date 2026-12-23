@@ -1,6 +1,9 @@
 import { Check } from 'lucide-react'
-import { useState, type MouseEvent, type ReactNode } from 'react'
+import { useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { foodOf } from '../household/drawn'
 import { AddInput } from '../ui/AddInput'
+import { chip } from '../ui/controls'
+import { Drawing } from '../ui/Drawing'
 
 /** A thing on a list: tapping anywhere ticks it, and one small button at the end does the rest. */
 export function ItemRow({
@@ -53,7 +56,45 @@ export function ItemRow({
 }
 
 /** The field of a list, above it: what is typed goes on the list. */
-export function AddField({ label, onAdd }: { label: string; onAdd: (line: string) => boolean }) {
+export function AddField({
+  label,
+  onAdd,
+  offer,
+}: {
+  label: string
+  onAdd: (line: string) => boolean
+  /** What the line may become: one tap puts it on the list. */
+  offer?: (line: string) => { name: string; line: string }[]
+}) {
   const [line, setLine] = useState('')
-  return <AddInput label={label} value={line} onChange={setLine} onAdd={() => onAdd(line) && setLine('')} large />
+  const box = useRef<HTMLDivElement>(null)
+  const add = (text: string) => onAdd(text) && setLine('')
+  const offered = offer?.(line) ?? []
+  return (
+    <div ref={box} className="flex flex-col gap-2">
+      <AddInput label={label} value={line} onChange={setLine} onAdd={() => add(line)} large />
+      {offered.length > 0 && (
+        <ul aria-label={label} className="flex flex-wrap gap-2">
+          {offered.map(({ name, line: whole }) => {
+            const food = foodOf(name)
+            return (
+              <li key={name}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    add(whole)
+                    box.current?.querySelector('input')?.focus()
+                  }}
+                  className={`${chip} rounded-full ${food ? 'pl-2.5' : ''}`}
+                >
+                  {food && <Drawing name={`food-${food}`} className="size-7" />}
+                  <span className="first-letter:uppercase">{name}</span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
 }

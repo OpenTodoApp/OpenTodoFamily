@@ -4,6 +4,8 @@ import { useMessages } from '../i18n'
 
 const kinds = {
   main: 'bg-act text-on-act',
+  /** An answer that waits beside others like it, such as taking one of several chores. */
+  soft: 'bg-tint text-ink',
   plain: 'bg-well text-ink',
   quiet: 'text-link',
 }

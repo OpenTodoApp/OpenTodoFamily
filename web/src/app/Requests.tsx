@@ -34,12 +34,12 @@ export function AreaRequests() {
         return (
           <Card
             key={area.id}
-            className="flex flex-col gap-3 wide:flex-row wide:flex-wrap wide:items-center wide:justify-between"
+            className="flex flex-col gap-2 px-3 py-2.5 wide:flex-row wide:flex-wrap wide:items-center wide:justify-between"
           >
             <div className="flex items-center gap-3">
               <Face person={from} size="m" hidden />
               <div className="min-w-0">
-                <p>
+                <p className="leading-snug">
                   {offered
                     ? shared
                       ? t.offeredOther(from.name, to.name, area.name)
@@ -48,7 +48,7 @@ export function AreaRequests() {
                       ? t.askedOther(from.name, to.name, area.name)
                       : t.asked(from.name, area.name)}
                 </p>
-                {area.includes && <p className="text-soft">{area.includes}</p>}
+                {area.includes && <p className="truncate text-sm text-soft">{area.includes}</p>}
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
