@@ -24,6 +24,9 @@ targets:
     platform: iOS
     sources:
       - path: Family
+      # The web app's drawings, made by scripts/drawings.mjs (OpenSpec change native-lived-in).
+      - path: ../shared/drawings
+        buildPhase: resources
     info:
       path: Family/Info.plist
       properties:
@@ -38,6 +41,8 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false
+        # The web app's display letters (SIL Open Font License 1.1, Fonts/OFL.txt).
+        UIAppFonts: [FamiljenGrotesk-Bold.ttf]
         NSLocalNetworkUsageDescription: Family opens your home's server on this network.
         # A photo for a person's face, through the web app's file field.
         NSCameraUsageDescription: Take a photo for a face in your home.

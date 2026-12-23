@@ -24,11 +24,24 @@ struct ShoppingShown: Equatable {
         var hue: String
     }
 
-    /// Who lives in the home: a letter on their colour.
+    /// Who lives in the home: a letter on their colour, or their drawing and its mood (native-lived-in).
     struct Face: Equatable {
         var name: String
         var letter: String
         var hue: String
+        var drawing: String? = nil
+        var mood: String? = nil
+
+        /// A face as the page sends it, checked; `nil` when it is not one.
+        static func parse(_ v: Any?) -> Face? {
+            guard let f = v as? [String: Any] else { return nil }
+            let letter = String(((f["letter"] as? String) ?? "").prefix(2))
+            if letter.trimmingCharacters(in: .whitespaces).isEmpty { return nil }
+            let drawing = (f["drawing"] as? String).flatMap { Drawings.all[$0] != nil ? $0 : nil }
+            let mood = (f["mood"] as? String).flatMap { drawing != nil && ["awake", "happy", "asleep"].contains($0) ? $0 : nil }
+            return Face(name: String(((f["name"] as? String) ?? "").prefix(60)), letter: letter, hue: String(((f["hue"] as? String) ?? "").prefix(20)),
+                        drawing: drawing, mood: mood)
+        }
     }
 
     /// The colour of each ready-made aisle.
@@ -88,10 +101,7 @@ struct ShoppingShown: Equatable {
         }
         var words: [String: String] = [:]
         for key in ["add", "ticked", "empty", "undo", "edit", "shopping"] { words[key] = cut((o["words"] as? [String: Any])?[key], 60) }
-        let faces = ((o["faces"] as? [[String: Any]]) ?? []).prefix(6).compactMap { f -> Face? in
-            let letter = cut(f["letter"], 2)
-            return letter.trimmingCharacters(in: .whitespaces).isEmpty ? nil : Face(name: cut(f["name"], 60), letter: letter, hue: cut(f["hue"], 20))
-        }
+        let faces = ((o["faces"] as? [Any]) ?? []).prefix(6).compactMap { Face.parse($0) }
         return ShoppingShown(title: String(title.prefix(60)), left: cut(o["left"], 60), home: cut(o["home"], 60), faces: Array(faces),
                              sections: Array(sections), ticked: items(o["ticked"]), lists: Array(lists), notice: notice, words: words)
     }
@@ -227,20 +237,9 @@ struct ShoppingScreen: View {
         }
     }
 
-    /// Family's faces, overlapping a little, each a letter on its own colour.
+    /// Family's faces, overlapping a little.
     private func faces(page: Color, well: Color, ink: Color) -> some View {
-        HStack(spacing: -7) {
-            ForEach(Array(shown.faces.enumerated()), id: \.offset) { _, face in
-                let hue = hues[face.hue]
-                Text(face.letter).font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(hue.map { Color(uiColor: $0.ink) } ?? ink)
-                    .frame(width: 28, height: 28)
-                    .background(Circle().fill(hue.map { Color(uiColor: $0.ground) } ?? well))
-                    .overlay(Circle().stroke(page, lineWidth: 2))
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(shown.faces.map(\.name).joined(separator: ", "))
+        FaceStack(faces: shown.faces, hues: hues, ring: page, well: well, ink: ink)
     }
 
     /// An aisle's name, with its picture in its hue when it is a ready-made one, and how many are in it.

@@ -189,7 +189,7 @@ test('in the app on a phone, Today is the app’s', async ({ browser }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
   type View = {
     title: string
-    groups: { take: boolean; rows: { id: string; name: string }[] }[]
+    groups: { take: boolean; mine?: boolean; rows: { id: string; name: string }[] }[]
     done: { name: string }[]
   }
   const last = () =>
@@ -204,11 +204,22 @@ test('in the app on a phone, Today is the app’s', async ({ browser }) => {
     return view ? view.groups.flatMap((g) => g.rows) : []
   }
 
-  await expect.poll(last).toMatchObject({ title: 'Today', words: { take: 'I’ll take it', undo: 'Undo' } })
+  // The day's name, as the page's title, with its house and Ari's face (OpenSpec change native-lived-in).
+  await expect.poll(last).toMatchObject({
+    title: expect.stringMatching(/^[A-Z][a-z]+day$/),
+    words: { take: 'I’ll take it', undo: 'Undo' },
+    me: { name: expect.stringMatching(/^Ari/), hue: expect.stringMatching(/^[a-z]+$/) },
+    scene: { lit: expect.any(Number), evening: expect.any(Boolean) },
+  })
   await intent({ kind: 'newChore' })
   await page.getByLabel('What?').fill('Water the basil')
   await page.getByRole('button', { name: 'Add', exact: true }).click()
   await expect.poll(async () => (await rows()).map((r) => r.name)).toContain('Water the basil')
+  // Mine come first, as tiles; each chore has a drawing, even when none fits.
+  expect(((await last()) as View).groups[0].mine).toBe(true)
+  expect((await rows()).find((r) => r.name === 'Water the basil')).toMatchObject({
+    picture: { key: expect.any(String) },
+  })
 
   // A tap on the name opens its sheet in the page; closed, the app's Today again.
   const basil = async () => (await rows()).find((r) => r.name === 'Water the basil')!

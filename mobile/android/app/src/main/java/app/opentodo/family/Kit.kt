@@ -10,40 +10,42 @@ import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
-import android.graphics.drawable.GradientDrawable
-import android.util.TypedValue
-import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
-import android.widget.TextView
 
 /** What the app's own screens share: OpenTodo's shape, Family's character (native-shopping D3). */
 object Kit {
-    data class Face(val name: String, val letter: String, val hue: String)
+    /** A person as the page sends them: their drawing and its mood when they have one (native-lived-in). */
+    data class Face(val name: String, val letter: String, val hue: String, val drawing: String? = null, val mood: String? = null)
 
-    /** Family's faces, overlapping a little, each a letter on its own colour. */
-    fun faces(context: Context, faces: List<Face>, hues: Map<String, Pair<Int, Int>>, page: Int, well: Int, ink: Int, size: Int = 28) =
+    /** One of the page's hues: the pale ground and the ink on it, and the full colour and the ink on that. */
+    data class Hue(val ground: Int, val ink: Int, val full: Int = ink, val onFull: Int = ground)
+
+    /** Family's faces, overlapping a little. */
+    fun faces(context: Context, faces: List<Face>, hues: Map<String, Hue>, page: Int, size: Int = 28) =
         LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             contentDescription = faces.joinToString(", ") { it.name }
-            faces.forEachIndexed { n, face -> addView(face(context, face, hues, page, well, ink, size), LinearLayout.LayoutParams(dp(context, size), dp(context, size)).apply { if (n > 0) marginStart = -dp(context, 7) }) }
+            faces.forEachIndexed { n, face -> addView(face(context, face, hues, page), LinearLayout.LayoutParams(dp(context, size), dp(context, size)).apply { if (n > 0) marginStart = -dp(context, 7) }) }
         }
 
     /** One face, read out by the name around it. */
-    fun face(context: Context, face: Face, hues: Map<String, Pair<Int, Int>>, page: Int, well: Int, ink: Int, size: Int = 28) = TextView(context).apply {
-        val (ground, on) = hues[face.hue] ?: (well to ink)
-        text = face.letter
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, size * 0.4f)
-        setTextColor(on)
-        typeface = Typeface.DEFAULT_BOLD
-        gravity = Gravity.CENTER
-        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        background = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(ground)
-            setStroke(dp(context, 2), page)
-        }
+    fun face(context: Context, face: Face, hues: Map<String, Hue>, ring: Int?, onFull: Boolean = false): View = FaceView(context, face, hues[face.hue], ring, onFull)
+
+    /** The page's display letters, for titles and tiles: Familjen Grotesk, bold. */
+    fun display(context: Context): Typeface = context.resources.getFont(R.font.familjen_grotesk_bold)
+
+    /** A face as the page sends it, checked; `null` when it is not one. */
+    fun faceOf(o: org.json.JSONObject?): Face? {
+        val letter = o?.optString("letter")?.take(2).orEmpty()
+        if (o == null || letter.isBlank()) return null
+        val drawing = o.optString("drawing").takeIf { WORDS.matches(it) }
+        val mood = o.optString("mood").takeIf { drawing != null && it in MOODS }
+        return Face(o.optString("name").take(60), letter, o.optString("hue").take(20), drawing, mood)
     }
+
+    private val WORDS = Regex("^[a-z]{1,20}(-[a-z0-9]{1,20})?$")
+    private val MOODS = setOf("awake", "happy", "asleep")
 
     fun dp(context: Context, value: Int) = (value * context.resources.displayMetrics.density).toInt()
 

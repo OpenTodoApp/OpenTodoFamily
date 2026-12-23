@@ -1,8 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// Today, drawn by the app on an iPhone (OpenSpec change native-today): the chores of the day in OpenTodo's shape and
-/// Family's character. The page is the engine: it sends what to show, in words, and this sends back what the person did.
+/// Today, drawn by the app on an iPhone (OpenSpec changes native-today and native-lived-in): the chores of the day in the
+/// web app's look, with its house, faces and drawings. The page is the engine: it sends what to show, in words, and this sends back what the person did.
 /// No chore semantics here.
 struct TodayShown: Equatable {
     struct Row: Equatable, Identifiable {
@@ -19,6 +19,14 @@ struct TodayShown: Equatable {
         var name: String
         var take: Bool
         var rows: [Row]
+        /// Mine: large tiles in my full colour.
+        var mine = false
+    }
+
+    /// The house behind the title: the windows lit, and whether it is evening.
+    struct Scene: Equatable {
+        var lit: Int
+        var evening: Bool
     }
 
     struct Done: Equatable, Identifiable {
@@ -43,12 +51,10 @@ struct TodayShown: Equatable {
     var notice: ShoppingShown.Notice?
     var words: [String: String]
 
-    /// The SF Symbols that draw the chore pictures, by the names the page gives them.
-    static let pictures = ["utensils": "fork.knife", "utensils-crossed": "dishwasher", "washing-machine": "washer", "shirt": "tshirt",
-                           "trash-2": "trash", "sprout": "leaf", "flower-2": "camera.macro", "paw-print": "pawprint",
-                           "bed-double": "bed.double", "toy-brick": "puzzlepiece", "backpack": "backpack", "book-open": "book",
-                           "bath": "bathtub", "brush-cleaning": "bubbles.and.sparkles", "chef-hat": "frying.pan",
-                           "refrigerator": "refrigerator", "shopping-cart": "cart", "car": "car", "package": "shippingbox"]
+    var me: ShoppingShown.Face? = nil
+    var scene: Scene? = nil
+    /// Instead of my tiles, once all mine are done.
+    var calm: String? = nil
 
     /// The page's view, checked and cut to size; `nil` when it is not one.
     static func parse(_ json: String) -> TodayShown? {
@@ -57,23 +63,19 @@ struct TodayShown: Equatable {
         else { return nil }
         func cut(_ v: Any?, _ n: Int) -> String { String(((v as? String) ?? "").prefix(n)) }
         func list(_ v: Any?, _ most: Int) -> [[String: Any]] { Array(((v as? [[String: Any]]) ?? []).prefix(most)) }
-        func face(_ v: Any?) -> ShoppingShown.Face? {
-            guard let f = v as? [String: Any] else { return nil }
-            let letter = cut(f["letter"], 2)
-            return letter.trimmingCharacters(in: .whitespaces).isEmpty ? nil : ShoppingShown.Face(name: cut(f["name"], 60), letter: letter, hue: cut(f["hue"], 20))
-        }
+        func face(_ v: Any?) -> ShoppingShown.Face? { ShoppingShown.Face.parse(v) }
         let groups = list(o["groups"], 10).enumerated().map { n, g -> Group in
             let rows = list(g["rows"], 300).compactMap { r -> Row? in
                 let id = cut(r["id"], 200), name = cut(r["name"], 200)
                 if id.isEmpty || name.trimmingCharacters(in: .whitespaces).isEmpty { return nil }
                 let p = r["picture"] as? [String: Any]
                 let picture = ShoppingShown.Picture(key: cut(p?["key"], 20), hue: cut(p?["hue"], 20))
-                let known = pictures[picture.key] != nil && Places.isId(picture.hue)
+                let known = Drawings.all["chore-\(picture.key)"] != nil && Places.isId(picture.hue)
                 let below = cut(r["below"], 120)
                 return Row(id: id, name: name, below: below.isEmpty ? nil : below, picture: known ? picture : nil, face: face(r["face"]),
                            tick: r["tick"] as? Bool == true)
             }
-            return Group(id: n, name: cut(g["name"], 60), take: g["take"] as? Bool == true, rows: rows)
+            return Group(id: n, name: cut(g["name"], 60), take: g["take"] as? Bool == true, rows: rows, mine: g["mine"] as? Bool == true)
         }.filter { !$0.rows.isEmpty }
         let done = list(o["done"], 100).enumerated().compactMap { n, d -> Done? in
             let name = cut(d["name"], 200)
@@ -89,8 +91,11 @@ struct TodayShown: Equatable {
         }
         var words: [String: String] = [:]
         for key in ["take", "done", "empty", "undo", "day"] { words[key] = cut((o["words"] as? [String: Any])?[key], 60) }
+        let scene = (o["scene"] as? [String: Any]).map { Scene(lit: min(8, max(0, $0["lit"] as? Int ?? 0)), evening: $0["evening"] as? Bool == true) }
+        let calm = cut(o["calm"], 80)
         return TodayShown(title: String(title.prefix(60)), lead: cut(o["lead"], 80), home: cut(o["home"], 60),
-                          faces: list(o["faces"], 6).compactMap { face($0) }, day: day, groups: groups, done: done, notice: notice, words: words)
+                          faces: list(o["faces"], 6).compactMap { face($0) }, day: day, groups: groups, done: done, notice: notice, words: words,
+                          me: face(o["me"]), scene: scene, calm: calm.isEmpty ? nil : calm)
     }
 }
 
@@ -100,67 +105,100 @@ struct TodayScreen: View {
     var hues: [String: Places.Hue] = [:]
     let send: ([String: Any]) -> Void
     @State private var notice: ShoppingShown.Notice?
+    /// Mine ticked a moment ago, until the page sends the day again.
+    @State private var ticked: Set<String> = []
+    @Environment(\.colorScheme) private var scheme
 
     private func colour(_ name: String, _ fallback: String) -> Color { colours[name].map { Color(uiColor: $0) } ?? Color(fallback) }
+
+    /// The page's display letters, for titles and tiles: Familjen Grotesk, bold.
+    static func display(_ size: CGFloat) -> Font { .custom("FamiljenGrotesk-Bold", size: size, relativeTo: .title) }
 
     var body: some View {
         let page = colour("page", "LaunchBackground"), card = colour("bar", "Field"), ink = colour("ink", "Brand"),
             soft = colour("soft", "Line"), brand = colour("brand", "Brand"), link = colour("link", "Brand"), well = colour("well", "Field"),
             edge = colour("line", "Line")
-        let warm = hues["orange"].map { Color(uiColor: $0.ink) } ?? brand
+        let night = scheme == .dark
+        let over = shown.scene == nil ? ink : night ? Color(red: 0.95, green: 0.96, blue: 1) : Color(red: 0.07, green: 0.13, blue: 0.17)
+        let me = shown.me.flatMap { hues[$0.hue] }
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) {
-                    Image("Logo").resizable().frame(width: 22, height: 22).accessibilityHidden(true)
-                    Text(shown.home).font(.system(size: 14, weight: .semibold)).foregroundColor(ink).lineLimit(1)
-                    Spacer(minLength: 8)
-                    FaceStack(faces: shown.faces, hues: hues, ring: page, well: well, ink: ink)
-                }
-                .padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 8)
-                Text(shown.title).font(.system(size: 28, weight: .bold)).tracking(-0.7).foregroundColor(ink)
-                    .padding(.horizontal, 20).accessibilityAddTraits(.isHeader)
-                Text(shown.lead).font(.system(size: 15)).foregroundColor(soft).padding(.horizontal, 20).padding(.top, 2).padding(.bottom, 12)
-                // What else the day has, in one card; tapped, the page's Today with all of it.
-                Button { send(["kind": "page"]) } label: {
-                    HStack(spacing: 12) {
-                        if shown.day.isEmpty {
-                            Text(shown.words["day"] ?? "").font(.system(size: 16)).foregroundColor(ink).frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        ForEach(shown.day) { b in
-                            if b.id > 0 { edge.frame(width: 1) }
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(b.above).font(.system(size: 12.5, weight: .semibold)).foregroundColor(link).lineLimit(1)
-                                Text(b.text).font(.system(size: 16, weight: .semibold)).foregroundColor(ink).lineLimit(2)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundColor(soft)
+                // The home behind the title, its windows lit as chores get done; over it, the day and who is using the app.
+                ZStack(alignment: .topLeading) {
+                    if let scene = shown.scene {
+                        SceneView(lit: scene.lit, evening: scene.evening, night: night, page: page, roof: brand).frame(height: 240)
                     }
-                    .padding(.leading, 20).padding(.trailing, 14).padding(.vertical, 14)
-                    .frame(minHeight: 56)
-                    .background(RoundedRectangle(cornerRadius: 16).fill(card).shadow(color: .black.opacity(0.06), radius: 10, y: 3))
+                    HStack(alignment: .top, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(shown.title).font(Self.display(40)).tracking(-1.2).foregroundColor(over).lineLimit(1).minimumScaleFactor(0.7)
+                                .accessibilityAddTraits(.isHeader)
+                            Text(shown.lead).font(.system(size: 16, weight: .medium)).foregroundColor(over)
+                        }
+                        Spacer(minLength: 0)
+                        if let face = shown.me {
+                            FaceDot(face: face, hues: hues, size: 44)
+                        }
+                    }
+                    .padding(.horizontal, 20).padding(.top, 20)
                 }
-                .buttonStyle(.plain)
-                .padding(.horizontal, 16).padding(.bottom, 8)
-                if shown.groups.isEmpty {
+                .frame(minHeight: shown.scene == nil ? 0 : 240, alignment: .top)
+                // What else the day has, a pill each; tapped, the page's Today with all of it.
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        let pills = shown.day.isEmpty ? [TodayShown.Brief(id: 0, above: "", text: shown.words["day"] ?? "")] : shown.day
+                        ForEach(pills) { b in
+                            Button { send(["kind": "page"]) } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    if !b.above.isEmpty { Text(b.above).font(.system(size: 13, weight: .medium)).foregroundColor(soft).lineLimit(1) }
+                                    Text(b.text).font(.system(size: 16, weight: .semibold)).foregroundColor(ink).lineLimit(1)
+                                }
+                                .padding(.leading, 16).padding(.trailing, 18).frame(minHeight: 60)
+                                .background(RoundedRectangle(cornerRadius: 18).fill(card))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                }
+                .padding(.top, 12).padding(.bottom, 4)
+                if shown.groups.isEmpty && shown.calm == nil {
                     Text(shown.words["empty"] ?? "").foregroundColor(soft).frame(maxWidth: .infinity).padding(.vertical, 40)
                 }
+                // Once all mine are done: a calm place to arrive at, in my colour.
+                if let calm = shown.calm, let face = shown.me, let me {
+                    HStack(spacing: 20) {
+                        FaceDot(face: happy(face), hues: hues, size: 112, onFull: true)
+                        Text(calm).font(Self.display(28)).foregroundColor(Color(uiColor: me.onFull ?? me.ground)).accessibilityAddTraits(.isHeader)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(20)
+                    .background(RoundedRectangle(cornerRadius: 32).fill(Color(uiColor: me.full ?? me.ink)))
+                    .padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 4)
+                }
                 ForEach(shown.groups) { group in
-                    header(group.name, group.rows.count, ink: ink, soft: soft, well: well)
-                    box(edge: edge, card: card, ids: group.rows.map(\.id)) { n in
-                        row(group.rows[n], takes: group.take, ink: ink, soft: soft, card: card, well: well, link: link)
+                    if group.mine, let me {
+                        header(group.name, ink: ink, size: 24)
+                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                            ForEach(group.rows) { r in tile(r, me: me, brand: brand) }
+                        }
+                        .padding(.horizontal, 16).padding(.bottom, 8)
+                    } else {
+                        header(group.name, ink: ink, size: 20)
+                        box(edge: edge, card: card, ids: group.rows.map(\.id)) { n in
+                            row(group.rows[n], takes: group.take, ink: ink, soft: soft, card: card, well: well, brand: brand)
+                        }
                     }
                 }
                 if !shown.done.isEmpty {
-                    header(shown.words["done"] ?? "", shown.done.count, ink: ink, soft: soft, well: well)
+                    header(shown.words["done"] ?? "", ink: ink, size: 20)
                     box(edge: edge, card: card, ids: shown.done.map { "\($0.id)" }) { n in
                         let d = shown.done[n]
                         HStack(spacing: 24) {
-                            Ring(done: true, soft: soft, card: card)
+                            Ring(done: true, soft: soft, card: card).padding(.leading, 12)
                             Text(d.name).font(.system(size: 15)).foregroundColor(soft).strikethrough().frame(maxWidth: .infinity, alignment: .leading)
-                            if let face = d.face { FaceDot(face: face, hues: hues, ring: card, well: well, ink: ink, size: 26) }
+                            if let face = d.face { FaceDot(face: face, hues: hues, well: well, ink: ink, size: 32) }
                         }
-                        .padding(.leading, 12).padding(.trailing, 14).frame(minHeight: 48)
+                        .padding(.leading, 16).padding(.trailing, 16).frame(minHeight: 52)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel([d.name, d.face?.name].compactMap { $0 }.joined(separator: ", "))
                     }
@@ -168,7 +206,8 @@ struct TodayScreen: View {
             }
             .padding(.bottom, 32)
         }
-        .background(Glow(page: page, one: brand, two: warm))
+        .background(page.ignoresSafeArea())
+        .onChange(of: shown) { _ in ticked = [] }
         .overlay(alignment: .bottom) {
             if let notice {
                 HStack {
@@ -196,71 +235,118 @@ struct TodayScreen: View {
         }
     }
 
-    private func header(_ name: String, _ count: Int, ink: Color, soft: Color, well: Color) -> some View {
-        HStack(spacing: 8) {
-            Text(name).font(.system(size: 14, weight: .semibold)).foregroundColor(ink).accessibilityAddTraits(.isHeader)
-            Text("\(count)").font(.system(size: 12, weight: .medium)).foregroundColor(soft).padding(.horizontal, 7)
-                .frame(minWidth: 20, minHeight: 20).background(Capsule().fill(well)).accessibilityHidden(true)
-        }
-        .frame(minHeight: 44)
-        .padding(.leading, 24).padding(.trailing, 20).padding(.top, 6)
+    private func header(_ name: String, ink: Color, size: CGFloat) -> some View {
+        Text(name).font(Self.display(size)).tracking(-0.4).foregroundColor(ink).accessibilityAddTraits(.isHeader)
+            .frame(minHeight: 44, alignment: .bottomLeading)
+            .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 6)
     }
 
     private func box<Content: View>(edge: Color, card: Color, ids: [String], @ViewBuilder content: @escaping (Int) -> Content) -> some View {
         VStack(spacing: 0) {
             ForEach(Array(ids.enumerated()), id: \.offset) { n, _ in
-                if n > 0 { edge.frame(height: 1).padding(.leading, 60) }
+                if n > 0 { edge.frame(height: 1).padding(.leading, 76) }
                 content(n)
             }
         }
-        .background(RoundedRectangle(cornerRadius: 16).fill(card))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .shadow(color: .black.opacity(0.06), radius: 10, y: 3)
+        .background(RoundedRectangle(cornerRadius: 20).fill(card))
+        .clipShape(RoundedRectangle(cornerRadius: 20))
+        .shadow(color: .black.opacity(0.05), radius: 8, y: 2)
         .padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 8)
     }
 
-    private func row(_ r: TodayShown.Row, takes: Bool, ink: Color, soft: Color, card: Color, well: Color, link: Color) -> some View {
-        HStack(spacing: 0) {
-            // OpenTodo's check, ticked by the page; a chore of the next days has none.
-            if r.tick {
-                Button { send(["kind": "tick", "id": r.id, "on": true]) } label: {
-                    Ring(done: false, soft: soft, card: card).frame(width: 48, height: 60).contentShape(Rectangle())
+    /// A creature with all of theirs done looks happy.
+    private func happy(_ face: ShoppingShown.Face) -> ShoppingShown.Face {
+        var face = face
+        if face.mood != nil { face.mood = "happy" }
+        return face
+    }
+
+    /// The drawing of a chore: the one the page named, or a list with two ticks.
+    private func picture(_ r: TodayShown.Row) -> String { "chore-\(r.picture?.key ?? "note")" }
+
+    /// One of mine, in my full colour: the upper half, with the drawing, ticks it; the name opens it.
+    private func tile(_ r: TodayShown.Row, me: Places.Hue, brand: Color) -> some View {
+        let full = Color(uiColor: me.full ?? me.ink), on = Color(uiColor: me.onFull ?? me.ground)
+        let done = ticked.contains(r.id)
+        return VStack(alignment: .leading, spacing: 0) {
+            Button {
+                guard !done else { return }
+                ticked.insert(r.id)
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                send(["kind": "tick", "id": r.id, "on": true])
+            } label: {
+                HStack(alignment: .top) {
+                    DrawingView(names: [picture(r)]).frame(width: 64, height: 64)
+                        .frame(width: 80, height: 80).background(RoundedRectangle(cornerRadius: 24).fill(Color.white.opacity(0.45)))
+                    Spacer(minLength: 0)
+                    Image(systemName: "checkmark").font(.system(size: 20, weight: .bold)).foregroundColor(done ? .white : on)
+                        .frame(width: 40, height: 40).background(Circle().fill(done ? brand : .white))
+                        .scaleEffect(done ? 1.1 : 1).animation(.spring(response: 0.25, dampingFraction: 0.5), value: done)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(r.name)
-                .accessibilityAddTraits(.isButton)
-            } else {
-                Spacer().frame(width: 20)
+                .padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 4).contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel(r.name)
+            .accessibilityAddTraits(done ? [.isButton, .isSelected] : .isButton)
+            Button { send(["kind": "chore", "id": r.id]) } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Spacer(minLength: 0)
+                    Text(r.name).font(Self.display(18)).foregroundColor(on).multilineTextAlignment(.leading)
+                    if let below = r.below { Text(below).font(.system(size: 14, weight: .medium)).foregroundColor(on) }
+                }
+                .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+                .padding(.horizontal, 16).padding(.bottom, 14).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel([r.name, r.below].compactMap { $0 }.joined(separator: ", "))
+            .accessibilityAddTraits(.isButton)
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(RoundedRectangle(cornerRadius: 28).fill(full))
+    }
+
+    private func row(_ r: TodayShown.Row, takes: Bool, ink: Color, soft: Color, card: Color, well: Color, brand: Color) -> some View {
+        HStack(spacing: 0) {
+            // The chore's drawing on the pale colour of whose it is.
+            DrawingView(names: [picture(r)]).frame(width: 38, height: 38)
+                .frame(width: 48, height: 48)
+                .background(RoundedRectangle(cornerRadius: 16).fill(r.picture.flatMap { hues[$0.hue] }.map { Color(uiColor: $0.ground) } ?? well))
+                .padding(.trailing, 14)
             Button { send(["kind": "chore", "id": r.id]) } label: {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(r.name).font(.system(size: 16)).foregroundColor(ink)
-                    if let below = r.below { Text(below).font(.system(size: 13)).foregroundColor(soft) }
+                    if let below = r.below { Text(below).font(.system(size: 13.5)).foregroundColor(soft) }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8).contentShape(Rectangle())
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 10).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel([r.name, r.below, r.face?.name].compactMap { $0 }.joined(separator: ", "))
             .accessibilityAddTraits(.isButton)
+            if let face = r.face { FaceDot(face: face, hues: hues, well: well, ink: ink, size: 32).padding(.trailing, 4) }
             if takes {
                 Button(shown.words["take"] ?? "") { send(["kind": "take", "id": r.id]) }
-                    .font(.system(size: 13.5, weight: .semibold)).foregroundColor(link)
-                    .padding(.horizontal, 12).frame(minHeight: 36)
-                    .background(Capsule().fill(hues["green"].map { Color(uiColor: $0.ground) } ?? well))
-                    .padding(.trailing, 8)
+                    .font(.system(size: 15, weight: .semibold)).foregroundColor(.white)
+                    .padding(.horizontal, 16).frame(minHeight: 44)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(brand))
+                    .padding(.leading, 4)
                     .accessibilityLabel("\(shown.words["take"] ?? ""): \(r.name)")
-            }
-            if let face = r.face { FaceDot(face: face, hues: hues, ring: card, well: well, ink: ink, size: 26).padding(.trailing, 8) }
-            // Family's chore picture, in the colour of whose it is.
-            if let picture = r.picture, let symbol = TodayShown.pictures[picture.key], let hue = hues[picture.hue] {
-                Image(systemName: symbol).font(.system(size: 16, weight: .medium)).foregroundColor(Color(uiColor: hue.ink))
-                    .frame(width: 36, height: 36).background(RoundedRectangle(cornerRadius: 11).fill(Color(uiColor: hue.ground)))
-                    .accessibilityHidden(true)
+            } else if r.tick {
+                // OpenTodo's check, ticked by the page; a chore of the next days has none.
+                Button {
+                    UINotificationFeedbackGenerator().notificationOccurred(.success)
+                    send(["kind": "tick", "id": r.id, "on": true])
+                } label: {
+                    Ring(done: false, soft: soft, card: card).frame(width: 48, height: 56).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(r.name)
+                .accessibilityAddTraits(.isButton)
             }
         }
-        .padding(.trailing, 12)
-        .frame(minHeight: 60)
+        .padding(.leading, 12).padding(.trailing, 8)
+        .frame(minHeight: 68)
     }
 }
 
@@ -281,23 +367,32 @@ struct Ring: View {
     }
 }
 
-/// A face: the first letter of a name on that person's colour.
+/// A person, as the page's Face: their drawing in their full colour on their pale one, with its mood when it is a creature,
+/// or the first letter of their name. On a tile in their own full colour, the ground is white.
 struct FaceDot: View {
     let face: ShoppingShown.Face
     let hues: [String: Places.Hue]
-    let ring: Color
-    let well: Color
-    let ink: Color
+    var ring: Color = .clear
+    var well: Color = .gray
+    var ink: Color = .primary
     var size: CGFloat = 28
+    var onFull = false
 
     var body: some View {
         let hue = hues[face.hue]
-        Text(face.letter).font(.system(size: size * 0.4, weight: .semibold))
-            .foregroundColor(hue.map { Color(uiColor: $0.ink) } ?? ink)
-            .frame(width: size, height: size)
-            .background(Circle().fill(hue.map { Color(uiColor: $0.ground) } ?? well))
-            .overlay(Circle().stroke(ring, lineWidth: 2))
-            .accessibilityHidden(true)
+        ZStack {
+            Circle().fill(onFull ? Color.white.opacity(0.99) : hue.map { Color(uiColor: $0.ground) } ?? well)
+            if let drawing = face.drawing {
+                DrawingView(names: [drawing] + (face.mood.map { ["\(drawing)-\($0)"] } ?? []),
+                            colours: Drawings.tones(hue?.full ?? hue?.ink ?? .gray))
+                    .frame(width: size * 0.76, height: size * 0.76)
+            } else {
+                Text(face.letter).font(.system(size: size * 0.42, weight: .semibold)).foregroundColor(hue.map { Color(uiColor: $0.ink) } ?? ink)
+            }
+        }
+        .frame(width: size, height: size)
+        .overlay(Circle().stroke(ring, lineWidth: 2))
+        .accessibilityHidden(true)
     }
 }
 
@@ -315,26 +410,5 @@ struct FaceStack: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(faces.map(\.name).joined(separator: ", "))
-    }
-}
-
-/// OpenTodo's glow at the top of a page, in the home's colour and a warm one of Family's.
-struct Glow: View {
-    let page: Color
-    let one: Color
-    let two: Color
-
-    var body: some View {
-        ZStack(alignment: .top) {
-            page
-            GeometryReader { g in
-                ZStack {
-                    RadialGradient(colors: [one.opacity(0.22), .clear], center: UnitPoint(x: 0.12, y: 0), startRadius: 0, endRadius: g.size.width * 0.75)
-                    RadialGradient(colors: [two.opacity(0.13), .clear], center: UnitPoint(x: 0.95, y: 0.08), startRadius: 0, endRadius: g.size.width * 0.75)
-                }
-            }
-            .frame(height: 352)
-        }
-        .ignoresSafeArea()
     }
 }

@@ -4,10 +4,10 @@ name: Apps
 # docs/apps.md lists. Without them a tag builds, tests and attaches the unsigned APK to nothing, and says so.
 on:
   pull_request:
-    paths: ['mobile/**', '.github/workflows/mobile.yml']
+    paths: ['mobile/**', '.github/workflows/mobile.yml', 'web/src/assets/drawings.svg', 'scripts/drawings.mjs']
   push:
     branches: [main]
-    paths: ['mobile/**', '.github/workflows/mobile.yml']
+    paths: ['mobile/**', '.github/workflows/mobile.yml', 'web/src/assets/drawings.svg', 'scripts/drawings.mjs']
     tags: ['v*']
   workflow_dispatch:
 permissions:
@@ -16,6 +16,17 @@ concurrency:
   group: apps-${{ github.ref }}
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 jobs:
+  drawings:
+    name: Drawings (the web app's, for the apps)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # OpenSpec change native-lived-in D1: mobile/shared/drawings/drawings.json is made from web/src/assets/drawings.svg.
+      - run: node scripts/drawings.mjs --check
+
   android:
     name: Android (test, lint, build)
     runs-on: ubuntu-latest
@@ -40,6 +51,51 @@ jobs:
           if [[ $GITHUB_REF == refs/tags/v* ]]; then echo "FAMILY_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"; fi
       - name: Unit tests, lint, checks, debug and release builds
         run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:checkDependencies :app:checkStoreMetadata :app:assembleDebug :app:assembleRelease
+      # Screenshots for Google Play and the pull request (native-lived-in): the debug app opens the demo, built from this
+      # commit and served on the runner, as it would open a home; Today in light and dark, in English and Italian.
+      - name: Screenshots
+        working-directory: .
+        run: |
+          (cd web && npm ci --no-audit --no-fund > /dev/null && npx vite build --mode demo --outDir dist-demo > /dev/null)
+          python3 -m http.server 5180 --bind 127.0.0.1 -d web/dist-demo > /dev/null 2>&1 &
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules > /dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          image="system-images;android-35;google_apis;x86_64"
+          yes | sdkmanager --install emulator platform-tools "$image" > /dev/null
+          echo no | avdmanager create avd -n shots -k "$image" > /dev/null
+          printf 'hw.lcd.width=1080\nhw.lcd.height=2400\nhw.lcd.density=420\n' >> ~/.android/avd/shots.avd/config.ini
+          "$ANDROID_HOME/emulator/emulator" -avd shots -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect > /dev/null 2>&1 &
+          adb wait-for-device
+          until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 3; done
+          until adb shell pm path android > /dev/null 2>&1; do sleep 3; done
+          for i in 1 2 3 4 5; do adb install -r mobile/android/app/build/outputs/apk/debug/app-debug.apk && break; sleep 10; done
+          adb shell pm path app.opentodo.family.debug # the debug build, beside the store app
+          adb reverse tcp:5180 tcp:5180
+          printf '<map><string name="origin">http://127.0.0.1:5180</string></map>' > "$RUNNER_TEMP/family.xml"
+          adb push "$RUNNER_TEMP/family.xml" /data/local/tmp/family.xml > /dev/null
+          adb shell chmod 644 /data/local/tmp/family.xml
+          adb shell run-as app.opentodo.family.debug mkdir -p shared_prefs
+          adb shell run-as app.opentodo.family.debug cp /data/local/tmp/family.xml shared_prefs/family.xml
+          adb shell settings put global sysui_demo_allowed 1
+          adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941 > /dev/null
+          adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false > /dev/null
+          mkdir -p shots
+          for lang in en it; do
+            adb shell cmd locale set-app-locales app.opentodo.family.debug --locales "$lang"
+            for look in no yes; do
+              adb shell cmd uimode night "$look" > /dev/null
+              adb shell am force-stop app.opentodo.family.debug
+              adb shell am start -n app.opentodo.family.debug/app.opentodo.family.MainActivity > /dev/null
+              sleep 25
+              name=$([ "$look" = yes ] && echo dark || echo light)
+              adb exec-out screencap -p > "shots/android-today-$lang-$name.png"
+            done
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-screenshots
+          path: shots/
+          retention-days: 30
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: family-android-debug
@@ -79,6 +135,34 @@ jobs:
         run: xcodebuild -project Family.xcodeproj -scheme Family -destination "id=$SIM_ID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO test
       - name: An unsigned build for a device
         run: xcodebuild -project Family.xcodeproj -scheme Family -destination generic/platform=iOS -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      # Screenshots for the App Store and the pull request (native-lived-in): the app opens the demo, built from this
+      # commit and served on the runner, as it would open a home; Today in light and dark, in English and Italian.
+      - name: Screenshots
+        working-directory: .
+        run: |
+          (cd web && npm ci --no-audit --no-fund > /dev/null && npx vite build --mode demo --outDir dist-demo > /dev/null)
+          python3 -m http.server 5180 --bind 127.0.0.1 -d web/dist-demo > /dev/null 2>&1 &
+          big=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | test("iOS")) | .value[] | select(.name | test("Pro Max"))] | last | .udid')
+          sim=${big:-$SIM_ID}; [ "$sim" = null ] && sim=$SIM_ID
+          xcrun simctl boot "$sim" 2> /dev/null || true
+          xcrun simctl bootstatus "$sim" -b > /dev/null
+          xcrun simctl install "$sim" mobile/ios/build/Build/Products/Debug-iphonesimulator/Family.app
+          xcrun simctl status_bar "$sim" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          mkdir -p shots
+          for lang in en it; do
+            for look in light dark; do
+              xcrun simctl ui "$sim" appearance "$look"
+              xcrun simctl terminate "$sim" app.open-todo.family 2> /dev/null || true
+              xcrun simctl launch "$sim" app.open-todo.family -origin http://127.0.0.1:5180 -AppleLanguages "($lang)" -AppleLocale "$lang" > /dev/null
+              sleep 20
+              xcrun simctl io "$sim" screenshot "shots/ios-today-$lang-$look.png"
+            done
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-screenshots
+          path: shots/
+          retention-days: 30
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

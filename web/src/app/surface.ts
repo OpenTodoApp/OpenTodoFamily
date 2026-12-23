@@ -7,7 +7,7 @@ export interface ShoppingSurface {
   left: string
   /** The home's name, and the faces of who lives there (the app shows the first six): a letter on a hue of the page. */
   home: string
-  faces: { name: string; letter: string; hue: string }[]
+  faces: FaceSurface[]
   /** `picture`: a ready-made aisle's key, such as "produce", which the app draws in its hue. */
   sections: {
     name?: string
@@ -22,11 +22,15 @@ export interface ShoppingSurface {
   words: { add: string; ticked: string; empty: string; undo: string; edit: string; shopping: string }
 }
 
-/** A face as the app draws it: a letter on a hue of the page. */
+/** A face as the app draws it: a letter on a hue of the page, or the person's drawing in their full colour. */
 export interface FaceSurface {
   name: string
   letter: string
   hue: string
+  /** One of the drawings the apps carry (OpenSpec change native-lived-in); the letter when it is none. */
+  drawing?: string
+  /** For a drawing of a creature: how it looks now. */
+  mood?: 'awake' | 'happy' | 'asleep'
 }
 
 /** Today, as the app shows it on a phone (OpenSpec change native-today): the chores of the day, in words. */
@@ -35,6 +39,12 @@ export interface TodaySurface {
   lead: string
   home: string
   faces: FaceSurface[]
+  /** Who is using the app, at the top beside the title. */
+  me?: FaceSurface
+  /** The house behind the title, with as many windows lit as chores done today; none when the home has a picture. */
+  scene?: { lit: number; evening: boolean }
+  /** Instead of my tiles, once all mine are done and I did some of them. */
+  calm?: string
   /** What else the day has (the next event, tonight's meal), with its small words above; tapped, the page's Today opens. */
   day: { above: (string | undefined)[]; text: string }[]
   /** Groups without rows are not shown. */
@@ -42,12 +52,14 @@ export interface TodaySurface {
     name: string
     /** Its rows can be taken, as those that are anyone's. */
     take: boolean
+    /** Mine: large tiles in my full colour. */
+    mine?: boolean
     rows: {
       id: string
       name: string
       /** Empty for none. */
       below: string
-      /** A chore picture's name and the hue of whose it is. */
+      /** A chore picture's name (`note` when none fits) and the hue of whose it is. */
       picture?: { key: string; hue: string }
       face?: FaceSurface
       tick: boolean

@@ -42,6 +42,9 @@ Nothing to do when you update. Cleaning is in Home now, and the calendar has its
 - **New drawings for people and chores**, under the names you already chose, so there is nothing to choose again.
   Animals are happy when their part is done and sleep at night; a leaf, a mountain, a cup and the other things have no
   face, for who prefers it plain.
+- **The apps look the same.** On a phone, the Android and iOS apps draw Today with the same house, faces and drawings,
+  your chores as tiles you tick from the drawing, with a light tap of the phone. **Try the demo** on their first screen
+  opens the demo home, so you can look before you install anything.
 - **Family has its own website**, [family.open-todo.app](https://family.open-todo.app), with the guides on it. **Guide** in
   Settings opens them there.
 - **Mealie in the demo.** The demo has a pretend Mealie in Settings, to try importing recipes, the meal plan and

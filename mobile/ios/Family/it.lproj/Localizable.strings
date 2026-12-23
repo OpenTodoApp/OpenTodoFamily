@@ -1,6 +1,7 @@
 "setup_address" = "L’indirizzo della tua casa";
 "setup_open" = "Apri";
 "setup_install" = "Non ce l’ho ancora";
+"setup_demo" = "Prova la demo";
 "setup_checking" = "Controllo…";
 "setup_invalid" = "Non è un indirizzo.";
 "setup_needs_https" = "Fuori dalla rete di casa funzionano solo gli indirizzi cifrati:";
