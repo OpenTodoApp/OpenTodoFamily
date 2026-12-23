@@ -69,23 +69,23 @@ jobs:
           until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 3; done
           until adb shell pm path android > /dev/null 2>&1; do sleep 3; done
           for i in 1 2 3 4 5; do adb install -r mobile/android/app/build/outputs/apk/debug/app-debug.apk && break; sleep 10; done
-          adb shell pm path app.opentodo.family
+          adb shell pm path app.opentodo.family.debug # the debug build, beside the store app
           adb reverse tcp:5180 tcp:5180
           printf '<map><string name="origin">http://127.0.0.1:5180</string></map>' > "$RUNNER_TEMP/family.xml"
           adb push "$RUNNER_TEMP/family.xml" /data/local/tmp/family.xml > /dev/null
           adb shell chmod 644 /data/local/tmp/family.xml
-          adb shell run-as app.opentodo.family mkdir -p shared_prefs
-          adb shell run-as app.opentodo.family cp /data/local/tmp/family.xml shared_prefs/family.xml
+          adb shell run-as app.opentodo.family.debug mkdir -p shared_prefs
+          adb shell run-as app.opentodo.family.debug cp /data/local/tmp/family.xml shared_prefs/family.xml
           adb shell settings put global sysui_demo_allowed 1
           adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941 > /dev/null
           adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false > /dev/null
           mkdir -p shots
           for lang in en it; do
-            adb shell cmd locale set-app-locales app.opentodo.family --locales "$lang"
+            adb shell cmd locale set-app-locales app.opentodo.family.debug --locales "$lang"
             for look in no yes; do
               adb shell cmd uimode night "$look" > /dev/null
-              adb shell am force-stop app.opentodo.family
-              adb shell am start -n app.opentodo.family/.MainActivity > /dev/null
+              adb shell am force-stop app.opentodo.family.debug
+              adb shell am start -n app.opentodo.family.debug/app.opentodo.family.MainActivity > /dev/null
               sleep 25
               name=$([ "$look" = yes ] && echo dark || echo light)
               adb exec-out screencap -p > "shots/android-today-$lang-$name.png"
