@@ -14,6 +14,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Notifications work on an iPhone, an iPad and in Safari on a Mac.** Apple refused the first one, so
   they stayed off, with "400 Bad Request" in the log. After updating, turn them on in Settings. When Apple refuses one,
   the log now says why.
+- **Linux binaries in every release,** as OpenTodo and OpenTodo Read have: `opentodofamily-linux-amd64` and
+  `opentodofamily-linux-arm64`, with a `SHA256SUMS` file to check them, for running it without Docker
+  ([how](docs/install.md#without-docker)). The Docker image stays as it is.
 
 ## 0.8.0 - 2026-12-23
 
