@@ -129,9 +129,16 @@ export function ItemEnd({ item, sections }: { item: ListItem; sections: Section[
   const say = useSay()
   const { act } = useSession()
   const [open, setOpen] = useState(false)
-  const remove = () => say(t.notOnList(item.name), act({ type: 'removeItem', item: item.id }))
   if (!sections.length || item.tickedAt !== undefined)
-    return <IconButton icon={X} iconSize="s" label={t.off(item.name)} onClick={remove} className="mr-0.5" />
+    return (
+      <IconButton
+        icon={X}
+        iconSize="s"
+        label={t.off(item.name)}
+        onClick={() => say(t.notOnList(item.name), act({ type: 'removeItem', item: item.id }))}
+        className="mr-0.5"
+      />
+    )
   return (
     <>
       <IconButton
@@ -141,29 +148,39 @@ export function ItemEnd({ item, sections }: { item: ListItem; sections: Section[
         onClick={() => setOpen(true)}
         className="mr-0.5"
       />
-      {open && (
-        <Sheet title={item.name} onClose={() => setOpen(false)}>
-          <Chips
-            label={t.sectionOf(item.name)}
-            value={sections.some((s) => s.id === item.sectionId) ? item.sectionId! : ''}
-            options={[...sections.map((s) => ({ value: s.id, label: s.name })), { value: '', label: t.noSection }]}
-            onChange={(section) => {
-              act({ type: 'moveItem', item: item.id, section })
-              setOpen(false)
-            }}
-          />
-          <Button
-            kind="quiet"
-            onClick={() => {
-              setOpen(false)
-              remove()
-            }}
-          >
-            {t.remove}
-          </Button>
-        </Sheet>
-      )}
+      {open && <ItemSheet item={item} sections={sections} onClose={() => setOpen(false)} />}
     </>
+  )
+}
+
+/** Where a thing goes, and the way to take it off. */
+export function ItemSheet({ item, sections, onClose }: { item: ListItem; sections: Section[]; onClose: () => void }) {
+  const t = useMessages()
+  const say = useSay()
+  const { act } = useSession()
+  return (
+    <Sheet title={item.name} onClose={onClose}>
+      {sections.length > 0 && (
+        <Chips
+          label={t.sectionOf(item.name)}
+          value={sections.some((s) => s.id === item.sectionId) ? item.sectionId! : ''}
+          options={[...sections.map((s) => ({ value: s.id, label: s.name })), { value: '', label: t.noSection }]}
+          onChange={(section) => {
+            act({ type: 'moveItem', item: item.id, section })
+            onClose()
+          }}
+        />
+      )}
+      <Button
+        kind="quiet"
+        onClick={() => {
+          onClose()
+          say(t.notOnList(item.name), act({ type: 'removeItem', item: item.id }))
+        }}
+      >
+        {t.remove}
+      </Button>
+    </Sheet>
   )
 }
 

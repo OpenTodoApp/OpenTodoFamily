@@ -50,7 +50,9 @@ test('its sheet has the steps in any order', async ({ page }) => {
 
 test('ready-made steps, changed, and gone again', async ({ page }) => {
   await open(page, 'sample=flatmates&as=ari')
-  await page.getByRole('button', { name: 'New chore' }).click()
+  await page.getByRole('button', { name: 'Add something' }).click()
+  await sheet(page).getByLabel('What?').fill('Close the home')
+  await sheet(page).getByRole('button', { name: 'Details' }).click()
   await sheet(page).getByRole('button', { name: 'Steps' }).click()
   await sheet(page).getByRole('button', { name: 'Close the home' }).click()
   await expect(sheet(page).getByLabel('What?')).toHaveValue('Close the home')

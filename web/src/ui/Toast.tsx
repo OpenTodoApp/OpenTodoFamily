@@ -26,7 +26,7 @@ export function ToastArea({ onRefusal, children }: { onRefusal: HouseholdStore['
       <SaidContext value={line}>{children}</SaidContext>
       <div
         role="status"
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(9rem+env(safe-area-inset-bottom))] z-10 wide:bottom-20 barred:bottom-[calc(5rem+env(safe-area-inset-bottom))] flex justify-center px-4"
+        className="toast pointer-events-none fixed inset-x-0 bottom-[calc(9rem+env(safe-area-inset-bottom))] z-10 wide:bottom-20 barred:bottom-[calc(5rem+env(safe-area-inset-bottom))] flex justify-center px-4"
       >
         {line && (
           <div

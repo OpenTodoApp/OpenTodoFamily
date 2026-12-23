@@ -52,14 +52,8 @@ export function ItemRow({
   )
 }
 
-/** The field at the bottom: what is typed goes on the list. */
+/** The field of a list, above it: what is typed goes on the list. */
 export function AddField({ label, onAdd }: { label: string; onAdd: (line: string) => boolean }) {
   const [line, setLine] = useState('')
-  return (
-    <div className="fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] px-4 py-2 wide:bottom-0 wide:left-28 wide:pb-4 barred:bottom-[env(safe-area-inset-bottom)]">
-      <div className="mx-auto max-w-2xl">
-        <AddInput label={label} value={line} onChange={setLine} onAdd={() => onAdd(line) && setLine('')} floating />
-      </div>
-    </div>
-  )
+  return <AddInput label={label} value={line} onChange={setLine} onAdd={() => onAdd(line) && setLine('')} large />
 }

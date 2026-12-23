@@ -23,8 +23,10 @@ test('off at first: no word about stars anywhere', async ({ page }) => {
   await open(page, 'sample=generations')
   await expect(page.getByRole('region', { name: 'Yours today' })).toBeVisible()
   await expect(page.getByText(/stars?\b/i)).toHaveCount(0)
-  await page.getByRole('button', { name: 'New chore' }).click()
-  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.getByRole('button', { name: 'Add something' }).click()
+  await page.getByLabel('What?').fill('Clean the oven')
+  await page.getByRole('button', { name: 'Details' }).click()
+  await expect(page.getByRole('dialog').getByRole('group', { name: 'Who?' })).toBeVisible()
   await expect(page.getByRole('dialog').getByText('Stars', { exact: true })).toHaveCount(0)
 })
 
@@ -36,9 +38,10 @@ test('turned on: a value on the chore, the stars in the toast, in Today and in t
   await expect(row).toContainText('0 this week')
 
   // A chore worth three, done by me.
-  await page.getByRole('button', { name: 'New chore' }).click()
+  await page.getByRole('button', { name: 'Add something' }).click()
   const form = page.getByRole('dialog')
   await form.getByLabel('What').fill('Clean the oven')
+  await form.getByRole('button', { name: 'Details' }).click()
   await form.getByRole('button', { name: 'More stars' }).click()
   await form.getByRole('button', { name: 'More stars' }).click()
   await expect(form.getByRole('status').or(form.locator('output'))).toContainText('3')

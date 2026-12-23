@@ -183,7 +183,7 @@ const heights: [string, string][] = [
   ['min-h-11 · 44', 'The smallest target: buttons, chips, icon buttons'],
   ['min-h-12 · 48', 'Fields; compact rows, as in Settings'],
   ['min-h-14 · 56', 'Rows; the tick is a 56 pixel target'],
-  ['size-16 · 64', 'New chore, floating over Today'],
+  ['size-16 · 64', 'Add something, floating over Today'],
 ]
 
 /** Space on a scale of 4 pixels, few radii, and targets for a finger. */
@@ -231,7 +231,7 @@ export const SpaceAndShape: Story = {
       </Group>
       <Group
         title="Shadow"
-        note="Only what floats over the screen has one: the bar, the field of a list, New chore, the toast."
+        note="Only what floats over the screen has one: the bar, the cart, the + of Today, the toast."
       >
         <span className="h-14 w-64 rounded-full border border-line bg-card shadow-lg" />
       </Group>

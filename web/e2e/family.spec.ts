@@ -291,7 +291,7 @@ test.describe('Today on a phone', () => {
 
   test('a chore needs only its name', async ({ page }) => {
     await open(page, 'sample=river')
-    await page.getByRole('button', { name: 'New chore' }).click()
+    await page.getByRole('button', { name: 'Add something' }).click()
     await page.getByLabel('What?').fill('Fix the gate')
     await page.keyboard.press('Enter')
     await expect(group(page, 'Up for grabs')).toContainText('Fix the gate')
@@ -334,8 +334,10 @@ test.describe('Shopping', () => {
     const field = page.getByLabel('What do we need?')
     await field.fill('tahini')
     await page.keyboard.press('Enter')
+    await page.getByRole('main').getByRole('button', { name: 'Change', exact: true }).click()
     await page.getByRole('button', { name: 'Where tahini goes' }).click()
     await page.getByRole('button', { name: 'Cupboard' }).click()
+    await page.getByRole('button', { name: 'Done', exact: true }).click()
     await page.getByRole('checkbox').click()
     await expect(group(page, 'In the cart')).toContainText('tahini')
     await field.fill('Tahini')
@@ -345,6 +347,7 @@ test.describe('Shopping', () => {
 
   test('the aisles are the home’s own', async ({ page }) => {
     await open(page, 'sample=generations', 'lists')
+    await page.getByRole('main').getByRole('button', { name: 'Change', exact: true }).click()
     await page.getByRole('button', { name: 'Aisles' }).click()
     const sheet = page.getByRole('dialog')
     await expect(sheet.getByRole('listitem')).toHaveCount(9)
@@ -363,12 +366,15 @@ test.describe('Shopping', () => {
     await expect(sheet.getByLabel('Name of Market')).toBeVisible()
     await sheet.getByRole('button', { name: 'Remove Market' }).click()
     await page.getByRole('button', { name: 'Close' }).click()
+    await page.getByRole('button', { name: 'Done', exact: true }).click()
     await expect(group(page, 'Other').getByRole('checkbox')).toHaveCount(4) // one was there already
+    await page.getByRole('main').getByRole('button', { name: 'Change', exact: true }).click()
     await page.getByRole('button', { name: 'Aisles' }).click()
     await sheet.getByRole('button', { name: 'Remove Bakery' }).click()
     await sheet.getByRole('button', { name: 'Undo' }).click()
     await expect(sheet.getByLabel('Name of Bakery')).toBeVisible()
     await page.reload()
+    await page.getByRole('main').getByRole('button', { name: 'Change', exact: true }).click()
     await page.getByRole('button', { name: 'Aisles' }).click()
     await expect(sheet.getByRole('textbox').nth(7)).toHaveValue('For the cat')
   })
@@ -562,7 +568,9 @@ test.describe('Areas', () => {
 
   test('a home without areas hears nothing of them', async ({ page }) => {
     await open(page, 'sample=river')
-    await page.getByRole('button', { name: 'New chore' }).click()
+    await page.getByRole('button', { name: 'Add something' }).click()
+    await page.getByLabel('What?').fill('Bins')
+    await page.getByRole('button', { name: 'Details' }).click()
     await page.getByText('More').click()
     await expect(page.getByText('Area', { exact: true })).toHaveCount(0)
   })
@@ -758,8 +766,9 @@ test.describe('Turns and being away', () => {
   test('a chore goes around, and the next one has it when it is done', async ({ page }) => {
     await open(page, 'sample=flatmates')
     const sheet = page.getByRole('dialog')
-    await page.getByRole('button', { name: 'New chore' }).click()
+    await page.getByRole('button', { name: 'Add something' }).click()
     await sheet.getByLabel('What?').fill('Bins')
+    await sheet.getByRole('button', { name: 'Details' }).click()
     await expect(sheet.getByRole('group', { name: 'In turns' })).toHaveCount(0)
     await sheet.getByLabel('Again').selectOption('Every week')
     const turns = sheet.getByRole('group', { name: 'In turns' })
@@ -1170,10 +1179,14 @@ for (const [kind, viewport, shared] of [
             )
             expect(small).toEqual([])
             if (screen !== 'today') return
-            const add = page.getByRole('button', { name: 'New chore' })
-            // Not everyone there may change chores, so their shared screen does not offer it.
-            if (shared && sample === 'generations') return expect(add).toHaveCount(0)
+            const add = page.getByRole('button', { name: 'Add something' })
             await add.click()
+            expect(await audit()).toEqual([])
+            const sheet = page.getByRole('dialog')
+            await sheet.getByRole('textbox').fill('lasagne on Friday')
+            // Not everyone there may change chores, so their shared screen does not offer them.
+            const chores = shared && sample === 'generations' ? 0 : 1
+            await expect(sheet.getByRole('button', { name: 'Chore', exact: true })).toHaveCount(chores)
             expect(await audit()).toEqual([])
           })
     })
