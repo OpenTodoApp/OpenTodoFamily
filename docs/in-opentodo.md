@@ -23,7 +23,7 @@ them. If you delete one, the app says so and offers to make it again.
 ## Meals and recipes
 
 They are in the list **Meals** in OpenTodo: its sections are your meals, what you plan is a task with a day, a recipe is a
-note. Choose which meals you plan in Settings, or change the sections there: it is the same. Any note you write in that list
+note. Choose which meals you plan in Settings, under **The home**, or change the sections there: it is the same. Any note you write in that list
 is a recipe here. Put the ingredients in a list, under the heading "Ingredients" if there are other lists too.
 
 The weeks of the last year can be looked at, and planned again. A meal that repeats in OpenTodo, such as pizza every Friday,
@@ -40,7 +40,7 @@ off the others.
 
 ## Stars
 
-With **Settings → Stars for each person** on, a chore's value is the number field **Stars** of Chores (Stelle, Sterne),
+With **Settings → The home → Stars for each person** on, a chore's value is the number field **Stars** of Chores (Stelle, Sterne),
 made the first time someone turns them on. A chore without a value, or with anything but a whole number from 1 to 10, is
 worth 1. When a day of a chore is done, OpenTodo keeps it as a finished task with the value of then, so changing the value
 later does not change what was done.

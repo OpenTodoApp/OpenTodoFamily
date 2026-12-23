@@ -5,6 +5,17 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Less to look for, every day.** **+** is on every screen, and the places in the bar never move. What the day has opens
+  from its line in Today. A chore can be finished from its sheet too, and one that is still to do has an empty circle.
+- **Shopping finishes the word:** what your home buys often is offered while you write, and the field stays where it is
+  after each thing. More things fit on the screen.
+- **The calendar has meals and chores as well,** and takes the place of the seven days that opened from Today. **Meals and
+  chores** leaves them out. An appointment says whose it is, and on a computer the week uses the whole screen.
+- **Meals begins with today** on a phone, with the days before one tap away. Ideas for open days are on the tablet too.
+  Another meal for a day is behind its **⋯**.
+- **Settings are three pages:** you and this device, the home, and about. Home shows the next three dates and what there
+  is to clean.
+- **On the kitchen tablet** what nobody has comes first, and whoever has finished keeps their place until the tablet rests.
 - **The name is OpenTodo Family, in two words,** like OpenTodo Read: in the app, the guides, the stores of home servers and the
   phone apps. Nothing to do when you update: addresses, the Docker image, settings and data stay as they are. An app on
   your phone from before this version still opens your home; to add a new home with it, update it first. In OpenTodo, new
