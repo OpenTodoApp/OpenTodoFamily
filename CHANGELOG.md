@@ -11,6 +11,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **New drawings for people and chores**, under the names you already chose, so there is nothing to choose again.
   Animals are happy when their part is done and sleep at night; a leaf, a mountain, a cup and the other things have no
   face, for who prefers it plain.
+- **Family has its own website**, [family.open-todo.app](https://family.open-todo.app), with the guides on it. **Guide** in
+  Settings opens them there.
 
 ## 0.7.0 - 2026-12-22
 
