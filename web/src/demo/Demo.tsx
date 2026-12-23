@@ -108,16 +108,19 @@ export function Demo() {
             home={store}
           />
         }
+        // Store screenshots (`?shot`) leave out the line that says this is a demo.
         banner={
-          <aside
-            aria-label={t.demoTitle}
-            className="flex items-center justify-center gap-1 border-b border-line px-4 text-sm text-soft"
-          >
-            <p className="py-1">{t.demoLine}</p>
-            <Button kind="quiet" onClick={() => setOpen(true)} className="shrink-0">
-              {t.demoOpen}
-            </Button>
-          </aside>
+          !location.search.includes('shot') && (
+            <aside
+              aria-label={t.demoTitle}
+              className="flex items-center justify-center gap-1 border-b border-line px-4 text-sm text-soft"
+            >
+              <p className="py-1">{t.demoLine}</p>
+              <Button kind="quiet" onClick={() => setOpen(true)} className="shrink-0">
+                {t.demoOpen}
+              </Button>
+            </aside>
+          )
         }
       />
       {open && (

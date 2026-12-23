@@ -10,6 +10,10 @@ on:
     paths: ['mobile/**', '.github/workflows/mobile.yml', 'web/src/assets/drawings.svg', 'scripts/drawings.mjs']
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      release:
+        description: 'Sign and send this release again, e.g. v0.8.0 (the tag is built with this workflow)'
+        required: false
 permissions:
   contents: read
 concurrency:
@@ -63,7 +67,8 @@ jobs:
           image="system-images;android-35;google_apis;x86_64"
           yes | sdkmanager --install emulator platform-tools "$image" > /dev/null
           echo no | avdmanager create avd -n shots -k "$image" > /dev/null
-          printf 'hw.lcd.width=1080\nhw.lcd.height=2400\nhw.lcd.density=420\n' >> ~/.android/avd/shots.avd/config.ini
+          # 9:16, as Google Play takes them.
+          printf 'hw.lcd.width=1080\nhw.lcd.height=1920\nhw.lcd.density=420\n' >> ~/.android/avd/shots.avd/config.ini
           "$ANDROID_HOME/emulator/emulator" -avd shots -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect > /dev/null 2>&1 &
           adb wait-for-device
           until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 3; done
@@ -77,18 +82,20 @@ jobs:
           adb shell run-as app.opentodo.family.debug mkdir -p shared_prefs
           adb shell run-as app.opentodo.family.debug cp /data/local/tmp/family.xml shared_prefs/family.xml
           adb shell settings put global sysui_demo_allowed 1
+          adb shell am broadcast -a com.android.systemui.demo -e command enter > /dev/null
           adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941 > /dev/null
           adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false > /dev/null
           mkdir -p shots
+          # Each place of the bar in light, and Today in dark, in English and Italian.
           for lang in en it; do
             adb shell cmd locale set-app-locales app.opentodo.family.debug --locales "$lang"
-            for look in no yes; do
-              adb shell cmd uimode night "$look" > /dev/null
+            for shot in today calendar lists meals home today-dark; do
+              screen=${shot%-dark}
+              adb shell cmd uimode night "$([ "$shot" = today-dark ] && echo yes || echo no)" > /dev/null
               adb shell am force-stop app.opentodo.family.debug
-              adb shell am start -n app.opentodo.family.debug/app.opentodo.family.MainActivity > /dev/null
-              sleep 25
-              name=$([ "$look" = yes ] && echo dark || echo light)
-              adb exec-out screencap -p > "shots/android-today-$lang-$name.png"
+              adb shell am start -n app.opentodo.family.debug/app.opentodo.family.MainActivity -e open "'/?sample=generations&shot#/$screen'" > /dev/null
+              sleep 20
+              adb exec-out screencap -p > "shots/android-$lang-$shot.png"
             done
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -149,13 +156,16 @@ jobs:
           xcrun simctl install "$sim" mobile/ios/build/Build/Products/Debug-iphonesimulator/Family.app
           xcrun simctl status_bar "$sim" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
           mkdir -p shots
+          # Each place of the bar in light, and Today in dark, in English and Italian.
           for lang in en it; do
-            for look in light dark; do
-              xcrun simctl ui "$sim" appearance "$look"
+            for shot in today calendar lists meals home today-dark; do
+              screen=${shot%-dark}
+              xcrun simctl ui "$sim" appearance "$([ "$shot" = today-dark ] && echo dark || echo light)"
               xcrun simctl terminate "$sim" app.open-todo.family 2> /dev/null || true
-              xcrun simctl launch "$sim" app.open-todo.family -origin http://127.0.0.1:5180 -AppleLanguages "($lang)" -AppleLocale "$lang" > /dev/null
+              xcrun simctl launch "$sim" app.open-todo.family -origin http://127.0.0.1:5180 -open "/?sample=generations&shot#/$screen" \
+                -AppleLanguages "($lang)" -AppleLocale "$lang" > /dev/null
               sleep 20
-              xcrun simctl io "$sim" screenshot "shots/ios-today-$lang-$look.png"
+              xcrun simctl io "$sim" screenshot "shots/ios-$lang-$shot.png"
             done
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -173,13 +183,14 @@ jobs:
 
   play:
     name: Google Play (internal testing)
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || startsWith(inputs.release, 'v')
     needs: android
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
-      contents: write # the APK on the GitHub release
+      contents: write # the APK and the bundle on the GitHub release
     env:
+      RELEASE: ${{ inputs.release || github.ref_name }}
       KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
     defaults:
@@ -189,6 +200,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ inputs.release || github.ref }}
       - name: Signing keys
         id: keys
         run: |
@@ -216,18 +228,18 @@ jobs:
       - name: Signed bundle and APK
         if: steps.keys.outputs.ready == 'true'
         run: |
-          export FAMILY_VERSION=${GITHUB_REF_NAME#v}
+          export FAMILY_VERSION=${RELEASE#v}
           ./gradlew --no-daemon :app:bundleRelease :app:assembleRelease
           mkdir -p ../../dist
           cp app/build/outputs/bundle/release/app-release.aab "../../dist/opentodofamily-android-$FAMILY_VERSION.aab"
           cp app/build/outputs/apk/release/app-release.apk "../../dist/opentodofamily-android-$FAMILY_VERSION.apk"
-      - name: The APK on the GitHub release
+      - name: The APK and the bundle on the GitHub release (the first Play upload is by hand)
         if: steps.keys.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for i in 1 2 3 4 5 6; do gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1 && break; sleep 60; done
-          gh release upload "$GITHUB_REF_NAME" ../../dist/*.apk -R "$GITHUB_REPOSITORY" --clobber
+          for i in 1 2 3 4 5 6; do gh release view "$RELEASE" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1 && break; sleep 60; done
+          gh release upload "$RELEASE" ../../dist/*.apk ../../dist/*.aab -R "$GITHUB_REPOSITORY" --clobber
       - name: To Google Play, internal testing
         if: steps.keys.outputs.ready == 'true' && env.PLAY_JSON != ''
         run: |
@@ -239,11 +251,12 @@ jobs:
 
   testflight:
     name: TestFlight
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || startsWith(inputs.release, 'v')
     needs: ios
     runs-on: macos-15
     timeout-minutes: 40
     env:
+      RELEASE: ${{ inputs.release || github.ref_name }}
       ASC_KEY: ${{ secrets.APP_STORE_CONNECT_KEY_P8_BASE64 }}
       ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
       ASC_ISSUER: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
@@ -255,6 +268,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ inputs.release || github.ref }}
       - name: Archive, sign and upload
         run: |
           if [ -z "$ASC_KEY" ] || [ -z "$TEAM" ]; then
@@ -262,7 +276,7 @@ jobs:
           fi
           brew install xcodegen
           xcodegen generate
-          version=${GITHUB_REF_NAME#v}
+          version=${RELEASE#v}
           IFS=. read -r a b c <<< "$version"
           build=$((a * 10000 + b * 100 + c))
           echo "$ASC_KEY" | base64 -d > "$RUNNER_TEMP/key.p8"
