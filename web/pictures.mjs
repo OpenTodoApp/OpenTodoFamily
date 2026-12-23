@@ -58,8 +58,8 @@ async function screen(scheme, size, place, then, shared = false) {
 for (const scheme of ['light', 'dark']) {
   await strip('phones', scheme, [
     await screen(scheme, phone, 'today'),
+    await screen(scheme, phone, 'calendar'),
     await screen(scheme, phone, 'lists'),
-    await screen(scheme, phone, 'cleaning'),
     await screen(scheme, phone, 'meals'),
   ])
   await strip('kitchen', scheme, [await screen(scheme, tablet, 'today', undefined, true)])
@@ -69,11 +69,8 @@ for (const scheme of ['light', 'dark']) {
       await p.getByRole('link', { name: 'Baked pasta' }).click()
     }),
     await screen(scheme, phone, 'today', async (p) => {
-      await p.getByRole('button', { name: 'New chore' }).click()
-      await p.getByLabel('What?').fill('Take the bins out')
-      await p.getByLabel('Again').selectOption('Every week')
-      const turns = p.getByRole('group', { name: 'In turns' })
-      for (const name of [/Ari/, /Kai/, /Bo/]) await turns.getByRole('button', { name }).click()
+      await p.getByRole('button', { name: 'Add something' }).click()
+      await p.getByRole('dialog').getByRole('textbox').fill('Dentist for Bo Thursday at 15:30, Kai takes them')
     }),
     await screen(scheme, phone, 'home', async (p) => {
       await p.getByRole('button', { name: 'Ari, you' }).click()
