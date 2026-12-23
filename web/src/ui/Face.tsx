@@ -1,13 +1,29 @@
 import { Users } from 'lucide-react'
 import { useState } from 'react'
 import type { Person } from '../household/types'
-import { faceIcons, isFaceIcon } from './icons'
+import { Drawing } from './Drawing'
+import { hasMoods, isFaceIcon } from './icons'
 
 const sizes = { s: 'size-8', m: 'size-11', l: 'size-14', xl: 'size-20', xxl: 'size-40' }
 
-/** A person: their photo, or their drawing in their colour, read out as their name. */
-export function Face({ person, size = 's', hidden }: { person: Person; size?: keyof typeof sizes; hidden?: boolean }) {
-  const Drawing = isFaceIcon(person.icon) ? faceIcons[person.icon] : null
+/** Awake, unless all of theirs is done or it is night: nothing on a face says that something is missing. */
+export type Mood = 'awake' | 'happy' | 'asleep'
+
+/** A person: their photo, or their drawing in their colour, read out as their name. A creature has a mood, a thing none. */
+export function Face({
+  person,
+  size = 's',
+  mood = 'awake',
+  onFull,
+  hidden,
+}: {
+  person: Person
+  size?: keyof typeof sizes
+  mood?: Mood
+  /** On a surface in the full colour of the same person. */
+  onFull?: boolean
+  hidden?: boolean
+}) {
   /** A photo that could not be loaded. */
   const [lost, setLost] = useState<string>()
   const photo = person.photo !== lost && person.photo
@@ -17,12 +33,18 @@ export function Face({ person, size = 's', hidden }: { person: Person; size?: ke
       aria-label={person.name}
       aria-hidden={hidden}
       className={`grid shrink-0 overflow-hidden place-items-center rounded-full leading-none font-semibold select-none ${sizes[size]}`}
-      style={{ background: `var(--${person.hue})`, color: `var(--on-${person.hue})` }}
+      style={{ background: onFull ? '#fffc' : `var(--${person.hue})`, color: `var(--on-${person.hue})` }}
     >
       {photo ? (
         <img src={photo} alt="" onError={() => setLost(photo)} className="size-full object-cover" />
-      ) : Drawing ? (
-        <Drawing aria-hidden className="size-[55%]" strokeWidth={1.75} />
+      ) : isFaceIcon(person.icon) ? (
+        <span
+          className="drawn relative size-[76%] *:absolute *:size-full"
+          style={{ '--c': `var(--${person.hue}-full)` } as React.CSSProperties}
+        >
+          <Drawing name={person.icon} />
+          {hasMoods(person.icon) && <Drawing name={`${person.icon}-${mood}`} />}
+        </span>
       ) : (
         <span aria-hidden>{[...person.name][0]}</span>
       )}

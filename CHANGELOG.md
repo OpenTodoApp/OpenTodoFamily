@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **A home that looks like one.** Today opens on a house: each chore done lights a window, whoever did it, and when
+  nothing is left the whole house is lit. It has no numbers and starts again every day. Your chores are large tiles in
+  your colour, and what anyone can take is a list with one button each.
+- **New drawings for people and chores**, under the names you already chose, so there is nothing to choose again.
+  Animals are happy when their part is done and sleep at night; a leaf, a mountain, a cup and the other things have no
+  face, for who prefers it plain.
 - **Mealie in the demo.** The demo has a pretend Mealie in Settings, to try importing recipes, the meal plan and
   sending ingredients to its list.
 

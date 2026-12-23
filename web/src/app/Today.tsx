@@ -122,7 +122,7 @@ function ThisDay() {
     <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_36%] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
       {app}
       {pills && <DayPills now={now} open={dayOpen} onOpen={() => setDayOpen(!dayOpen)} className="-mb-2 lg:hidden" />}
-      <div className="flex flex-col gap-6 empty:hidden lg:col-start-2">
+      <div className="contents flex-col gap-6 empty:hidden lg:col-start-2 lg:flex">
         <NearDates soon />
         <div className={pills && !dayOpen ? 'hidden lg:block' : ''}>
           <Suspense>
