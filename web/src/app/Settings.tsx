@@ -18,6 +18,7 @@ import { SectionsSheet } from './sections'
 import { chooseStaysOn, readStaysOn } from './staysOn'
 import { starWords } from './Stars'
 
+const ScreenHome = lazy(() => import('./homes').then((m) => ({ default: m.ScreenHome })))
 const HomesSetting = lazy(() => import('./homes').then((m) => ({ default: m.HomesSetting })))
 
 const repo = 'https://github.com/OpenTodoApp/OpenTodoFamily'
@@ -249,6 +250,11 @@ export function Settings({
         />
       </Group>
       {deviceFor}
+      {shared && household.homes && (
+        <Suspense>
+          <ScreenHome />
+        </Suspense>
+      )}
       {shared && <Resting />}
       {notifications}
       {devices}

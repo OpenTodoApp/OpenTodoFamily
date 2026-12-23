@@ -50,6 +50,7 @@ type Lists struct {
 	Picture                  string // field of Chores, made when a picture is first chosen
 	Place                    string // field of People, made when the order on the shared screen is first set
 	Stay                     string // field of People, made when it is first said who lives where
+	Home                     string // field of Chores, made when a room first belongs to one of two homes
 	Stars                    string // number field of Chores, made when stars are first turned on
 	Aisled                   bool   // the first aisles were made; from then on they are the home's own
 	Mealed                   bool   // the same for the first mealtimes
@@ -113,6 +114,7 @@ type Household struct {
 	Homes *Homes `json:"homes,omitempty"`
 	// Stars are each person's, when the home turned them on; nil when it did not.
 	Stars *Stars `json:"stars,omitempty"`
+	today string // by the server's clock
 }
 
 // Outsider has an account in the workspace and is not in the home.
@@ -134,7 +136,7 @@ type Person struct {
 	// Photo is where the app finds it, and empty when there is none.
 	Photo string `json:"photo,omitempty"`
 	Away  *Away  `json:"away,omitempty"`
-	// Stay is where they live, with two homes; nil when nobody said, which is in both.
+	// Stay is where they live, with two homes; nil when nobody said.
 	Stay *Stay `json:"stay,omitempty"`
 	// Place is where the home put them on the shared screen, from 1; 0 when it did not.
 	Place int    `json:"place,omitempty"`
@@ -200,7 +202,9 @@ type Area struct {
 	Passing   *Passing `json:"passing,omitempty"`
 	// Weekly, for a room in turns week by week, is its people in turn order, turned so that whose week it is follows
 	// from the date. It is in the field "Turns" of the room's entry.
-	Weekly   []string `json:"weekly,omitempty"`
+	Weekly []string `json:"weekly,omitempty"`
+	// Home is the one of two homes it is in, "a" or "b"; empty for both. It is in the field "Home" of the room's entry.
+	Home     string `json:"home,omitempty"`
 	entry    string
 	position float64
 }
@@ -268,7 +272,8 @@ type source struct {
 	events                   []opentodo.Event
 	calendarOf               map[string]string // the person, by calendar
 	members                  []string          // the accounts that are in the home
-	mealiePlan               bool              // the meal plan comes from Mealie
+	homes                    homesKept
+	mealiePlan               bool // the meal plan comes from Mealie
 }
 
 // ErrGone says that the workspace itself is out of reach.
@@ -366,10 +371,12 @@ func text(t opentodo.Task, field string) string {
 
 func (s *source) household(l Lists, now time.Time) *Household {
 	h := &Household{
-		ID: s.workspace.ID, Name: s.workspace.Name, OwnerID: s.workspace.OwnerID, Roles: s.roles(l),
+		today: now.Format(time.DateOnly),
+		ID:    s.workspace.ID, Name: s.workspace.Name, OwnerID: s.workspace.OwnerID, Roles: s.roles(l),
 		Chores: []Chore{}, Completions: []Completion{}, Areas: []Area{}, Aisles: []Section{}, Shopping: []Item{}, Meals: []Meal{}, Mealtimes: []Section{}, Recipes: []Recipe{}, Lists: []List{}, Bought: []Bought{}, Events: []Event{}, Appointments: []Appointment{}, Dates: []Date{}, Missing: []string{},
 	}
 	h.People, h.Outside = s.persons(l, h.Roles, now.Format(time.DateOnly))
+	s.addHomes(h, l)
 	for _, list := range []struct{ id, name string }{{l.Chores, "chores"}, {l.People, "people"}, {l.Shopping, "shopping"}, {l.Meals, "meals"}} {
 		if _, there := s.projects[list.id]; !there {
 			h.Missing = append(h.Missing, list.name)
@@ -520,6 +527,9 @@ func (s *source) addAreas(h *Household, l Lists) {
 				continue
 			}
 			a.entry, a.Includes, a.HolderIDs = t.ID, t.Description, h.split(text(t, l.Who))
+			if h.Homes != nil {
+				a.Home = h.Homes.which(text(t, l.Home))
+			}
 			if weekly := h.split(text(t, l.Turns)); len(weekly) > 1 {
 				a.Weekly = weekly
 			}

@@ -36,6 +36,7 @@ type AppointmentInput struct {
 	Repeat *Repeat     `json:"repeat"`
 	People []string    `json:"people"`
 	Rides  []RideInput `json:"rides"`
+	Bag    *BagInput   `json:"bag"`
 }
 
 // past is how long appointments that are over stay in the calendar.
@@ -259,7 +260,8 @@ func (m *Home) bring(ctx context.Context, by Actor, v *view, key, id, was string
 			return undo, err
 		}
 	}
-	return undo, nil
+	packed, err := m.pack(ctx, by, v, key, id, at, in.Repeat, in.Bag)
+	return both(packed, undo), err
 }
 
 // ChangeAppointment replaces what an appointment says, on all its days, and who goes.
@@ -312,7 +314,7 @@ func (m *Home) RemoveAppointment(ctx context.Context, by Actor, id string) (Undo
 		return nil, errMissing
 	}
 	gones := []string{id}
-	for _, way := range ways {
+	for _, way := range append([]string{bag}, ways...) {
 		if c := v.ride(id, way); c != nil {
 			gones = append(gones, c.ID)
 		}

@@ -78,3 +78,34 @@ test('Today says it the day before, also in the kitchen, where it cannot be chan
   await expect(sheet(page).getByRole('heading', { name: 'Bo' })).toBeVisible()
   await expect(sheet(page).getByRole('button', { name: /^Lives in/ })).toHaveCount(0)
 })
+
+test('a room is in one home, and Today has what there is to do where one is', async ({ page }) => {
+  await open(page, 'today', 'sample=centre&shared=0&as=toni') // Toni lives by the river
+  await expect(page.getByText('Rake the leaves')).toBeVisible()
+  await expect(page.getByText('Cook', { exact: true })).toHaveCount(0)
+  await open(page, 'today', 'sample=centre&shared=0&as=kai') // in town today
+  await expect(page.getByText('Cook', { exact: true })).toBeVisible()
+  await expect(page.getByText('Rake the leaves')).toHaveCount(0)
+
+  await open(page, 'cleaning', 'sample=centre&shared=0&as=kai')
+  await page.getByRole('button', { name: /^Garden By the river/ }).click()
+  await sheet(page).getByRole('button', { name: 'Change the area' }).click()
+  await sheet(page).getByRole('button', { name: 'In town' }).click()
+  expect(await violations(page)).toEqual([])
+  await sheet(page).getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('button', { name: /^Garden In town/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByRole('button', { name: /^Garden By the river/ })).toBeVisible()
+})
+
+test('a shared screen is told where it is', async ({ page }) => {
+  await open(page, 'today', 'sample=centre&shared=1')
+  await expect(page.getByText('Rake the leaves')).toBeVisible()
+  await expect(page.getByText('Cook', { exact: true })).toBeVisible()
+  await open(page, 'settings', 'sample=centre&shared=1')
+  await page.getByRole('group', { name: 'Where is this screen?' }).getByRole('button', { name: 'By the river' }).click()
+  expect(await violations(page)).toEqual([])
+  await open(page, 'today', 'sample=centre&shared=1')
+  await expect(page.getByText('Rake the leaves')).toBeVisible()
+  await expect(page.getByText('Cook', { exact: true })).toHaveCount(0)
+})

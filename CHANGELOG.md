@@ -5,6 +5,15 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Write it as you would say it.** + on Today opens one field for anything: "Dentist for Bo Thursday at 15:30, Kai takes
+  them" becomes an appointment, "milk, 6 eggs and bread" goes on Shopping, "lasagne on Friday, Toni cooks" in the week,
+  "bins every Monday" is a chore. You see what will be added first, and one tap puts a wrong guess right. It is read on
+  your device, in Italian, English and German.
+- **Shopping for the store.** Large tiles with a drawing of each thing, in the colour of its aisle: a tap puts it in the
+  cart, which stays in sight at the bottom. Change, or a long press, moves a thing to another aisle or takes it off.
+- **Meals begins with tonight,** and a day with nothing yet offers one of your own dishes: "Meatballs? Yes".
+- **The kitchen tablet at rest** shows the house with its windows, and in the evening what comes tomorrow. Cleaning, Home
+  and your dates have the new drawings too.
 - **A calendar the home writes itself.** Calendar is a place in the bar now: add an appointment for one person, several or
   everyone, once or every week or two, and say who drops off and who picks up if someone needs a lift. A phone shows a day
   at a time or the month, the kitchen tablet seven days side by side, with your dates and the other calendars in it.
@@ -17,7 +26,13 @@ until 1.0, a new 0.x may need a step, and it is written here.
   the other or in both, with a rhythm and the days on which it is otherwise. Home, the calendar and Today then say who is
   where. Without it nothing changes
   ([how](https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/using.md#two-homes)).
+- **Each of two homes has its rooms.** Say where a room is, and its chores are for whoever is there: Today shows those of
+  the home where you are, and a turn of someone in the other home goes to the next one until they are back. A tablet can
+  be told which home it is in.
 - **Cleaning opens from Home,** as Calendar has its place in the bar.
+- **What to bring.** An appointment can say it, one thing per line, and the day before the bag is a chore with a tick for
+  each thing. It comes back with the appointment, and with two homes there is one for each change
+  ([how](https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/using.md#the-calendar)).
 - **A home that looks like one.** Today opens on a house: each chore done lights a window, whoever did it, and when
   nothing is left the whole house is lit. It has no numbers and starts again every day. Your chores are large tiles in
   your colour, and what anyone can take is a list with one button each.

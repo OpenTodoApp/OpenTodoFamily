@@ -4,6 +4,7 @@ import { dayFor } from '../household/chores'
 import type { Household } from '../household/types'
 import { useMessages } from '../i18n'
 import { withSession } from '../stories/session'
+import { Button } from '../ui/controls'
 import { CardList } from '../ui/layout'
 import { useOneTap } from '../ui/useOneTap'
 import { Group, useChoreRows } from './chores'
@@ -14,6 +15,8 @@ import { FirstChores } from './FirstChores'
 import { Gone } from './Gone'
 import { ItemRow } from './items'
 import { AreaRequests } from './Requests'
+import AddSheet from './AddSheet'
+import { Tonight } from './Tonight'
 import WhoCan from './WhoCan'
 import WeekCard from './WeekCard'
 import type { Week } from '../household/types'
@@ -147,3 +150,34 @@ export const FirstChoresOfAHome: Story = {
 const deleted = (h: Household): Household => ({ ...h, missing: ['shopping'] })
 /** A list that was deleted in OpenTodo, where it would be. */
 export const Deleted: Story = { parameters: { home: { change: deleted } }, render: () => <Gone list="shopping" /> }
+
+function Anything() {
+  const [open, setOpen] = useState(false)
+  return (
+    <div>
+      <Button onClick={() => setOpen(true)}>Add something</Button>
+      {open && <AddSheet onClose={() => setOpen(false)} />}
+    </div>
+  )
+}
+/** One field for anything: try "Dentist for Bo Thursday at 15:30" or "milk, eggs". It says what it understood before Add. */
+export const AddAnything: Story = { name: 'Add something', render: () => <Anything /> }
+
+function ThisEvening() {
+  const { household } = useSession()
+  return (
+    <div className="@container">
+      <Tonight mealtime={household.mealtimes.at(-1)!} onOpen={() => {}} />
+    </div>
+  )
+}
+/** The last meal of today, with who cooks, at the top of Meals. */
+export const TonightPlanned: Story = { name: 'Tonight', render: () => <ThisEvening /> }
+/** Nothing is planned: one of the home's own dishes, taken with one tap. */
+export const TonightOpen: Story = {
+  name: 'Tonight, an idea',
+  parameters: {
+    home: { change: (h: Household) => ({ ...h, meals: h.meals.filter((m) => m.day !== FROZEN_ISO.slice(0, 10)) }) },
+  },
+  render: () => <ThisEvening />,
+}

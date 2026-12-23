@@ -35,19 +35,13 @@ function Check() {
 }
 export const Checkbox: Story = { render: () => <Check /> }
 
-function Add({ floating }: { floating?: boolean }) {
-  const [value, setValue] = useState(floating ? 'milk, 2 bread' : '')
+function Add({ large }: { large?: boolean }) {
+  const [value, setValue] = useState(large ? 'milk, 2 bread' : '')
   return (
-    <AddInput
-      label="What do we need?"
-      value={value}
-      onChange={setValue}
-      onAdd={() => setValue('')}
-      floating={floating}
-    />
+    <AddInput label="What do we need?" value={value} onChange={setValue} onAdd={() => setValue('')} large={large} />
   )
 }
 /** Something to add to a list: the round Add appears once something is typed. */
 export const AddToAList: Story = { name: 'Add to a list', render: () => <Add /> }
-/** The same, floating over the bottom of a list, above the bar. */
-export const AddFloating: Story = { name: 'Add, floating', render: () => <Add floating /> }
+/** The same, large over the bottom of a list, above the bar. */
+export const AddFloating: Story = { name: 'Add, large', render: () => <Add large /> }

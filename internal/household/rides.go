@@ -4,13 +4,14 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/store"
 )
 
-// Ride is what a chore is for: bringing someone to an appointment, "there", or fetching them, "back".
+// Ride is what a chore is for: bringing someone to an appointment, "there", fetching them, "back", or what they need, "bag".
 type Ride struct {
 	EventID string `json:"eventId"`
 	Way     string `json:"way"`
@@ -33,6 +34,10 @@ func (h *Household) event(id string) *Event {
 	}
 	if a := h.appointment(id); a != nil {
 		return a.event()
+	}
+	if person, ok := strings.CutPrefix(id, staying); ok {
+		e, _ := h.move(person)
+		return e
 	}
 	return nil
 }
@@ -61,8 +66,8 @@ func (h *Household) addRides(rides map[string]store.Ride) {
 	}
 }
 
-// SetRides says who brings someone to an appointment and back. A way that is not wanted has no chore.
-func (m *Home) SetRides(ctx context.Context, by Actor, key, eventID string, wanted []RideInput) (Undo, error) {
+// SetRides says who brings someone to an appointment and back, and what they bring. A way that is not wanted has no chore.
+func (m *Home) SetRides(ctx context.Context, by Actor, key, eventID string, wanted []RideInput, things *BagInput) (Undo, error) {
 	defer m.locks.lock("event " + eventID)()
 	v, err := m.allowed(ctx, by, mayChores)
 	if err != nil {
@@ -76,6 +81,14 @@ func (m *Home) SetRides(ctx context.Context, by Actor, key, eventID string, want
 		}
 	}
 	e := v.event(eventID)
+	person, stays := strings.CutPrefix(eventID, staying)
+	if stays {
+		if len(wanted) > 0 || v.person(person) == nil {
+			return nil, errMissing
+		}
+		_, again := v.move(person)
+		return m.pack(ctx, by, v, key, eventID, e, again, things)
+	}
 	if e == nil || slices.ContainsFunc(wanted, func(w RideInput) bool { return !slices.Contains(ways, w.Way) }) {
 		return nil, errMissing
 	}
@@ -111,6 +124,11 @@ func (m *Home) SetRides(ctx context.Context, by Actor, key, eventID string, want
 		}
 		undos = append(undos, undo)
 	}
+	undo, err := m.pack(ctx, by, v, key, eventID, e, nil, things)
+	if err != nil {
+		return nil, err
+	}
+	undos = append(undos, undo)
 	return func(ctx context.Context, by Actor) error {
 		var errs []error
 		for _, undo := range undos {
@@ -191,6 +209,9 @@ func (m *Home) goAlong(ctx context.Context, by Actor, id string) error {
 		return nil
 	}
 	r, t := v.src.rides[id], v.task(id)
+	if r.Way == bag {
+		return m.repack(ctx, by, v, r)
+	}
 	at := v.event(r.EventID).at(r.Way)
 	day, err := shifted(r.Day, r.At, at, m.Now().Location())
 	if err != nil {

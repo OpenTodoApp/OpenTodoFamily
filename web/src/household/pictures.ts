@@ -1,3 +1,5 @@
+import type { Chore } from './types'
+
 /** The drawings a chore can have, by name; the name is what OpenTodo keeps. */
 export const pictures = [
   'utensils',
@@ -65,10 +67,11 @@ const known: [RegExp, Picture][] = [
 
 /** The chosen picture, or the one the title or else the room suggests; none when nothing does. */
 export function pictureOf(
-  chore: { title: string; picture?: string; ride?: unknown },
+  chore: { title: string; picture?: string; ride?: Chore['ride'] },
   room?: string,
 ): Picture | undefined {
   if (chore.picture && (pictures as readonly string[]).includes(chore.picture)) return chore.picture as Picture
+  if (chore.ride?.way === 'bag') return 'backpack'
   if (chore.ride) return 'car' // taking someone to an appointment, or picking them up
   const guess = (words: string) => known.find(([w]) => w.test(words.toLowerCase()))?.[1]
   return guess(chore.title) ?? (room ? guess(room) : undefined)

@@ -16,7 +16,10 @@ computer the day is beside the chores. The next dates are at the end, or at the 
   chore, or with **Change**. One at a time shows them one by one, and the last one finishes the chore. A chore that repeats
   begins with the first one again. In OpenTodo they are its subtasks.
 - The **calendar** at the top shows the next seven days: dates, appointments, meals and chores.
-- **+** adds a chore, once or again and again, also in turns. Under **More** it gets a room, and says what "done" means.
+- **+** adds anything: write it as you would say it, and it becomes a chore, an appointment, shopping or a meal. You see
+  what it understood before you add it; a tap on **Chore**, **Appointment**, **Shopping** or **Meal** puts it right.
+  **Details** opens the rest: a chore can come again and again, also in turns, and under **More** it gets a room, and says
+  what "done" means. The sentence is read on your device and sent nowhere.
 
 When nothing is left, Today shows the faces of those who did something.
 
@@ -58,7 +61,8 @@ becomes anyone's, and all of it comes back by itself when you do.
 ## Lists
 
 **Shopping** comes first. Write "milk, 6 eggs and bread" and each thing goes to its aisle; move one once and the app
-remembers. The button above the list changes the aisles and their order.
+remembers. A tap puts a thing in the cart, and a tap there puts it back. **Change**, or a long press on a thing, moves it or
+takes it off; **Aisles** beside it changes the aisles and their order.
 
 **+** makes another list: for a suitcase, a party, a present. Only you see it, or some people, or everyone. Sharing asks for
 your OpenTodo password, or an [admin token](install.md#an-account-without-a-password) when your account has none. Whoever may not see a list finds no trace of it, and the shared tablet shows only those for everyone.
@@ -124,8 +128,17 @@ other: a week each, two weeks each, 2, 2 and 3 days, 5 and 2 days, every other w
 next weeks: tap a day to put it in the other home, for a holiday or a swap.
 
 **Home** shows who is where today and until when, the **Calendar** who is where on each day, and **Today** who goes to the
-other home today or tomorrow. Lists, meals and chores stay the same for everyone, and everyone sees both homes. Someone
-with a [helper’s link](#someone-who-helps-now-and-then) is not told who lives where.
+other home today or tomorrow.
+
+**Rooms** can be in one of the two: open one in **Cleaning**, choose **Change the area**, and say where it is. Its chores
+are then for whoever is there. If it is the turn of someone who is in the other home that day, the next one has it, and it
+comes back by itself. Today shows what there is to do in the home where you are. On a shared screen, **Settings → Where is
+this screen?** says which home it shows.
+
+Whoever goes by a rhythm can have a bag too: **Something to bring**, below the weeks. It is a chore the day before each change.
+
+Lists and meals stay the same for everyone, and everyone sees both homes. Someone with a [helper’s
+link](#someone-who-helps-now-and-then) is not told who lives where.
 
 ## Someone who helps now and then
 
@@ -196,6 +209,10 @@ back every week or two. A change goes for every time it comes back.
 
 Does someone need a lift, to the station or to swimming? Choose **Someone drops off or picks up** and say who, or leave it
 to anyone. Each is a chore of that day, and moves or goes away with the appointment.
+
+**Something to bring** takes one thing per line: towel, goggles. The day before, the bag is a chore of whoever the
+appointment is for, or anyone's, with a tick for each thing. When the appointment comes back, so does the bag, with nothing
+ticked. It works for appointments of other calendars too, one at a time.
 
 In OpenTodo, appointments are tasks of the list **People**, in the section **Appointments**. When their day is over, Family
 ticks them there, or moves them to the next time.

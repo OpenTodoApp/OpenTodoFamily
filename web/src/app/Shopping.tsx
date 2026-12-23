@@ -1,16 +1,20 @@
-import { useEffect, useRef, useState } from 'react'
+import { ChevronUp } from 'lucide-react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { foodOf } from '../household/drawn'
 import type { Intent, ShoppingSurface } from './surface'
 import { itemKey, placed, shoppingView } from '../household/shopping'
-import type { ShoppingItem } from '../household/types'
+import type { Hue, ShoppingItem } from '../household/types'
 import { useMessages } from '../i18n'
+import { Button } from '../ui/controls'
+import { Drawing } from '../ui/Drawing'
 import { useSaid, useSay } from '../ui/Toast'
 import { useOneTap } from '../ui/useOneTap'
 import { useSession } from './context'
 import { faceOf } from './faceOf'
 import { useMood } from './mood'
 import { Gone } from './Gone'
-import { AddField, ItemRow } from './items'
-import { ItemEnd, SectionOf, SectionsButton, toolbar } from './sections'
+import { AddField } from './items'
+import { ItemSheet, SectionsButton, toolbar } from './sections'
 import { Empty, Section } from '../ui/layout'
 
 export function Shopping() {
@@ -25,6 +29,9 @@ export function Shopping() {
   /** The names just added: an item gets another id when the server answers. */
   const [pointed, setPointed] = useState<string[]>([])
   const oneTap = useOneTap()
+  /** A tap opens a thing instead of taking it. */
+  const [changing, setChanging] = useState(false)
+  const [sheet, setSheet] = useState<string>()
   const list = useRef<HTMLDivElement>(null)
   const gone = household.missing.includes('shopping')
   const view = shoppingView(household)
@@ -44,21 +51,6 @@ export function Shopping() {
     setPointed(entries.map((i) => itemKey(i.name)))
     return true
   }
-  const row = (i: ShoppingItem) => (
-    <ItemRow
-      key={i.id}
-      mark={itemKey(i.name)}
-      name={i.name}
-      detail={i.quantity}
-      tickedAt={i.tickedAt}
-      lit={pointed.includes(itemKey(i.name))}
-      oneTap={oneTap}
-      onTick={(on) => tick(i, on)}
-    >
-      {i.tickedAt === undefined && <ItemEnd item={i} sections={household.aisles} />}
-    </ItemRow>
-  )
-
   const tick = (i: ShoppingItem, on: boolean) =>
     say(on ? t.got(i.name) : t.back(i.name), act({ type: 'tickItem', item: i.id, on }))
   const shown: ShoppingSurface | null = native
@@ -117,35 +109,183 @@ export function Shopping() {
     [surface, store],
   )
 
+  const tile = (i: ShoppingItem, hue: Hue) => (
+    <Tile
+      key={i.id}
+      item={i}
+      hue={hue}
+      lit={pointed.includes(itemKey(i.name))}
+      changing={changing}
+      onTap={(e) => {
+        if (changing) setSheet(i.id)
+        else if (oneTap(e)) tick(i, true)
+      }}
+      onHold={helper ? undefined : () => setSheet(i.id)}
+    />
+  )
+  const opened = household.shopping.find((i) => i.id === sheet)
   return (
     <>
-      <div ref={list} className="flex flex-col gap-6 pb-20">
+      <div ref={list} className="flex flex-col gap-6">
+        {!gone && <AddField label={t.shoppingField} onAdd={add} />}
         {!gone && (
           <div className={toolbar}>
             <p className="px-1 text-soft">{view.left > 0 && t.left(view.left)}</p>
-            {!helper && <SectionsButton list="" />}
+            {!helper && (view.left > 0 || changing) && (
+              <div className="flex items-center">
+                {changing && <SectionsButton list="" />}
+                <Button kind="quiet" onClick={() => setChanging(!changing)} className="-mr-3">
+                  {changing ? t.finished : t.change}
+                </Button>
+              </div>
+            )}
+            {!helper && !view.left && !changing && <SectionsButton list="" />}
           </div>
         )}
         <Gone list="shopping" />
-        {view.left === 0 && !gone && <Empty>{t.shoppingEmpty}</Empty>}
+        {view.left === 0 && !gone && (
+          <Empty above={<Drawing name={view.ticked.length ? 'food-bag' : 'chore-shopping-cart'} className="size-28" />}>
+            {t.shoppingEmpty}
+          </Empty>
+        )}
         <div className={shared ? 'gap-6 sm:columns-2' : 'flex flex-col gap-6 lg:block lg:columns-2'}>
           {view.sections.map(({ section, items }) => (
-            <SectionOf
+            <Section
               key={section?.id ?? ''}
-              name={section?.name ?? (household.aisles.length ? t.noSection : undefined)}
+              title={section?.name ?? (household.aisles.length ? t.noSection : undefined)}
               className={shared ? 'mb-6 break-inside-avoid' : 'lg:mb-6 lg:break-inside-avoid'}
             >
-              {items.map(row)}
-            </SectionOf>
+              <ul className="grid grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] gap-2">
+                {items.map((i) => tile(i, hueOf(section?.key)))}
+              </ul>
+            </Section>
           ))}
         </div>
-        {view.ticked.length > 0 && (
-          <Section title={t.inTrolley}>
-            <ul>{view.ticked.map(row)}</ul>
-          </Section>
-        )}
+        {view.ticked.length > 0 && <Cart items={view.ticked} onBack={(i, e) => oneTap(e) && tick(i, false)} />}
       </div>
-      {!gone && <AddField label={t.shoppingField} onAdd={add} />}
+      {opened && !opened.tickedAt && (
+        <ItemSheet item={opened} sections={household.aisles} onClose={() => setSheet(undefined)} />
+      )}
     </>
+  )
+}
+
+/** Each aisle has its colour, so that the store reads from afar. */
+const aisleHues: Record<string, Hue> = {
+  produce: 'green',
+  bakery: 'orange',
+  dairy: 'blue',
+  meat: 'red',
+  pantry: 'yellow',
+  frozen: 'cyan',
+  drinks: 'teal',
+  household: 'violet',
+  personal: 'pink',
+}
+const hueOf = (key = ''): Hue => (Object.hasOwn(aisleHues, key) ? aisleHues[key] : 'slate')
+
+/** The drawing of a thing, or its first letter when nobody drew it. */
+function Thing({ name, className }: { name: string; className: string }) {
+  const food = foodOf(name)
+  return food ? (
+    <Drawing name={`food-${food}`} className={className} />
+  ) : (
+    <span aria-hidden className={`grid place-items-center rounded-full bg-card font-display font-bold ${className}`}>
+      {[...name][0]?.toUpperCase()}
+    </span>
+  )
+}
+
+/** A thing to take: a tap puts it in the cart. */
+function Tile({
+  item,
+  hue,
+  lit,
+  changing,
+  onTap,
+  onHold,
+}: {
+  item: ShoppingItem
+  hue: Hue
+  /** Just added. */
+  lit: boolean
+  /** A tap opens it instead. */
+  changing: boolean
+  onTap: (e: MouseEvent) => void
+  /** Held for long, or the other button of a mouse: opens it at once. */
+  onHold?: () => void
+}) {
+  const t = useMessages()
+  return (
+    <li data-item={itemKey(item.name)} className="flex">
+      <button
+        type="button"
+        {...(changing
+          ? { 'aria-label': t.sectionOf(item.name), 'aria-haspopup': 'dialog' as const }
+          : { role: 'checkbox', 'aria-checked': false })}
+        onClick={onTap}
+        onContextMenu={(e) => {
+          if (!onHold) return
+          e.preventDefault()
+          onHold()
+        }}
+        className={`relative flex min-h-29 w-full flex-col items-center gap-1.5 rounded-3xl px-2 pt-3 pb-2.5 text-center leading-tight text-ink select-none [-webkit-touch-callout:none] active:scale-96 motion-safe:transition-transform ${lit ? 'outline-2 outline-link' : ''} ${changing ? 'border-2 border-dashed border-edge' : ''}`}
+        style={{ background: `var(--${hue})` }}
+      >
+        <Thing name={item.name} className="size-14 text-2xl" />
+        <span className="flex w-full min-w-0 flex-1 flex-col justify-center">
+          <span className="block font-medium break-words hyphens-auto first-letter:uppercase">{item.name}</span>
+          {item.quantity && <span className="block text-sm">{item.quantity}</span>}
+        </span>
+      </button>
+    </li>
+  )
+}
+
+const few = 4
+/** What is in the cart stays in sight while the list scrolls; a tap puts a thing back. */
+function Cart({ items, onBack }: { items: ShoppingItem[]; onBack: (i: ShoppingItem, e: MouseEvent) => void }) {
+  const t = useMessages()
+  const [open, setOpen] = useState(false)
+  const all = open || items.length <= few
+  return (
+    <section
+      data-cart
+      aria-label={t.inTrolley}
+      className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] rounded-3xl bg-act p-3 text-on-act shadow-lg wide:bottom-4 barred:bottom-[calc(1rem+env(safe-area-inset-bottom))]"
+    >
+      <div className={open ? 'max-h-[50dvh] overflow-y-auto' : 'flex items-center gap-3'}>
+        <button
+          type="button"
+          aria-expanded={items.length > few ? open : undefined}
+          disabled={items.length <= few}
+          onClick={() => setOpen(!open)}
+          className="flex min-h-12 min-w-0 shrink-0 items-center gap-2 px-2 text-left"
+        >
+          <span className="font-display text-3xl leading-none font-bold">{items.length}</span>
+          <span className="text-sm leading-tight">{t.inTrolley}</span>
+          {items.length > few && (
+            <ChevronUp aria-hidden className={`size-5 ${open ? 'rotate-180' : ''}`} strokeWidth={2} />
+          )}
+        </button>
+        <ul className={open ? 'flex flex-wrap gap-2 pt-2' : 'flex min-w-0 flex-1 justify-end gap-1'}>
+          {(all ? items : items.slice(-few)).map((i) => (
+            <li key={i.id} className="pops">
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked
+                title={i.name}
+                onClick={(e) => (Date.now() - i.tickedAt! < 1000 ? undefined : onBack(i, e))}
+                className={`flex min-h-12 items-center gap-2 rounded-2xl bg-card text-ink ${open ? 'py-1 pr-3 pl-2' : 'w-12 justify-center'}`}
+              >
+                <Thing name={i.name} className="size-9 shrink-0" />
+                <span className={open ? 'break-words first-letter:uppercase' : 'sr-only'}>{i.name}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   )
 }

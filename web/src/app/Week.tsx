@@ -7,6 +7,7 @@ import {
   copyDays,
   mealOn,
   mealsOf,
+  suggestions,
   swapDays,
   week,
   weeksAhead,
@@ -17,10 +18,13 @@ import type { Day, Household, Meal } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button, IconButton, Sheet } from '../ui/controls'
 import { CardList, Empty } from '../ui/layout'
+import { DishDrawing } from '../ui/DishDrawing'
 import { Face } from '../ui/Face'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
 import { MealSheet } from './MealSheet'
+import { mealWords } from './mealWords'
+import { Tonight } from './Tonight'
 
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1)
 
@@ -92,6 +96,11 @@ export function Week({ views }: { views: ReactNode }) {
   const columns = household.mealtimes.map(({ id, name }) => ({ id, name }))
   if (!columns.length || (from && days.some((d) => mealOn(from, d, '')))) columns.push({ id: '', name: t.noSection })
   const table = columns.length <= 5
+  const main = columns.findLast((m) => m.id) ?? columns[0]
+  // One idea for each day that has nothing yet, in this week and the next; today's stands at the top.
+  const free = over || away > 1 || !from ? [] : days.filter((d) => d > today && !mealsOf(from, d).some((m) => m.meal))
+  const ideas = suggestions(household, today, main.id).slice(away === 0 ? 1 : 0)
+  const ideaFor = (day: Day) => ideas[free.indexOf(day)] as string | undefined
   const to = over ? againIn(today) : away + 1
   const copyWeek = () => {
     const pairs = days.map((d, i) => ({ from: d, to: week(today, to)[i] })).filter((p) => p.to >= today)
@@ -134,6 +143,9 @@ export function Week({ views }: { views: ReactNode }) {
           />
         )}
       </div>
+      {away === 0 && !shared && (
+        <Tonight mealtime={main} onOpen={() => setOpen({ sheet: 'meal', day: today, mealtime: main.id })} />
+      )}
       {failed && <Empty action={<Button onClick={retry}>{t.tryAgain}</Button>}>{t.noOldWeek}</Empty>}
       {from && over && !planned && <Empty>{t.nothingThatWeek}</Empty>}
       {from && (!over || planned > 0) && (
@@ -152,7 +164,16 @@ export function Week({ views }: { views: ReactNode }) {
             </div>
           )}
           {days.map((day) => (
-            <DayRow key={day} day={day} from={from} columns={columns} table={table} fixed={over} onOpen={setOpen} />
+            <DayRow
+              key={day}
+              day={day}
+              from={from}
+              columns={columns}
+              table={table}
+              fixed={over}
+              idea={free.includes(day) ? ideaFor(day) : undefined}
+              onOpen={setOpen}
+            />
           ))}
         </div>
       )}
@@ -204,6 +225,7 @@ function DayRow({
   columns,
   table,
   fixed,
+  idea,
   onOpen,
 }: {
   day: Day
@@ -212,18 +234,22 @@ function DayRow({
   table: boolean
   /** The week is over: it is read, not changed. */
   fixed: boolean
+  /** A dish of the home's for a day that has nothing yet. */
+  idea?: string
   onOpen: (open: Open) => void
 }) {
-  const t = useMessages()
-  const { today, person } = useSession()
+  const m = useMessages()
+  const t = { ...m, ...mealWords(m.lang) }
+  const say = useSay()
+  const { act, today, person, shared } = useSession()
   const name = useNameOf()(day)
   const ref = useRef<HTMLElement>(null)
   const isToday = day === today
   useEffect(() => {
-    // Late in a full week, today may be below the first screen of a phone.
-    const box = isToday && ref.current?.getBoundingClientRect()
+    // Late in a full week, today may be below the first screen; elsewhere tonight stands at the top.
+    const box = isToday && shared && ref.current?.getBoundingClientRect()
     if (box && box.bottom > innerHeight - 120) ref.current?.scrollIntoView({ block: 'center' })
-  }, [isToday])
+  }, [isToday, shared])
   const { name: short, number } = t.shortDay(day)
   const free = columns.filter((m) => !mealOn(from, day, m.id) && (m.id || columns.length === 1))
   const some = free.length < columns.filter((m) => m.id || columns.length === 1).length || !!mealOn(from, day, '')
@@ -266,6 +292,10 @@ function DayRow({
             )
           const inside = (
             <>
+              <DishDrawing
+                dish={meal.dish}
+                className={`size-9 shrink-0 ${past ? 'opacity-60' : ''} ${table && columns.length > 3 ? '@2xl:hidden' : ''}`}
+              />
               <span className={`min-w-0 flex-1 break-words ${past ? 'text-soft' : ''}`}>
                 {columns.length > 1 && (
                   <span className={`block text-sm leading-tight text-soft ${table ? '@2xl:sr-only' : ''}`}>
@@ -298,16 +328,33 @@ function DayRow({
           <p className={`flex min-h-12 items-center text-soft ${table ? '@2xl:hidden' : ''}`}>{t.nothingThere}</p>
         )}
         {!some && !past && (
-          <button
-            type="button"
-            aria-haspopup="dialog"
-            aria-label={t.addMeal(name)}
-            onClick={add}
-            className={`-ml-1 flex min-h-12 w-full items-center gap-1.5 text-soft ${table ? '@2xl:hidden' : ''}`}
-          >
-            <Plus aria-hidden className="size-4" strokeWidth={1.75} />
-            {t.add}
-          </button>
+          <div className={`flex items-center gap-2 ${table ? '@2xl:hidden' : ''}`}>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-label={idea ? `${t.addMeal(name)}. ${t.idea(idea)}` : t.addMeal(name)}
+              onClick={add}
+              className={`flex min-h-12 min-w-0 flex-1 items-center gap-2 text-left text-soft ${idea ? '' : '-ml-1'}`}
+            >
+              {idea ? (
+                <DishDrawing dish={idea} className="size-9 shrink-0" />
+              ) : (
+                <Plus aria-hidden className="size-4" strokeWidth={1.75} />
+              )}
+              <span className="min-w-0 break-words">{idea ? t.idea(idea) : t.add}</span>
+            </button>
+            {idea && (
+              <Button
+                aria-label={t.yesTo(idea, name)}
+                onClick={() =>
+                  say(t.added(idea), act({ type: 'setMeal', day, mealtime: free.at(-1)!.id, dish: idea, person: null }))
+                }
+                className="mr-2"
+              >
+                {t.yes}
+              </Button>
+            )}
+          </div>
         )}
       </div>
       {some && !past && free.length > 0 && (

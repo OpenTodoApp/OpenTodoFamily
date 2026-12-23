@@ -184,7 +184,20 @@
   --l: color-mix(in oklab, var(--c) 32%, #ffffff);
 }
 
-/* The home at the top of Today: by day, from late afternoon, and always at night in the dark. */
+@utility scene-night {
+  --sky: #232f66;
+  --star: #f6efc8;
+  --hill: #2e3e82;
+  --tree: #1f6a66;
+  --trunk: #101838;
+  --chimney: #7a5b9c;
+  --wall: #4456a0;
+  --roof: #6b7cd0;
+  --frame: #2a3670;
+  --unlit: #1c2656;
+}
+/* The home at the top of Today: by day, from late afternoon, and always at night in the dark. The tablet at rest has the
+   night from 20:00 on. */
 .scene {
   --sky: #bfe6ff;
   --star: #ffd23f;
@@ -208,20 +221,14 @@
     --frame: #f3d3cf;
     --unlit: #b98fb4;
   }
+  &[data-late] {
+    @apply scene-night;
+  }
 }
 :root {
   @variant night {
     .scene {
-      --sky: #232f66;
-      --star: #f6efc8;
-      --hill: #2e3e82;
-      --tree: #1f6a66;
-      --trunk: #101838;
-      --chimney: #7a5b9c;
-      --wall: #4456a0;
-      --roof: #6b7cd0;
-      --frame: #2a3670;
-      --unlit: #1c2656;
+      @apply scene-night;
     }
   }
 }
@@ -237,6 +244,9 @@
       --soft: #f3f6ff;
     }
   }
+}
+.scene[data-late] .over-house {
+  color: #f3f6ff;
 }
 
 /* The picture of the home melts into the page behind the title. Where the title is, `--shows` is how much of it is left:
@@ -321,6 +331,13 @@
   }
   dialog::backdrop {
     background: rgb(0 0 0 / 0.35);
+  }
+}
+/* Above the cart of Shopping, and not over it. */
+html:has([data-cart]) .toast {
+  bottom: calc(11rem + env(safe-area-inset-bottom));
+  @variant wide {
+    bottom: 7rem;
   }
 }
 /* Outside the layers, to be firmer than the title's own weight. */

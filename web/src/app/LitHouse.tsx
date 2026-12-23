@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { Household } from '../household/types'
 import { dayFor } from '../household/chores'
 import { Drawing } from '../ui/Drawing'
@@ -17,16 +18,48 @@ export function litWindows(household: Household, personId: string, today: string
 }
 
 /** From late afternoon the sky is another one. */
-const isEvening = (now: number) => {
+export const isEvening = (now: number) => {
   const hour = new Date(now).getHours()
   return hour >= 17 || hour < 5
 }
 
+/** The home itself, 390 by 250, with its windows lit by the chores of today. The hills go on to both sides. */
+export function House({ children }: { children?: ReactNode }) {
+  const { household, personId, today } = useSession()
+  const lit = litWindows(household, personId, today)
+  return (
+    <>
+      <Drawing name="house" className="absolute size-full overflow-visible" />
+      <svg viewBox="0 0 390 250" className="absolute size-full overflow-visible">
+        <circle cx="352" cy="84" r="20" fill="var(--star)" />
+        {order.map((_, i) => {
+          const [x, y] = [146 + (i % 4) * 41, 132 + (i >> 2) * 44]
+          return (
+            <g key={i} fill="var(--frame)">
+              <rect
+                className="window"
+                x={x}
+                y={y}
+                width="28"
+                height="32"
+                rx="6"
+                style={{ fill: order.indexOf(i) < lit ? '#ffc93c' : 'var(--unlit)' }}
+                data-lit={order.indexOf(i) < lit || undefined}
+              />
+              <path d={`M${x + 12.5} ${y}h3v32h-3zM${x} ${y + 14.5}h28v3h-28z`} />
+              <rect x={x - 3} y={y + 31} width="34" height="5" rx="2.5" />
+            </g>
+          )
+        })}
+        {children}
+      </svg>
+    </>
+  )
+}
+
 /** The home behind the title of Today. Only a picture: what it shows is said in words below it. */
 export function LitHouse() {
-  const { household, personId, today } = useSession()
   const now = useNow()
-  const lit = litWindows(household, personId, today)
   return (
     <div
       aria-hidden
@@ -35,33 +68,12 @@ export function LitHouse() {
       style={{ background: 'var(--sky)' }}
     >
       <div className="absolute bottom-0 left-1/2 h-[250px] w-[390px] origin-bottom -translate-x-1/2 scale-88 wide:right-[20%] wide:left-auto wide:translate-x-0 wide:scale-80">
-        <Drawing name="house" className="absolute size-full overflow-visible" />
-        <svg viewBox="0 0 390 250" className="absolute size-full overflow-visible">
-          <circle cx="352" cy="84" r="20" fill="var(--star)" />
-          {order.map((_, i) => {
-            const [x, y] = [146 + (i % 4) * 41, 132 + (i >> 2) * 44]
-            return (
-              <g key={i} fill="var(--frame)">
-                <rect
-                  className="window"
-                  x={x}
-                  y={y}
-                  width="28"
-                  height="32"
-                  rx="6"
-                  style={{ fill: order.indexOf(i) < lit ? '#ffc93c' : 'var(--unlit)' }}
-                  data-lit={order.indexOf(i) < lit || undefined}
-                />
-                <path d={`M${x + 12.5} ${y}h3v32h-3zM${x} ${y + 14.5}h28v3h-28z`} />
-                <rect x={x - 3} y={y + 31} width="34" height="5" rx="2.5" />
-              </g>
-            )
-          })}
+        <House>
           <path
             d="M-1600 232c300-14 500 14 800 2s520-12 800 2c60 2 128-14 196-12s130-14 194-2c300 20 600-10 1600 6v40H-1600z"
             fill="var(--page)"
           />
-        </svg>
+        </House>
       </div>
     </div>
   )

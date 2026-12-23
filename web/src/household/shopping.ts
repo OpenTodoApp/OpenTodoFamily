@@ -20,9 +20,9 @@ export function splitLine(line: string): string[] {
     .filter(Boolean)
   if (parts.length > 1) {
     const last = parts.pop()!
-    parts.push(...last.split(/\s+(?:e|ed|and)\s+/i))
+    parts.push(...last.split(/\s+(?:e|ed|and|und)\s+/i))
   }
-  return parts.map((p) => p.replace(/^(?:e|ed|and)\s+/i, '').trim()).filter(Boolean)
+  return parts.map((p) => p.replace(/^(?:e|ed|and|und)\s+/i, '').trim()).filter(Boolean)
 }
 
 /** The things of a line with how many of each. */

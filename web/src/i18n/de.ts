@@ -93,6 +93,7 @@ export const de: Messages = {
   someone: 'Jemand anderes',
 
   newAppointment: 'Neuer Termin',
+  addAnything: 'Etwas hinzufügen',
   newChore: 'Neue Hausarbeit',
   changeChore: 'Hausarbeit ändern',
   firstChores: 'Womit fangen wir an?',
@@ -191,6 +192,7 @@ export const de: Messages = {
     there: (name) => (name ? `${name} bringt hin` : 'Wer bringt hin?'),
     back: (name) => (name ? `${name} holt ab` : 'Wer holt ab?'),
   },
+  bring: (things: string[]) => `Mitnehmen: ${things.join(', ')}`,
   goesChore: {
     there: (event, name) => `${name ? `${name} hinbringen` : 'Hinbringen'}: ${event}`,
     back: (event, name) => `${name ? `${name} abholen` : 'Abholen'}: ${event}`,

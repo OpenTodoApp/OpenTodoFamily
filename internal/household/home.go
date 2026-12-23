@@ -146,6 +146,9 @@ func (m *Home) view(ctx context.Context, by Actor) (*view, error) {
 	if src.members = members.In; !slices.Contains(src.members, by.ID) {
 		return nil, ErrGone
 	}
+	if src.homes, err = m.homes(ctx); err != nil {
+		return nil, err
+	}
 	h := src.household(lists, m.Now())
 	h.Lists = src.lists(h, lists, by)
 	h.addRides(rides)
@@ -174,12 +177,8 @@ func (m *Home) view(ctx context.Context, by Actor) (*view, error) {
 	if connected != nil {
 		h.Mealie = &MealieUse{Plan: connected.Plan, List: connected.ListName}
 	}
-	homes, err := m.homes(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if by.Helper == "" { // whoever helps now and then need not know who sleeps where
-		h.addHomes(homes, src, lists)
+	if by.Helper != "" {
+		h.withoutHomes()
 	}
 	if on, err := m.Store.StarsOn(ctx); err != nil {
 		return nil, err
@@ -220,12 +219,12 @@ func (v *view) task(id string) *opentodo.Task {
 	return nil
 }
 
-func (v *view) area(id string) *Area {
-	i := slices.IndexFunc(v.Areas, func(a Area) bool { return a.ID == id })
+func (h *Household) area(id string) *Area {
+	i := slices.IndexFunc(h.Areas, func(a Area) bool { return a.ID == id })
 	if i < 0 {
 		return nil
 	}
-	return &v.Areas[i]
+	return &h.Areas[i]
 }
 
 // holding writes a holder the way OpenTodo keeps it: an assignee with an account, or else a name.

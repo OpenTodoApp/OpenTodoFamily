@@ -1,4 +1,5 @@
 import { addChore, changeChore, inputOf, removeChore, whose } from './chores'
+import { moveOf, pack, type BagInput } from './bags'
 import { addDays, dayOf } from './days'
 import type { CalendarEvent, Change, Chore, Day, Household } from './types'
 
@@ -18,7 +19,9 @@ export const rideOf = (h: Household, event: string, way: Way): Chore | undefined
   h.chores.find((c) => c.ride?.eventId === event && c.ride.way === way && !c.finished)
 
 /** When one goes: the time is missing when it is the whole day. */
-export function rideAt(event: CalendarEvent, way: Way): { day: Day; time?: string } {
+export function rideAt(event: CalendarEvent, way: Way | 'bag'): { day: Day; time?: string } {
+  // The bag is ready the day before: the time would only confuse.
+  if (way === 'bag') return { day: rideAt(event, 'there').day }
   const at = way === 'there' ? event.from : event.to
   // A whole day ends where the next one begins.
   if (at.length === 10) return { day: way === 'there' || at <= event.from ? event.from : addDays(at, -1) }
@@ -30,8 +33,15 @@ export function rideAt(event: CalendarEvent, way: Way): { day: Day; time?: strin
   return { day: way === 'back' && time === '0:00' ? addDays(dayOf(when), -1) : dayOf(when), time }
 }
 
-/** Says who goes each way. One that is not in `rides` has no chore. */
-export function setRides(h: Household, id: string, event: string, rides: RideInput[]): Change {
+/** Says who goes each way, and what they bring. A way that is not in `rides` has no chore. */
+export function setRides(
+  h: Household,
+  id: string,
+  event: string,
+  rides: RideInput[],
+  bag: BagInput | undefined,
+  today: Day,
+): Change {
   const changes: Change[] = []
   let now = h
   const then = (change: Change) => {
@@ -50,5 +60,7 @@ export function setRides(h: Household, id: string, event: string, rides: RideInp
       then(changeChore(now, chore.id, { ...inputOf(chore), holderId: wanted.person }))
     }
   }
+  const of = h.events.find((e) => e.id === event)
+  then(pack(now, id, event, of ? { day: rideAt(of, 'bag').day } : moveOf(h, event, today), bag, today))
   return { household: now, undo: (later) => changes.reduce((x, c) => c.undo(x), later) }
 }

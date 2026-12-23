@@ -5,6 +5,7 @@ import { daysBetween } from '../household/days'
 import type { Day, Recipe } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button, Chips, Sheet } from '../ui/controls'
+import { DishDrawing } from '../ui/DishDrawing'
 import { CheckField, TextField } from '../ui/fields'
 import { FacePicker } from '../ui/Face'
 import { useSay } from '../ui/Toast'
@@ -79,6 +80,7 @@ export function MealSheet({
   return (
     <Sheet title={meal.dish} onClose={onClose}>
       <p className="-mt-4 text-soft first-letter:uppercase">{when}</p>
+      <DishDrawing dish={meal.dish} className="mx-auto h-28 w-44" />
       {meal.mealie && (
         <Suspense>
           <MealieParts />
@@ -188,9 +190,10 @@ function Choose({
               <button
                 type="button"
                 onClick={() => onPick(dish)}
-                className="min-h-13 w-full px-4 py-2 text-left break-words"
+                className="flex min-h-13 w-full items-center gap-3 px-4 py-2 text-left"
               >
-                {dish}
+                <DishDrawing dish={dish} className="size-9 shrink-0" />
+                <span className="min-w-0 break-words">{dish}</span>
               </button>
             </li>
           ))}

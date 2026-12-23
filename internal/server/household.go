@@ -151,9 +151,10 @@ type action struct {
 	// Address is a calendar's. It is passed on and not kept.
 	Address  string `json:"address"`
 	Calendar string `json:"calendar"`
-	// Event is an appointment, and Rides who brings someone there and back.
+	// Event is an appointment, Rides who brings someone there and back, and Bag what they bring.
 	Event string                `json:"event"`
 	Rides []household.RideInput `json:"rides"`
+	Bag   *household.BagInput   `json:"bag"`
 	// Date is the id of one, and Yearly and Birthday say what it is.
 	Date     string `json:"date"`
 	Yearly   bool   `json:"yearly"`
@@ -161,6 +162,8 @@ type action struct {
 	// Homes is nil to have one home again, and Stay is where someone lives.
 	Homes *household.Homes `json:"homes"`
 	Stay  household.Stay   `json:"stay"`
+	// Home is where a room is, "a" or "b", or empty for both; nil leaves it.
+	Home *string `json:"home"`
 	// Appointment is the id of one, and Plan what it says.
 	Appointment string                     `json:"appointment"`
 	Plan        household.AppointmentInput `json:"plan"`
@@ -217,11 +220,11 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 	case "removeChore":
 		return h.RemoveChore(ctx, by, a.Chore)
 	case "setRides":
-		return h.SetRides(ctx, by, a.ID, a.Event, a.Rides)
+		return h.SetRides(ctx, by, a.ID, a.Event, a.Rides, a.Bag)
 	case "addRooms":
 		return h.AddRooms(ctx, by, a.ID, a.Rooms)
 	case "changeArea":
-		return h.ChangeArea(ctx, by, a.Area, a.Name, a.Includes)
+		return h.ChangeArea(ctx, by, a.Area, a.Name, a.Includes, a.Home)
 	case "removeArea":
 		return h.RemoveArea(ctx, by, a.Area, a.Chores)
 	case "hold":

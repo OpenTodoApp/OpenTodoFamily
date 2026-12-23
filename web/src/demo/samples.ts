@@ -1,4 +1,5 @@
 import { addDays, mondayOf } from '../household/days'
+import { settle } from '../household/turns'
 import {
   type Appointment,
   hues,
@@ -210,6 +211,14 @@ const flatmates: Build = (today, lang) => {
         steps: steps(s('Specchio, Lavandino, Doccia, WC, Pavimento', 'Mirror, Sink, Shower, Toilet, Floor'), 2),
       },
       { title: s('Pagare internet', 'Pay the internet bill'), holderId: 'ari', day: addDays(today, 2) },
+      {
+        title: s('Borsa per Arrampicata', 'Bag for Climbing'),
+        holderId: 'sam',
+        day: addDays(today, 1),
+        repeat: weekly,
+        ride: { eventId: 'a1', way: 'bag' },
+        steps: steps(s('Scarpette, Magnesite, Asciugamano', 'Shoes, Chalk, Towel')),
+      },
     ]),
     shopping: items([
       [s('latte', 'milk'), 'dairy', '2'],
@@ -369,6 +378,14 @@ const generations: Build = (today, lang) => {
         doneAt: ago(3),
       },
       { title: s('Specchio', 'Mirror'), ...bath, day: addDays(today, 9), repeat: loosely, doneAt: ago(5) },
+      {
+        title: s('Borsa per Judo', 'Bag for Judo'),
+        holderId: 'bo',
+        day: addDays(today, 1),
+        repeat: weekly,
+        ride: { eventId: 'a0', way: 'bag' },
+        steps: steps(s('Judogi, Cintura, Acqua', 'Judo suit, Belt, Water')),
+      },
     ]),
     dates: [
       birthday(today, luce, 12, 8),
@@ -555,7 +572,7 @@ const river: Build = (today, lang) => {
 
 const centre: Build = (today, lang) => {
   const s = (it: string, en: string) => (lang === 'it' ? it : en)
-  return {
+  const home: Household = {
     ...base(lang),
     id: 'centre',
     name: s('Casa in centro', 'Flat in town'),
@@ -567,13 +584,32 @@ const centre: Build = (today, lang) => {
       { ...toni, stay: { home: 'b' } },
       { ...bo, stay: { from: mondayOf(today), first: 'a', runs: [7, 7] } },
     ],
-    areas: [{ id: 'kitchen', name: s('Cucina', 'Kitchen'), holderIds: ['sam', 'kai'] }],
+    areas: [
+      { id: 'kitchen', name: s('Cucina', 'Kitchen'), holderIds: ['sam', 'kai'], home: 'a' },
+      { id: 'garden', name: s('Giardino', 'Garden'), holderIds: ['toni'], home: 'b' },
+    ],
     chores: chores([
       { title: s('Passare l’aspirapolvere', 'Vacuum'), holderId: null, day: today, repeat: loosely },
       { title: s('Cucinare', 'Cook'), holderId: 'kai', day: today, areaId: 'kitchen' },
+      {
+        title: s('Raccogliere le foglie', 'Rake the leaves'),
+        holderId: null,
+        day: today,
+        repeat: weekly,
+        areaId: 'garden',
+      },
+      {
+        title: s('Bo: borsa per l’altra casa', 'Bo: bag for the other home'),
+        holderId: 'bo',
+        day: addDays(mondayOf(today), 6),
+        repeat: weekly,
+        ride: { eventId: 'stay:bo', way: 'bag' },
+        steps: steps(s('Peluche, Caricatore, Quaderni', 'Teddy, Charger, Exercise books')),
+      },
     ]),
     shopping: [],
   }
+  return settle(home, today)
 }
 
 /** Twelve people, long names and forty things to buy: not offered, used by the tests. */

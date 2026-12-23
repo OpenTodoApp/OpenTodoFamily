@@ -1,10 +1,12 @@
-import { createContext, useContext, useSyncExternalStore } from 'react'
+import { createContext, useContext, useMemo, useSyncExternalStore } from 'react'
 import type { Doing } from '../household/actions'
 import { may, type Permission } from '../household/roles'
 import type { CalendarInput } from '../household/calendars'
 import type { HouseholdStore } from '../household/store'
 import { sees } from '../household/lists'
-import type { CalendarEvent, Day, Meal, Seers } from '../household/types'
+import type { Kind } from '../household/sentence'
+import type { CalendarEvent, Day, Household, Meal, Seers } from '../household/types'
+import { onHere, readHere } from './here'
 import type { Surface } from './surface'
 
 /** A password, or what follows it when the account has a second factor, or an admin token for an account without one. */
@@ -87,7 +89,11 @@ export function useSession() {
   const session = useContext(SessionContext)
   if (!session) throw new Error('no session')
   const { store, personId } = session
-  const household = useSyncExternalStore(store.subscribe, store.get)
+  const kept = useSyncExternalStore(store.subscribe, store.get)
+  const here = useSyncExternalStore(onHere, readHere)
+  const { shared } = session
+  // A person's own device goes where they go; a screen on the wall has to be told.
+  const household = useMemo(() => (shared && kept.homes ? { ...kept, here } : kept), [shared, kept, here])
   const person = (id: string | null | undefined) => household.people.find((p) => p.id === id)
   /** Makes a change and gives back how to undo it, or nothing when there was nothing to change. */
   const act = (doing: Doing, id = newId()) => store.act({ ...doing, id }, { me: personId, now: Date.now() })
@@ -96,4 +102,17 @@ export function useSession() {
   const lists = household.lists.filter((l) => sees(l, personId, session.shared))
   const canInvite = household.canInvite && !!session.invite
   return { ...session, canInvite, household, lists, person, act, allowed }
+}
+
+/** What this person may add from the + of Today; nothing for a helper. */
+export function useMayAdd(): Kind[] {
+  const { household, helper, allowed } = useSession()
+  if (helper) return []
+  const there = (list: Household['missing'][number]) => !household.missing.includes(list)
+  return [
+    ...(allowed('chores') && there('chores') ? (['chore'] as const) : []),
+    ...(there('people') ? (['appointment'] as const) : []),
+    ...(there('shopping') ? (['shopping'] as const) : []),
+    ...(there('meals') ? (['meal'] as const) : []),
+  ]
 }

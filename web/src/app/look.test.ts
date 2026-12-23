@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { drawn } from '../household/drawn'
 import { pictures } from '../household/pictures'
 import type { Chore, Household } from '../household/types'
 import { faceIcons, hasMoods } from '../ui/icons'
@@ -10,10 +11,11 @@ const today = '2026-12-23'
 
 describe('the drawings', () => {
   const names = [...readFileSync('src/assets/drawings.svg', 'utf8').matchAll(/<symbol id="([\w-]+)"/g)].map((m) => m[1])
-  it('are there for every face, mood and chore, and for nothing else', () => {
+  it('are there for every face, mood, chore, thing to buy, dish and appointment, and for nothing else', () => {
     const wanted = [
       ...faceIcons.flatMap((f) => [f, ...(hasMoods(f) ? ['awake', 'happy', 'asleep'].map((m) => `${f}-${m}`) : [])]),
       ...[...pictures, 'note'].map((p) => `chore-${p}`),
+      ...drawn,
       'house',
     ]
     expect(names.toSorted()).toEqual(wanted.toSorted())
