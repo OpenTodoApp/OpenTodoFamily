@@ -30,6 +30,11 @@ class SetupActivity : AppCompatActivity() {
             if (action == EditorInfo.IME_ACTION_GO) connect()
             action == EditorInfo.IME_ACTION_GO
         }
+        // The public demo, as a home of one's own would open (native-lived-in): for a look first, and for the stores' review.
+        findViewById<Button>(R.id.demo).setOnClickListener {
+            address.setText(DEMO)
+            connect()
+        }
         findViewById<Button>(R.id.install).setOnClickListener {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(INSTALL_GUIDE)))
         }
@@ -73,6 +78,7 @@ class SetupActivity : AppCompatActivity() {
     }
 
     companion object {
+        const val DEMO = "https://demo-family.open-todo.app"
         const val INSTALL_GUIDE = "https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/install.md"
     }
 }

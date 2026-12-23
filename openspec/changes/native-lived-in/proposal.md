@@ -21,6 +21,9 @@ iOS apps as polished as OpenTodo's and published in the stores.
   the ink on it. Old apps read what they knew.
 - The title is the day's name, and the line below the date, as the page's.
 - The apps carry Familjen Grotesk Bold (SIL OFL 1.1), made from the page's font.
+- **Try the demo** on the apps' first screen opens the public demo as a home: the demo page drives the app's bar, Today
+  and Shopping, and its settings lead to one's own home. Anyone can look before installing a server, and the stores'
+  reviewers need no account.
 
 ## Capabilities
 

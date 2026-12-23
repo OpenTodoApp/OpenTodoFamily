@@ -1,5 +1,6 @@
 import { lazy, startTransition, useEffect, useMemo, useState } from 'react'
 import { App } from '../app/App'
+import { barOfApp, surfaceOfApp } from '../live/shell'
 import { dayOf } from '../household/days'
 import { browserStore } from '../household/store'
 import type { Household } from '../household/types'
@@ -93,6 +94,9 @@ export function Demo() {
         store={store}
         personId={choice.as}
         shared={choice.shared}
+        // In the app, the demo is drawn as a real home is: its bar, Today and Shopping.
+        onPlaces={barOfApp()}
+        surface={surfaceOfApp()}
         settings={
           <DemoSettings lang={lang} setLang={(l) => choose({ lang: l })} onShared={(shared) => choose({ shared })} />
         }

@@ -12,7 +12,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
   Animals are happy when their part is done and sleep at night; a leaf, a mountain, a cup and the other things have no
   face, for who prefers it plain.
 - **The apps look the same.** On a phone, the Android and iOS apps draw Today with the same house, faces and drawings,
-  your chores as tiles you tick from the drawing, with a light tap of the phone.
+  your chores as tiles you tick from the drawing, with a light tap of the phone. **Try the demo** on their first screen
+  opens the demo home, so you can look before you install anything.
 - **Family has its own website**, [family.open-todo.app](https://family.open-todo.app), with the guides on it. **Guide** in
   Settings opens them there.
 

@@ -25,6 +25,18 @@ page sends.
 - **WHEN** Ari has done all of Ari's chores today
 - **THEN** the app shows a calm card in Ari's colour that says so
 
+### Requirement: The demo in the app
+
+The apps' first screen SHALL offer the public demo, and the demo SHALL be drawn in the app as a home of one's own is.
+
+#### Scenario: Tried first
+- **WHEN** someone taps "Try the demo" on the app's first screen
+- **THEN** the demo home opens with the app's own bar, Today and Shopping
+
+#### Scenario: Then one's own
+- **WHEN** they tap "Open another home" in the demo's settings
+- **THEN** the app's first screen is back, to type their home's address
+
 ### Requirement: The apps' drawings are the page's
 
 The drawings the apps carry SHALL be made from the page's drawings, and CI SHALL fail when they are not.
