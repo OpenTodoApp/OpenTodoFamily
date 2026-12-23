@@ -158,6 +158,9 @@ type action struct {
 	Date     string `json:"date"`
 	Yearly   bool   `json:"yearly"`
 	Birthday bool   `json:"birthday"`
+	// Homes is nil to have one home again, and Stay is where someone lives.
+	Homes *household.Homes `json:"homes"`
+	Stay  household.Stay   `json:"stay"`
 	// Appointment is the id of one, and Plan what it says.
 	Appointment string                     `json:"appointment"`
 	Plan        household.AppointmentInput `json:"plan"`
@@ -231,6 +234,10 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 		return h.SetWeekCard(ctx, by, a.On)
 	case "setStars":
 		return h.SetStars(ctx, by, a.On)
+	case "setHomes":
+		return h.SetHomes(ctx, by, a.Homes)
+	case "setStay":
+		return h.SetStay(ctx, by, person, a.Stay)
 	case "offer":
 		return h.OfferToTake(ctx, by, a.Area)
 	case "setWeekly":

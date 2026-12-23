@@ -48,8 +48,15 @@ export default defineConfig({
     modulePreload: false,
     rolldownOptions: {
       output: {
-        // The rules of a home are small files that Today needs nearly all of: one chunk, not thirty, is smaller compressed.
-        codeSplitting: { groups: [{ name: 'household', test: /src[\\/]household[\\/]/ }] },
+        // The rules of a home, the drawings of buttons and the smallest parts are little files that Today needs nearly all
+        // of: one chunk, not thirty, is smaller compressed.
+        codeSplitting: {
+          groups: [
+            { name: 'household', test: /src[\\/]household[\\/]/ },
+            { name: 'icons', test: /lucide-react/ },
+            { name: 'ui', test: /src[\\/]ui[\\/](use|Toast|controls|layout|ChorePicture|Tick)/ },
+          ],
+        },
       },
     },
   },

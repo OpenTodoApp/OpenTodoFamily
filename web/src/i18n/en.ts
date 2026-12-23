@@ -44,6 +44,8 @@ export const en = {
   changed: (c: string) => `${c}: changed`,
   removed: (c: string) => `${c}: removed`,
   away: (p: string) => `${p} is away`,
+  /** With two homes. */
+  livesIn: (home?: string) => (home ? `Lives in: ${home}` : 'Lives in…'),
   iAmAway: 'I’m away',
   from: 'From',
   until: 'Until',

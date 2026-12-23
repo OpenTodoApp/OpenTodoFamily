@@ -32,6 +32,9 @@ const StarsRow = lazy(() => import('./Stars'))
 /** On Sunday evening and Monday, on one's own phone. */
 const WeekCard = lazy(() => import('./WeekCard'))
 
+/** Only with two homes. */
+const MovesSoon = lazy(() => import('./homes').then((m) => ({ default: m.MovesSoon })))
+
 export function Today({ at }: { at?: string }) {
   return at === 'days' ? <Days /> : <ThisDay />
 }
@@ -99,6 +102,11 @@ function ThisDay() {
     </Empty>
   )
 
+  const going = household.homes && (
+    <Suspense>
+      <MovesSoon />
+    </Suspense>
+  )
   if (shared)
     // The day as one line on top, then a column for each person, wide enough to be read from afar.
     return around(
@@ -109,6 +117,7 @@ function ThisDay() {
         <Gone list="chores" />
         {starting && allowed('chores') && <FirstChores />}
         {empty}
+        {going}
         <NearDates soon />
         <Suspense>
           <SharedToday requests={<AreaRequests />} />
@@ -123,6 +132,7 @@ function ThisDay() {
       {app}
       {pills && <DayPills now={now} open={dayOpen} onOpen={() => setDayOpen(!dayOpen)} className="-mb-2 lg:hidden" />}
       <div className="contents flex-col gap-6 empty:hidden lg:col-start-2 lg:flex">
+        {going}
         <NearDates soon />
         <div className={pills && !dayOpen ? 'hidden lg:block' : ''}>
           <Suspense>

@@ -1,5 +1,5 @@
-import { Luggage } from 'lucide-react'
-import { useState } from 'react'
+import { House, Luggage } from 'lucide-react'
+import { lazy, Suspense, useState } from 'react'
 import { addDays } from '../household/days'
 import type { Person, Role } from '../household/types'
 import { useMessages } from '../i18n'
@@ -12,6 +12,8 @@ import { HelperLink } from './HelperLink'
 import { Looks } from './Looks'
 import { RoleForm } from './RoleForm'
 import { labelClass } from '../ui/layout'
+
+const StayForm = lazy(() => import('./homes').then((m) => ({ default: m.StayForm })))
 
 /** Whether someone is here. */
 function AwayDays({ person, onSet, onDone }: { person: Person; onSet: () => void; onDone: () => void }) {
@@ -101,6 +103,7 @@ export function PersonSheet({ person, onClose }: { person: Person; onClose: () =
   const [connecting, setConnecting] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const [looking, setLooking] = useState(false)
+  const [staying, setStaying] = useState(false)
   const me = !shared && person.id === personId
   const others = !shared && allowed('people')
   const role = household.roles.find((r) => r.id === person.roleId)
@@ -108,6 +111,14 @@ export function PersonSheet({ person, onClose }: { person: Person; onClose: () =
     return (
       <Sheet title={t.away(person.name)} onClose={onClose}>
         <AwayForm person={person} onDone={onClose} />
+      </Sheet>
+    )
+  if (staying && household.homes)
+    return (
+      <Sheet title={person.name} onClose={onClose}>
+        <Suspense>
+          <StayForm person={person} onDone={onClose} />
+        </Suspense>
       </Sheet>
     )
   if (looking)
@@ -136,6 +147,15 @@ export function PersonSheet({ person, onClose }: { person: Person; onClose: () =
           )}
           {(me || !person.account) && !household.missing.includes('people') && (
             <AwayDays person={person} onSet={() => setLeaving(true)} onDone={onClose} />
+          )}
+          {household.homes && (me || others) && !household.missing.includes('people') && (
+            <Button onClick={() => setStaying(true)} className="flex items-center gap-2 self-start">
+              <House aria-hidden className="size-5 shrink-0" strokeWidth={1.75} />
+              {t.livesIn(
+                person.stay &&
+                  (person.stay.home ? household.homes[person.stay.home] : `${household.homes.a}, ${household.homes.b}`),
+              )}
+            </Button>
           )}
           {others && !household.missing.includes('roles') && (
             <div>

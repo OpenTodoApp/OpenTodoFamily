@@ -470,6 +470,32 @@ test('steps: begun on a phone, finished on the other', async ({ browser, home })
   expect(open.map((x) => !!x.completed_at)).toEqual([false, false, false])
 })
 
+test('two homes: turned on, a person given both, and another name', async ({ browser, home }) => {
+  const [aris, sams] = [await enter(browser, home, home.ari), await enter(browser, home, home.sam)]
+  const at = (page: Page, where: string) => page.evaluate((hash) => void (location.hash = hash), `#/${where}`)
+  await at(aris, 'settings')
+  await aris.getByRole('checkbox', { name: /two homes/ }).check()
+  await aris.getByLabel('First home').fill('Hill')
+  await aris.getByLabel('Second home').fill('River')
+  await aris.getByRole('button', { name: 'Save' }).click()
+  await at(sams, 'home')
+  await expect(sams.getByRole('region', { name: 'River' })).toBeVisible({ timeout: 15_000 })
+  await sams.getByRole('button', { name: /^Sam/ }).first().click()
+  await sams.getByRole('button', { name: 'Lives in…' }).click()
+  await sams.getByRole('button', { name: 'Both' }).click()
+  await sams.getByRole('button', { name: 'A week each' }).click()
+  await sams.getByRole('button', { name: 'Save' }).click()
+  await at(aris, 'home')
+  await expect(aris.getByRole('region', { name: 'Hill' })).toContainText(/Sam until/, { timeout: 15_000 })
+  await at(aris, 'settings')
+  await aris.getByLabel('First home').fill('Mill')
+  await aris.getByRole('button', { name: 'Save' }).click()
+  await expect(sams.getByRole('region', { name: 'Mill' })).toContainText(/Sam until/, { timeout: 15_000 })
+  // The other tests have one home.
+  await aris.getByRole('checkbox', { name: /two homes/ }).uncheck()
+  await expect(sams.getByRole('region', { name: 'Mill' })).toHaveCount(0, { timeout: 15_000 })
+})
+
 test('calendars: added on a phone, seen in the kitchen', async ({ browser, home }) => {
   test.setTimeout(150_000) // chores go along within half a minute, and here they do it twice
   const aris = await enter(browser, home, home.ari)

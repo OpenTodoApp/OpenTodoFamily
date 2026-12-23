@@ -560,7 +560,13 @@ const centre: Build = (today, lang) => {
     id: 'centre',
     name: s('Casa in centro', 'Flat in town'),
     ownerId: 'kai',
-    people: [kai, sam],
+    homes: { a: s('Centro', 'In town'), b: s('Fiume', 'By the river') },
+    people: [
+      { ...kai, stay: { from: addDays(mondayOf(today), -3), first: 'b', runs: [2, 12] } },
+      { ...sam, stay: { home: 'a' } },
+      { ...toni, stay: { home: 'b' } },
+      { ...bo, stay: { from: mondayOf(today), first: 'a', runs: [7, 7] } },
+    ],
     areas: [{ id: 'kitchen', name: s('Cucina', 'Kitchen'), holderIds: ['sam', 'kai'] }],
     chores: chores([
       { title: s('Passare l’aspirapolvere', 'Vacuum'), holderId: null, day: today, repeat: loosely },
