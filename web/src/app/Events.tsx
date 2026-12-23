@@ -1,12 +1,14 @@
 import { lazy, Suspense, useState } from 'react'
 import type { OnDay } from '../household/calendars'
-import { whose } from '../household/chores'
+import { goerOn } from '../household/appointments'
+import { dayOf } from '../household/days'
 import { rideOf, ways } from '../household/rides'
 import { useMessages } from '../i18n'
 import { Face } from '../ui/Face'
 import { useSession } from './context'
 
 const EventSheet = lazy(() => import('./EventSheet'))
+const AppointmentSheet = lazy(() => import('./AppointmentSheet'))
 
 /** A time or a meal, and what it is: side by side, or above it in the narrow column of a shared screen. */
 export const timed = 'flex min-w-0 flex-1 items-center gap-x-3 lg:in-data-shared:block'
@@ -17,18 +19,19 @@ const line = 'flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left'
 /** What the home's calendars have for a day. */
 export function Events({ events }: { events: OnDay[] }) {
   const t = useMessages()
-  const { household, person, allowed } = useSession()
+  const { household, person, allowed, helper } = useSession()
   const [open, setOpen] = useState<string>()
   if (!events.length) return null
   const opened = events.find((e) => e.event.id === open)
   return (
     <>
       <ul aria-label={t.calendars} className="divide-y divide-line">
-        {events.map(({ event, from, until, personId }) => {
-          const owner = person(personId)
+        {events.map(({ event, from, until, personId, people, appointment }) => {
+          const owners = (people.length ? people : [personId]).map(person).filter((p) => !!p)
+          const day = dayOf(new Date(event.from.length > 10 ? event.from : `${event.from}T00:00`))
           const rides = ways.flatMap((way) => {
             const ride = rideOf(household, event.id, way)
-            return ride ? [t.goes[way](person(whose(ride))?.name)] : []
+            return ride ? [t.goes[way](person(goerOn(ride, day))?.name)] : []
           })
           const inside = (
             <>
@@ -44,14 +47,20 @@ export function Events({ events }: { events: OnDay[] }) {
                   ))}
                 </span>
               </span>
-              {owner && <Face person={owner} />}
+              {owners.length > 0 && (
+                <span className="flex shrink-0 -space-x-2">
+                  {owners.map((p) => (
+                    <Face key={p.id} person={p} />
+                  ))}
+                </span>
+              )}
             </>
           )
           // Nobody is brought to a day of bins.
-          const rideable = allowed('chores') && (event.from.length > 10 || owner)
+          const opens = appointment ? !helper : allowed('chores') && (event.from.length > 10 || personId)
           return (
             <li key={event.id}>
-              {rideable ? (
+              {opens ? (
                 <button type="button" aria-haspopup="dialog" onClick={() => setOpen(event.id)} className={line}>
                   {inside}
                 </button>
@@ -64,7 +73,15 @@ export function Events({ events }: { events: OnDay[] }) {
       </ul>
       {opened && (
         <Suspense>
-          <EventSheet {...opened} onClose={() => setOpen(undefined)} />
+          {opened.appointment ? (
+            <AppointmentSheet
+              appointment={opened.appointment}
+              day={opened.event.from.slice(0, 10)}
+              onClose={() => setOpen(undefined)}
+            />
+          ) : (
+            <EventSheet {...opened} onClose={() => setOpen(undefined)} />
+          )}
         </Suspense>
       )}
     </>

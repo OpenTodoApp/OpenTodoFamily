@@ -27,6 +27,7 @@ export const de: Messages = {
   today: 'Heute',
   shopping: 'Einkauf',
   lists: 'Listen',
+  calendar: 'Kalender',
   cleaning: 'Putzen',
   meals: 'Essen',
   home: 'Zuhause',
@@ -90,6 +91,7 @@ export const de: Messages = {
   whoDid: 'Wer hat es gemacht?',
   someone: 'Jemand anderes',
 
+  newAppointment: 'Neuer Termin',
   newChore: 'Neue Hausarbeit',
   changeChore: 'Hausarbeit ändern',
   firstChores: 'Womit fangen wir an?',

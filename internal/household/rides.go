@@ -28,10 +28,13 @@ var ways = []string{"there", "back"}
 
 func (h *Household) event(id string) *Event {
 	i := slices.IndexFunc(h.Events, func(e Event) bool { return e.ID == id })
-	if i < 0 {
-		return nil
+	if i >= 0 {
+		return &h.Events[i]
 	}
-	return &h.Events[i]
+	if a := h.appointment(id); a != nil {
+		return a.event()
+	}
+	return nil
 }
 
 // at is when one goes.

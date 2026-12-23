@@ -68,6 +68,7 @@ const home = (over: Partial<Household> = {}): Household => ({
   recipes: [],
   calendars: [],
   events: [],
+  appointments: [],
   dates: [],
   aisleMemory: {},
   ownerId: 'ari',

@@ -1,6 +1,7 @@
 import { createContext, lazy, Suspense, useContext, useState } from 'react'
 import { whose } from '../household/chores'
 import { daysBetween } from '../household/days'
+import { eventFor } from '../household/calendars'
 import { rideAt } from '../household/rides'
 import type { Chore } from '../household/types'
 import { useMessages } from '../i18n'
@@ -92,7 +93,7 @@ export function useBelow() {
         : days < 0
           ? t.on(-days, chore.day)
           : undefined
-    const event = chore.ride && household.events.find((e) => e.id === chore.ride!.eventId)
+    const event = eventFor(household, chore)
     const room = household.areas.find((a) => a.id === chore.areaId)?.name
     return [event && rideAt(event, chore.ride!.way).time, room, when].filter(Boolean).join(' · ')
   }
