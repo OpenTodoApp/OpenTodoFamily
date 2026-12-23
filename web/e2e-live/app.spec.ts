@@ -217,7 +217,9 @@ test('in the app on a phone, Today is the app’s', async ({ browser }) => {
   await expect.poll(async () => (await rows()).map((r) => r.name)).toContain('Water the basil')
   // Mine come first, as tiles; each chore has a drawing, even when none fits.
   expect(((await last()) as View).groups[0].mine).toBe(true)
-  expect((await rows()).find((r) => r.name === 'Water the basil')).toMatchObject({ picture: { key: expect.any(String) } })
+  expect((await rows()).find((r) => r.name === 'Water the basil')).toMatchObject({
+    picture: { key: expect.any(String) },
+  })
 
   // A tap on the name opens its sheet in the page; closed, the app's Today again.
   const basil = async () => (await rows()).find((r) => r.name === 'Water the basil')!
