@@ -1,4 +1,4 @@
-import { Cake, ChevronLeft, ChevronRight, CircleQuestionMark, Plus, Star } from 'lucide-react'
+import { Cake, Check, ChevronLeft, ChevronRight, CircleQuestionMark, Plus, Star } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { goerOn } from '../household/appointments'
 import { eventsOn, type OnDay } from '../household/calendars'
@@ -6,14 +6,20 @@ import { coming } from '../household/dates'
 import { addDays, addMonth, daysBetween, mondayOf } from '../household/days'
 import { inSharedOrder } from '../household/order'
 import { bagOf } from '../household/bags'
+import { whose } from '../household/chores'
+import { mealsOf } from '../household/meals'
+import { pictureOf } from '../household/pictures'
 import { rideOf, ways } from '../household/rides'
 import type { CalendarEvent, Day, Household, Person } from '../household/types'
 import { useMessages } from '../i18n'
-import { IconButton } from '../ui/controls'
+import { ChoreDrawing } from '../ui/ChorePicture'
+import { chip, IconButton } from '../ui/controls'
+import { DishDrawing } from '../ui/DishDrawing'
 import { Face } from '../ui/Face'
 import { Segmented } from '../ui/Segmented'
 import { appointmentWords } from './appointmentWords'
-import { useSession } from './context'
+import { useChoreRows } from './chores'
+import { useMayOpen, useSession } from './context'
 import { useDateName } from './Dates'
 import { Gone } from './Gone'
 
@@ -21,6 +27,26 @@ const AppointmentSheet = lazy(() => import('./AppointmentSheet'))
 const EventSheet = lazy(() => import('./EventSheet'))
 const StaysOn = lazy(() => import('./homes').then((m) => ({ default: m.StaysOn })))
 const DateSheet = lazy(() => import('./DateSheet'))
+const MealSheet = lazy(() => import('./MealSheet').then((m) => ({ default: m.MealSheet })))
+
+/** Whether this device shows meals and chores too; at first where the days are one below the other. */
+const allKey = 'family-calendar-all'
+const readAll = () => {
+  const narrow = !matchMedia('(min-width: 37.5rem)').matches
+  try {
+    const saved = localStorage.getItem(allKey)
+    return saved ? saved === '1' : narrow
+  } catch {
+    return narrow
+  }
+}
+const keepAll = (on: boolean) => {
+  try {
+    localStorage.setItem(allKey, on ? '1' : '0')
+  } catch {
+    /* until the page is closed */
+  }
+}
 
 const days = (from: Day, count: number) => Array.from({ length: count }, (_, i) => addDays(from, i))
 
@@ -50,7 +76,7 @@ function useAround(from: Day): { household: Household; failed: boolean } {
 const hueOf = (p?: Person) =>
   ({ '--mine': p ? `var(--${p.hue})` : 'var(--well)', '--on-mine': p ? `var(--on-${p.hue})` : 'var(--ink)' }) as React.CSSProperties // prettier-ignore
 
-type Open = { appointment?: string; day: Day } | { event: OnDay } | { date: string }
+type Open = { meal: string; day: Day } | { appointment?: string; day: Day } | { event: OnDay } | { date: string }
 
 /** Below, beside the places. The calendar hears it, as it knows which day is open; the apps' own + says the same. */
 export function NewAppointment() {
@@ -65,8 +91,9 @@ export function NewAppointment() {
 export default function Calendar({ at }: { at?: string }) {
   const m = useMessages()
   const t = { ...m, ...appointmentWords(m.lang) }
-  const { household: home, person, allowed, helper, store, today } = useSession()
+  const { household: home, person, store, today } = useSession()
   const nameOf = useDateName()
+  const mayOpen = useMayOpen()
   const month = at === 'month'
   const [day, setDay] = useState(today)
   const [only, setOnly] = useState<string>()
@@ -75,6 +102,8 @@ export default function Calendar({ at }: { at?: string }) {
   const grid = mondayOf(`${day.slice(0, 8)}01`)
   const { household, failed } = useAround(month ? grid : monday)
   const dates = coming(household, today)
+  const rows = useChoreRows()
+  const [all, setAll] = useState(readAll)
 
   useEffect(() => {
     const add = (e: Event) => {
@@ -124,7 +153,7 @@ export default function Calendar({ at }: { at?: string }) {
     const rides = ridesOf(e, on)
     const bag = bagOf(household, e.event.id)?.steps
     const names = owners.map((p) => p.name).join(', ')
-    const opens = e.appointment ? !helper : allowed('chores') && (e.event.from.length > 10 || e.personId)
+    const opens = mayOpen(e)
     const inside = (
       <>
         <span className="w-12 shrink-0 pt-0.5 text-sm text-soft wide:w-auto wide:pt-0 wide:text-inherit">
@@ -191,13 +220,42 @@ export default function Calendar({ at }: { at?: string }) {
     )
   }
 
+  /** What a day has besides appointments: what there is to eat, and its chores. Who takes whom, and what to bring, the
+   * appointment says itself. */
+  const restOf = (d: Day) => {
+    if (!all) return []
+    const meals = mealsOf(home, d).flatMap((x) => (x.meal ? [{ ...x, meal: x.meal }] : []))
+    const chores = d < today ? [] : home.chores.filter((c) => !c.finished && !c.ride && c.day === d)
+    return [
+      ...meals.map(({ id, name, meal }) => ({
+        key: `meal ${id}`,
+        drawing: <DishDrawing dish={meal.dish} className="size-9" />,
+        title: meal.dish,
+        below: name,
+        who: person(meal.cookId),
+        onOpen: () => setOpen({ meal: id, day: d }),
+      })),
+      ...chores.map((c) => {
+        const room = home.areas.find((a) => a.id === c.areaId)?.name
+        return {
+          key: c.id,
+          drawing: <ChoreDrawing picture={pictureOf(c, room)} className="size-9" />,
+          title: c.title,
+          below: room,
+          who: person(whose(c)),
+          onOpen: () => rows.open(c),
+        }
+      }),
+    ]
+  }
+
   const people = inSharedOrder(household.people)
   // One list for both: a phone starts at the chosen day, a wide screen shows Monday to Sunday.
   const listed = month ? [day] : days(monday, daysBetween(monday, day) + 7)
-  const opened = open && 'day' in open ? open : undefined
+  const opened = open && 'day' in open && !('meal' in open) ? open : undefined
   const appointment = home.appointments.find((a) => a.id === (opened?.appointment && store.idNow(opened.appointment)))
   const date = open && 'date' in open ? home.dates.find((d) => d.id === open.date) : undefined
-  return (
+  return rows.around(
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
         <h2 aria-live="polite" className="mr-auto pl-1 text-lg font-semibold first-letter:uppercase">
@@ -295,17 +353,34 @@ export default function Calendar({ at }: { at?: string }) {
           })}
         </div>
       </div>
+      <button
+        type="button"
+        aria-pressed={all}
+        onClick={() => {
+          keepAll(!all)
+          setAll(!all)
+        }}
+        className={`${chip} self-start rounded-full`}
+      >
+        {all ? (
+          <Check aria-hidden className="size-4" strokeWidth={2.5} />
+        ) : (
+          <Plus aria-hidden className="size-4" strokeWidth={2} />
+        )}
+        {t.mealsAndChores}
+      </button>
       <div className={`flex flex-col gap-5 ${month ? '' : 'wide:grid wide:grid-cols-7 wide:items-stretch wide:gap-2'}`}>
         {listed.map((d) => {
           const events = eventsOn(household, d)
           const there = dates.filter((c) => c.on === d)
+          const rest = restOf(d)
           const away = daysBetween(today, d)
           const hidden = month ? '' : d < day ? 'hidden wide:flex' : d > addDays(monday, 6) ? 'wide:hidden' : ''
           return (
             <section
               key={d}
               aria-label={t.date(d)}
-              className={`flex min-w-0 flex-col gap-2 ${hidden} ${month ? '' : `wide:min-h-80 wide:rounded-card wide:p-1.5 ${d === today ? 'wide:bg-card' : 'wide:bg-card/50'}`}`}
+              className={`flex min-w-0 flex-col gap-2 ${hidden} ${month ? '' : `wide:min-h-80 wide:lg:min-h-[calc(100dvh-17rem)] wide:rounded-card wide:p-1.5 ${d === today ? 'wide:bg-card' : 'wide:bg-card/50'}`}`}
             >
               <h3 className="flex items-baseline gap-2 px-1 wide:hidden">
                 <span className="font-semibold first-letter:uppercase">
@@ -333,7 +408,7 @@ export default function Calendar({ at }: { at?: string }) {
                 </Suspense>
               )}
               <ul className="divide-y divide-line overflow-hidden rounded-card bg-card wide:flex wide:flex-col wide:gap-1.5 wide:divide-y-0 wide:rounded-none wide:bg-transparent wide:shadow-none!">
-                {!events.length && !there.length && (
+                {!events.length && !there.length && !rest.length && (
                   <li className={`px-4 py-3 text-soft ${month ? '' : 'wide:hidden'}`}>{t.nothing}</li>
                 )}
                 {there.map((c) => {
@@ -357,6 +432,23 @@ export default function Calendar({ at }: { at?: string }) {
                   )
                 })}
                 {events.map((e) => entry(e, d))}
+                {rest.map((x) => (
+                  <li key={x.key}>
+                    <button
+                      type="button"
+                      aria-haspopup="dialog"
+                      onClick={x.onOpen}
+                      className={`flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left wide:min-h-11 wide:flex-wrap wide:gap-1.5 wide:rounded-xl wide:border wide:border-line wide:p-1.5 ${only && x.who?.id !== only ? 'wide:opacity-25' : ''}`}
+                    >
+                      <span className="w-12 shrink-0 wide:w-auto">{x.drawing}</span>
+                      <span className="min-w-0 flex-1 wide:min-w-16 wide:text-sm wide:leading-tight">
+                        <span className="block break-words hyphens-auto">{x.title} </span>
+                        {x.below && <span className="block text-sm text-soft wide:hidden">{x.below} </span>}
+                      </span>
+                      {x.who && <Face person={x.who} />}
+                    </button>
+                  </li>
+                ))}
               </ul>
             </section>
           )
@@ -368,8 +460,9 @@ export default function Calendar({ at }: { at?: string }) {
         )}
         {open && 'event' in open && <EventSheet {...open.event} onClose={() => setOpen(undefined)} />}
         {date && <DateSheet date={date} onClose={() => setOpen(undefined)} />}
+        {open && 'meal' in open && <MealSheet day={open.day} mealtime={open.meal} onClose={() => setOpen(undefined)} />}
       </Suspense>
-    </div>
+    </div>,
   )
 }
 
