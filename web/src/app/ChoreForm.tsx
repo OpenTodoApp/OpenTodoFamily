@@ -7,7 +7,7 @@ import type { Chore, Repeat } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button, Chips, IconButton, Sheet } from '../ui/controls'
 import { TextField } from '../ui/fields'
-import { ChorePicture, pictureIcons } from '../ui/ChorePicture'
+import { ChoreDrawing, ChorePicture } from '../ui/ChorePicture'
 import { Face, FaceButton, FacePicker } from '../ui/Face'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
@@ -265,21 +265,18 @@ function PicturePicker({
         </p>
       </div>
       <div role="group" aria-label={t.picture} className="grid grid-cols-[repeat(auto-fill,minmax(3.25rem,1fr))] gap-2">
-        {pictures.map((p) => {
-          const Icon = pictureIcons[p]
-          return (
-            <button
-              key={p}
-              type="button"
-              aria-label={t.pictureNames[p]}
-              aria-pressed={chosen === p}
-              onClick={() => onChoose(chosen === p ? '' : p)}
-              className={`grid h-13 place-items-center rounded-xl border ${chosen === p ? 'border-2 border-act bg-tint' : 'border-line bg-card'}`}
-            >
-              <Icon aria-hidden className="size-6" strokeWidth={1.75} />
-            </button>
-          )
-        })}
+        {pictures.map((p) => (
+          <button
+            key={p}
+            type="button"
+            aria-label={t.pictureNames[p]}
+            aria-pressed={chosen === p}
+            onClick={() => onChoose(chosen === p ? '' : p)}
+            className={`grid h-13 place-items-center rounded-xl border ${chosen === p ? 'border-2 border-act bg-tint' : 'border-line bg-card'}`}
+          >
+            <ChoreDrawing picture={p} className="size-9" />
+          </button>
+        ))}
       </div>
       {chosen && (
         <Button kind="quiet" onClick={() => onChoose('')} className="self-start">

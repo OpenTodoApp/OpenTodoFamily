@@ -6,7 +6,10 @@ const open = async (page: Page, query: string, screen = 'today') => {
   await page.getByRole('heading', { level: 1 }).waitFor()
 }
 const group = (page: Page, name: string) =>
-  page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true }) })
+  page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name, exact: true }) })
+    .or(page.getByRole('region', { name, exact: true }))
 const audit = async (page: Page) =>
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([])
 

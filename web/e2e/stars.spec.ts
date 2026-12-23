@@ -21,7 +21,7 @@ const audit = async (page: Page) => {
 test('off at first: no word about stars anywhere', async ({ page }) => {
   await wednesday(page)
   await open(page, 'sample=generations')
-  await expect(page.getByRole('heading', { name: 'Yours today' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Yours today' })).toBeVisible()
   await expect(page.getByText(/stars?\b/i)).toHaveCount(0)
   await page.getByRole('button', { name: 'New chore' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()

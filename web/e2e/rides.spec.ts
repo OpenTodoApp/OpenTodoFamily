@@ -12,7 +12,10 @@ const open = async (page: Page, query: string, screen = 'today') => {
   if (await fold.isVisible()) await fold.click()
 }
 const group = (page: Page, name: string) =>
-  page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true }) })
+  page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name, exact: true }) })
+    .or(page.getByRole('region', { name, exact: true }))
 const event = (page: Page, title: string) =>
   page.getByRole('list', { name: 'Calendars' }).getByRole('listitem').filter({ hasText: title })
 const audit = async (page: Page) =>
