@@ -192,6 +192,7 @@ export const en = {
     there: (name?: string) => (name ? `${name} drops off` : 'Who drops off?'),
     back: (name?: string) => (name ? `${name} picks up` : 'Who picks up?'),
   },
+  bring: (things: string[]) => `Bring: ${things.join(', ')}`,
   goesChore: {
     there: (event: string, name?: string) => `${name ? `Drop off ${name}` : 'Drop off'}: ${event}`,
     back: (event: string, name?: string) => `${name ? `Pick up ${name}` : 'Pick up'}: ${event}`,

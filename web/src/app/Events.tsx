@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react'
 import type { OnDay } from '../household/calendars'
 import { goerOn } from '../household/appointments'
 import { dayOf } from '../household/days'
+import { bagOf } from '../household/bags'
 import { rideOf, ways } from '../household/rides'
 import { useMessages } from '../i18n'
 import { Face } from '../ui/Face'
@@ -33,6 +34,8 @@ export function Events({ events }: { events: OnDay[] }) {
             const ride = rideOf(household, event.id, way)
             return ride ? [t.goes[way](person(goerOn(ride, day))?.name)] : []
           })
+          const bag = bagOf(household, event.id)?.steps
+          if (bag) rides.push(t.bring(bag.map((s) => s.title)))
           const inside = (
             <>
               <span className={timed}>

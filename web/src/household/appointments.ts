@@ -1,4 +1,5 @@
 import { addChore, changeChore, inputOf, removeChore, whose } from './chores'
+import { pack, type BagInput } from './bags'
 import { addDays, daysBetween } from './days'
 import { rideOf, ways, type RideInput } from './rides'
 import type { Appointment, Change, Chore, Day, Household, Repeat } from './types'
@@ -14,6 +15,8 @@ export interface AppointmentInput {
   people: string[]
   /** Who brings them there and back; a way that is missing needs nobody. */
   rides: Omit<RideInput, 'day'>[]
+  /** What they bring; left out, that stays as it is. */
+  bag?: BagInput
 }
 
 /** How many days are between two times, or 0 when it is once, or as only OpenTodo can say. */
@@ -70,6 +73,7 @@ function bring(h: Household, key: string, a: Appointment, input: AppointmentInpu
     const who = whose(chore) === person ? {} : { holderId: person, turns: undefined }
     then(changeChore(now, chore.id, { ...inputOf(chore), ...who, title, repeat, day: moved ? next : chore.day }))
   }
+  then(pack(now, key, a.id, { day: next, repeat: input.repeat, moved }, input.bag, today))
   return { household: now, undo: (later) => undos.reduce((x, undo) => undo(x), later) }
 }
 

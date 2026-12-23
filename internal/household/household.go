@@ -114,6 +114,7 @@ type Household struct {
 	Homes *Homes `json:"homes,omitempty"`
 	// Stars are each person's, when the home turned them on; nil when it did not.
 	Stars *Stars `json:"stars,omitempty"`
+	today string // by the server's clock
 }
 
 // Outsider has an account in the workspace and is not in the home.
@@ -370,7 +371,8 @@ func text(t opentodo.Task, field string) string {
 
 func (s *source) household(l Lists, now time.Time) *Household {
 	h := &Household{
-		ID: s.workspace.ID, Name: s.workspace.Name, OwnerID: s.workspace.OwnerID, Roles: s.roles(l),
+		today: now.Format(time.DateOnly),
+		ID:    s.workspace.ID, Name: s.workspace.Name, OwnerID: s.workspace.OwnerID, Roles: s.roles(l),
 		Chores: []Chore{}, Completions: []Completion{}, Areas: []Area{}, Aisles: []Section{}, Shopping: []Item{}, Meals: []Meal{}, Mealtimes: []Section{}, Recipes: []Recipe{}, Lists: []List{}, Bought: []Bought{}, Events: []Event{}, Appointments: []Appointment{}, Dates: []Date{}, Missing: []string{},
 	}
 	h.People, h.Outside = s.persons(l, h.Roles, now.Format(time.DateOnly))

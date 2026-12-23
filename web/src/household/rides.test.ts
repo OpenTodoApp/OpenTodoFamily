@@ -20,7 +20,7 @@ describe('who goes', () => {
   const day = '2026-12-14'
   const home: Household = { ...samples.generations(day, 'en'), chores: [] }
   const ride = (way: RideInput['way'], person: string | null): RideInput => ({ way, title: `${way} Bo`, day, person })
-  const set = (h: Household, ...rides: RideInput[]) => setRides(h, 'new', 'e1', rides)
+  const set = (h: Household, ...rides: RideInput[]) => setRides(h, 'new', 'e1', rides, undefined, day)
 
   test('makes a chore for each way, and takes both back', () => {
     const made = set(home, ride('there', 'ari'), ride('back', null))

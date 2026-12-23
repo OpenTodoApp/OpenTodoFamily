@@ -187,6 +187,7 @@ export const it: Messages = {
     there: (name) => (name ? `${name} accompagna` : 'Chi accompagna?'),
     back: (name) => (name ? `${name} riprende` : 'Chi riprende?'),
   },
+  bring: (things: string[]) => `Da portare: ${things.join(', ')}`,
   goesChore: {
     there: (event, name) => `${name ? `Accompagnare ${name}` : 'Accompagnare'}: ${event}`,
     back: (event, name) => `${name ? `Riprendere ${name}` : 'Riprendere'}: ${event}`,

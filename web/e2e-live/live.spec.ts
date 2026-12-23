@@ -512,6 +512,16 @@ test('two homes: turned on, a person given both, and another name', async ({ bro
   })
   await expect(sams.getByText('Dry the ropes')).toHaveCount(0, { timeout: 15_000 })
   await act(aris, { type: 'removeArea', id: crypto.randomUUID(), area: room, chores: true })
+  // Sam's bag for the river: written on Sam's phone, a chore on everyone's.
+  await at(sams, 'home')
+  await sams.getByRole('button', { name: /^Sam/ }).first().click()
+  await sams.getByRole('button', { name: /^Lives in/ }).click()
+  await sams.getByRole('button', { name: 'Something to bring' }).click()
+  await sams.getByLabel('What to bring').fill('Charger\nBoots')
+  await sams.getByRole('button', { name: 'Save' }).click()
+  const bags = () => aris.evaluate(() => fetch('/api/household').then((r) => r.json()).then((h) => h.chores.filter((c: { ride?: { way: string } }) => c.ride?.way === 'bag'))) // prettier-ignore
+  await expect.poll(async () => (await bags()).map((c: { title: string; steps: object[] }) => `${c.title}, ${c.steps.length}`), { timeout: 15_000 }).toEqual(['Sam: bag for the other home, 2']) // prettier-ignore
+  await act(aris, { type: 'removeChore', id: crypto.randomUUID(), chore: (await bags())[0].id })
   // The other tests have one home.
   await at(sams, 'home')
   await at(aris, 'settings')

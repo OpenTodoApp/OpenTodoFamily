@@ -21,6 +21,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
   the home where you are, and a turn of someone in the other home goes to the next one until they are back. A tablet can
   be told which home it is in.
 - **Cleaning opens from Home,** as Calendar has its place in the bar.
+- **What to bring.** An appointment can say it, one thing per line, and the day before the bag is a chore with a tick for
+  each thing. It comes back with the appointment, and with two homes there is one for each change
+  ([how](https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/using.md#the-calendar)).
 - **A home that looks like one.** Today opens on a house: each chore done lights a window, whoever did it, and when
   nothing is left the whole house is lit. It has no numbers and starts again every day. Your chores are large tiles in
   your colour, and what anyone can take is a list with one button each.
