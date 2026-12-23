@@ -1,5 +1,5 @@
 import { Check, ChevronDown } from 'lucide-react'
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { lazy, Suspense, useState, type CSSProperties, type ReactNode } from 'react'
 import { dayFor, whose } from '../household/chores'
 import { inSharedOrder } from '../household/order'
 import { pictureOf } from '../household/pictures'
@@ -12,10 +12,12 @@ import { CardList, Section } from '../ui/layout'
 import { useFinish } from '../ui/useFinish'
 import { useOneTap } from '../ui/useOneTap'
 import { useBelow, type useChoreRows } from './chores'
-import { useSession } from './context'
+import { useMayOpen, useSession } from './context'
 import { useMood } from './mood'
 import { useChoreActions } from './ticking'
 import { useDayline } from './useDayline'
+
+const PillSheet = lazy(() => import('./PillSheet'))
 
 type Rows = ReturnType<typeof useChoreRows>
 
@@ -25,7 +27,7 @@ export function useHasPills(now: number) {
   return !!(next || meal || allDay.length)
 }
 
-/** The day on a phone: the next event, the meal still to come and what lasts all day, each a pill. */
+/** The day on a phone: the next event, the meal still to come and what lasts all day, each a pill that opens it. */
 export function DayPills({
   now,
   open,
@@ -39,11 +41,15 @@ export function DayPills({
   className?: string
 }) {
   const t = useMessages()
+  const { helper } = useSession()
+  const mayOpen = useMayOpen()
   const { next, meal, allDay } = useDayline(now)
+  /** What is open: the event or the meal with this id. */
+  const [opened, setOpened] = useState<string>()
   const pills = [
-    next && { who: next.who, above: [next.from, next.who?.name].filter(Boolean).join(' · '), text: next.title },
-    meal && { who: meal.cook, above: [meal.name, meal.cook?.name].filter(Boolean).join(' · '), text: meal.dish },
-    ...allDay.map((title) => ({ who: undefined, above: '', text: title })),
+    next && { ...next, above: [next.from, next.who?.name], opens: mayOpen(next.on) && next.on.event.id },
+    meal && { who: meal.cook, above: [meal.name, meal.cook?.name], title: meal.dish, opens: !helper && meal.id },
+    ...allDay.map((e) => ({ who: undefined, above: [], title: e.event.title, opens: mayOpen(e) && e.event.id })),
   ].filter((p) => !!p)
   return (
     <ul
@@ -51,19 +57,25 @@ export function DayPills({
       tabIndex={0}
       className={`-mx-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] ${className}`}
     >
-      {pills.map(({ who, above, text }, i) => (
-        <li
-          key={i}
-          className={`flex min-h-15 shrink-0 snap-start items-center gap-2.5 rounded-[1.375rem] py-1.5 pr-4 ${who ? 'pl-2' : 'bg-card pl-4'}`}
-          style={who && { background: `var(--${who.hue})`, color: `var(--on-${who.hue})` }}
-        >
-          {who && <Face person={who} size="m" hidden />}
-          <span className="flex flex-col leading-tight">
-            {above && <span className="text-sm">{above}</span>}
-            <span className="font-semibold">{text}</span>
-          </span>
-        </li>
-      ))}
+      {pills.map(({ who, above, title, opens }, i) => {
+        const line = above.filter(Boolean).join(' · ')
+        const Pill = opens === false ? 'div' : 'button'
+        return (
+          <li key={i} className="flex shrink-0 snap-start">
+            <Pill
+              {...(opens !== false && { type: 'button', 'aria-haspopup': 'dialog', onClick: () => setOpened(opens) })}
+              className={`flex min-h-15 items-center gap-2.5 rounded-[1.375rem] py-1.5 pr-4 text-left ${who ? 'pl-2' : 'bg-card pl-4'}`}
+              style={who && { background: `var(--${who.hue})`, color: `var(--on-${who.hue})` }}
+            >
+              {who && <Face person={who} size="m" hidden />}
+              <span className="flex flex-col leading-tight">
+                {line && <span className="text-sm">{line} </span>}
+                <span className="font-semibold">{title}</span>
+              </span>
+            </Pill>
+          </li>
+        )
+      })}
       <li className="flex shrink-0">
         <button
           type="button"
@@ -74,6 +86,11 @@ export function DayPills({
         >
           <ChevronDown aria-hidden className={`size-5 ${open ? 'rotate-180' : ''}`} strokeWidth={1.75} />
         </button>
+        {opened !== undefined && (
+          <Suspense>
+            <PillSheet id={opened} onClose={() => setOpened(undefined)} />
+          </Suspense>
+        )}
       </li>
     </ul>
   )
@@ -112,7 +129,7 @@ export function YoursCard({ rows, end }: { rows: Rows; end?: ReactNode }) {
   )
 }
 
-/** One of mine. The upper half, with the drawing, ticks it; the title opens it. */
+/** One of mine. The upper half, with the drawing and an empty ring, ticks it; the title opens it. */
 function Tile({ chore, rows, colours }: { chore: Chore; rows: Rows; colours: CSSProperties }) {
   const t = useMessages()
   const { household } = useSession()
@@ -132,10 +149,9 @@ function Tile({ chore, rows, colours }: { chore: Chore; rows: Rows; colours: CSS
           <ChoreDrawing picture={pictureOf(chore, room)} className="size-16" />
         </span>
         <span
-          className={`grid size-10 place-items-center rounded-full ${done ? 'pops bg-act text-on-act' : 'bg-white'}`}
-          style={done ? undefined : { color: colours.color }}
+          className={`grid size-10 place-items-center rounded-full ${done ? 'pops bg-act text-on-act' : 'border-[2.5px] bg-white/45'}`}
         >
-          <Check aria-hidden className="size-6" strokeWidth={3} />
+          {done && <Check aria-hidden className="size-6" strokeWidth={3} />}
         </span>
       </button>
       <button
@@ -169,7 +185,7 @@ export function UpForGrabs({ chores, rows, asking }: { chores: Chore[]; rows: Ro
   const asked = (c: Chore) => !!asking?.ids.has(c.id)
   const take = (c: Chore) => (
     <Button
-      kind="main"
+      kind="soft"
       aria-label={t.takeNamed(c.title)}
       onClick={(e) => oneTap(e) && actions.take(c)}
       className="shrink-0"

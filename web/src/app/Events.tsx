@@ -6,7 +6,7 @@ import { bagOf } from '../household/bags'
 import { rideOf, ways } from '../household/rides'
 import { useMessages } from '../i18n'
 import { Face } from '../ui/Face'
-import { useSession } from './context'
+import { useMayOpen, useSession } from './context'
 
 const EventSheet = lazy(() => import('./EventSheet'))
 const AppointmentSheet = lazy(() => import('./AppointmentSheet'))
@@ -20,14 +20,16 @@ const line = 'flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left'
 /** What the home's calendars have for a day. */
 export function Events({ events }: { events: OnDay[] }) {
   const t = useMessages()
-  const { household, person, allowed, helper } = useSession()
+  const { household, person } = useSession()
+  const mayOpen = useMayOpen()
   const [open, setOpen] = useState<string>()
   if (!events.length) return null
   const opened = events.find((e) => e.event.id === open)
   return (
     <>
       <ul aria-label={t.calendars} className="divide-y divide-line">
-        {events.map(({ event, from, until, personId, people, appointment }) => {
+        {events.map((on) => {
+          const { event, from, until, personId, people } = on
           const owners = (people.length ? people : [personId]).map(person).filter((p) => !!p)
           const day = dayOf(new Date(event.from.length > 10 ? event.from : `${event.from}T00:00`))
           const rides = ways.flatMap((way) => {
@@ -59,11 +61,9 @@ export function Events({ events }: { events: OnDay[] }) {
               )}
             </>
           )
-          // Nobody is brought to a day of bins.
-          const opens = appointment ? !helper : allowed('chores') && (event.from.length > 10 || personId)
           return (
             <li key={event.id}>
-              {opens ? (
+              {mayOpen(on) ? (
                 <button type="button" aria-haspopup="dialog" onClick={() => setOpen(event.id)} className={line}>
                   {inside}
                 </button>
@@ -74,19 +74,20 @@ export function Events({ events }: { events: OnDay[] }) {
           )
         })}
       </ul>
-      {opened && (
-        <Suspense>
-          {opened.appointment ? (
-            <AppointmentSheet
-              appointment={opened.appointment}
-              day={opened.event.from.slice(0, 10)}
-              onClose={() => setOpen(undefined)}
-            />
-          ) : (
-            <EventSheet {...opened} onClose={() => setOpen(undefined)} />
-          )}
-        </Suspense>
-      )}
+      {opened && <OpenEvent on={opened} onClose={() => setOpen(undefined)} />}
     </>
+  )
+}
+
+/** The home's own appointment, or one of a calendar that it reads. */
+export function OpenEvent({ on, onClose }: { on: OnDay; onClose: () => void }) {
+  return (
+    <Suspense>
+      {on.appointment ? (
+        <AppointmentSheet appointment={on.appointment} day={on.event.from.slice(0, 10)} onClose={onClose} />
+      ) : (
+        <EventSheet {...on} onClose={onClose} />
+      )}
+    </Suspense>
   )
 }

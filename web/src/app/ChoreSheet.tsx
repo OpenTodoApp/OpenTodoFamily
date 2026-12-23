@@ -101,6 +101,19 @@ export default function ChoreSheet({
           <p className="whitespace-pre-line">{chore.doneMeans}</p>
         </Card>
       )}
+      {days <= 0 && !chore.steps && whose(chore) !== null && (
+        <Button
+          kind="main"
+          onClick={() => {
+            onTick()
+            onClose()
+          }}
+          className="flex items-center justify-center gap-2"
+        >
+          <Check aria-hidden className="size-5" strokeWidth={2.5} />
+          {t.finished}
+        </Button>
+      )}
       {!shared && days <= 0 && whose(chore) === personId && (
         <Button
           onClick={() => {

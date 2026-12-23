@@ -26,14 +26,14 @@ export function ToastArea({ onRefusal, children }: { onRefusal: HouseholdStore['
       <SaidContext value={line}>{children}</SaidContext>
       <div
         role="status"
-        className="toast pointer-events-none fixed inset-x-0 bottom-[calc(9rem+env(safe-area-inset-bottom))] z-10 wide:bottom-20 barred:bottom-[calc(5rem+env(safe-area-inset-bottom))] flex justify-center px-4"
+        className="toast pointer-events-none fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-10 wide:bottom-20 barred:bottom-[calc(5rem+env(safe-area-inset-bottom))] flex justify-center px-4"
       >
         {line && (
           <div
             key={line.n}
-            className="arrives pointer-events-auto flex max-w-full items-center gap-2 rounded-xl bg-ink px-4 py-1 text-page has-[button]:pr-1 shadow-lg"
+            className="arrives pointer-events-auto flex w-full max-w-2xl items-center gap-2 rounded-xl wide:w-auto bg-ink px-4 py-1 text-page has-[button]:pr-1 shadow-lg"
           >
-            <span className="min-w-0 py-2 break-words">{line.text}</span>
+            <span className="min-w-0 flex-1 py-2 break-words">{line.text}</span>
             {line.undo && (
               <button
                 type="button"

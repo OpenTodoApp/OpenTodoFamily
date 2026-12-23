@@ -24,8 +24,8 @@ export function useDayline(now: number) {
   return {
     events,
     plansMeals,
-    next: next && { from: next.from!, title: next.event.title, who: person(next.personId ?? next.people[0]) },
-    allDay: left.filter((e) => !e.from).map((e) => e.event.title),
-    meal: meal && { name: meal.name, dish: meal.meal!.dish, cook: person(meal.meal!.cookId) },
+    next: next && { on: next, from: next.from!, title: next.event.title, who: person(next.personId ?? next.people[0]) },
+    allDay: left.filter((e) => !e.from),
+    meal: meal && { id: meal.id, name: meal.name, dish: meal.meal!.dish, cook: person(meal.meal!.cookId) },
   }
 }
