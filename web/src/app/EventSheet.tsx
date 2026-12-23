@@ -6,6 +6,9 @@ import { useMessages } from '../i18n'
 import { Button, Sheet } from '../ui/controls'
 import { FacePicker } from '../ui/Face'
 import { useSay } from '../ui/Toast'
+import { bagOf } from '../household/bags'
+import { BagField, thingsOf } from './Bag'
+import { bagWords } from './bagWords'
 import { useSession } from './context'
 import { labelClass } from '../ui/layout'
 
@@ -21,6 +24,7 @@ export default function EventSheet({ event, personId, onClose }: OnDay & { onClo
     }
     return { there: now('there'), back: now('back') }
   })
+  const [things, setThings] = useState(thingsOf(household, event.id))
   const times = ways.map((way) => rideAt(event, way).time)
   const people = household.people.filter((p) => p.id !== personId)
 
@@ -31,7 +35,9 @@ export default function EventSheet({ event, personId, onClose }: OnDay & { onClo
       const title = t.goesChore[way](event.title, person(personId)?.name)
       return [{ way, title, day: rideAt(event, way).day, person: chosen }]
     })
-    const undo = act({ type: 'setRides', event: event.id, rides })
+    const packs = bagOf(household, event.id)
+    const bag = things === undefined ? undefined : { title: bagWords(t.lang).bag(event.title), person: packs ? packs.holderId : personId, things: things.split('\n') } // prettier-ignore
+    const undo = act({ type: 'setRides', event: event.id, rides, bag })
     if (undo) say(t.changed(event.title), undo)
     onClose()
   }
@@ -53,6 +59,7 @@ export default function EventSheet({ event, personId, onClose }: OnDay & { onClo
           />
         </div>
       ))}
+      <BagField value={things} onChange={setThings} />
       <Button kind="main" onClick={save}>
         {t.save}
       </Button>

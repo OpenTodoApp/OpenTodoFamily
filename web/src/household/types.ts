@@ -108,8 +108,8 @@ export interface Chore {
   steps?: Step[]
   /** A drawing someone chose; without one the app guesses from the title. */
   picture?: string
-  /** The appointment it belongs to. */
-  ride?: { eventId: string; way: 'there' | 'back' }
+  /** The appointment it belongs to: bringing someone there, or back, or getting ready what they bring. */
+  ride?: { eventId: string; way: 'there' | 'back' | 'bag' }
   /** When it was last done, in milliseconds. */
   doneAt?: number
   /** Set when a chore that does not repeat is finished. */

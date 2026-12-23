@@ -1,4 +1,5 @@
 import { apply, type Action } from '../household/actions'
+import type { BagInput } from '../household/bags'
 import { dayOf } from '../household/days'
 import { sectionsOf } from '../household/sections'
 import { itemKey } from '../household/shopping'
@@ -123,10 +124,14 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
       const { holderId, areaId, turns } = action.input
       copy.input = { ...action.input, holderId: holderId && now(holderId), areaId: areaId && now(areaId), turns: turns?.map(now) } // prettier-ignore
     }
-    if (action.type === 'setRides') copy.rides = action.rides.map((r) => ({ ...r, person: r.person && now(r.person) }))
+    const bagOf = (bag?: BagInput) => bag && { ...bag, person: bag.person && now(bag.person) }
+    if (action.type === 'setRides') {
+      copy.rides = action.rides.map((r) => ({ ...r, person: r.person && now(r.person) }))
+      copy.bag = bagOf(action.bag)
+    }
     if (action.type === 'addAppointment' || action.type === 'changeAppointment') {
-      const { people, rides } = action.plan
-      copy.plan = { ...action.plan, people: people.map(now), rides: rides.map((r) => ({ ...r, person: r.person && now(r.person) })) } // prettier-ignore
+      const { people, rides, bag } = action.plan
+      copy.plan = { ...action.plan, people: people.map(now), rides: rides.map((r) => ({ ...r, person: r.person && now(r.person) })), bag: bagOf(bag) } // prettier-ignore
     }
     if (action.type === 'addRooms') copy.rooms = action.rooms.map((r) => ({ ...r, holderIds: r.holderIds.map(now) }))
     if (action.type === 'setMeals')

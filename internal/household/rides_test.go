@@ -44,7 +44,7 @@ func TestRides(t *testing.T) {
 	event := f.read().Events[0].ID
 	set := func(by Actor, rides ...RideInput) Undo {
 		t.Helper()
-		return f.must(f.home.SetRides(ctx, by, f.key(), event, rides))
+		return f.must(f.home.SetRides(ctx, by, f.key(), event, rides, nil))
 	}
 	there := func(p *string) RideInput { return RideInput{"there", "Drop off Bo", day(1), p} }
 	back := func(p *string) RideInput { return RideInput{"back", "Pick up Bo", day(1), p} }
@@ -81,10 +81,10 @@ func TestRides(t *testing.T) {
 	f.ok(undo(ctx, f.ari))
 	want("there " + day(1) + " Ari, back " + day(1) + " anyone")
 
-	if _, err := f.home.SetRides(ctx, f.ari, f.key(), "gone", nil); err != errMissing {
+	if _, err := f.home.SetRides(ctx, f.ari, f.key(), "gone", nil, nil); err != errMissing {
 		t.Error(err)
 	}
-	if _, err := f.home.SetRides(ctx, f.ari, f.key(), event, []RideInput{{Way: "away", Title: "x", Day: day(1)}}); err != errMissing {
+	if _, err := f.home.SetRides(ctx, f.ari, f.key(), event, []RideInput{{Way: "away", Title: "x", Day: day(1)}}, nil); err != errMissing {
 		t.Error(err)
 	}
 
@@ -127,7 +127,7 @@ func TestRides(t *testing.T) {
 	// One of a series is called off: its chores do not go to the next one.
 	calendars["/bo.ics"] = strings.Replace(dentist(1), "SUMMARY:", "RRULE:FREQ=WEEKLY;COUNT=5\r\nSUMMARY:", 1)
 	f.ot.Post(t, f.ot.Ari, "/calendar-feeds/subscriptions/"+calendar+"/refresh", map[string]any{}, nil)
-	f.must(f.home.SetRides(ctx, f.ari, f.key(), f.read().Events[0].ID, []RideInput{{"there", "Swimming", day(1), nil}}))
+	f.must(f.home.SetRides(ctx, f.ari, f.key(), f.read().Events[0].ID, []RideInput{{"there", "Swimming", day(1), nil}}, nil))
 	off := strings.ReplaceAll(day(1), "-", "") + "T153000"
 	calendars["/bo.ics"] = strings.Replace(calendars["/bo.ics"], "SUMMARY:", "EXDATE:"+off+"\r\nSUMMARY:", 1)
 	f.ot.Post(t, f.ot.Ari, "/calendar-feeds/subscriptions/"+calendar+"/refresh", map[string]any{}, nil)

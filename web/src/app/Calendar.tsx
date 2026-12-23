@@ -5,6 +5,7 @@ import { eventsOn, type OnDay } from '../household/calendars'
 import { coming } from '../household/dates'
 import { addDays, addMonth, daysBetween, mondayOf } from '../household/days'
 import { inSharedOrder } from '../household/order'
+import { bagOf } from '../household/bags'
 import { rideOf, ways } from '../household/rides'
 import type { CalendarEvent, Day, Household, Person } from '../household/types'
 import { useMessages } from '../i18n'
@@ -121,6 +122,7 @@ export default function Calendar({ at }: { at?: string }) {
   const entry = (e: OnDay, on: Day) => {
     const owners = ownersOf(e)
     const rides = ridesOf(e, on)
+    const bag = bagOf(household, e.event.id)?.steps
     const names = owners.map((p) => p.name).join(', ')
     const opens = e.appointment ? !helper : allowed('chores') && (e.event.from.length > 10 || e.personId)
     const inside = (
@@ -134,6 +136,7 @@ export default function Calendar({ at }: { at?: string }) {
           <span className="text-sm break-words text-soft empty:hidden wide:text-inherit">
             {[names, e.event.place].filter(Boolean).join(' · ')}
           </span>
+          {bag && <span className="line-clamp-3 text-sm break-words">{t.bring(bag.map((s) => s.title))} </span>}
           {rides.length > 0 && (
             <span className="flex flex-wrap gap-1.5 pt-1">
               {rides.map(({ way, who }) => (

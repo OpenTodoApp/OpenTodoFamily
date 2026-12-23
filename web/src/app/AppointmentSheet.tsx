@@ -11,6 +11,9 @@ import { Face, FaceButton, FacePicker } from '../ui/Face'
 import { Field, quiet } from '../ui/layout'
 import { useSay } from '../ui/Toast'
 import { appointmentWords } from './appointmentWords'
+import { bagOf } from '../household/bags'
+import { BagField, thingsOf } from './Bag'
+import { bagWords } from './bagWords'
 import { useSession } from './context'
 
 /** Adds an appointment on a day, or changes the one it is given, which was opened on that day. */
@@ -48,6 +51,8 @@ export default function AppointmentSheet({
   // Two more questions, for whoever has them: most appointments are gone to alone.
   const [going, setGoing] = useState(who.there !== undefined || who.back !== undefined)
 
+  const [things, setThings] = useState(appointment && thingsOf(household, appointment.id))
+
   const keyOf = (r?: Repeat) => (r ? (r.rule ?? `${r.days}`) : '')
   const repeats: (Repeat | undefined)[] = [undefined, { days: 7, from: 'fixed' }, { days: 14, from: 'fixed' }]
   if (!repeats.some((r) => keyOf(r) === keyOf(from?.repeat))) repeats.push(from?.repeat)
@@ -62,7 +67,16 @@ export default function AppointmentSheet({
       return person === undefined ? [] : [{ way, title: t.goesChore[way](title.trim(), whom), person }]
     })
     const first = appointment ? firstOf(appointment, shown, day, repeat) : day
-    const plan = { title, place, day: first, time, repeat, people, rides }
+    const packs = appointment && bagOf(household, appointment.id)
+    const usual = (of: string[] = []) => (of.length === 1 ? of[0] : null)
+    const given = packs && packs.holderId !== usual(appointment?.people)
+    const bag = allowed('chores') &&
+      things !== undefined && {
+        title: bagWords(m.lang).bag(title.trim()),
+        person: given ? packs.holderId : usual(people),
+        things: things.split('\n'),
+      }
+    const plan = { title, place, day: first, time, repeat, people, rides, ...(bag && { bag }) }
     const undo = act(
       appointment ? { type: 'changeAppointment', appointment: appointment.id, plan } : { type: 'addAppointment', plan },
     )
@@ -146,6 +160,7 @@ export default function AppointmentSheet({
               {t.going}
             </button>
           ))}
+        {allowed('chores') && <BagField value={things} onChange={setThings} />}
         <Button kind="main" type="submit" disabled={!title.trim() || !day}>
           {appointment ? t.save : t.add}
         </Button>

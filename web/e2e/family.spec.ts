@@ -73,8 +73,7 @@ test.describe('The day beside the chores', () => {
 
   test('the next days of rooms are only in Cleaning', async ({ page }) => {
     await open(page, 'sample=generations')
-    await expect(group(page, 'Coming up').getByRole('listitem')).toHaveCount(1)
-    await expect(group(page, 'Coming up')).toContainText('Vacuum the hall')
+    await expect(group(page, 'Coming up').getByRole('listitem')).toHaveText([/Vacuum the hall/, /Bag for Judo/])
     await toCleaning(page)
     await expect(group(page, 'Coming up')).toContainText('Shower')
     await expect(group(page, 'Coming up')).not.toContainText('Vacuum the hall')

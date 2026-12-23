@@ -9,6 +9,9 @@ import { Button, Chips, IconButton } from '../ui/controls'
 import { TextField } from '../ui/fields'
 import { labelClass } from '../ui/layout'
 import { useSay } from '../ui/Toast'
+import { stayOf } from '../household/bags'
+import { BagField, thingsOf } from './Bag'
+import { bagWords } from './bagWords'
 import { useSession } from './context'
 import { homeWords } from './homeWords'
 
@@ -86,8 +89,10 @@ export function StayForm({ person, onDone }: { person: Person; onDone: () => voi
   const t = useMessages()
   const w = homeWords(t.lang)
   const say = useSay()
-  const { act, household, today } = useSession()
+  const { act, allowed, household, today } = useSession()
   const homes = household.homes!
+  const event = stayOf(person.id)
+  const [things, setThings] = useState(thingsOf(household, event))
   const [where, setWhere] = useState<Which | 'both' | undefined>(person.stay ? (person.stay.home ?? 'both') : undefined)
   const [stay, setStay] = useState<Stay>(() => {
     const { home: _, ...rest } = person.stay ?? {}
@@ -108,7 +113,14 @@ export function StayForm({ person, onDone }: { person: Person; onDone: () => voi
       onSubmit={(e) => {
         e.preventDefault()
         if (!where) return
-        say(t.changed(person.name), act({ type: 'setStay', person: person.id, stay: where === 'both' ? stay : { home: where } })) // prettier-ignore
+        const stays = act({ type: 'setStay', person: person.id, stay: where === 'both' ? stay : { home: where } })
+        // Only who goes by a rhythm has a next time to get ready for.
+        const bag = { title: bagWords(t.lang).whose(person.name), person: person.id, things: where === 'both' && stay.runs ? (things ?? '').split('\n') : [] } // prettier-ignore
+        const packs = allowed('chores') && things !== undefined && act({ type: 'setRides', event, rides: [], bag })
+        say(t.changed(person.name), () => {
+          if (packs) packs()
+          stays?.()
+        })
         onDone()
       }}
     >
@@ -149,6 +161,7 @@ export function StayForm({ person, onDone }: { person: Person; onDone: () => voi
             </>
           )}
           <Weeks stay={stay} set={setStay} />
+          {stay.runs && allowed('chores') && <BagField value={things} onChange={setThings} />}
         </>
       )}
       <Button kind="main" type="submit" disabled={!where}>

@@ -135,6 +135,8 @@ are then for whoever is there. If it is the turn of someone who is in the other 
 comes back by itself. Today shows what there is to do in the home where you are. On a shared screen, **Settings → Where is
 this screen?** says which home it shows.
 
+Whoever goes by a rhythm can have a bag too: **Something to bring**, below the weeks. It is a chore the day before each change.
+
 Lists and meals stay the same for everyone, and everyone sees both homes. Someone with a [helper’s
 link](#someone-who-helps-now-and-then) is not told who lives where.
 
@@ -207,6 +209,10 @@ back every week or two. A change goes for every time it comes back.
 
 Does someone need a lift, to the station or to swimming? Choose **Someone drops off or picks up** and say who, or leave it
 to anyone. Each is a chore of that day, and moves or goes away with the appointment.
+
+**Something to bring** takes one thing per line: towel, goggles. The day before, the bag is a chore of whoever the
+appointment is for, or anyone's, with a tick for each thing. When the appointment comes back, so does the bag, with nothing
+ticked. It works for appointments of other calendars too, one at a time.
 
 In OpenTodo, appointments are tasks of the list **People**, in the section **Appointments**. When their day is over, Family
 ticks them there, or moves them to the next time.

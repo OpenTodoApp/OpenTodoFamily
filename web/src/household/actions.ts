@@ -1,5 +1,6 @@
 import { answerArea, changeArea, hold, offerArea, passArea, removeArea, takeBackArea } from './areas'
 import { addAppointment, changeAppointment, removeAppointment, type AppointmentInput } from './appointments'
+import type { BagInput } from './bags'
 import { changeCalendar, removeCalendar, type CalendarInput } from './calendars'
 import { addDate, changeDate, removeDate, type DateInput } from './dates'
 import { dayOf } from './days'
@@ -37,8 +38,8 @@ type Doing =
   | { type: 'addChore'; input: ChoreInput }
   | { type: 'changeChore'; chore: string; input: ChoreInput }
   | { type: 'removeChore'; chore: string }
-  /** Who brings someone to an appointment, and back. */
-  | { type: 'setRides'; event: string; rides: RideInput[] }
+  /** Who brings someone to an appointment, and back, and what they bring. */
+  | { type: 'setRides'; event: string; rides: RideInput[]; bag?: BagInput }
   | { type: 'addRooms'; rooms: Room[] }
   /** An empty `home` is both of two homes; left out, it stays. */
   | { type: 'changeArea'; area: string; name: string; includes: string; home?: Which | '' }
@@ -133,7 +134,7 @@ export function apply(h: Household, a: Action, { me, now }: By): Change {
     case 'removeChore':
       return removeChore(h, a.chore)
     case 'setRides':
-      return setRides(h, a.id, a.event, a.rides)
+      return setRides(h, a.id, a.event, a.rides, a.bag, dayOf(new Date(now)))
     case 'addRooms':
       return addRooms(h, a.id, a.rooms)
     case 'changeArea':
