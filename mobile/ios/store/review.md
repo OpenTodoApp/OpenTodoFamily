@@ -3,8 +3,8 @@
 - **Name:** OpenTodoFamily. **Subtitle, description, keywords, promotional text:** the files in `en-US/` and `it/`.
 - **Category:** Productivity; secondary Lifestyle. **Price:** free. **Age rating:** answer "None" to every question:
   rated 4+. Made for: not "Kids".
-- **Privacy policy URL:** https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/privacy.md
-- **Support URL:** https://github.com/OpenTodoApp/OpenTodoFamily/issues · **Marketing URL:** https://family.open-todo.app
+- **Privacy policy URL:** https://family.open-todo.app/privacy/
+- **Support URL:** https://family.open-todo.app/support/ · **Marketing URL:** https://family.open-todo.app
 - **Copyright:** the owner's name and the year.
 - **App Privacy:** "Data Not Collected". The app talks only to the server the person types at the first start, or to
   the demo.

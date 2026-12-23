@@ -9,7 +9,7 @@
   on), RECEIVE_BOOT_COMPLETED (the daily notification is scheduled again after a restart). No exact alarms, no location,
   no camera permission (a photo is chosen through the system's picker).
 - **News / health / finance declarations:** not applicable.
-- **Privacy policy:** https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/privacy.md
+- **Privacy policy:** https://family.open-todo.app/privacy/
 - **Category:** Productivity. **Contact website:** https://family.open-todo.app. **Free.**
 - **Content rating (IARC):** category "Utility, productivity, communication or other". Users interact or share content:
   yes, only among the people of one home, on that home's own server. No to every other question: rated for everyone.
