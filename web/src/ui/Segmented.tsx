@@ -17,7 +17,7 @@ export function Segmented({
           key={v.value}
           href={v.href}
           aria-current={v.value === current ? 'page' : undefined}
-          className="flex min-h-11 flex-1 items-center justify-center rounded-lg px-5 font-medium text-soft aria-[current]:bg-card aria-[current]:text-ink"
+          className="flex min-h-11 flex-1 items-center justify-center rounded-lg px-3 text-center font-medium text-soft aria-[current]:bg-card aria-[current]:text-ink"
         >
           {v.text}
         </a>
