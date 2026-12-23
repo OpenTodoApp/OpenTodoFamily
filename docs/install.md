@@ -74,6 +74,21 @@ first: `sudo chown -R 65532:65532 /DATA/AppData/opentodofamily`.
 Commands go in the terminal of ZimaOS, or over SSH, with `sudo` in front: `sudo docker logs family 2>&1 | grep code=` shows
 the code to connect it.
 
+### Without Docker
+
+Each release also has the server as one file for Linux, `opentodofamily-linux-amd64` or `opentodofamily-linux-arm64`,
+and `SHA256SUMS` to check it. You need an OpenTodo of version 1.18 or later. Keep the data in a folder of its own:
+
+```sh
+curl -LO https://github.com/OpenTodoApp/OpenTodoFamily/releases/latest/download/opentodofamily-linux-amd64
+curl -LO https://github.com/OpenTodoApp/OpenTodoFamily/releases/latest/download/SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS && chmod +x opentodofamily-linux-amd64
+OTF_DATA_DIR=./data OTF_PUBLIC_URL=http://192.168.1.10:8080 TZ=Europe/Rome ./opentodofamily-linux-amd64
+```
+
+The code to connect it is in what it prints. The [settings](server.md#settings) are the same; to update, replace the
+file and start it again.
+
 ## With an OpenTodo you already have
 
 Open the OpenTodo Family address. It asks for the setup code (from the home network it does not), then where your
