@@ -1,6 +1,7 @@
 import { Fragment, lazy, Suspense, useState, type ReactNode } from 'react'
 import { usualHolder } from '../household/chores'
-import { dishDrawing, eventOf, foodOf } from '../household/drawn'
+import { dishDrawing, foodOf } from '../household/drawn'
+import { eventOf } from '../household/drawnEvents'
 import { pictureOf } from '../household/pictures'
 import { ways } from '../household/rides'
 import { insteadOf, readSentence, type Kind, type Read } from '../household/sentence'

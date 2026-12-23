@@ -41,6 +41,7 @@ export const it: Messages = {
   changed: (c) => `${c}: modificato`,
   removed: (c) => `${c}: rimosso`,
   away: (p) => `${p} è via`,
+  livesIn: (home) => (home ? `Vive a: ${home}` : 'Vive a…'),
   iAmAway: 'Sono via',
   from: 'Dal',
   until: 'Al',

@@ -6,6 +6,24 @@ export interface Away {
   to: Day
 }
 
+/** One of the two homes, whatever its name is. */
+export type Which = 'a' | 'b'
+
+/** The names of the two homes of people who live in two. */
+export type Homes = Record<Which, string>
+
+/** Where someone lives: in one home, or in both, on days that come round again. */
+export interface Stay {
+  /** Missing for someone who goes between the two. */
+  home?: Which
+  /** From this day they are in `first`, for as many days as the first of `runs`, then in the other, and so on. */
+  from?: Day
+  first?: Which
+  runs?: number[]
+  /** Days on which it is otherwise, both included; the last one that has a day wins. */
+  changes?: { from: Day; to: Day; home: Which }[]
+}
+
 export interface Person {
   id: string
   name: string
@@ -20,6 +38,8 @@ export interface Person {
   roleId?: string
   /** The days on which they do nothing here, both included. */
   away?: Away
+  /** With two homes, where they live; missing while nobody said. */
+  stay?: Stay
   /** Where the home put them on the shared screen, from 1. */
   place?: number
 }
@@ -245,6 +265,8 @@ export interface Household {
   /** Who owns the workspace, and can always change everything. */
   ownerId: string
   people: Person[]
+  /** The two homes, when someone turned them on; missing for everyone else. */
+  homes?: Homes
   outside: Outsider[]
   /** Whether whoever asks may invite others. */
   canInvite: boolean

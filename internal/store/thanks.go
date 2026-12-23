@@ -91,3 +91,20 @@ func (s *Store) SetStarsOn(ctx context.Context, on bool) error {
 	_, err := s.db.ExecContext(ctx, "INSERT INTO settings VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value", starsSetting, []byte(v))
 	return err
 }
+
+const homesSetting = "homes"
+
+// Homes are the names of the two homes and whether they are on, as they were given, or nil.
+func (s *Store) Homes(ctx context.Context) ([]byte, error) {
+	v, err := s.setting(ctx, homesSetting)
+	if errors.Is(err, ErrNotFound) {
+		return nil, nil
+	}
+	return v, err
+}
+
+// SetHomes keeps them.
+func (s *Store) SetHomes(ctx context.Context, homes []byte) error {
+	_, err := s.db.ExecContext(ctx, "INSERT INTO settings VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value", homesSetting, homes)
+	return err
+}

@@ -119,6 +119,18 @@ they still see the home's lists there.
 **Roles** are optional. One says whether its people may change people and roles, and whether they may change chores and areas.
 Ticking, taking and shopping are always allowed.
 
+## Two homes
+
+Does someone of you live in two places? Turn on **Settings → Two homes** and give both a name. It is off until you do.
+
+Then open a person in Home, **Lives in…**, and choose one home or **Both**. For both, say how often they go from one to the
+other: a week each, two weeks each, 2, 2 and 3 days, 5 and 2 days, every other weekend, or no rhythm at all. Below are the
+next weeks: tap a day to put it in the other home, for a holiday or a swap.
+
+**Home** shows who is where today and until when, the **Calendar** who is where on each day, and **Today** who goes to the
+other home today or tomorrow. Lists, meals and chores stay the same for everyone, and everyone sees both homes. Someone
+with a [helper’s link](#someone-who-helps-now-and-then) is not told who lives where.
+
 ## Someone who helps now and then
 
 A grandmother on Tuesdays, a babysitter, a neighbour who feeds the cat: add them under **Home** without an account, open

@@ -1,14 +1,5 @@
+import { events, find, table } from './drawnEvents'
 import { cooked } from './meals'
-
-/**
- * Which drawing of `assets/drawings.svg` a thing to buy, a dish or an appointment gets, from the words people use for it
- * in each language: the beginnings of words, the more particular first. A `$` ends a short word that others begin with.
- */
-const table = <T extends string>(rows: Record<T, string>): [T, RegExp][] =>
-  (Object.entries(rows) as [T, string][]).map(([name, words]) => [
-    name,
-    new RegExp(`(?<!\\p{L})(?:${words.trim().split(/\s+/).join('|').replaceAll('_', ' ').replaceAll('$', '(?!\\p{L})')})`, 'iu'), // prettier-ignore
-  ])
 
 const food = table({
   'pet-food': 'crocchett cibo_(?:gatt|can|per) lettier pet_food (?:cat|dog)_(?:food|litter) kibble katzenfutter hundefutter tierfutter katzenstreu', // prettier-ignore
@@ -81,21 +72,6 @@ const dish = table({
   pasta: 'pasta(?!sciutta_e) spaghett penn[ae] fusill tagliatell gnocch raviol tortellin carbonar bolognese pesto (?:\\p{L}+_)*pasta$ noodles mac_and maultaschen spätzle \\p{L}*nudeln', // prettier-ignore
 })
 
-const event = table({
-  tooth: 'dentist ortodon orthodon igiene_dental zahn kieferortho',
-  swim: 'nuoto piscina swim pool$ schwimm freibad hallenbad',
-  cake: 'complean fest[ae] matrimon birthday party wedding anniversar geburtstag feier hochzeit \\p{L}+feier jubiläum',
-  ball: 'calcio partita allenament basket pallavol tennis football match training practice rugby fußball fussball \\p{L}*training handball tischtennis', // prettier-ignore
-  music: 'music concert pianoforte chitarr coro$ danza ballo balletto piano$ guitar choir danc ballet konzert klavier gitarre chor$ tanz ballett musik', // prettier-ignore
-  screen: 'recit cinema school_play teatr film$ spettacol movie theatre kino theater vorstellung',
-  scissors: 'parrucchier barbier taglio_capelli haircut hairdresser barber friseur haare',
-  trip: 'vol[oi]$ tren[oi]$ viaggi gita gite vacanz partenz flight train$ trip holiday airport flug zug$ ausflug reise urlaub', // prettier-ignore
-  doctor: 'dottor medic[oai] pediatr oculist visit[ae]? vaccin controllo veterinari ospedal fisioterap doctor gp$ vet$ vaccin check.?up hospital physio optician jab$ arzt \\p{L}*arzt \\p{L}*ärztin impf krankenhaus', // prettier-ignore
-  meeting: 'riunion colloqui incontr assemblea condomini meeting parents interview elternabend besprechung treffen gespräch \\p{L}*gespräch versammlung', // prettier-ignore
-})
-
-const find = <T extends string>(rows: [T, RegExp][], text: string) => rows.find(([, words]) => words.test(text))?.[0]
-
 /** None for what nobody drew: it shows its first letter. */
 export const foodOf = (name: string) => find(food, name)
 export const dishOf = (name: string) => find(dish, name)
@@ -107,7 +83,6 @@ export function dishDrawing(name: string): string {
   const thing = foodOf(name)
   return thing ? `food-${thing}` : 'chore-chef-hat'
 }
-export const eventOf = (title: string) => find(event, title) ?? 'day'
 
 /** An area is only a name in OpenTodo: its drawing comes from the words people use, some of them those of a chore. */
 const room = table({
@@ -130,8 +105,7 @@ export const roomOf = (name: string): string => find(room, name) ?? 'room-house'
 export const drawn = [
   ...food.map(([n]) => `food-${n}`),
   ...dish.map(([n]) => `dish-${n}`),
-  ...event.map(([n]) => `event-${n}`),
-  'event-day',
+  ...events.map((n) => `event-${n}`),
   'room-house',
   ...room.map(([n]) => n).filter((n) => n.startsWith('room-')),
 ]

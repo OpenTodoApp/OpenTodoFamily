@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 import { coming, type Coming } from '../household/dates'
-import { eventOf } from '../household/drawn'
+import { eventOf } from '../household/drawnEvents'
 import type { HomeDate } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button } from '../ui/controls'

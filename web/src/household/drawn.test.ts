@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { dishOf, eventOf, foodOf, roomOf } from './drawn'
+import { dishOf, foodOf, roomOf } from './drawn'
+import { eventOf } from './drawnEvents'
 
 it.each([
   ['mele', 'apple'], ['Pere', 'apple'], ['mela', 'apple'], ['melanzane', 'pepper'], ['pesce', 'fish'], ['pesche', undefined],

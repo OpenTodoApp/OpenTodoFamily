@@ -174,6 +174,13 @@ func (m *Home) view(ctx context.Context, by Actor) (*view, error) {
 	if connected != nil {
 		h.Mealie = &MealieUse{Plan: connected.Plan, List: connected.ListName}
 	}
+	homes, err := m.homes(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if by.Helper == "" { // whoever helps now and then need not know who sleeps where
+		h.addHomes(homes, src, lists)
+	}
 	if on, err := m.Store.StarsOn(ctx); err != nil {
 		return nil, err
 	} else if on {

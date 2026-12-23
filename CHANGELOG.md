@@ -22,6 +22,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Steps in order, for whoever wants them.** Closing the home, a room for guests, the start of the day: a chore can have
   steps now, shown one by one or all together. The last one finishes the chore, and tomorrow it begins with the first
   again. They are the subtasks of the chore in OpenTodo.
+- **Two homes, if you have them.** Turn it on in Settings, name both, and say for each person whether they live in one, in
+  the other or in both, with a rhythm and the days on which it is otherwise. Home, the calendar and Today then say who is
+  where. Without it nothing changes
+  ([how](https://github.com/OpenTodoApp/OpenTodoFamily/blob/main/docs/using.md#two-homes)).
 - **Cleaning opens from Home,** as Calendar has its place in the bar.
 - **A home that looks like one.** Today opens on a house: each chore done lights a window, whoever did it, and when
   nothing is left the whole house is lit. It has no numbers and starts again every day. Your chores are large tiles in
