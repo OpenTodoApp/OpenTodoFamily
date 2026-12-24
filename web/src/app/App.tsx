@@ -21,6 +21,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react'
+import { flushSync } from 'react-dom'
 import { dayOf } from '../household/days'
 import type { Kind } from '../household/sentence'
 import type { HouseholdStore } from '../household/store'
@@ -90,7 +91,6 @@ const things: Partial<Record<Place, string>> = {
   lists: 'chore-shopping-cart',
   meals: 'chore-chef-hat',
   cleaning: 'chore-brush-cleaning',
-  home: 'room-house',
 }
 
 /** `#/lists/<id>`: the screen, and what is open on it. */
@@ -113,10 +113,14 @@ function useIcon(screen: Place, at: string | undefined, name: string) {
 function useScreen() {
   const [place, setPlace] = useState(here)
   useEffect(() => {
-    const follow = () => {
+    const go = () => {
       setPlace(here())
       scrollTo(0, 0)
     }
+    const follow = () =>
+      'startViewTransition' in document && matchMedia('(prefers-reduced-motion: no-preference)').matches
+        ? document.startViewTransition(() => flushSync(go))
+        : go()
     addEventListener('hashchange', follow)
     return () => removeEventListener('hashchange', follow)
   }, [])
@@ -342,7 +346,7 @@ export function App({
             </p>
           )}
           <div className="relative" data-living>
-            {!picture && <Outside thing={ofToday ? undefined : (things[screen] ?? false)} />}
+            {!picture && <Outside thing={ofToday ? undefined : (things[screen] ?? false)} tall={screen === 'home'} />}
             {picture && (
               <img
                 src={picture}
@@ -406,7 +410,7 @@ export function App({
           />
         )}
         {!onPlaces && (
-          <div className={`${barFrame} ${railFrame}`}>
+          <div className={`bar ${barFrame} ${railFrame}`}>
             <nav
               aria-label={t.nav}
               className="flex-1 rounded-full border border-line bg-card p-1 shadow-lg wide:flex-none wide:rounded-none wide:border-0 wide:bg-transparent wide:p-0 wide:shadow-none"
@@ -419,7 +423,7 @@ export function App({
                       <a
                         href={`#/${s}`}
                         aria-current={s === screen ? 'page' : s === place ? 'true' : undefined}
-                        className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-xs font-medium text-soft max-[22rem]:text-[0.625rem] wide:rounded-xl aria-[current]:bg-well aria-[current]:text-ink"
+                        className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-xs font-medium text-soft max-[22rem]:text-[0.625rem] wide:rounded-3xl aria-[current]:bg-tint aria-[current]:text-link"
                       >
                         <Icon aria-hidden className="size-5.5" strokeWidth={1.75} />
                         {t[s]}

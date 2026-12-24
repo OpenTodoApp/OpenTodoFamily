@@ -11,13 +11,13 @@ export function Segmented({
   className?: string
 }) {
   return (
-    <nav aria-label={label} className={`flex rounded-xl bg-well p-1 ${className}`}>
+    <nav aria-label={label} className={`flex rounded-full bg-well p-1 ${className}`}>
       {views.map((v) => (
         <a
           key={v.value}
           href={v.href}
           aria-current={v.value === current ? 'page' : undefined}
-          className="flex min-h-11 flex-1 items-center justify-center rounded-lg px-3 text-center font-medium text-soft aria-[current]:bg-card aria-[current]:text-ink"
+          className="flex min-h-11 flex-1 items-center justify-center rounded-full px-2.5 text-center font-medium text-soft aria-[current]:bg-card aria-[current]:text-ink aria-[current]:shadow-sm"
         >
           {v.text}
         </a>

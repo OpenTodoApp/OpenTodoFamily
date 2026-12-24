@@ -54,11 +54,11 @@
   &[data-look='dark'] {
     color-scheme: dark;
   }
-  --page: #eef0f2;
+  --page: #f6f2ea;
   --card: #ffffff;
-  --well: #e7e9ec;
+  --well: #eeeae1;
   --tint: #d8eee4;
-  --line: #dee0e3;
+  --line: #e6e0d5;
   --edge: #7c8799;
   --ink: #17191c;
   --soft: #5c6169;
@@ -66,29 +66,29 @@
   --on-act: #ffffff;
   --link: #047857;
   --ring: #3f8c6e;
-  --red: #ffe4e1;
+  --red: #ffdad7;
   --on-red: #821212;
-  --orange: #ffe9e1;
+  --orange: #ffe0cc;
   --on-orange: #8b3104;
-  --yellow: #fbebe0;
+  --yellow: #fdebb9;
   --on-yellow: #7c4000;
-  --lime: #e5ecdf;
+  --lime: #e3f0c3;
   --on-lime: #2a4705;
-  --green: #e3f2e5;
+  --green: #cfeed4;
   --on-green: #025c25;
-  --teal: #e2f0ee;
+  --teal: #caefe6;
   --on-teal: #04564f;
-  --cyan: #e2f0f4;
+  --cyan: #cfeefa;
   --on-cyan: #035469;
-  --blue: #dfebff;
+  --blue: #d5e5ff;
   --on-blue: #11388c;
-  --indigo: #e2e7ff;
+  --indigo: #dee1ff;
   --on-indigo: #2b2688;
-  --violet: #eae6ff;
+  --violet: #e7ddff;
   --on-violet: #471e8d;
-  --pink: #ffe4eb;
+  --pink: #ffd8e5;
   --on-pink: #821344;
-  --slate: #e8eaee;
+  --slate: #e3e8ee;
   --on-slate: #384250;
   /* The people's colours in full, the same in light and dark: a drawing, and a surface that is all theirs. */
   --red-full: #f4646c;
@@ -118,14 +118,14 @@
 }
 :root {
   @variant night {
-    --page: #0d0e10;
-    --card: #141518;
-    --well: #25272c;
+    --page: #10131f;
+    --card: #1a1e2d;
+    --well: #292e43;
     --tint: #12352a;
-    --line: #232529;
+    --line: #292e42;
     --edge: #7a818d;
     --ink: #ecedef;
-    --soft: #a3a7ae;
+    --soft: #a9aebd;
     --act: #047857;
     --on-act: #ffffff;
     --link: #34d399;
@@ -245,6 +245,26 @@
     }
   }
 }
+/* The light of a room where nothing is left to do. */
+.lamp {
+  background: radial-gradient(90% 75% at 50% 0%, rgb(255 205 60 / 0.5), transparent);
+}
+/* The lawn before the house in Home, with the people of the home on it, and the writing on the roof. */
+.lawn {
+  background: var(--hill);
+  --soft: var(--ink);
+  --link: var(--ink);
+}
+.scene {
+  --on-roof: #ffffff;
+}
+:root {
+  @variant night {
+    .scene {
+      --on-roof: #0b1030;
+    }
+  }
+}
 .scene[data-late] .over-house {
   color: #f3f6ff;
 }
@@ -277,7 +297,7 @@
   --color-link: var(--link);
   --color-coffee: #ffdd00;
   --color-on-coffee: #0f0a1f;
-  --radius-card: 1rem;
+  --radius-card: 1.5rem;
   /* The name of a place, at the top of its screen. */
   --text-title: 1.75rem;
   --text-title--line-height: 1.25;
@@ -359,6 +379,15 @@ html[data-shared] h1 {
   }
   .window {
     transition: fill 0.6s;
+  }
+  /* From one place to another: the old one fades under the new, and the bar stays where it is. */
+  .bar {
+    view-transition-name: bar;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.18s;
   }
   @keyframes pop {
     50% {

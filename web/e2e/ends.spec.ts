@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { openNextOther } from './others'
 
 const open = async (page: Page, query: string, screen = 'today') => {
   await page.goto(`/?lang=en&${query}#/${screen}`)
@@ -96,6 +97,7 @@ test.describe('A good end', () => {
           if (shared && (await asks.isVisible())) await asks.click()
           await expect(ticks).toHaveCount(left - 1)
           await page.waitForTimeout(550)
+          if (left === 1) await openNextOther(page)
         }
         const end = page.locator('main div').filter({ has: page.getByText('All done for today.', { exact: true }) })
         await expect(end.last().getByRole('img')).toHaveCount(shared ? 3 : 2)

@@ -11,6 +11,7 @@ computer the day is beside the chores. The next dates are at the end, or at the 
 
 - **Yours** is what you look after. Tap the circle when it is done, or the chore to open it and choose **Done** there. **I can't today** makes it anyone's, for that day only.
 - **Up for grabs** is what nobody has. **I'll take it** makes it yours, for that day only.
+- **Everyone else** shows what each person has as drawings. Tap someone to open their list.
 - **Coming up** has what belongs to no room. The rest is in Cleaning, which opens from Home.
 - **One at a time** goes through yours with nothing else on the screen: done, later, or not today.
 - **Steps** are for a chore that is several things in order, such as closing the home at night. Add them when you make the
@@ -68,6 +69,9 @@ The count starts again when something is done, not on a fixed date. With a clean
 more falls on that day.
 
 ## Rooms and areas
+
+**Home** shows them as one house. Each has the colour of who looks after it, and its light is on when nothing is left to do
+today. Tap a room to open it.
 
 An area is anything someone looks after: a room, the pets, the garden. Open it, then **Change** beside who looks after it. Put
 someone else in your own place and they are asked first, and can say "Not now". Its chores follow whoever looks after it. A

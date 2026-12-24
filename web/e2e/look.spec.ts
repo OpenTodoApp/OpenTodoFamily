@@ -50,7 +50,7 @@ test.describe('The look of the home', () => {
       const skies = new Set<string>()
       for (const screen of ['today', 'calendar', 'lists', 'cleaning', 'meals', 'home', 'settings']) {
         await open(page, screen)
-        const sky = page.locator('.scene')
+        const sky = page.locator('.scene[aria-hidden]')
         await expect(sky).toHaveCount(1)
         skies.add(await sky.evaluate((e) => getComputedStyle(e).backgroundColor))
         await audit(page)
@@ -86,7 +86,7 @@ test.describe('The look of the home', () => {
       for (const screen of ['today', 'calendar', 'lists', 'cleaning', 'meals', 'home']) {
         await open(page, screen)
         await expect(behind(page)).toBeVisible()
-        await expect(page.locator('.scene')).toHaveCount(0)
+        await expect(page.locator('.scene[aria-hidden]')).toHaveCount(0)
         await audit(page)
         // It is gone where the small grey text begins.
         const melted = await behind(page).evaluate((i) => i.getBoundingClientRect().top + i.clientHeight * 0.78)

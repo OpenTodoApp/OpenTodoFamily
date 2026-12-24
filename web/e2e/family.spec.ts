@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { openNextOther } from './others'
 
 const open = (page: Page, query: string, screen = 'today') => page.goto(`/?lang=en&${query}#/${screen}`)
 const group = (page: Page, name: string) =>
@@ -300,10 +301,11 @@ test.describe('Today on a phone', () => {
     await open(page, 'sample=river')
     const tick = page.getByRole('button', { name: /^Done:/ })
     await tick.first().waitFor()
-    for (let left = await tick.count(); left > 0; left--) {
+    for (let left = await tick.count(); left > 0; left = await tick.count()) {
       await tick.first().focus()
       await page.keyboard.press('Enter')
       await expect(tick).toHaveCount(left - 1)
+      if (left === 1) await openNextOther(page)
     }
     await expect(page.getByText('All done for today.')).toBeVisible()
   })

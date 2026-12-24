@@ -156,15 +156,15 @@ export default function Calendar({ at }: { at?: string }) {
     const opens = mayOpen(e)
     const inside = (
       <>
-        <span className="w-12 shrink-0 pt-0.5 text-sm text-soft wide:w-auto wide:pt-0 wide:text-inherit">
+        <span className="w-12 shrink-0 pt-0.5 text-sm font-semibold tabular-nums empty:hidden wide:w-auto wide:pt-0 wide:font-normal">
           {e.from ??
             (e.until ? t.untilTime(e.until) : <span className="sr-only wide:not-sr-only">{t.allDay}</span>)}{' '}
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5 wide:w-full">
-          <span className="break-words hyphens-auto wide:leading-tight wide:font-semibold">{e.event.title} </span>
-          <span className="text-sm break-words text-soft empty:hidden wide:text-inherit">
-            {[names, e.event.place].filter(Boolean).join(' · ')}
+          <span className="leading-snug font-semibold break-words hyphens-auto wide:leading-tight">
+            {e.event.title}{' '}
           </span>
+          <span className="text-sm break-words empty:hidden">{[names, e.event.place].filter(Boolean).join(' · ')}</span>
           {bag && <span className="line-clamp-3 text-sm break-words">{t.bring(bag.map((s) => s.title))} </span>}
           {rides.length > 0 && (
             <span className="flex flex-wrap gap-1.5 pt-1">
@@ -197,10 +197,10 @@ export default function Calendar({ at }: { at?: string }) {
         </span>
       </>
     )
-    const classes = `flex min-h-14 w-full items-start gap-3 px-4 py-3 text-left wide:min-h-0 wide:flex-col wide:gap-1 wide:rounded-xl wide:bg-(--mine) wide:p-2 wide:in-data-shared:p-1.5 wide:in-data-shared:tracking-tight wide:text-(--on-mine) ${isFor(e, on) ? '' : 'wide:opacity-25'}`
+    const classes = `flex min-h-14 w-full items-start gap-3 rounded-3xl bg-(--mine) px-4 py-3 text-left text-(--on-mine) wide:min-h-0 wide:flex-col wide:gap-1 wide:rounded-2xl wide:p-2 wide:in-data-shared:p-1.5 wide:in-data-shared:tracking-tight ${isFor(e, on) ? '' : 'wide:opacity-25'}`
     const style = hueOf(owners.length === 1 ? owners[0] : undefined)
     return (
-      <li key={`${e.event.id} ${on}`}>
+      <li key={`${e.event.id} ${on}`} className="w-full">
         {opens ? (
           <button
             type="button"
@@ -286,7 +286,7 @@ export default function Calendar({ at }: { at?: string }) {
             { value: 'week', href: '#/calendar', text: t.week },
             { value: 'month', href: '#/calendar/month', text: t.month1 },
           ]}
-          className="mr-1 min-w-36 flex-1 wide:flex-none"
+          className="mr-1 min-w-39 flex-1 wide:flex-none"
         />
         <button
           type="button"
@@ -295,7 +295,7 @@ export default function Calendar({ at }: { at?: string }) {
             keepAll(!all)
             setAll(!all)
           }}
-          className={`${chip} rounded-full`}
+          className={`${chip} px-3! sm:px-4!`}
         >
           {all ? (
             <Check aria-hidden className="size-4" strokeWidth={2.5} />
@@ -385,7 +385,7 @@ export default function Calendar({ at }: { at?: string }) {
               className={`flex min-w-0 flex-col gap-2 ${hidden} ${month ? '' : `wide:min-h-80 wide:lg:min-h-[calc(100dvh-17rem)] wide:rounded-card wide:p-1.5 wide:in-data-shared:p-1 ${d === today ? 'wide:bg-card' : 'wide:bg-card/50'}`}`}
             >
               <h3 className="flex items-baseline gap-2 px-1 wide:hidden">
-                <span className="font-semibold first-letter:uppercase">
+                <span className="font-display text-xl font-bold tracking-tight first-letter:uppercase">
                   {away === 0 ? t.today : away === 1 ? t.tomorrow : t.date(d).split(/[, ]/)[0]}
                 </span>
                 <span className="text-sm text-soft">{t.dayMonth(d)}</span>
@@ -409,24 +409,24 @@ export default function Calendar({ at }: { at?: string }) {
                   <StaysOn day={d} />
                 </Suspense>
               )}
-              <ul className="divide-y divide-line overflow-hidden rounded-card bg-card wide:flex wide:flex-col wide:gap-1.5 wide:divide-y-0 wide:rounded-none wide:bg-transparent wide:shadow-none!">
+              <ul className="flex flex-wrap gap-2 wide:flex-col wide:flex-nowrap wide:gap-1.5">
                 {!events.length && !there.length && !rest.length && (
-                  <li className={`px-4 py-3 text-soft ${month ? '' : 'wide:hidden'}`}>{t.nothing}</li>
+                  <li className={`px-1 pb-1 text-soft ${month ? '' : 'wide:hidden'}`}>{t.nothing}</li>
                 )}
                 {there.map((c) => {
                   const Icon = c.date.birthday ? Cake : Star
                   return (
-                    <li key={c.date.id}>
+                    <li key={c.date.id} className="w-full">
                       <button
                         type="button"
                         aria-haspopup="dialog"
                         onClick={() => setOpen({ date: c.date.id })}
-                        className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left wide:min-h-11 wide:flex-col wide:items-start wide:gap-1 wide:rounded-xl wide:bg-well wide:p-2.5"
+                        className="flex min-h-14 w-full items-center gap-3 rounded-3xl bg-well px-4 py-3 text-left wide:min-h-11 wide:flex-col wide:items-start wide:gap-1 wide:rounded-2xl wide:p-2.5"
                       >
                         <span className="w-12 shrink-0 wide:w-auto">
-                          <Icon aria-hidden className="size-5 text-soft" strokeWidth={1.75} />
+                          <Icon aria-hidden className="size-5" strokeWidth={1.75} />
                         </span>
-                        <span className="min-w-0 flex-1 break-words wide:leading-tight wide:font-semibold">
+                        <span className="min-w-0 flex-1 font-semibold break-words wide:leading-tight">
                           {nameOf(c.date)}
                         </span>
                       </button>
@@ -435,19 +435,23 @@ export default function Calendar({ at }: { at?: string }) {
                 })}
                 {events.map((e) => entry(e, d))}
                 {rest.map((x) => (
-                  <li key={x.key}>
+                  <li key={x.key} className="max-w-full wide:w-full">
                     <button
                       type="button"
                       aria-haspopup="dialog"
                       onClick={x.onOpen}
-                      className={`flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left wide:min-h-11 wide:flex-wrap wide:gap-1.5 wide:rounded-xl wide:border wide:border-line wide:p-1.5 ${only && x.who?.id !== only ? 'wide:opacity-25' : ''}`}
+                      className={`flex min-h-12 max-w-full items-center gap-2 rounded-3xl bg-card py-1 pr-3.5 pl-2 text-left wide:min-h-11 wide:w-full wide:flex-wrap wide:gap-1.5 wide:rounded-2xl wide:border wide:border-line wide:p-1.5 ${only && x.who?.id !== only ? 'wide:opacity-25' : ''}`}
                     >
-                      <span className="w-12 shrink-0 wide:w-auto">{x.drawing}</span>
-                      <span className="min-w-0 flex-1 wide:min-w-16 wide:text-sm wide:leading-tight">
+                      <span className="shrink-0">{x.drawing}</span>
+                      <span className="min-w-0 flex-1 text-[0.9375rem] leading-tight wide:min-w-16 wide:text-sm">
                         <span className="block break-words hyphens-auto">{x.title} </span>
-                        {x.below && <span className="block text-sm text-soft wide:hidden">{x.below} </span>}
+                        {x.below && <span className="block text-xs text-soft wide:hidden">{x.below} </span>}
                       </span>
-                      {x.who && <Face person={x.who} />}
+                      {x.who && (
+                        <span className="-mr-1.5 shrink-0 wide:mr-0">
+                          <Face person={x.who} />
+                        </span>
+                      )}
                     </button>
                   </li>
                 ))}

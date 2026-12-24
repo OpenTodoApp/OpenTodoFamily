@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { openNextOther } from './others'
 
 const at = async (page: Page, hour: number, query: string, screen = 'today') => {
   const time = new Date()
@@ -31,10 +32,11 @@ test.describe('The house on top of Today', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await at(page, 23, 'sample=river&shared=0')
     const ticks = page.getByRole('button', { name: /^Done:/ })
-    for (let left = await ticks.count(); left > 0; left--) {
+    for (let left = await ticks.count(); left > 0; left = await ticks.count()) {
       await page.clock.runFor(1000) // another tap, not the second half of a double one
       await ticks.first().click()
       await expect(ticks).toHaveCount(left - 1)
+      if (left === 1) await openNextOther(page)
     }
     await expect(lit(page)).toHaveCount(8)
   })
@@ -89,4 +91,22 @@ test.describe('Faces', () => {
     await expect(drawings.first().locator('use')).toHaveCount(1)
     await expect(drawings.last().locator('use')).toHaveCount(2)
   })
+})
+
+test('Home is a house whose rooms open, and the others show what they have in Today', async ({ page }) => {
+  await page.goto('/?sample=generations&lang=en&shared=0#/home')
+  const rooms = page.getByRole('list', { name: 'Rooms and areas' }).getByRole('button')
+  await expect(rooms).toHaveCount(5)
+  await rooms.filter({ hasText: 'Bathroom' }).click()
+  await expect(page.getByRole('dialog', { name: 'Bathroom' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByRole('link', { name: 'Today' }).click()
+  const bo = page.getByRole('group', { name: 'Everyone else' }).getByRole('button', { name: 'Bo' })
+  await expect(bo).toHaveAttribute('aria-expanded', 'false')
+  await expect(bo.locator('svg').last()).toBeVisible()
+  await expect(page.getByText('Set the table')).toHaveCount(0)
+  await bo.click()
+  await expect(page.getByText('Set the table')).toBeVisible()
+  await bo.click()
+  await expect(page.getByText('Set the table')).toHaveCount(0)
 })

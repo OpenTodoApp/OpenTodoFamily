@@ -57,6 +57,7 @@ function Row({
 export function NearDates({ soon }: { soon: boolean }) {
   const t = useMessages()
   const { household, shared, today } = useSession()
+  const name = useDateName()
   const [open, setOpen] = useState<string>()
   const near = coming(household, today)
     .filter((c) => c.left <= (shared ? 31 : 14))
@@ -66,13 +67,35 @@ export function NearDates({ soon }: { soon: boolean }) {
   if (!near.length && !opened) return null
   return (
     <Section aria-label={t.ahead} title={soon ? undefined : t.ahead}>
-      <CardList>
-        {near.map((c) => (
-          <li key={c.date.id}>
-            <Row coming={c} onOpen={() => setOpen(c.date.id)} />
-          </li>
-        ))}
-      </CardList>
+      {soon || shared ? (
+        <CardList>
+          {near.map((c) => (
+            <li key={c.date.id}>
+              <Row coming={c} onOpen={() => setOpen(c.date.id)} />
+            </li>
+          ))}
+        </CardList>
+      ) : (
+        <ul className="grid grid-cols-2 gap-2.5">
+          {near.map(({ date, left, years }) => (
+            <li key={date.id} className="flex last:odd:col-span-2">
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => setOpen(date.id)}
+                className="flex w-full min-w-0 flex-col gap-1 rounded-card bg-card p-3.5 text-left"
+              >
+                <Drawing name={`event-${date.birthday ? 'cake' : eventOf(date.name)}`} className="size-14 shrink-0" />
+                <span className="leading-tight break-words">
+                  {name(date)}
+                  {date.birthday && years > 0 && <span className="block text-sm text-soft">{t.turns(years)}</span>}
+                </span>
+                <span className="mt-auto font-display text-lg leading-tight font-bold">{t.inDays(left)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       {opened && (
         <Suspense>
           <DateSheet date={opened} onClose={() => setOpen(undefined)} />

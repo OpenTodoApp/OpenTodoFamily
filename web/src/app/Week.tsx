@@ -162,7 +162,7 @@ export function Week({ views }: { views: ReactNode }) {
       {from && over && !planned && <Empty>{t.nothingThatWeek}</Empty>}
       {from && (!over || planned > 0) && (
         <div
-          className={`divide-y divide-line overflow-hidden rounded-card bg-card ${shared ? `text-lg ${table ? '@2xl:text-sm' : ''}` : ''}`}
+          className={`flex flex-col gap-2.5 ${table ? '@2xl:block @2xl:divide-y @2xl:divide-line @2xl:overflow-hidden @2xl:rounded-card @2xl:bg-card' : ''} ${shared ? `text-lg ${table ? '@2xl:text-sm' : ''}` : ''}`}
           style={{ '--meals': `5.75rem repeat(${columns.length}, minmax(0, 1fr)) 2.75rem` } as CSSProperties}
         >
           {table && (
@@ -291,6 +291,9 @@ function DayRow({
   const free = columns.filter((m) => !mealOn(from, day, m.id) && (m.id || columns.length === 1))
   const some = free.length < columns.filter((m) => m.id || columns.length === 1).length || !!mealOn(from, day, '')
   const past = day < today
+  /** The meal of the day that is drawn large on a phone, in the colour of who cooks it. */
+  const main = columns.findLast((m) => m.id !== tonight && mealOn(from, day, m.id))?.id
+  const whoCooks = past || main === undefined ? undefined : person(mealOn(from, day, main)?.cookId)
   const ideaAt = idea && free.at(-1)!.id
   /** All that the day has is said above. */
   const said = tonight !== undefined && columns.every((m) => m.id === tonight || !mealOn(from, day, m.id))
@@ -309,14 +312,22 @@ function DayRow({
     <section
       ref={ref}
       aria-label={name}
-      className={`items-start gap-1 py-1 pr-1 pl-4 ${folded ? 'hidden' : 'flex'} ${table ? `${row} @2xl:items-stretch @2xl:gap-0 @2xl:p-0` : ''}`}
+      className={`items-start gap-1 rounded-card bg-(--of) text-(--on-of) py-2.5 pr-1 pl-4 ${folded ? 'hidden' : 'flex'} ${table ? `${row} @2xl:items-stretch @2xl:gap-0 @2xl:rounded-none @2xl:bg-transparent @2xl:p-0 @2xl:text-ink` : ''}`}
+      style={
+        {
+          '--of': whoCooks ? `var(--${whoCooks.hue})` : 'var(--card)',
+          '--on-of': whoCooks ? `var(--on-${whoCooks.hue})` : 'var(--ink)',
+        } as CSSProperties
+      }
     >
       <h3
         aria-label={name}
-        className={`w-11 shrink-0 pt-1.5 text-sm leading-tight font-normal ${isToday ? 'text-link' : 'text-soft'} ${table ? '@2xl:flex @2xl:w-auto @2xl:items-center @2xl:gap-2 @2xl:p-0 @2xl:pl-4' : ''}`}
+        className={`w-11 shrink-0 pt-1.5 text-sm leading-tight font-normal ${whoCooks ? (isToday ? '@2xl:text-link' : '@2xl:text-soft') : isToday ? 'text-link' : 'text-soft'} ${table ? '@2xl:flex @2xl:w-auto @2xl:items-center @2xl:gap-2 @2xl:p-0 @2xl:pl-4' : ''}`}
       >
         <span className="block first-letter:uppercase">{short}</span>
-        <span className={`block text-lg leading-tight font-semibold ${isToday || past ? '' : 'text-ink'}`}>
+        <span
+          className={`block text-lg leading-tight font-semibold ${isToday || past ? '' : whoCooks ? '@2xl:text-ink' : 'text-ink'}`}
+        >
           {number}
         </span>
       </h3>
@@ -350,11 +361,15 @@ function DayRow({
             <>
               <DishDrawing
                 dish={meal.dish}
-                className={`size-9 shrink-0 ${past ? 'opacity-60' : ''} ${table && columns.length > 3 ? '@2xl:hidden @4xl:block' : ''}`}
+                className={`shrink-0 ${m.id === main && !past ? 'size-16 @2xl:size-9' : 'size-9'} ${past ? 'opacity-60' : ''} ${table && columns.length > 3 ? '@2xl:hidden @4xl:block' : ''}`}
               />
-              <span className={`min-w-0 flex-1 break-words ${past ? 'text-soft' : ''}`}>
+              <span
+                className={`min-w-0 flex-1 break-words ${past ? 'text-soft' : m.id === main ? 'font-display text-xl leading-tight font-bold tracking-tight @2xl:font-sans @2xl:text-[length:inherit] @2xl:font-normal @2xl:tracking-normal' : ''}`}
+              >
                 {columns.length > 1 && (
-                  <span className={`block text-sm leading-tight text-soft ${table ? '@2xl:sr-only' : ''}`}>
+                  <span
+                    className={`block font-sans text-sm leading-tight font-normal tracking-normal ${whoCooks ? '' : 'text-soft'} ${table ? '@2xl:sr-only' : ''}`}
+                  >
                     {m.name}{' '}
                   </span>
                 )}

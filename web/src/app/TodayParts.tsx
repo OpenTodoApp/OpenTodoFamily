@@ -7,7 +7,7 @@ import type { Chore } from '../household/types'
 import { useMessages } from '../i18n'
 import { ChoreDrawing } from '../ui/ChorePicture'
 import { Button } from '../ui/controls'
-import { Face, FaceButton } from '../ui/Face'
+import { Face } from '../ui/Face'
 import { CardList, Section } from '../ui/layout'
 import { useFinish } from '../ui/useFinish'
 import { useOneTap } from '../ui/useOneTap'
@@ -27,7 +27,7 @@ export function useHasPills(now: number) {
   return !!(next || meal || allDay.length)
 }
 
-/** The day on a phone: the next event, the meal still to come and what lasts all day, each a pill that opens it. */
+/** The day on a phone: the next event, the meal still to come and what lasts all day, each a card that opens it. */
 export function DayPills({
   now,
   open,
@@ -52,47 +52,47 @@ export function DayPills({
     ...allDay.map((e) => ({ who: undefined, above: [], title: e.event.title, opens: mayOpen(e) && e.event.id })),
   ].filter((p) => !!p)
   return (
-    <ul
-      aria-label={t.theDay}
-      tabIndex={0}
-      className={`-mx-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] ${className}`}
-    >
-      {pills.map(({ who, above, title, opens }, i) => {
-        const line = above.filter(Boolean).join(' · ')
-        const Pill = opens === false ? 'div' : 'button'
-        return (
-          <li key={i} className="flex shrink-0 snap-start">
-            <Pill
-              {...(opens !== false && { type: 'button', 'aria-haspopup': 'dialog', onClick: () => setOpened(opens) })}
-              className={`flex min-h-15 items-center gap-2.5 rounded-[1.375rem] py-1.5 pr-4 text-left ${who ? 'pl-2' : 'bg-card pl-4'}`}
-              style={who && { background: `var(--${who.hue})`, color: `var(--on-${who.hue})` }}
-            >
-              {who && <Face person={who} size="m" hidden />}
-              <span className="flex flex-col leading-tight">
-                {line && <span className="text-sm">{line} </span>}
-                <span className="font-semibold">{title}</span>
-              </span>
-            </Pill>
-          </li>
-        )
-      })}
-      <li className="flex shrink-0">
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-label={t.theDay}
-          onClick={onOpen}
-          className="grid min-h-11 w-11 place-items-center self-center rounded-full bg-card text-soft"
-        >
-          <ChevronDown aria-hidden className={`size-5 ${open ? 'rotate-180' : ''}`} strokeWidth={1.75} />
-        </button>
-        {opened !== undefined && (
-          <Suspense>
-            <PillSheet id={opened} onClose={() => setOpened(undefined)} />
-          </Suspense>
-        )}
-      </li>
-    </ul>
+    <div className={`flex items-start gap-1 ${className}`}>
+      <ul aria-label={t.theDay} className="flex min-w-0 flex-1 flex-wrap gap-2.5">
+        {pills.map(({ who, above, title, opens }, i) => {
+          const line = above.filter(Boolean).join(' · ')
+          const Pill = opens === false ? 'div' : 'button'
+          return (
+            <li key={i} className={`flex ${line ? 'grow basis-34' : ''}`}>
+              <Pill
+                {...(opens !== false && {
+                  type: 'button',
+                  'aria-haspopup': 'dialog',
+                  onClick: () => setOpened(opens),
+                })}
+                className={`flex min-w-0 items-center gap-2.5 rounded-3xl text-left ${line ? 'min-h-17 w-full p-2.5' : 'min-h-11 px-4'} ${who ? '' : 'bg-card'}`}
+                style={who && { background: `var(--${who.hue})`, color: `var(--on-${who.hue})` }}
+              >
+                {who && <Face person={who} size="m" hidden />}
+                <span className="flex min-w-0 flex-col leading-tight">
+                  {line && <span className="text-sm">{line} </span>}
+                  <span className="font-semibold break-words hyphens-auto">{title}</span>
+                </span>
+              </Pill>
+            </li>
+          )
+        })}
+      </ul>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-label={t.theDay}
+        onClick={onOpen}
+        className="-mr-3 grid h-17 w-11 shrink-0 place-items-center rounded-full text-soft"
+      >
+        <ChevronDown aria-hidden className={`size-5 ${open ? 'rotate-180' : ''}`} strokeWidth={1.75} />
+      </button>
+      {opened !== undefined && (
+        <Suspense>
+          <PillSheet id={opened} onClose={() => setOpened(undefined)} />
+        </Suspense>
+      )}
+    </div>
   )
 }
 
@@ -222,29 +222,48 @@ export function UpForGrabs({ chores, rows, asking }: { chores: Chore[]; rows: Ro
   )
 }
 
-/** The others' chores behind their faces: one tap shows whose. Nothing says who has more. */
+/** The others, each with the drawings of what they have today; a tap opens one's list. Nothing says who has more. */
 export function EveryoneElse({ chores, rows }: { chores: Chore[]; rows: Rows }) {
   const t = useMessages()
   const { household } = useSession()
   const people = inSharedOrder(household.people).filter((p) => chores.some((c) => whose(c) === p.id))
   const moodOf = useMood()
   const [chosen, setChosen] = useState<string>()
-  const who = people.find((p) => p.id === chosen) ?? people[0]
-  if (!who) return null
+  // Only one other: nothing to choose, so their list is open until it is closed.
+  const who = people.find((p) => p.id === (chosen ?? (people.length === 1 ? people[0].id : undefined)))
+  const of = (id: string) => chores.filter((c) => whose(c) === id)
+  if (!people.length) return null
   return (
     <Section title={t.others}>
-      <div role="group" aria-label={t.others} className="-mx-5 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none]">
+      <div role="group" aria-label={t.others} className="flex flex-wrap gap-2.5">
         {people.map((p) => (
-          <FaceButton
+          <button
             key={p.id}
-            aria-pressed={p.id === who.id}
-            onClick={() => setChosen(p.id)}
-            face={<Face person={p} size="l" mood={moodOf(p.id)} hidden />}
-            name={p.name}
-          />
+            type="button"
+            aria-expanded={p.id === who?.id}
+            onClick={() => setChosen(p.id === who?.id ? '' : p.id)}
+            className="flex min-w-0 grow basis-36 items-center gap-2.5 rounded-3xl p-2.5 text-left aria-expanded:outline-2 aria-expanded:outline-current"
+            style={{ background: `var(--${p.hue})`, color: `var(--on-${p.hue})` }}
+          >
+            <Face person={p} size="l" mood={moodOf(p.id)} hidden />
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="truncate font-semibold">{p.name}</span>
+              <span className="flex gap-0.5">
+                {of(p.id)
+                  .slice(0, 3)
+                  .map((c) => (
+                    <ChoreDrawing
+                      key={c.id}
+                      picture={pictureOf(c, household.areas.find((a) => a.id === c.areaId)?.name)}
+                      className="size-7"
+                    />
+                  ))}
+              </span>
+            </span>
+          </button>
         ))}
       </div>
-      <CardList aria-label={who.name}>{chores.filter((c) => whose(c) === who.id).map((c) => rows.row(c))}</CardList>
+      {who && <CardList aria-label={who.name}>{of(who.id).map((c) => rows.row(c))}</CardList>}
     </Section>
   )
 }
