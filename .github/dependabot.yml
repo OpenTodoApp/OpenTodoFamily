@@ -39,11 +39,16 @@ updates:
         patterns: ['*']
 
   - package-ecosystem: docker
-    directory: /
+    directories: ['/', '/demo']
     schedule:
       interval: weekly
     cooldown:
       default-days: 7
+    # Node stays on a long-term support version: the next one is chosen by hand. New builds of the pinned tag are still
+    # proposed.
+    ignore:
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
     groups:
       base-images:
         patterns: ['*']
