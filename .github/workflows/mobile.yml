@@ -118,6 +118,8 @@ jobs:
 
   ios:
     name: iOS (build and test)
+    # A release signed again by hand was tested when it was tagged: one Mac fewer to wait for.
+    if: ${{ !inputs.release }}
     runs-on: macos-15
     timeout-minutes: 40
     defaults:
@@ -251,9 +253,10 @@ jobs:
 
   testflight:
     name: TestFlight
-    if: startsWith(github.ref, 'refs/tags/v') || startsWith(inputs.release, 'v')
+    if: ${{ !cancelled() && (needs.ios.result == 'success' || needs.ios.result == 'skipped') && (startsWith(github.ref, 'refs/tags/v') || startsWith(inputs.release, 'v')) }}
     needs: ios
-    runs-on: macos-15
+    # Intel Macs: GitHub's arm64 Macs are often not available ("capacity constraints").
+    runs-on: macos-15-intel
     timeout-minutes: 40
     env:
       RELEASE: ${{ inputs.release || github.ref_name }}
