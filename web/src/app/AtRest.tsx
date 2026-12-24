@@ -5,6 +5,8 @@ const Rest = lazy(() => import('./Rest'))
 
 const large = () => matchMedia('(min-width: 37.5rem)')
 const restNow = 'family-rest'
+/** Said once the tablet is at rest: nobody is in front of it. */
+export const rested = 'family-rested'
 export const showAtRest = () => dispatchEvent(new Event(restNow))
 
 /** Waits for three minutes without a touch, then shows the home from afar. Only where the home shares a tablet. */
@@ -18,6 +20,9 @@ export function AtRest() {
     return () => media.removeEventListener('change', look)
   }, [])
   useStaysOn(tablet)
+  useEffect(() => {
+    if (resting) dispatchEvent(new Event(rested))
+  }, [resting])
   useEffect(() => {
     if (!tablet || resting) return
     let timer: ReturnType<typeof setTimeout>

@@ -4,7 +4,7 @@ import { whose } from '../household/chores'
 import { rideAt, rideOf, ways, type Way } from '../household/rides'
 import { useMessages } from '../i18n'
 import { Button, Sheet } from '../ui/controls'
-import { FacePicker } from '../ui/Face'
+import { Face, FacePicker } from '../ui/Face'
 import { useSay } from '../ui/Toast'
 import { bagOf } from '../household/bags'
 import { BagField, thingsOf } from './Bag'
@@ -13,7 +13,7 @@ import { useSession } from './context'
 import { labelClass } from '../ui/layout'
 
 /** An appointment, and who brings someone there and back. */
-export default function EventSheet({ event, personId, onClose }: OnDay & { onClose: () => void }) {
+export default function EventSheet({ event, personId, people: whom, onClose }: OnDay & { onClose: () => void }) {
   const t = useMessages()
   const say = useSay()
   const { act, household, person } = useSession()
@@ -26,6 +26,7 @@ export default function EventSheet({ event, personId, onClose }: OnDay & { onClo
   })
   const [things, setThings] = useState(thingsOf(household, event.id))
   const times = ways.map((way) => rideAt(event, way).time)
+  const owners = (whom.length ? whom : [personId]).map(person).filter((p) => !!p)
   const people = household.people.filter((p) => p.id !== personId)
 
   const save = () => {
@@ -43,8 +44,13 @@ export default function EventSheet({ event, personId, onClose }: OnDay & { onClo
   }
   return (
     <Sheet title={event.title} onClose={onClose}>
-      <p className="-mt-3 text-soft">
-        {[times[0] ? [...new Set(times)].join(' – ') : t.allDay, event.place].filter(Boolean).join(' · ')}
+      <p className="-mt-3 flex items-center gap-2 text-soft">
+        {owners.map((p) => (
+          <Face key={p.id} person={p} hidden />
+        ))}
+        {[...owners.map((p) => p.name), times[0] ? [...new Set(times)].join(' – ') : t.allDay, event.place]
+          .filter(Boolean)
+          .join(' · ')}
       </p>
       {ways.map((way) => (
         <div key={way}>

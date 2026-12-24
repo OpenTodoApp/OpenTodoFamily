@@ -26,7 +26,7 @@ export function chooseLook(look: Look) {
   showLook(look)
   try {
     if (look === 'auto') localStorage.removeItem(key)
-    else localStorage.setItem(key, look)
+    else localStorage.setItem(key, look === 'dark' ? 'dark' : 'light') // one of two words, whatever was handed in
   } catch {
     /* until the next visit */
   }

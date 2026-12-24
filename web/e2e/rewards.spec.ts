@@ -21,7 +21,7 @@ const close = (page: Page) => page.getByRole('dialog').getByRole('button', { nam
 test('a reward is asked for on the tablet, once the stars are there, and had with a yes', async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 })
   await wednesday(page)
-  await open(page, 'shared=0', 'settings')
+  await open(page, 'shared=0', 'settings/home')
   await page.getByLabel('Count stars for chores').check()
   await page.getByLabel('What you call them').fill('Tokens')
   await page.getByLabel('What you call them').press('Enter')
@@ -73,7 +73,7 @@ test('a reward is asked for on the tablet, once the stars are there, and had wit
 
 test('"Not yet" gives the chore back', async ({ page }) => {
   await wednesday(page)
-  await open(page, 'shared=0', 'settings')
+  await open(page, 'shared=0', 'settings/home')
   await page.getByLabel('Count stars for chores').check()
   await page.getByRole('group', { name: 'Whose wait for a yes' }).getByRole('button', { name: 'Bo' }).click()
   await open(page, 'shared=1')
@@ -90,7 +90,7 @@ test('"Not yet" gives the chore back', async ({ page }) => {
 
 test('a chore on certain days, left out in the school holidays', async ({ page }) => {
   await wednesday(page)
-  await open(page, 'shared=0', 'settings')
+  await open(page, 'shared=0', 'settings/home')
   const holidays = page.getByRole('region', { name: 'School holidays' }).getByRole('button')
   await holidays.click()
   const day = (n: number) =>

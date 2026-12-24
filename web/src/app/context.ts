@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo, useSyncExternalStore } from 'react'
 import type { Doing } from '../household/actions'
 import { may, type Permission } from '../household/roles'
-import type { CalendarInput } from '../household/calendars'
+import type { CalendarInput, OnDay } from '../household/calendars'
 import type { HouseholdStore } from '../household/store'
 import { sees } from '../household/lists'
 import type { Kind } from '../household/sentence'
@@ -116,4 +116,11 @@ export function useMayAdd(): Kind[] {
     ...(there('shopping') ? (['shopping'] as const) : []),
     ...(there('meals') ? (['meal'] as const) : []),
   ]
+}
+
+/** Whether an event opens for this person. Nobody is brought to a day of bins. */
+export function useMayOpen() {
+  const { helper, allowed } = useSession()
+  return ({ appointment, event, personId }: OnDay) =>
+    appointment ? !helper : allowed('chores') && (event.from.length > 10 || !!personId)
 }

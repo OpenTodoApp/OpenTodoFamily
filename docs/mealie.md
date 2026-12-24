@@ -8,7 +8,7 @@ until someone sets it up, and Family asks no Mealie before that.
 1. In Mealie, make a user for Family, in the household whose recipes you want. A key can do everything its user can,
    so a user of its own keeps the rest of your Mealie apart.
 2. As that user: profile → **API Tokens**, make a token and copy it.
-3. In Family: **Settings → Mealie → Connect Mealie**, with Mealie's address (such as `https://mealie.example.com`, or
+3. In Family: **Settings → The home → Mealie → Connect Mealie**, with Mealie's address (such as `https://mealie.example.com`, or
    `http://192.168.1.20:9925` in the home network) and the token.
 
 Only someone whose role may change the home's people sees this, and never on the shared screen. Family's server talks to
@@ -32,5 +32,5 @@ that address. On the internet the address must begin with https.
 
 ## Disconnect
 
-**Settings → Mealie → Disconnect** forgets the address and the token. Recipes and meals that came from Mealie stay in
+**Settings → The home → Mealie → Disconnect** forgets the address and the token. Recipes and meals that came from Mealie stay in
 OpenTodo as the home's own.

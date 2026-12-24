@@ -64,10 +64,10 @@ export function LitHouse() {
     <div
       aria-hidden
       data-evening={isEvening(now) || undefined}
-      className="scene pointer-events-none absolute inset-x-0 top-0 h-60 overflow-hidden wide:h-[224px]"
+      className="scene pointer-events-none absolute inset-x-0 top-0 h-43 overflow-hidden wide:h-[224px]"
       style={{ background: 'var(--sky)' }}
     >
-      <div className="absolute bottom-0 left-1/2 h-[250px] w-[390px] origin-bottom -translate-x-1/2 scale-88 wide:right-[20%] wide:left-auto wide:translate-x-0 wide:scale-80">
+      <div className="absolute right-[-3.5rem] bottom-0 h-[250px] w-[390px] origin-bottom scale-58 wide:right-[20%] wide:scale-80">
         <House>
           <path
             d="M-1600 232c300-14 500 14 800 2s520-12 800 2c60 2 128-14 196-12s130-14 194-2c300 20 600-10 1600 6v40H-1600z"

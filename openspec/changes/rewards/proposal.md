@@ -32,7 +32,7 @@ Kept: no ranking, no streak, no money, nothing taken away as a punishment, data 
 
 - A section "Rewards" and two fields in the list People in OpenTodo. When rewards began is a setting of Family.
 - Seven actions, no new route. A helper's link may ask for its own person.
-- Size, for all four changes of this day: 125 KB first (from 123) and 235 KB in all (from 226).
+- Size, for all four changes of this day: 126 KB first (from 125) and 239 KB in all (from 231).
 
 ## Out of scope
 

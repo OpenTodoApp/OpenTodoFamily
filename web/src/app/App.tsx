@@ -22,6 +22,7 @@ import {
   type ReactNode,
 } from 'react'
 import { dayOf } from '../household/days'
+import type { Kind } from '../household/sentence'
 import type { HouseholdStore } from '../household/store'
 import type { Places } from '../live/shell'
 import type { Surface } from './surface'
@@ -133,11 +134,12 @@ const barFrame =
 const railFrame =
   'wide:inset-y-0 wide:right-auto wide:mx-0 wide:w-28 wide:flex-col wide:justify-center wide:gap-6 wide:border-r wide:border-line wide:px-3 wide:pb-0'
 
-/** Below, beside the places. */
-function NewThing() {
+/** Below, beside the places: on every screen, so that they never move. */
+function NewThing({ kind }: { kind?: Kind }) {
   const t = useMessages()
   const [adding, setAdding] = useState(false)
-  if (!useMayAdd().length) return null
+  const may = useMayAdd()
+  if (!may.length) return null
   return (
     <>
       <IconButton
@@ -150,7 +152,7 @@ function NewThing() {
       />
       {adding && (
         <Suspense>
-          <AddSheet onClose={() => setAdding(false)} />
+          <AddSheet start={may.find((k) => k === kind)} onClose={() => setAdding(false)} />
         </Suspense>
       )}
     </>
@@ -341,10 +343,10 @@ export function App({
               />
             )}
             <main
-              className={`relative mx-auto px-5 pt-5 pb-[calc(8rem+env(safe-area-inset-bottom))] wide:pb-24 barred:pb-[calc(3rem+env(safe-area-inset-bottom))] ${shared ? '' : 'max-w-2xl lg:max-w-5xl lg:px-8 lg:pt-8'}`}
+              className={`relative mx-auto px-5 pt-5 pb-[calc(8rem+env(safe-area-inset-bottom))] wide:pb-24 barred:pb-[calc(3rem+env(safe-area-inset-bottom))] ${shared ? '' : `max-w-2xl lg:px-8 lg:pt-8 ${screen === 'calendar' ? 'lg:max-w-7xl' : 'lg:max-w-5xl'}`}`}
             >
               <header
-                className={`mb-5 flex items-start justify-between gap-3 ${picture ? 'pt-14 [--soft:var(--ink)]' : ''} ${house ? 'over-house min-h-50 wide:min-h-[180px]' : ''}`}
+                className={`mb-5 flex items-start justify-between gap-3 ${picture ? 'pt-14 [--soft:var(--ink)]' : ''} ${house ? 'over-house min-h-33 wide:min-h-[180px]' : ''}`}
               >
                 {(days || screen === 'cleaning') && (
                   <IconButton
@@ -369,7 +371,8 @@ export function App({
                   {ofToday && <p className="mt-1.5 font-medium">{t.dayMonth(today)}</p>}
                 </div>
                 <div className="flex shrink-0 gap-1">
-                  {ofToday && (
+                  {/* The next days are in Calendar, which a helper does not have. */}
+                  {ofToday && helper && (
                     <IconButton
                       icon={CalendarDays}
                       label={t.later}
@@ -403,11 +406,11 @@ export function App({
                 {places.map((s) => {
                   const Icon = icons[s]
                   return (
-                    <li key={s} className="flex-1">
+                    <li key={s} className="flex-auto">
                       <a
                         href={`#/${s}`}
                         aria-current={s === screen ? 'page' : s === place ? 'true' : undefined}
-                        className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-xs text-soft wide:rounded-xl aria-[current]:bg-well aria-[current]:font-medium aria-[current]:text-ink"
+                        className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-xs font-medium text-soft max-[22rem]:text-[0.625rem] wide:rounded-xl aria-[current]:bg-well aria-[current]:text-ink"
                       >
                         <Icon aria-hidden className="size-5.5" strokeWidth={1.75} />
                         {t[s]}
@@ -417,13 +420,13 @@ export function App({
                 })}
               </ul>
             </nav>
-            {/* In the rail it keeps its room on every screen, so that the places above never move. */}
             <div className="empty:hidden wide:empty:block wide:h-16 wide:self-center">
-              {screen === 'today' && !days && <NewThing />}
-              {screen === 'calendar' && (
+              {screen === 'calendar' ? (
                 <Suspense>
                   <NewAppointment />
                 </Suspense>
+              ) : (
+                <NewThing kind={screen === 'meals' ? 'meal' : screen === 'lists' && !at ? 'shopping' : undefined} />
               )}
             </div>
           </div>

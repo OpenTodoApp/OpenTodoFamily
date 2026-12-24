@@ -1,4 +1,14 @@
-import { ArrowRightLeft, ChevronLeft, ChevronRight, Copy, Ellipsis, Eraser, Plus, RotateCcw } from 'lucide-react'
+import {
+  ArrowRightLeft,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Copy,
+  Ellipsis,
+  Eraser,
+  Plus,
+  RotateCcw,
+} from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { addDays, daysBetween } from '../household/days'
 import {
@@ -89,6 +99,8 @@ export function Week({ views }: { views: ReactNode }) {
   const [open, setOpen] = useState<Open>()
   const { from, failed, retry } = useWeek(away)
   const days = week(today, away)
+  /** On a phone this week begins with today; the days before it are asked for. */
+  const [before, setBefore] = useState(false)
   const over = away < 0
   const planned = from ? clearDays(from, days).length : 0
   const close = () => setOpen(undefined)
@@ -163,9 +175,21 @@ export function Week({ views }: { views: ReactNode }) {
               ))}
             </div>
           )}
+          {away === 0 && !before && days[0] < today && (
+            <button
+              type="button"
+              onClick={() => setBefore(true)}
+              className={`flex min-h-11 w-full items-center gap-2 px-4 text-left text-sm font-medium text-link ${table ? '@2xl:hidden' : ''}`}
+            >
+              <ChevronUp aria-hidden className="size-4" strokeWidth={2} />
+              {mealWords(t.lang).daysBefore}
+            </button>
+          )}
           {days.map((day) => (
             <DayRow
               key={day}
+              folded={away === 0 && !before && day < today}
+              tonight={away === 0 && !shared && day === today ? main.id : undefined}
               day={day}
               from={from}
               columns={columns}
@@ -209,7 +233,14 @@ export function Week({ views }: { views: ReactNode }) {
         </Sheet>
       )}
       {from && (open?.sheet === 'day' || open?.sheet === 'move' || open?.sheet === 'copy') && (
-        <DaySheet {...open} from={from} fixed={over} onOpen={setOpen} onClose={close} />
+        <DaySheet
+          {...open}
+          from={from}
+          fixed={over}
+          free={columns.filter((m) => !mealOn(from, open.day, m.id) && (m.id || columns.length === 1))}
+          onOpen={setOpen}
+          onClose={close}
+        />
       )}
     </section>
   )
@@ -226,6 +257,8 @@ function DayRow({
   table,
   fixed,
   idea,
+  folded,
+  tonight,
   onOpen,
 }: {
   day: Day
@@ -236,6 +269,10 @@ function DayRow({
   fixed: boolean
   /** A dish of the home's for a day that has nothing yet. */
   idea?: string
+  /** Over, and not asked for yet; the table shows it all the same. */
+  folded: boolean
+  /** The mealtime that stands above the week already: only the table says it again. */
+  tonight?: string
   onOpen: (open: Open) => void
 }) {
   const m = useMessages()
@@ -254,12 +291,25 @@ function DayRow({
   const free = columns.filter((m) => !mealOn(from, day, m.id) && (m.id || columns.length === 1))
   const some = free.length < columns.filter((m) => m.id || columns.length === 1).length || !!mealOn(from, day, '')
   const past = day < today
+  const ideaAt = idea && free.at(-1)!.id
+  /** All that the day has is said above. */
+  const said = tonight !== undefined && columns.every((m) => m.id === tonight || !mealOn(from, day, m.id))
+  const wideOnly = table ? 'hidden @2xl:flex' : 'hidden'
+  const yes = (className: string) => (
+    <Button
+      aria-label={t.yesTo(idea!, name)}
+      onClick={() => say(t.added(idea!), act({ type: 'setMeal', day, mealtime: ideaAt!, dish: idea!, person: null }))}
+      className={className}
+    >
+      {t.yes}
+    </Button>
+  )
   const add = () => onOpen({ sheet: 'meal', day, mealtime: free.at(-1)!.id, among: free })
   return (
     <section
       ref={ref}
       aria-label={name}
-      className={`flex items-start gap-1 py-1 pr-1 pl-4 ${table ? `${row} @2xl:items-stretch @2xl:gap-0 @2xl:p-0` : ''}`}
+      className={`items-start gap-1 py-1 pr-1 pl-4 ${folded ? 'hidden' : 'flex'} ${table ? `${row} @2xl:items-stretch @2xl:gap-0 @2xl:p-0` : ''}`}
     >
       <h3
         aria-label={name}
@@ -279,16 +329,22 @@ function DayRow({
             return past || (!m.id && columns.length > 1) ? (
               <span key={m.id} className={empty} />
             ) : (
-              <button
-                key={m.id}
-                type="button"
-                aria-haspopup="dialog"
-                aria-label={m.id ? t.plan(m.name) : t.choose}
-                onClick={() => onOpen({ sheet: 'meal', day, mealtime: m.id })}
-                className={empty}
-              >
-                <Plus aria-hidden className="size-4 text-edge" strokeWidth={1.75} />
-              </button>
+              <div key={m.id} className={empty}>
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-label={`${m.id ? t.plan(m.name) : t.choose}${m.id === ideaAt ? `. ${t.idea(idea!)}` : ''}`}
+                  onClick={() => onOpen({ sheet: 'meal', day, mealtime: m.id })}
+                  className="min-h-12 min-w-11 flex-1 text-left leading-tight break-words"
+                >
+                  {m.id === ideaAt ? (
+                    t.idea(idea!)
+                  ) : (
+                    <Plus aria-hidden className="size-4 text-edge" strokeWidth={1.75} />
+                  )}
+                </button>
+                {m.id === ideaAt && yes('px-3')}
+              </div>
             )
           const inside = (
             <>
@@ -307,7 +363,7 @@ function DayRow({
               {cook && <Face person={cook} />}
             </>
           )
-          const cell = `flex min-h-12 w-full items-center gap-2 py-1 text-left ${table ? '@2xl:px-2 @2xl:leading-tight' : ''}`
+          const cell = `${m.id === tonight ? wideOnly : 'flex'} min-h-12 w-full items-center gap-2 py-1 text-left ${table ? '@2xl:px-2 @2xl:leading-tight' : ''}`
           return fixed ? (
             <div key={m.id} className={cell}>
               {inside}
@@ -327,7 +383,7 @@ function DayRow({
         {!some && past && (
           <p className={`flex min-h-12 items-center text-soft ${table ? '@2xl:hidden' : ''}`}>{t.nothingThere}</p>
         )}
-        {!some && !past && (
+        {(!some || said) && !past && (
           <div className={`flex items-center gap-2 ${table ? '@2xl:hidden' : ''}`}>
             <button
               type="button"
@@ -343,25 +399,10 @@ function DayRow({
               )}
               <span className="min-w-0 break-words">{idea ? t.idea(idea) : t.add}</span>
             </button>
-            {idea && (
-              <Button
-                aria-label={t.yesTo(idea, name)}
-                onClick={() =>
-                  say(t.added(idea), act({ type: 'setMeal', day, mealtime: free.at(-1)!.id, dish: idea, person: null }))
-                }
-                className="mr-2"
-              >
-                {t.yes}
-              </Button>
-            )}
+            {idea && yes('mr-2')}
           </div>
         )}
       </div>
-      {some && !past && free.length > 0 && (
-        <span className={table ? '@2xl:hidden' : ''}>
-          <IconButton icon={Plus} label={t.addMeal(name)} onClick={add} />
-        </span>
-      )}
       {some && (
         <span className={table ? '@2xl:self-center' : ''}>
           <IconButton icon={Ellipsis} label={t.moreOn(name)} onClick={() => onOpen({ sheet: 'day', day })} />
@@ -408,6 +449,7 @@ function DaySheet({
   day,
   from,
   fixed,
+  free,
   onOpen,
   onClose,
 }: {
@@ -415,6 +457,8 @@ function DaySheet({
   day: Day
   from: Household
   fixed: boolean
+  /** The mealtimes that have nothing yet. */
+  free: { id: string; name: string }[]
   onOpen: (open: Open) => void
   onClose: () => void
 }) {
@@ -427,6 +471,13 @@ function DaySheet({
     return (
       <Sheet title={name} onClose={onClose}>
         <Choices>
+          {day >= today && free.length > 0 && (
+            <Choice
+              icon={<Plus {...small} />}
+              text={mealWords(t.lang).addOne}
+              onClick={() => onOpen({ sheet: 'meal', day, mealtime: free.at(-1)!.id, among: free })}
+            />
+          )}
           {day >= today && (
             <Choice icon={<ArrowRightLeft {...small} />} text={t.move} onClick={() => onOpen({ sheet: 'move', day })} />
           )}

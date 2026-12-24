@@ -51,7 +51,7 @@ export function DayCard({ strip = false, bare = false }: { strip?: boolean; bare
                 )}
                 {allDay.length > 0 && (
                   <span className={brief.length ? 'block truncate text-sm text-soft' : 'block break-words'}>
-                    {allDay.join(', ')}
+                    {allDay.map((e) => e.event.title).join(', ')}
                   </span>
                 )}
               </span>

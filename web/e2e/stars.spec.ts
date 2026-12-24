@@ -10,7 +10,7 @@ const wednesday = async (page: Page) => {
   await page.clock.setFixedTime(at)
 }
 const turnOn = async (page: Page, query = 'sample=generations') => {
-  await open(page, query, 'settings')
+  await open(page, query, 'settings/home')
   await page.getByLabel('Count stars for chores').check()
 }
 const audit = async (page: Page) => {

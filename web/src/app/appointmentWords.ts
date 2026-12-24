@@ -8,6 +8,7 @@ export const appointmentWords = (lang: Lang) => ({
   ...{
     en: {
       month1: 'Month',
+      mealsAndChores: 'Meals and chores',
       before: 'Earlier',
       after: 'Later',
       whose: 'Whose?',
@@ -20,6 +21,7 @@ export const appointmentWords = (lang: Lang) => ({
     },
     it: {
       month1: 'Mese',
+      mealsAndChores: 'Pasti e faccende',
       before: 'Prima',
       after: 'Dopo',
       whose: 'Di chi?',
@@ -32,6 +34,7 @@ export const appointmentWords = (lang: Lang) => ({
     },
     de: {
       month1: 'Monat',
+      mealsAndChores: 'Essen und Hausarbeiten',
       before: 'Früher',
       after: 'Später',
       whose: 'Für wen?',

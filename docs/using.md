@@ -5,25 +5,25 @@ undone with the button that appears after it.
 
 ## Today
 
-On a phone the first line is the day: what comes next, and dinner. Tap it for all appointments and meals. On a tablet or a
+On a phone the first line is the day: what comes next, and dinner. Tap one to open it, or the arrow for all appointments
+and meals. On a tablet or a
 computer the day is beside the chores. The next dates are at the end, or at the top when they are today or tomorrow.
 
-- **Yours** is what you look after. **I can't today** makes it anyone's, for that day only.
+- **Yours** is what you look after. Tap the circle when it is done, or the chore to open it and choose **Done** there. **I can't today** makes it anyone's, for that day only.
 - **Up for grabs** is what nobody has. **I'll take it** makes it yours, for that day only.
 - **Coming up** has what belongs to no room. The rest is in Cleaning, which opens from Home.
 - **One at a time** goes through yours with nothing else on the screen: done, later, or not today.
 - **Steps** are for a chore that is several things in order, such as closing the home at night. Add them when you make the
   chore, or with **Change**. One at a time shows them one by one, and the last one finishes the chore. A chore that repeats
   begins with the first one again. In OpenTodo they are its subtasks.
-- The **calendar** at the top shows the next seven days: dates, appointments, meals and chores.
-- **+** adds anything: write it as you would say it, and it becomes a chore, an appointment, shopping or a meal. You see
+- **+** is on every screen and adds anything: write it as you would say it, and it becomes a chore, an appointment, shopping or a meal. You see
   what it understood before you add it; a tap on **Chore**, **Appointment**, **Shopping** or **Meal** puts it right.
   **Details** opens the rest: a chore can come again and again, also in turns, and under **More** it gets a room, and says
   what "done" means. The sentence is read on your device and sent nowhere.
 
 When nothing is left, Today shows the faces of those who did something.
 
-**Stars** are off until someone turns them on, in **Settings → Stars for each person**. Then each chore is worth 1 to 10
+**Stars** are off until someone turns them on, in **Settings → The home → Stars for each person**. Then each chore is worth 1 to 10
 stars, set with **−** and **+** when it is added or changed, and 1 when nobody said. Whoever does a chore gets its stars.
 **Your stars** in Today says yours of this week, and opens everyone's: this week, this month and in all, in the home's
 order. On the kitchen tablet they open from **Stars** under the columns. Nobody is ranked. In Settings the home can also give
@@ -35,7 +35,7 @@ done at once, and its stars wait. Whoever changes chores and is not among them f
 
 ## Rewards
 
-Off until someone turns them on, in **Settings → Stars for each person → Rewards for stars**. Then **The home's rewards** is
+Off until someone turns them on, in **Settings → The home → Stars for each person → Rewards for stars**. Then **The home's rewards** is
 a list you write, each with a price in stars: an evening off, the film for everyone, breakfast in bed.
 
 Open yours from **Rewards** in Today, or on the kitchen tablet from the present beside a name. With enough stars, **Ask for
@@ -48,7 +48,7 @@ price does not change what was asked for already.
 ## Certain days, and the school holidays
 
 A chore can come back **On certain days** of the week, such as Monday to Friday. With **Not in the school holidays** it
-waits for the first of its days after them. Write when they are in **Settings → School holidays**; if they change, the
+waits for the first of its days after them. Write when they are in **Settings → The home → School holidays**; if they change, the
 chores follow.
 
 ## The cleaning plan
@@ -83,7 +83,7 @@ becomes anyone's, and all of it comes back by itself when you do.
 ## Lists
 
 **Shopping** comes first. Write "milk, 6 eggs and bread" and each thing goes to its aisle; move one once and the app
-remembers. A tap puts a thing in the cart, and a tap there puts it back. **Change**, or a long press on a thing, moves it or
+remembers. While you write, what you buy often is offered below the field: a tap adds it. A tap puts a thing in the cart, and a tap there puts it back. **Change**, or a long press on a thing, moves it or
 takes it off; **Aisles** beside it changes the aisles and their order.
 
 **+** makes another list: for a suitcase, a party, a present. Only you see it, or some people, or everyone. Sharing asks for
@@ -104,18 +104,18 @@ Everything else needs the network, such as taking a chore or planning a meal, an
 
 ## Meals
 
-One week at a time, up to four weeks ahead. Choose a dish for a meal and say who cooks; the app proposes what you have not
-eaten for longest. The **⋯** of a day moves, copies or clears it, and the one of the week does the same for all seven days. In a
+One week at a time, up to four weeks ahead. On a phone this week begins with today; **Earlier this week** has the days before. Choose a dish for a meal and say who cooks; the app proposes what you have not
+eaten for longest. The **⋯** of a day adds a meal, and moves, copies or clears them, and the one of the week does the same for all seven days. In a
 week that is over, **Plan this week again** fills what is free.
 
 **Recipes** are beside the week. **Put on the shopping list** adds the ingredients that are not there yet.
 
-Which meals you plan is in **Settings**.
+Which meals you plan is in **Settings → The home**.
 
 ## Dates
 
 In **Home**, **Add a date**: a birthday, a trip, a school play. Today shows the next two within two weeks, the kitchen tablet
-three within a month, and Home all of them.
+three within a month, and Home the next three, with **Show all** for the rest.
 
 Open a birthday and choose **Ideas for the present** to make a list for everyone with an account except that person. Phones with
 notifications on are told a week before, except theirs.
@@ -143,7 +143,7 @@ Ticking, taking and shopping are always allowed.
 
 ## Two homes
 
-Does someone of you live in two places? Turn on **Settings → Two homes** and give both a name. It is off until you do.
+Does someone of you live in two places? Turn on **Settings → The home → Two homes** and give both a name. It is off until you do.
 
 Then open a person in Home, **Lives in…**, and choose one home or **Both**. For both, say how often they go from one to the
 other: a week each, two weeks each, 2, 2 and 3 days, 5 and 2 days, every other weekend, or no rhythm at all. Below are the
@@ -182,7 +182,8 @@ text, and shows only lists that are for everyone. It cannot change people, roles
 again.
 
 On this screen each person has a large column, with their face and what they still have today; a touch on a row ticks it.
-Chores that are anyone's are under the columns, and asks who did it. A touch on a face goes through that person's chores
+Chores that are anyone's are in the first column, **Up for grabs**, and a touch there asks who did it. Whoever has finished
+keeps their place, with **All done**, until the tablet rests; then their face joins the others below. A touch on a face goes through that person's chores
 one at a time, with large pictures, and comes back to everyone when they are done. Requests between people wait in a line
 under the columns. To change a chore from the tablet, open it in **Cleaning**.
 
@@ -198,7 +199,7 @@ settings. Turn it off in **Settings** if the tablet runs on its battery.
 
 ## Your home's own look
 
-In **Settings → Your home**, choose one of ten colours, and a picture if you like. Every device follows. The picture is softly
+In **Settings → The home → Your home**, choose one of ten colours, and a picture if you like. Every device follows. The picture is softly
 behind the title of each screen, and fills the kitchen tablet when nobody touches it. Whoever may change people may change this.
 
 **Light or dark** is for each device.
@@ -224,7 +225,8 @@ half hour on Android and when iOS allows on an iPhone, so they can come later th
 ## The calendar
 
 **Calendar** has what the home writes down itself, its dates, and the other calendars it reads. A phone shows one day after
-the other, or the month; a tablet or a computer seven days side by side, and a face above them shows one person's.
+the other, or the month; a tablet or a computer seven days side by side, and a face above them shows one person's. **Meals
+and chores** puts those of each day beside the appointments, or leaves them out; each device keeps its choice.
 
 **+** adds an appointment: what, whose, when and where. It can be one person's, several people's or everyone's, and come
 back every week or two. A change goes for every time it comes back.
@@ -244,7 +246,7 @@ ticks them there, or moves them to the next time.
 They need OpenTodo 1.21.1 or later; with an older one, Settings does not mention them. The owner of OpenTodo turns them on
 there once, in **Settings → Integrations → Calendars → Feeds**, unless you installed both with our Compose file.
 
-In **Settings → Calendars**, add a calendar by its address, often called secret or iCal address and ending in `.ics`, and say
+In **Settings → The home → Calendars**, add a calendar by its address, often called secret or iCal address and ending in `.ics`, and say
 whose it is. OpenTodo reads it, usually once an hour, and everyone here sees its events in Today and in Calendar. Nothing is ever written to it.
 
 Tap an appointment to say **who drops off and who picks up**: a person, or anyone. Each is a chore of that day, with the

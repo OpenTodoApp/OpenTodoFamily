@@ -401,7 +401,7 @@ test('meals: chosen in the kitchen, cooked from a recipe written in OpenTodo', a
   await expect(sams.getByRole('article')).toContainText('2 leeks')
 
   // A meal of the home's own, planned for on another phone.
-  await sams.goto(`${new URL(sams.url()).origin}/#/settings`)
+  await sams.goto(`${new URL(sams.url()).origin}/#/settings/home`)
   await sams.getByRole('button', { name: 'Breakfast, Lunch, Dinner' }).click()
   await sams.getByRole('dialog').getByRole('button', { name: 'Snack', exact: true }).click()
   await kitchen.getByRole('button', { name: 'Snack: choose' }).click({ timeout: 15_000 })
@@ -479,7 +479,7 @@ test('steps: begun on a phone, finished on the other', async ({ browser, home })
 test('two homes: turned on, a person given both, and another name', async ({ browser, home }) => {
   const [aris, sams] = [await enter(browser, home, home.ari), await enter(browser, home, home.sam)]
   const at = (page: Page, where: string) => page.evaluate((hash) => void (location.hash = hash), `#/${where}`)
-  await at(aris, 'settings')
+  await at(aris, 'settings/home')
   await aris.getByRole('checkbox', { name: /two homes/ }).check()
   await aris.getByLabel('First home').fill('Hill')
   await aris.getByLabel('Second home').fill('River')
@@ -493,7 +493,7 @@ test('two homes: turned on, a person given both, and another name', async ({ bro
   await sams.getByRole('button', { name: 'Save' }).click()
   await at(aris, 'home')
   await expect(aris.getByRole('region', { name: 'Hill' })).toContainText(/Sam until/, { timeout: 15_000 })
-  await at(aris, 'settings')
+  await at(aris, 'settings/home')
   await aris.getByLabel('First home').fill('Mill')
   await aris.getByRole('button', { name: 'Save' }).click()
   await expect(sams.getByRole('region', { name: 'Mill' })).toContainText(/Sam until/, { timeout: 15_000 })
@@ -530,7 +530,7 @@ test('two homes: turned on, a person given both, and another name', async ({ bro
   await act(aris, { type: 'removeChore', id: crypto.randomUUID(), chore: (await bags())[0].id })
   // The other tests have one home.
   await at(sams, 'home')
-  await at(aris, 'settings')
+  await at(aris, 'settings/home')
   await aris.getByRole('checkbox', { name: /two homes/ }).uncheck()
   await expect(sams.getByRole('region', { name: 'Mill' })).toHaveCount(0, { timeout: 15_000 })
 })
@@ -538,13 +538,13 @@ test('two homes: turned on, a person given both, and another name', async ({ bro
 test('calendars: added on a phone, seen in the kitchen', async ({ browser, home }) => {
   test.setTimeout(150_000) // chores go along within half a minute, and here they do it twice
   const aris = await enter(browser, home, home.ari)
-  const settings = `${home.url}/#/settings`
+  const settings = `${home.url}/#/settings/home`
   const { calendars } = await aris.evaluate(() => fetch('/api/household').then((r) => r.json()))
   if (!calendars) {
     if (process.env.CI) throw new Error('this OpenTodo does not share calendars')
     // An OpenTodo from before shared calendars: nothing speaks of them.
     await aris.goto(settings)
-    await expect(aris.getByRole('heading', { name: 'Language' })).toBeVisible()
+    await expect(aris.getByRole('heading', { name: 'Meals' })).toBeVisible()
     await expect(aris.getByText('Calendars')).toHaveCount(0)
     return
   }
@@ -870,7 +870,7 @@ test('signed out while shopping waits: it is saved for the same person, and for 
     await other.getByRole('link', { name: 'Settings', exact: true }).click()
     await other.getByRole('button', { name: /^Sign out: / }).click()
     await expect(other.getByRole('button', { name: /^Sign out: / })).toHaveCount(0)
-    await other.getByRole('link', { name: 'Home' }).click()
+    await other.getByRole('link', { name: 'Home', exact: true }).click()
 
     await context.setOffline(false)
     await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible({ timeout: 15_000 })
@@ -1127,6 +1127,7 @@ test('the first person creates the home and OpenTodo’s owner, then uses OpenTo
     expect(status.setupRequired).toBe(false)
     await page.goto(house.url)
     await page.getByRole('link', { name: 'Ari: settings' }).click()
+    await page.getByRole('link', { name: 'The home', exact: true }).click()
     await expect(group(page, 'OpenTodo').getByRole('link', { name: 'Use OpenTodo too' })).toBeVisible()
     expect(house.log()).not.toContain(password)
     expect(house.log()).not.toContain('house-setup-token')
@@ -1208,6 +1209,7 @@ test('OpenTodo is connected, moved and disconnected from the app', async ({ brow
 
     await page.getByRole('link', { name: 'Ari: settings' }).click()
     await expect(page.getByText(house.ari.email)).toBeVisible()
+    await page.getByRole('link', { name: 'The home', exact: true }).click()
     const card = group(page, 'OpenTodo')
     await expect(card).toContainText('Via Roma 12')
     await expect(card).toContainText(house.openTodo)
@@ -1274,6 +1276,7 @@ test('the look of the home reaches every device', async ({ browser, home }) => {
   const toned = kitchen.locator('html[data-tone]')
   await expect(toned).toHaveCount(0)
   await page.getByRole('link', { name: 'Ari: settings' }).click()
+  await page.getByRole('link', { name: 'The home', exact: true }).click()
   await page.getByRole('button', { name: 'Honey' }).click()
   await expect(toned).toHaveCount(1, { timeout: 15_000 })
   await group(page, 'Your home').locator('input[type=file]').setInputFiles('e2e/files/evening.jpg')
@@ -1288,6 +1291,7 @@ test('the look of the home reaches every device', async ({ browser, home }) => {
 test('settings on the shared screen, and when the address is set on the server', async ({ browser, home }) => {
   const page = await enter(browser, home, home.ari)
   await page.getByRole('link', { name: 'Ari: settings' }).click()
+  await page.getByRole('link', { name: 'The home', exact: true }).click()
   await expect(group(page, 'OpenTodo')).toContainText('OTF_OPENTODO_URL')
   await expect(page.getByRole('button', { name: 'Change the address' })).toHaveCount(0)
   await page.reload()
@@ -1304,14 +1308,15 @@ test('settings on the shared screen, and when the address is set on the server',
     'Light or dark',
     'This device is for',
     'When nobody touches it',
-    'Add a phone',
-    'Meals',
-    'About',
-    'Support OpenTodo',
   ])
-  await expect(screen.getByRole('img', { name: /^QR code of / })).toBeVisible() // the code that adds a phone
   await expect(screen.getByText(home.sam.email)).toHaveCount(0)
   await audit(screen)
+  await screen.getByRole('link', { name: 'The home', exact: true }).click()
+  await expect(screen.getByRole('heading', { level: 2 })).toHaveText(['Add a phone', 'Meals'])
+  await expect(screen.getByRole('img', { name: /^QR code of / })).toBeVisible() // the code that adds a phone
+  await screen.getByRole('link', { name: 'About', exact: true }).click()
+  await expect(screen.getByRole('heading', { level: 2 })).toHaveText(['About', 'Support OpenTodo'])
+  await screen.getByRole('link', { name: 'This screen', exact: true }).click()
 
   // Back to one person only with their account, and nothing of it before.
   await screen.getByRole('button', { name: 'Me', exact: true }).click()
@@ -1415,7 +1420,7 @@ test('a link for Nonna, who has no account: she takes a chore, and the link is s
 test('a reward, from the home’s list to a yes, and a chore of school days', async ({ browser, home }) => {
   const ari = await enter(browser, home, home.ari)
   await addChore(ari, 'Set the table', 'Sam')
-  await ari.goto(`${home.url}/#/settings`)
+  await ari.goto(`${home.url}/#/settings/home`)
   await ari.getByLabel('Count stars for chores').check()
   await ari.getByLabel('What you call them').fill('Tokens')
   await ari.getByLabel('What you call them').press('Enter')
@@ -1465,7 +1470,7 @@ test('a reward, from the home’s list to a yes, and a chore of school days', as
 
   // Every day of the coming three weeks is a holiday: the chore waits for the first of its days after them.
   const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
-  await ari.goto(`${home.url}/#/settings`)
+  await ari.goto(`${home.url}/#/settings/home`)
   await group(ari, 'School holidays').getByRole('button').click()
   await ari.getByLabel('From').fill(day(0))
   await ari.getByLabel('To', { exact: true }).fill(day(20))
