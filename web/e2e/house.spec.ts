@@ -60,9 +60,10 @@ test.describe('The house on top of Today', () => {
 
   test('is only on Today', async ({ page }) => {
     await at(page, 10, 'sample=generations&shared=0')
-    await expect(page.locator('.scene')).toHaveCount(1)
+    await expect(page.locator('.scene .window')).toHaveCount(8)
     await page.getByRole('link', { name: 'Calendar' }).click()
-    await expect(page.locator('.scene')).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Calendar', level: 1 })).toBeVisible()
+    await expect(page.locator('.scene .window')).toHaveCount(0)
   })
 })
 

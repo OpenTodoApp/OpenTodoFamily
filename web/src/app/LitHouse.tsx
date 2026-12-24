@@ -70,12 +70,8 @@ export function Outside({ thing }: { thing?: string | false }) {
     >
       {today ? (
         <div className="absolute right-[-3.5rem] bottom-0 h-[250px] w-[390px] origin-bottom scale-58 wide:right-[20%] wide:scale-80">
-          <House>
-            <path
-              d="M-1600 232c300-14 500 14 800 2s520-12 800 2c60 2 128-14 196-12s130-14 194-2c300 20 600-10 1600 6v40H-1600z"
-              fill="var(--page)"
-            />
-          </House>
+          <House />
+          <Drawing name="ground" className="absolute size-full overflow-visible" />
         </div>
       ) : (
         <div className="absolute right-0 bottom-0 h-[100px] w-[390px] wide:right-[20%]">
