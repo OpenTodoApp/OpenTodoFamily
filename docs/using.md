@@ -26,8 +26,30 @@ When nothing is left, Today shows the faces of those who did something.
 **Stars** are off until someone turns them on, in **Settings → The home → Stars for each person**. Then each chore is worth 1 to 10
 stars, set with **−** and **+** when it is added or changed, and 1 when nobody said. Whoever does a chore gets its stars.
 **Your stars** in Today says yours of this week, and opens everyone's: this week, this month and in all, in the home's
-order. On the kitchen tablet they open from **Stars** under the columns. Nobody is ranked, and stars buy nothing in the
-app: what a family does with them is up to them.
+order. On the kitchen tablet they open from **Stars** under the columns. Nobody is ranked. In Settings the home can also give
+them a name of its own, such as Tokens.
+
+**Whose wait for a yes**, in the same place, is for people whose chores someone wants to look at first. What they tick is
+done at once, and its stars wait. Whoever changes chores and is not among them finds it in Today on their own phone, under
+**Really done?**: **Yes** gives the stars, **Not yet** makes it a chore to do again.
+
+## Rewards
+
+Off until someone turns them on, in **Settings → The home → Stars for each person → Rewards for stars**. Then **The home's rewards** is
+a list you write, each with a price in stars: an evening off, the film for everyone, breakfast in bed.
+
+Open yours from **Rewards** in Today, or on the kitchen tablet from the present beside a name. With enough stars, **Ask for
+it**. The stars are kept for it until someone answers, on their own phone, in Today: with **Yes** they are spent, with **Not
+now** they stay. Nobody says yes to themselves, nor does anyone whose own stars wait for a yes.
+
+Everyone has nothing to spend when rewards are turned on for the first time: stars count for them from that moment. A new
+price does not change what was asked for already.
+
+## Certain days, and the school holidays
+
+A chore can come back **On certain days** of the week, such as Monday to Friday. With **Not in the school holidays** it
+waits for the first of its days after them. Write when they are in **Settings → The home → School holidays**; if they change, the
+chores follow.
 
 ## The cleaning plan
 

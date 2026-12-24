@@ -164,6 +164,14 @@ type action struct {
 	Stay  household.Stay   `json:"stay"`
 	// Home is where a room is, "a" or "b", or empty for both; nil leaves it.
 	Home *string `json:"home"`
+	// Holidays are when school is closed.
+	Holidays []household.Away `json:"holidays"`
+	// Waiting are days done that wait for a yes, and WaitFor the people whose stars do.
+	Waiting []string `json:"waiting"`
+	WaitFor []string `json:"waitFor"`
+	// Reward is the id of one, or of someone's wish for one; Stars is its price.
+	Reward string `json:"reward"`
+	Stars  int    `json:"stars"`
 	// Appointment is the id of one, and Plan what it says.
 	Appointment string                     `json:"appointment"`
 	Plan        household.AppointmentInput `json:"plan"`
@@ -179,6 +187,7 @@ var everyday = map[string]bool{
 	"setAway": true, "setMeal": true, "removeMeal": true, "setMeals": true, "addRecipe": true, "changeRecipe": true, "removeRecipe": true,
 	"addDate": true, "changeDate": true, "removeDate": true,
 	"addAppointment": true, "changeAppointment": true, "removeAppointment": true,
+	"askReward": true, "dropReward": true,
 }
 
 func (s *Server) do(ctx context.Context, by household.Actor, a action) (household.Undo, error) {
@@ -198,6 +207,7 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 	role := household.Role{Name: a.Name, People: a.People, Chores: a.Chores}
 	look := household.PersonInput{Name: a.Name, Icon: a.Icon, Hue: a.Hue, Photo: a.Photo}
 	recipe := household.RecipeInput{Name: a.Name, Ingredients: a.Ingredients, Text: a.Text}
+	reward := household.RewardInput{Name: a.Name, Stars: a.Stars, Icon: a.Icon}
 	calendar := household.CalendarInput{Name: a.Name, PersonID: a.Person}
 	date := household.DateInput{Name: a.Name, Day: a.Day, Yearly: a.Yearly, Birthday: a.Birthday, PersonID: a.Person}
 	switch h := s.home; a.Type {
@@ -237,6 +247,30 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 		return h.SetWeekCard(ctx, by, a.On)
 	case "setStars":
 		return h.SetStars(ctx, by, a.On)
+	case "setStarsName":
+		return h.SetStarsName(ctx, by, a.Name)
+	case "setStarsWait":
+		return h.SetStarsWait(ctx, by, a.WaitFor)
+	case "confirm":
+		return h.Confirm(ctx, by, a.Waiting)
+	case "notYet":
+		return h.NotYet(ctx, by, a.Item)
+	case "setRewards":
+		return h.SetRewards(ctx, by, a.On)
+	case "addReward":
+		return h.AddReward(ctx, by, a.ID, reward)
+	case "changeReward":
+		return h.ChangeReward(ctx, by, a.Reward, reward)
+	case "removeReward":
+		return h.RemoveReward(ctx, by, a.Reward)
+	case "askReward":
+		return h.AskReward(ctx, by, a.ID, a.Reward, person)
+	case "dropReward":
+		return h.DropReward(ctx, by, a.Reward, person)
+	case "answerReward":
+		return h.AnswerReward(ctx, by, a.Reward, a.On)
+	case "setHolidays":
+		return h.SetHolidays(ctx, by, a.Holidays)
 	case "setHomes":
 		return h.SetHomes(ctx, by, a.Homes)
 	case "setStay":

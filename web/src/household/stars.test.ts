@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { samples } from '../demo/samples'
-import { starWords } from '../app/Stars'
+import { starWords } from '../app/starWords'
+import { schoolWords } from '../app/schoolWords'
 import { en } from '../i18n/en'
 import { apply } from './actions'
 import { changeChore, tick } from './chores'
@@ -56,7 +57,7 @@ describe('each person’s stars', () => {
     const banned =
       /\b(first|last|most|least|more than|behind|ahead|winner|best|top|rank|primo|ultimo|di più|vince|classifica|migliore|erste|letzte|meisten|mehr als|vorne|hinten|gewinn|beste|rangliste)/i
     for (const lang of ['en', 'it', 'de'] as const) {
-      const words = Object.values(starWords(lang)).join(' | ')
+      const words = [starWords(lang), schoolWords(lang)].flatMap((w) => Object.values(w)).join(' | ')
       expect(words).not.toMatch(banned)
     }
     expect([1, 2].map(en.stars).join(' ')).not.toMatch(banned)

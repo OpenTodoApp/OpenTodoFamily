@@ -52,6 +52,7 @@ var (
 	errPassword  = &Refusal{"password_needed", "This needs your OpenTodo password."}
 	errNotShared = &Refusal{"not_shared", "The list could not be shared."}
 	errNotAdded  = &Refusal{"not_added", "They could not be added."}
+	errFewStars  = &Refusal{"few_stars", "There are not enough stars for it."}
 	errNotReady  = &Refusal{"not_set_up", "This home is not ready yet."}
 )
 
@@ -149,7 +150,11 @@ func (m *Home) view(ctx context.Context, by Actor) (*view, error) {
 	if src.homes, err = m.homes(ctx); err != nil {
 		return nil, err
 	}
+	if src.holidays, err = m.holidays(ctx); err != nil {
+		return nil, err
+	}
 	h := src.household(lists, m.Now())
+	h.Holidays = src.holidays
 	h.Lists = src.lists(h, lists, by)
 	h.addRides(rides)
 	photoOf := func(id string) string {
@@ -183,7 +188,22 @@ func (m *Home) view(ctx context.Context, by Actor) (*view, error) {
 	if on, err := m.Store.StarsOn(ctx); err != nil {
 		return nil, err
 	} else if on {
-		if h.Stars = src.stars(h, lists, m.Now()); by.Helper != "" {
+		h.Stars = src.stars(h, lists, m.Now())
+		if h.Stars.Name, err = m.Store.StarsName(ctx); err != nil {
+			return nil, err
+		}
+		if h.Stars.WaitFor, err = m.waitFor(ctx, h); err != nil {
+			return nil, err
+		}
+		since, err := m.Store.RewardsSince(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if since > 0 {
+			h.Rewards = src.rewards(h, lists, since)
+		}
+		if by.Helper != "" {
+			h.Rewards = h.Rewards.only(by.Helper)
 			h.Stars = h.Stars.only(by.Helper)
 		}
 	}

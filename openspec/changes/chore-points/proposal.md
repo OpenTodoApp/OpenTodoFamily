@@ -3,6 +3,9 @@
 First proposed by tioan in #19 for issue #18 (first written as OpenTodo #2990), as "points". Decided by the maintainer on
 21 December 2026: build it, call them stars, off until a home turns it on, everywhere the app is.
 
+> Since 24 December 2026: rewards and a yes for a chore done, both out of scope here, were decided by the maintainer and are
+> in the changes `rewards` and `stars-wait-for-a-yes`. Without them turned on, this change holds as written.
+
 ## Why
 
 Turns already pass the bins and the bathroom from person to person, but a home cannot see who did how much. Chores

@@ -6,7 +6,9 @@ import { useSaid } from '../ui/Toast'
 import { useBelow, type useChoreRows } from './chores'
 import { useSession } from './context'
 import type { Intent } from './surface'
-import { starWords } from './Stars'
+import { saysYes } from '../household/stars'
+import { countStars } from './ticking'
+import { starWords } from './starWords'
 import { todayView } from './todayView'
 import { useDayline, useNow } from './useDayline'
 import { litWindows } from './LitHouse'
@@ -35,8 +37,13 @@ export default function AppToday({
   onSheet: () => void
 }) {
   const t = useMessages()
-  const { household, today, surface, store, personId, person } = useSession()
+  const { household, today, surface, store, personId, person, shared, helper } = useSession()
   const stars = household.stars && starWords(t.lang)
+  const toSay =
+    stars && saysYes(household, personId, shared || !!helper)
+      ? (household.stars!.waiting?.length ?? 0) +
+        (household.rewards?.asked.filter((w) => w.personId !== personId).length ?? 0)
+      : 0
   const below = useBelow()
   const now = useNow()
   const { next, meal } = useDayline(now)
@@ -61,7 +68,12 @@ export default function AppToday({
         next && { above: [next.from, next.who?.name], text: next.title },
         meal && { above: [meal.name, meal.cook?.name], text: meal.dish },
         // Tapped, the page's Today, where the row opens everyone's stars.
-        stars && { above: [stars.yours], text: `${t.stars(household.stars!.week[personId] ?? 0)} ${stars.week}` },
+        stars && {
+          above: [household.stars!.name ?? stars.yours],
+          text: `${countStars(t, household, household.stars!.week[personId] ?? 0)} ${stars.week}`,
+        },
+        // Tapped, the page's Today again, where one says yes.
+        stars && toSay > 0 && { above: [stars.reallyDone], text: stars.waiting(toSay) },
       ].filter((b) => !!b),
       said,
     })

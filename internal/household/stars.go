@@ -1,9 +1,12 @@
 package household
 
 import (
+	"cmp"
 	"context"
 	"math"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
@@ -17,13 +20,21 @@ type Stars struct {
 	Week  map[string]int `json:"week"`
 	Month map[string]int `json:"month"`
 	Total map[string]int `json:"total"`
+	// Name is what the home calls them; empty for the app's own word.
+	Name string `json:"name,omitempty"`
+	// WaitFor are the people whose stars wait for someone's yes, and Waiting the days done that still do.
+	WaitFor []string  `json:"waitFor,omitempty"`
+	Waiting []Waiting `json:"waiting,omitempty"`
 }
 
 // maxStars is the most a chore can be worth.
 const maxStars = 10
 
 // starsIn reads what a chore is worth from its field: a whole number from 1 to 10, or 0 for anything else.
-func starsIn(t opentodo.Task, field string) int {
+func starsIn(t opentodo.Task, field string) int { return numberIn(t, field, maxStars) }
+
+// numberIn reads a whole number from 1 to most, or 0 for anything else.
+func numberIn(t opentodo.Task, field string, most float64) int {
 	if field == "" {
 		return 0
 	}
@@ -34,7 +45,7 @@ func starsIn(t opentodo.Task, field string) int {
 	case string:
 		n, _ = strconv.ParseFloat(v, 64)
 	}
-	if n != math.Trunc(n) || n < 1 || n > maxStars {
+	if n != math.Trunc(n) || n < 1 || n > most {
 		return 0
 	}
 	return int(n)
@@ -45,6 +56,14 @@ func orZero(n int) any {
 		return nil
 	}
 	return n
+}
+
+// earned is who gets the stars of a finished day of a chore, or nil when nobody does.
+func (h *Household) earned(t opentodo.Task, l Lists) *string {
+	if t.ParentID != "" || t.SectionID == l.Holders || t.CompletedAt == nil || t.Skipped || t.DeletedAt != nil {
+		return nil
+	}
+	return h.holder(t.CompletedBy, text(t, l.Who))
 }
 
 // stars counts them for the people of the home. A finished day goes to whoever the app names for it, as in "Done";
@@ -59,14 +78,15 @@ func (s *source) stars(h *Household, l Lists, now time.Time) *Stars {
 		st.Week[p.ID], st.Month[p.ID], st.Total[p.ID] = 0, 0, 0
 	}
 	for _, t := range s.chores {
-		if t.ParentID != "" || t.SectionID == l.Holders || t.CompletedAt == nil || t.Skipped || t.DeletedAt != nil {
-			continue
-		}
-		by := h.holder(t.CompletedBy, text(t, l.Who))
+		by := h.earned(t, l)
 		if by == nil {
 			continue
 		}
 		n := max(1, starsIn(t, l.Stars))
+		if text(t, l.Confirm) != "" {
+			st.Waiting = append(st.Waiting, Waiting{t.ID, cmp.Or(t.SeriesID, t.ID), t.Title, cmp.Or(t.OccurrenceDate, dayOf(&t)), *by, int64(*t.CompletedAt), n})
+			continue
+		}
 		at := t.CompletedAt.Time()
 		st.Total[*by] += n
 		if !at.Before(first) {
@@ -76,13 +96,16 @@ func (s *source) stars(h *Household, l Lists, now time.Time) *Stars {
 			st.Week[*by] += n
 		}
 	}
+	slices.SortStableFunc(st.Waiting, func(a, b Waiting) int { return cmp.Compare(a.At, b.At) })
 	return st
 }
 
 // only keeps one person's stars: a helper's link reads its own and nobody else's.
 func (st *Stars) only(personID string) *Stars {
 	one := func(all map[string]int) map[string]int { return map[string]int{personID: all[personID]} }
-	return &Stars{Week: one(st.Week), Month: one(st.Month), Total: one(st.Total)}
+	waiting := slices.DeleteFunc(slices.Clone(st.Waiting), func(w Waiting) bool { return w.PersonID != personID })
+	waitFor := slices.DeleteFunc(slices.Clone(st.WaitFor), func(id string) bool { return id != personID })
+	return &Stars{one(st.Week), one(st.Month), one(st.Total), st.Name, waitFor, waiting}
 }
 
 // SetStars turns each person's stars on or off for the whole home. Turned on the first time, the chores get the field
@@ -108,4 +131,28 @@ func (m *Home) SetStars(ctx context.Context, by Actor, on bool) (Undo, error) {
 		return nil, err
 	}
 	return func(ctx context.Context, _ Actor) error { return m.Store.SetStarsOn(ctx, was) }, nil
+}
+
+// longestName is how many letters the home's own name for the stars may have.
+const longestName = 20
+
+// SetStarsName says what the home calls its stars, such as "Tokens"; empty is the app's own word again.
+func (m *Home) SetStarsName(ctx context.Context, by Actor, name string) (Undo, error) {
+	if _, err := m.allowed(ctx, by, mayPeople); err != nil {
+		return nil, err
+	}
+	if by.Shared {
+		return nil, errNotYours
+	}
+	if name = strings.Join(strings.Fields(name), " "); len([]rune(name)) > longestName {
+		return nil, errName
+	}
+	was, err := m.Store.StarsName(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := m.Store.SetStarsName(ctx, name); err != nil {
+		return nil, err
+	}
+	return func(ctx context.Context, _ Actor) error { return m.Store.SetStarsName(ctx, was) }, nil
 }

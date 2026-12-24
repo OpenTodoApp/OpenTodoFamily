@@ -101,6 +101,12 @@ func (m *Home) Tick(ctx context.Context, by Actor, choreID, day string, personID
 		return tooLate, nil // already done
 	}
 	before := *v.task(choreID)
+	if due, moved := c.arranged.change["due"].(*opentodo.Due); moved { // out of the holidays, and not written yet
+		if _, err := by.Caller.PatchTask(ctx, choreID, map[string]any{"due": due}); err != nil {
+			return nil, gone(err)
+		}
+		before.Due = due
+	}
 	// OpenTodo writes down the owner of the token as who did it; anyone else is named.
 	who := ""
 	if personID == nil {
@@ -114,7 +120,12 @@ func (m *Home) Tick(ctx context.Context, by Actor, choreID, day string, personID
 		return nil, err
 	}
 	done := doneAt(made, m.Now())
-	change := map[string]any{"completed_at": done.UnixMilli(), "fields": map[string]any{v.lists.Who: orNull(who)}}
+	fields := map[string]any{v.lists.Who: orNull(who)}
+	waits := v.mustWait(by, personID)
+	if waits {
+		fields[v.lists.Confirm] = say(v.lists.Lang).yes
+	}
+	change := map[string]any{"completed_at": done.UnixMilli(), "fields": fields}
 	after, err := by.Caller.PatchTask(ctx, choreID, change)
 	if errors.Is(err, opentodo.ErrUnreachable) {
 		// The answer is lost, not always the change: look before saying that it failed, and never send it twice.
@@ -131,10 +142,15 @@ func (m *Home) Tick(ctx context.Context, by Actor, choreID, day string, personID
 	}
 	m.stepsAgain(context.WithoutCancel(ctx), by, v, c)
 	after = m.countFrom(context.WithoutCancel(ctx), by, c, after, done)
+	if waits && c.Repeat != nil {
+		// The day that is done has the word now; the next one begins without it. If this fails, that one waits too.
+		_ = v.mark(context.WithoutCancel(ctx), by, choreID, false)
+	}
 	if err := m.settle(context.WithoutCancel(ctx), by, choreID); err != nil {
 		return nil, err
 	}
-	return m.untick(c, &before, v.src.stepsOf(choreID), dayOf(after)), nil
+	next, _ := v.src.outOfHolidays(*after, v.lists, m.Now().Format(time.DateOnly))
+	return m.untick(c, &before, v.src.stepsOf(choreID), dayOf(&next)), nil
 }
 
 // countFrom puts right the next day of a chore that comes back some days after the last time, when it was ticked on
@@ -211,6 +227,9 @@ func (m *Home) untick(was *Chore, before *opentodo.Task, steps []opentodo.Task, 
 		for k, value := range v.held(before.AssigneeID, text(*before, v.lists.Who)) {
 			back[k] = value
 		}
+		if v.lists.Confirm != "" {
+			back["fields"].(map[string]any)[v.lists.Confirm] = nil
+		}
 		if _, err = by.Caller.PatchTask(ctx, was.ID, back); err != nil {
 			return gone(err)
 		}
@@ -272,6 +291,8 @@ type ChoreInput struct {
 	Turns []string `json:"turns"`
 	// Stars is what it is worth, 1 to 10, or 0 for nothing said; nil leaves it as it is.
 	Stars *int `json:"stars"`
+	// NotInHolidays leaves it out while school is closed; nil leaves it as it is.
+	NotInHolidays *bool `json:"notInHolidays"`
 	// Steps are what it is made of, in order; nil leaves them as they are.
 	Steps []string `json:"steps"`
 }
@@ -316,6 +337,16 @@ func (m *Home) properties(ctx context.Context, by Actor, v *view, in *ChoreInput
 			}
 			p["fields"].(map[string]any)[v.lists.Stars] = orZero(*in.Stars)
 		}
+	}
+	if in.NotInHolidays != nil && (*in.NotInHolidays || v.lists.Holidays != "") {
+		if err := m.field(ctx, by, v, &v.lists.Holidays, v.lists.Chores, say(v.lists.Lang).holidays); err != nil {
+			return nil, err
+		}
+		word := ""
+		if *in.NotInHolidays {
+			word = say(v.lists.Lang).leftOut
+		}
+		p["fields"].(map[string]any)[v.lists.Holidays] = orNull(word)
 	}
 	if in.Day != "" {
 		if _, err := time.Parse(time.DateOnly, in.Day); err != nil {
@@ -435,8 +466,8 @@ func (m *Home) changeChore(ctx context.Context, by Actor, choreID string, say fu
 
 // input is what a person would say to make the chore as it is.
 func (c *Chore) input() ChoreInput {
-	stars := c.Stars
-	return ChoreInput{Title: c.Title, Day: c.Day, HolderID: c.HolderID, AreaID: c.AreaID, Repeat: c.Repeat, DoneMeans: c.DoneMeans, Picture: c.Picture, Turns: c.Turns, Stars: &stars}
+	stars, notInHolidays := c.Stars, c.NotInHolidays
+	return ChoreInput{Title: c.Title, Day: c.Day, HolderID: c.HolderID, AreaID: c.AreaID, Repeat: c.Repeat, DoneMeans: c.DoneMeans, Picture: c.Picture, Turns: c.Turns, Stars: &stars, NotInHolidays: &notInHolidays}
 }
 
 // RemoveChore moves a chore to OpenTodo's trash.

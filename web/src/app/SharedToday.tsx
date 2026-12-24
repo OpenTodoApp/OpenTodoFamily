@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Gift } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { eventFor } from '../household/calendars'
 import { dayFor, doers, whose } from '../household/chores'
@@ -17,8 +17,10 @@ import { useChoreActions, WhoDidIt } from './ticking'
 import { useSession } from './context'
 import { useMood } from './mood'
 import { kitchenWords } from './kitchenWords'
-import { StarMark, StarsSheet, starWords } from './Stars'
+import { StarMark, StarsSheet } from './Stars'
+import { starWords } from './starWords'
 
+const RewardsSheet = lazy(() => import('./Rewards'))
 const One = lazy(() => import('./One'))
 
 /**
@@ -36,6 +38,8 @@ export default function SharedToday({ requests: cards }: { requests: React.React
   const [asking, setAsking] = useState<string>()
   const [requests, setRequests] = useState(false)
   const [stars, setStars] = useState(false)
+  /** Whose rewards are open. */
+  const [rewards, setRewards] = useState<string>()
   const day = dayFor(household, personId, today)
   const due = [...day.mine, ...day.anyones, ...day.others]
   const people = inSharedOrder(household.people)
@@ -106,20 +110,35 @@ export default function SharedToday({ requests: cards }: { requests: React.React
             const Head = chores.length ? 'button' : 'div'
             return column(
               p.id,
-              <Head
-                {...(chores.length && { type: 'button', onClick: () => setSingle(p.id) })}
-                className="flex min-h-16 items-center gap-2.5 px-3 py-2.5 text-left"
+              <div
+                className="flex items-center"
                 style={{ background: `var(--${p.hue}-full)`, color: `var(--on-${p.hue}-full)` }}
               >
-                <Face person={p} size="l" mood={moodOf(p.id)} onFull hidden />
-                <span className="min-w-0 flex-1">
-                  <span id={`col-${p.id}`} className="block truncate font-display text-2xl leading-tight font-bold">
-                    {p.name}
+                <Head
+                  {...(chores.length && { type: 'button', onClick: () => setSingle(p.id) })}
+                  className="flex min-h-16 min-w-0 flex-1 items-center gap-2.5 px-3 py-2.5 text-left"
+                >
+                  <Face person={p} size="l" mood={moodOf(p.id)} onFull hidden />
+                  <span className="min-w-0 flex-1">
+                    <span id={`col-${p.id}`} className="block truncate font-display text-2xl leading-tight font-bold">
+                      {p.name}
+                    </span>
+                    <span className="block text-sm">{chores.length ? t.choresLeft(chores.length) : t.allDone}</span>
+                    {chores.length > 0 && <span className="sr-only">, {t.oneAtATime}</span>}
                   </span>
-                  <span className="block text-sm">{chores.length ? t.choresLeft(chores.length) : t.allDone}</span>
-                  {chores.length > 0 && <span className="sr-only">, {t.oneAtATime}</span>}
-                </span>
-              </Head>,
+                </Head>
+                {household.stars && household.rewards && (
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-label={starWords(t.lang).rewardsOf(p.name)}
+                    onClick={() => setRewards(p.id)}
+                    className="mr-2 grid size-12 shrink-0 place-items-center rounded-2xl bg-white/70 text-[#17191c]"
+                  >
+                    <Gift aria-hidden className="size-6" strokeWidth={1.75} />
+                  </button>
+                )}
+              </div>,
               chores,
               p.hue,
             )
@@ -160,13 +179,18 @@ export default function SharedToday({ requests: cards }: { requests: React.React
               className={`flex min-h-12 items-center gap-2 font-medium text-link ${waiting.length ? '' : 'ml-auto'}`}
             >
               <StarMark />
-              {starWords(t.lang).stars}
+              {household.stars.name ?? starWords(t.lang).stars}
               <ChevronRight aria-hidden className="size-5" strokeWidth={1.75} />
             </button>
           )}
         </div>
       )}
-      {stars && <StarsSheet onClose={() => setStars(false)} />}
+      {stars && !rewards && <StarsSheet onClose={() => setStars(false)} onRewards={setRewards} />}
+      {rewards && (
+        <Suspense>
+          <RewardsSheet who={rewards} onClose={() => setRewards(undefined)} />
+        </Suspense>
+      )}
       {requests && waiting.length > 0 && (
         <Sheet title={t.requests} onClose={() => setRequests(false)}>
           {cards}

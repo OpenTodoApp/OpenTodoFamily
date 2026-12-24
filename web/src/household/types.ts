@@ -116,6 +116,8 @@ export interface Chore {
   finished?: boolean
   /** What it is worth, 1 to 10; without, it counts as 1 when the home has stars on. */
   stars?: number
+  /** Left out while school is closed: it waits for the first of its days after the holidays. */
+  notInHolidays?: boolean
 }
 
 /** What each person's chores were worth: since Monday, since the first of the month, and in all. Never a ranking. */
@@ -123,6 +125,49 @@ export interface Stars {
   week: Record<string, number>
   month: Record<string, number>
   total: Record<string, number>
+  /** What the home calls them; missing for the app's own word. */
+  name?: string
+  /** The people whose stars wait for someone's yes. */
+  waitFor?: string[]
+  /** Days done whose stars still wait, the oldest first. */
+  waiting?: WaitingStars[]
+}
+
+/** A day of a chore that is done, and whose stars wait for a yes. */
+export interface WaitingStars {
+  id: string
+  choreId: string
+  title: string
+  day: Day
+  personId: string
+  /** When it was ticked, in milliseconds. */
+  at: number
+  stars: number
+}
+
+/** Something the home offers for stars. */
+export interface Reward {
+  id: string
+  name: string
+  stars: number
+  /** The name of a drawing. */
+  icon?: string
+}
+
+/** A reward someone asked for, at the price of then; `at` is when they had it. */
+export interface Wish extends Reward {
+  personId: string
+  at?: number
+}
+
+/** What stars can be spent on. A person's own stars are theirs until someone else says yes. */
+export interface Rewards {
+  list: Reward[]
+  asked: Wish[]
+  /** The latest, the newest first. */
+  had: Wish[]
+  /** What each person has to spend, also what is kept for their wishes. */
+  left: Record<string, number>
 }
 
 export interface Completion {
@@ -313,6 +358,10 @@ export interface Household {
   mealie?: { plan: boolean; list?: string }
   /** Each person's stars, by person id, when the home turned them on (OpenSpec change chore-points). */
   stars?: Stars
+  /** Missing when the home has not turned rewards on (OpenSpec change rewards). */
+  rewards?: Rewards
+  /** When school is closed, both days included, in their order. */
+  holidays?: Away[]
 }
 
 /** Counts by person, never shown as numbers: they choose whom a free chore is offered to, and draw the week. */

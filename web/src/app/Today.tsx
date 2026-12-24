@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { dayFor, doers } from '../household/chores'
+import { saysYes } from '../household/stars'
 import { useMessages } from '../i18n'
 import { Face } from '../ui/Face'
 import { Empty, Section } from '../ui/layout'
@@ -29,6 +30,8 @@ const SharedToday = lazy(() => import('./SharedToday'))
 const WhoCan = lazy(() => import('./WhoCan'))
 /** Only in a home with each person's stars on. */
 const StarsRow = lazy(() => import('./Stars'))
+/** Only for whoever may say yes to others, when something waits. */
+const SayYes = lazy(() => import('./SayYes'))
 /** On Sunday evening and Monday, on one's own phone. */
 const WeekCard = lazy(() => import('./WeekCard'))
 
@@ -146,6 +149,13 @@ function ThisDay() {
             <WeekCard week={household.load.week} />
           </Suspense>
         )}
+        {household.stars &&
+        (household.stars.waiting?.length || household.rewards?.asked.length) &&
+        saysYes(household, personId, !!helper) ? (
+          <Suspense>
+            <SayYes />
+          </Suspense>
+        ) : null}
         <AreaRequests />
         {!helper && <ThisWeek />}
         <Gone list="chores" />

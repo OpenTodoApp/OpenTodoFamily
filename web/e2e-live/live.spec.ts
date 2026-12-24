@@ -1416,3 +1416,80 @@ test('a link for Nonna, who has no account: she takes a chore, and the link is s
   await nonna.goto(link)
   await expect(nonna.getByRole('heading', { name: 'This link does not work. Ask for a new one.' })).toBeVisible()
 })
+
+test('a reward, from the home’s list to a yes, and a chore of school days', async ({ browser, home }) => {
+  const ari = await enter(browser, home, home.ari)
+  await addChore(ari, 'Set the table', 'Sam')
+  await ari.goto(`${home.url}/#/settings/home`)
+  await ari.getByLabel('Count stars for chores').check()
+  await ari.getByLabel('What you call them').fill('Tokens')
+  await ari.getByLabel('What you call them').press('Enter')
+  await ari.getByRole('group', { name: 'Whose wait for a yes' }).getByRole('button', { name: 'Sam' }).click()
+  await ari.getByLabel('Rewards for stars').check()
+  await ari.getByRole('button', { name: 'The home’s rewards' }).click()
+  await ari.getByRole('button', { name: 'Add a reward' }).click()
+  await ari.getByLabel('What?').fill('Stay up late')
+  await ari.getByLabel('Price', { exact: true }).fill('1')
+  await ari.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(ari.getByRole('dialog').getByRole('listitem').first()).toContainText('Stay up late')
+  await expect
+    .poll(async () => (await (await ari.request.get(`${home.url}/api/household`)).json()).rewards?.list)
+    .toMatchObject([{ name: 'Stay up late', stars: 1, icon: 'heart' }])
+
+  // Sam cannot say yes, and has nothing to spend until someone does.
+  const sam = await enter(browser, home, home.sam)
+  await sam.getByRole('button', { name: 'Done: Set the table' }).click()
+  await expect(sam.getByRole('status')).toContainText('waiting for a yes')
+  await sam.getByRole('button', { name: /^Rewards/ }).click()
+  await expect(sam.getByRole('dialog')).toContainText('1 to go')
+
+  await ari.goto(`${home.url}/#/today`)
+  await ari.reload()
+  await ari.getByRole('button', { name: 'Yes: Set the table' }).click()
+  await expect(ari.getByRole('status')).toContainText('Yes: Set the table')
+  await expect
+    .poll(async () => (await (await ari.request.get(`${home.url}/api/household`)).json()).stars.waiting ?? [])
+    .toEqual([])
+
+  await sam.reload()
+  await expect(sam.getByRole('button', { name: /^Tokens/ })).toContainText('1 this week')
+  await sam.getByRole('button', { name: /^Rewards/ }).click()
+  await sam.getByRole('button', { name: 'Ask for it: Stay up late' }).click()
+  await expect(sam.getByRole('button', { name: 'Take back: Stay up late' })).toBeVisible()
+  await expect
+    .poll(async () => (await (await sam.request.get(`${home.url}/api/household`)).json()).rewards.asked)
+    .toHaveLength(1)
+
+  await ari.reload()
+  await ari.getByRole('button', { name: 'Yes: Sam, Stay up late' }).click()
+  await expect(ari.getByText('Sam asks for')).toHaveCount(0)
+  await sam.reload()
+  await sam.getByRole('button', { name: /^Rewards/ }).click()
+  await expect(sam.getByRole('dialog')).toContainText('0 to spend')
+  await expect(sam.getByRole('dialog')).toContainText('Had')
+
+  // Every day of the coming three weeks is a holiday: the chore waits for the first of its days after them.
+  const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
+  await ari.goto(`${home.url}/#/settings/home`)
+  await group(ari, 'School holidays').getByRole('button').click()
+  await ari.getByLabel('From').fill(day(0))
+  await ari.getByLabel('To', { exact: true }).fill(day(20))
+  await ari.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(ari.getByRole('dialog').getByRole('listitem')).toHaveCount(1)
+  await ari.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+  await ari.goto(`${home.url}/#/today`)
+  await ari.getByRole('button', { name: 'Add something' }).click()
+  await ari.getByLabel('What?').fill('Pack the school bag')
+  await ari.getByRole('group', { name: 'What is it?' }).getByRole('button', { name: 'Chore' }).click()
+  await ari.getByRole('button', { name: 'Details' }).click()
+  await ari.getByLabel('Again').selectOption('days')
+  await ari.getByLabel('Not in the school holidays').check()
+  await ari.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click()
+  await expect
+    .poll(async () => {
+      const { chores } = await (await ari.request.get(`${home.url}/api/household`)).json()
+      const bag = chores.find((c: { title: string }) => c.title === 'Pack the school bag')
+      return bag && { rule: bag.repeat.rule, after: bag.day > day(20) && bag.day <= day(24) }
+    })
+    .toEqual({ rule: 'every weekday', after: true })
+})
