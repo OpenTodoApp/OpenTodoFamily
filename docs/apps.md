@@ -52,7 +52,7 @@ variables → Actions). Without them the tag still builds and tests, and the wor
 | `ANDROID_KEYSTORE_BASE64` | the upload key, `base64 -w0 release.jks` |
 | `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | its passwords and alias |
 | `PLAY_SERVICE_ACCOUNT_JSON` | a Play Console service account with release rights on `app.opentodo.family` |
-| `APP_STORE_CONNECT_KEY_P8_BASE64`, `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID` | an App Store Connect API key (App Manager) |
+| `APP_STORE_CONNECT_KEY_P8_BASE64`, `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID` | an App Store Connect API key (App Manager); the `.p8` as Apple gives it or in base64 |
 | `APPLE_TEAM_ID` | the team that owns `app.open-todo.family` |
 
 The signed `.aab` and `.apk` are attached to the GitHub release. Secrets added after a tag: run the Apps workflow by hand

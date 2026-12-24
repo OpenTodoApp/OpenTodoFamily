@@ -122,7 +122,9 @@ final class Shell: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegat
         web.allowsBackForwardNavigationGestures = true
         web.isOpaque = false
         web.backgroundColor = UIColor(named: "LaunchBackground")
+        #if DEBUG
         if #available(iOS 16.4, *) { web.isInspectable = true }
+        #endif
     }
 
     func start(model: AppModel) {
