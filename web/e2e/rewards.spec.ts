@@ -88,16 +88,17 @@ test('"Not yet" gives the chore back', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Bo' })).toContainText(title)
 })
 
-test('a chore on certain days, left out in the school holidays', async ({ page }) => {
+test('a chore on certain days, left out on days without school', async ({ page }) => {
   await wednesday(page)
   await open(page, 'shared=0', 'settings/home')
-  const holidays = page.getByRole('region', { name: 'School holidays' }).getByRole('button')
+  const holidays = page.getByRole('region', { name: 'Days without school' }).getByRole('button').first()
   await holidays.click()
   const day = (n: number) =>
     page.evaluate((d) => {
       const at = new Date(Date.now() + d * 86_400_000)
       return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`
     }, n)
+  await page.getByRole('button', { name: 'Several days' }).click()
   await page.getByLabel('From').fill(await day(0))
   await page.getByLabel('To', { exact: true }).fill(await day(3))
   await page.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click()
@@ -113,7 +114,7 @@ test('a chore on certain days, left out in the school holidays', async ({ page }
   await form.getByLabel('Again').selectOption('On certain days')
   await expect(form.getByRole('button', { name: 'Friday' })).toHaveAttribute('aria-pressed', 'true')
   await expect(form.getByRole('button', { name: 'Sunday' })).toHaveAttribute('aria-pressed', 'false')
-  await form.getByLabel('Not in the school holidays').check()
+  await form.getByLabel('Not on days without school').check()
   await audit(page)
   await form.getByRole('group', { name: 'Who?' }).getByRole('button', { name: 'Ari' }).click()
   await form.getByRole('button', { name: 'Add', exact: true }).click()

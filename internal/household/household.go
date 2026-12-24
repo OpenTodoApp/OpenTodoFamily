@@ -54,6 +54,7 @@ type Lists struct {
 	Stars                    string // number field of Chores, made when stars are first turned on
 	Confirm                  string // field of Chores, made when someone's stars first wait for a yes
 	Holidays                 string // field of Chores, made when a chore is first left out of the holidays
+	SchoolDay                string // field of Chores, made when a chore first goes by the days of the school
 	Rewards                  string // the section of People with the rewards, made with the first one
 	Price, Claims            string // fields of People, for rewards: how many stars, and who asked for it
 	Aisled                   bool   // the first aisles were made; from then on they are the home's own
@@ -122,7 +123,9 @@ type Household struct {
 	Rewards *Rewards `json:"rewards,omitempty"`
 	// Holidays are when school is closed, for the chores that are left out then.
 	Holidays []Away `json:"holidays,omitempty"`
-	today    string // by the server's clock
+	// SchoolDays is how the school counts its days; nil when it goes by the week.
+	SchoolDays *SchoolDays `json:"schoolDays,omitempty"`
+	today      string      // by the server's clock
 }
 
 // Outsider has an account in the workspace and is not in the home.
@@ -170,6 +173,8 @@ type Chore struct {
 	Stars int `json:"stars,omitempty"`
 	// NotInHolidays says that it is left out while school is closed.
 	NotInHolidays bool `json:"notInHolidays,omitempty"`
+	// SchoolDays are the numbers of the days of the school it goes by.
+	SchoolDays []int `json:"schoolDays,omitempty"`
 	// Turns are the people who do it one after the other. HolderID is then whose turn it is.
 	Turns []string `json:"turns,omitempty"`
 	// DoneAt is when it was last done, in milliseconds, or 0.
@@ -285,6 +290,7 @@ type source struct {
 	homes                    homesKept
 	mealiePlan               bool // the meal plan comes from Mealie
 	holidays                 []Away
+	schoolDays               *SchoolDays
 }
 
 // ErrGone says that the workspace itself is out of reach.
@@ -579,7 +585,7 @@ func (s *source) addChores(h *Household, l Lists, now time.Time) {
 		day := dayOf(&t)
 		who := text(t, l.Who)
 		if t.CompletedAt != nil {
-			if t.Skipped || now.Sub(t.CompletedAt.Time()) > recent {
+			if t.Skipped || worth(t, l) < 0 || now.Sub(t.CompletedAt.Time()) > recent {
 				continue
 			}
 			c := Completion{ChoreID: cmp.Or(t.SeriesID, t.ID), Title: t.Title, Day: cmp.Or(t.OccurrenceDate, day), At: int64(*t.CompletedAt)}
@@ -591,7 +597,7 @@ func (s *source) addChores(h *Household, l Lists, now time.Time) {
 		if l.Picture != "" {
 			c.Picture = drawingIn(text(t, l.Picture))
 		}
-		c.Stars, c.NotInHolidays = starsIn(t, l.Stars), notInHolidays(t, l)
+		c.Stars, c.NotInHolidays, c.SchoolDays = starsIn(t, l.Stars), notInHolidays(t, l), daysIn(t, l)
 		if slices.ContainsFunc(h.Areas, func(a Area) bool { return a.ID == t.SectionID }) {
 			c.AreaID = t.SectionID
 		}

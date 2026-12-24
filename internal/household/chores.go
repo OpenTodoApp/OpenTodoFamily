@@ -293,6 +293,8 @@ type ChoreInput struct {
 	Stars *int `json:"stars"`
 	// NotInHolidays leaves it out while school is closed; nil leaves it as it is.
 	NotInHolidays *bool `json:"notInHolidays"`
+	// SchoolDays are the numbers of the days of the school it goes by, or none; nil leaves them as they are.
+	SchoolDays []int `json:"schoolDays"`
 	// Steps are what it is made of, in order; nil leaves them as they are.
 	Steps []string `json:"steps"`
 }
@@ -347,6 +349,15 @@ func (m *Home) properties(ctx context.Context, by Actor, v *view, in *ChoreInput
 			word = say(v.lists.Lang).leftOut
 		}
 		p["fields"].(map[string]any)[v.lists.Holidays] = orNull(word)
+	}
+	if len(in.SchoolDays) > 0 || in.SchoolDays != nil && v.lists.SchoolDay != "" {
+		if slices.ContainsFunc(in.SchoolDays, func(n int) bool { return n < 1 || n > mostDays }) {
+			return nil, errMissing
+		}
+		if err := m.field(ctx, by, v, &v.lists.SchoolDay, v.lists.Chores, say(v.lists.Lang).schoolDay); err != nil {
+			return nil, err
+		}
+		p["fields"].(map[string]any)[v.lists.SchoolDay] = orNull(daysText(in.SchoolDays))
 	}
 	if in.Day != "" {
 		if _, err := time.Parse(time.DateOnly, in.Day); err != nil {
@@ -466,8 +477,8 @@ func (m *Home) changeChore(ctx context.Context, by Actor, choreID string, say fu
 
 // input is what a person would say to make the chore as it is.
 func (c *Chore) input() ChoreInput {
-	stars, notInHolidays := c.Stars, c.NotInHolidays
-	return ChoreInput{Title: c.Title, Day: c.Day, HolderID: c.HolderID, AreaID: c.AreaID, Repeat: c.Repeat, DoneMeans: c.DoneMeans, Picture: c.Picture, Turns: c.Turns, Stars: &stars, NotInHolidays: &notInHolidays}
+	stars, notInHolidays, schoolDays := c.Stars, c.NotInHolidays, append([]int{}, c.SchoolDays...)
+	return ChoreInput{Title: c.Title, Day: c.Day, HolderID: c.HolderID, AreaID: c.AreaID, Repeat: c.Repeat, DoneMeans: c.DoneMeans, Picture: c.Picture, Turns: c.Turns, Stars: &stars, NotInHolidays: &notInHolidays, SchoolDays: schoolDays}
 }
 
 // RemoveChore moves a chore to OpenTodo's trash.

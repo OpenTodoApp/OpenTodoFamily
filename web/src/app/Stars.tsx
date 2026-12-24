@@ -3,6 +3,8 @@
 import { ChevronRight, Gift, Star } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { inSharedOrder } from '../household/order'
+import { saysYes } from '../household/stars'
+import type { Person } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button, Sheet } from '../ui/controls'
 import { Face } from '../ui/Face'
@@ -10,6 +12,7 @@ import { useSession } from './context'
 import { starWords } from './starWords'
 
 const RewardsSheet = lazy(() => import('./Rewards'))
+const GiveStars = lazy(() => import('./GiveStars'))
 
 const row = 'flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left'
 
@@ -60,11 +63,20 @@ export function StarMark({ className = 'size-5' }: { className?: string }) {
 /** Everyone's stars, in the order of the shared screen: this week, this month, in all, and how many still wait. */
 export function StarsSheet({ onClose, onRewards }: { onClose: () => void; onRewards?: (person: string) => void }) {
   const t = starWords(useMessages().lang)
-  const { household, helper, personId } = useSession()
+  const { household, helper, personId, shared } = useSession()
+  const [giving, setGiving] = useState<Person>()
   const stars = household.stars
+  const mayGive = saysYes(household, personId, shared || !!helper) && !household.missing.includes('chores')
   // A helper's link has its own count only.
   const people = inSharedOrder(household.people).filter((p) => !helper || p.id === personId)
   const waiting = (id: string) => (stars?.waiting ?? []).reduce((n, w) => (w.personId === id ? n + w.stars : n), 0)
+  // One sheet at a time; closing it leads back here.
+  if (giving)
+    return (
+      <Suspense>
+        <GiveStars to={giving} onClose={() => setGiving(undefined)} />
+      </Suspense>
+    )
   return (
     <Sheet title={stars?.name ?? t.stars} onClose={onClose}>
       <ul className="grid gap-3">
@@ -74,6 +86,11 @@ export function StarsSheet({ onClose, onRewards }: { onClose: () => void; onRewa
               <div className="flex items-center gap-3">
                 <Face person={p} size="m" hidden />
                 <span className="min-w-0 flex-1 truncate text-lg font-semibold">{p.name}</span>
+                {mayGive && (
+                  <Button onClick={() => setGiving(p)} aria-label={t.giveTo(p.name)}>
+                    <span aria-hidden>+ −</span>
+                  </Button>
+                )}
                 {onRewards && household.rewards && (
                   <Button onClick={() => onRewards(p.id)} aria-label={t.rewardsOf(p.name)}>
                     {t.rewards}
@@ -88,6 +105,18 @@ export function StarsSheet({ onClose, onRewards }: { onClose: () => void; onRewa
                   </div>
                 ))}
               </dl>
+              {stars.taken?.some((s) => s.personId === p.id) && (
+                <ul className="flex flex-col gap-1 text-soft">
+                  {stars.taken
+                    .filter((s) => s.personId === p.id)
+                    .map((s) => (
+                      <li key={s.id} className="flex gap-3">
+                        <span className="min-w-0 flex-1 break-words">{s.title} </span>
+                        <span className="tabular-nums">−{s.stars}</span>
+                      </li>
+                    ))}
+                </ul>
+              )}
               {waiting(p.id) > 0 && <p className="text-soft">{t.waiting(waiting(p.id))}</p>}
             </li>
           ))}

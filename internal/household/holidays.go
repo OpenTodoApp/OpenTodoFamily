@@ -92,9 +92,19 @@ func (r *Repeat) outOf(all []Away, day, from string) string {
 	return day
 }
 
-// outOfHolidays moves an open chore whose day falls in the holidays to the first one after them. moved says that
+// outOfHolidays moves an open chore whose day falls in the holidays to the first one after them, and one that goes by the
+// days of the school to its next. moved says that
 // OpenTodo does not have it so yet.
 func (s *source) outOfHolidays(t opentodo.Task, l Lists, today string) (_ opentodo.Task, moved bool) {
+	if days := daysIn(t, l); t.Due != nil && s.schoolDays.has(days) {
+		day := s.schoolDays.onItsDay(s.holidays, days, t.Due.Date, today)
+		if day == t.Due.Date {
+			return t, false
+		}
+		due := *t.Due
+		due.Date, t.Due = day, &due
+		return t, true
+	}
 	if t.Due == nil || !notInHolidays(t, l) || !inHolidays(s.holidays, max(t.Due.Date, today)) {
 		return t, false
 	}
@@ -129,13 +139,25 @@ func (m *Home) SetHolidays(ctx context.Context, by Actor, all []Away) (Undo, err
 	if err != nil {
 		return nil, err
 	}
+	was, count := v.src.holidays, v.SchoolDays
+	if count != nil {
+		count = count.from(was, m.Now().Format(time.DateOnly))
+		if err := m.keepSchoolDays(ctx, count); err != nil {
+			return nil, err
+		}
+	}
 	if err := m.Store.SetHolidays(ctx, kept); err != nil {
 		return nil, err
 	}
-	was := v.src.holidays
 	var errs []error
 	for _, c := range v.Chores {
-		if day := c.backFrom(was, all, m.Now()); day != "" {
+		day := ""
+		if count.has(c.SchoolDays) {
+			day = c.afterChange(count, was, count, all, m.Now())
+		} else {
+			day = c.backFrom(was, all, m.Now())
+		}
+		if day != "" {
 			errs = append(errs, m.moveTo(ctx, by, c.ID, c.Day, day))
 		}
 	}

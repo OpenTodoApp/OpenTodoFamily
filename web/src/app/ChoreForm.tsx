@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { monthly, usualHolder, type ChoreInput } from '../household/chores'
 import { addDays } from '../household/days'
 import { firstOf, onWeekdays, weekdaysOf } from '../household/holidays'
+import { countFor, nextOf } from '../household/schooldays'
 import { pictureOf, pictures } from '../household/pictures'
 import type { Chore, Repeat } from '../household/types'
 import { useMessages } from '../i18n'
@@ -62,7 +63,10 @@ export function ChoreForm({
   const [who, setWho] = useState<string | null | undefined>(from?.holderId)
   const [day, setDay] = useState(from?.day ?? today)
   const [areaId, setAreaId] = useState(from?.areaId ?? '')
-  const [repeat, setRepeat] = useState(() => often(from?.repeat))
+  const count = household.schoolDays
+  const [repeat, setRepeat] = useState(() =>
+    countFor(count, from?.schoolDays) ? ('school' as const) : often(from?.repeat),
+  )
   const [doneMeans, setDoneMeans] = useState(chore?.doneMeans ?? '')
   /** Chosen by someone; empty for the one guessed from the title. */
   const [picture, setPicture] = useState(chore?.picture ?? '')
@@ -73,6 +77,8 @@ export function ChoreForm({
   const [stars, setStars] = useState(chore?.stars || 1)
   /** The days of the week, 0 for Sunday, for "On certain days"; the ones of school at first. */
   const [weekdays, setWeekdays] = useState(() => weekdaysOf(from?.repeat) ?? [1, 2, 3, 4, 5])
+  /** The numbered days of the school, for a home that counts them. */
+  const [schoolDays, setSchoolDays] = useState(() => from?.schoolDays ?? [1])
   const [notInHolidays, setNotInHolidays] = useState(!!chore?.notInHolidays)
   const school = schoolWords(t.lang)
   const tomorrow = addDays(today, 1)
@@ -90,14 +96,28 @@ export function ChoreForm({
   const save = (e: React.FormEvent) => {
     e.preventDefault()
     if (!title.trim()) return
-    const again = repeat === 'other' ? kept : repeat === 'days' ? onWeekdays(weekdays) : repeats[repeat]
+    const bySchool = repeat === 'school'
+    const again =
+      repeat === 'other'
+        ? kept
+        : bySchool
+          ? onWeekdays([1, 2, 3, 4, 5])
+          : repeat === 'days'
+            ? onWeekdays(weekdays)
+            : repeats[repeat]
     const input = {
       title: title.trim(),
-      day: repeat === 'days' ? firstOf(again!, day) : day,
+      day: bySchool
+        ? nextOf(count!, household.holidays ?? [], schoolDays, day)
+        : repeat === 'days'
+          ? firstOf(again!, day)
+          : day,
       holderId,
       areaId: areaId || undefined,
       repeat: again,
-      notInHolidays: !!again && notInHolidays,
+      notInHolidays: !!again && (bySchool || notInHolidays),
+      // Left as they are while the home does not count them.
+      ...(count && { schoolDays: bySchool ? schoolDays : [] }),
       doneMeans: doneMeans.trim() || undefined,
       picture: picture || undefined,
       turns,
@@ -164,7 +184,7 @@ export function ChoreForm({
           <span className={`mb-2 block ${labelClass}`}>{t.repeats}</span>
           <select
             value={repeat}
-            onChange={(e) => setRepeat(e.target.value as Often | 'days')}
+            onChange={(e) => setRepeat(e.target.value as Often | 'days' | 'school')}
             className="min-h-12 w-full rounded-xl border border-edge bg-card px-3"
           >
             {(Object.keys(repeats) as Often[]).map((value) => (
@@ -173,6 +193,7 @@ export function ChoreForm({
               </option>
             ))}
             <option value="days">{school.someDays}</option>
+            {count && <option value="school">{school.numbered}</option>}
             {every && often(kept) === 'other' && <option value="other">{every}</option>}
           </select>
         </label>
@@ -197,14 +218,37 @@ export function ChoreForm({
             ))}
           </div>
         )}
-        {repeat !== 'once' && (repeat === 'days' || notInHolidays || !!household.holidays?.length) && (
-          <CheckField
-            label={school.not}
-            hint={household.holidays?.length ? undefined : school.sayWhen}
-            on={notInHolidays}
-            set={setNotInHolidays}
-          />
+        {repeat === 'school' && (
+          <div role="group" aria-label={school.whichNumbers} className="grid grid-cols-5 gap-1.5">
+            {Array.from({ length: count!.count }, (_, i) => i + 1).map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-label={school.day(n)}
+                aria-pressed={schoolDays.includes(n)}
+                onClick={() =>
+                  setSchoolDays((now) => {
+                    const next = now.includes(n) ? now.filter((x) => x !== n) : [...now, n].sort((a, b) => a - b)
+                    return next.length ? next : now
+                  })
+                }
+                className={`${chip} justify-center px-0!`}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
         )}
+        {repeat !== 'once' &&
+          repeat !== 'school' &&
+          (repeat === 'days' || notInHolidays || !!household.holidays?.length) && (
+            <CheckField
+              label={school.not}
+              hint={household.holidays?.length ? undefined : school.sayWhen}
+              on={notInHolidays}
+              set={setNotInHolidays}
+            />
+          )}
         {household.stars && <StarsField value={stars} onChange={setStars} />}
         {repeat !== 'once' && household.people.length > 1 && (
           <div>

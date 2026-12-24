@@ -12,6 +12,7 @@ const (
 	starsNameSetting = "stars name"
 	starsWaitSetting = "stars wait for"
 	holidaysSetting  = "holidays"
+	schoolSetting    = "school days"
 	rewardsSetting   = "rewards"
 )
 
@@ -65,6 +66,14 @@ func (s *Store) Holidays(ctx context.Context) ([]byte, error) { return s.kept(ct
 // SetHolidays keeps them.
 func (s *Store) SetHolidays(ctx context.Context, holidays []byte) error {
 	return s.keep(ctx, holidaysSetting, holidays)
+}
+
+// SchoolDays are how the school counts, as given, or nil.
+func (s *Store) SchoolDays(ctx context.Context) ([]byte, error) { return s.kept(ctx, schoolSetting) }
+
+// SetSchoolDays keeps it; nil forgets it.
+func (s *Store) SetSchoolDays(ctx context.Context, days []byte) error {
+	return s.keep(ctx, schoolSetting, append([]byte{}, days...))
 }
 
 // Rewards are on when there is a first moment from which stars can be spent; turned off, it is kept with a minus, so that
