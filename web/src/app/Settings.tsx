@@ -1,11 +1,12 @@
 import { ChevronRight, Coffee, Heart } from 'lucide-react'
-import { lazy, Suspense, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { mealtimes } from '../household/sections'
 import { useMessages, type Lang } from '../i18n'
 import { Button, Chips } from '../ui/controls'
 import { CheckField } from '../ui/fields'
 import { Away } from '../ui/Away'
 import { Face } from '../ui/Face'
+import { Segmented } from '../ui/Segmented'
 import { useSay } from '../ui/Toast'
 import { Card, CardList, Row, Section } from '../ui/layout'
 import { showAtRest } from './AtRest'
@@ -178,7 +179,13 @@ function StarsSetting() {
   )
 }
 
-/** One column, the same in the demo and in a home, which fills in what only it has. */
+const onHash = (changed: () => void) => {
+  addEventListener('hashchange', changed)
+  return () => removeEventListener('hashchange', changed)
+}
+
+/** Three pages, each one column: you and this device, the home, and about. The same in the demo and in a home, which
+ * fills in what only it has. */
 export function Settings({
   lang,
   setLang,
@@ -210,7 +217,12 @@ export function Settings({
   const t = useMessages()
   const { shared, helper, person, personId, allowed, household } = useSession()
   const [look, setLook] = useState(readLook)
-  const button = 'flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-2 font-medium active:opacity-80'
+  const page = useSyncExternalStore(onHash, () => location.hash.split('/')[2])
+  const pages = {
+    it: { me: 'Io', screen: 'Schermo', home: 'La casa' },
+    de: { me: 'Ich', screen: 'Bildschirm', home: 'Zuhause' },
+    en: { me: 'Me', screen: 'This screen', home: 'The home' },
+  }[t.lang]
   const language = (
     <Group title={t.language}>
       <Chips
@@ -233,44 +245,72 @@ export function Settings({
         {signOut}
       </div>
     )
+  const now = page === 'home' || page === 'about' ? page : 'me'
   return (
     <div className="flex max-w-2xl flex-col gap-8">
-      {/* You, then this device, then the home, then about: each person finds their own things first. */}
-      {!shared && <Me email={email} />}
-      {language}
-      <Group title={t.look}>
-        <Chips
-          label={t.look}
-          value={look}
-          options={(Object.keys(t.looks) as Look[]).map((l) => ({ value: l, label: t.looks[l] }))}
-          onChange={(l) => {
-            chooseLook(l)
-            setLook(l)
-          }}
-        />
-      </Group>
-      {deviceFor}
-      {shared && household.homes && (
-        <Suspense>
-          <ScreenHome />
-        </Suspense>
+      <Segmented
+        label={t.settings}
+        current={now}
+        views={[
+          { value: 'me', href: '#/settings', text: shared ? pages.screen : pages.me },
+          { value: 'home', href: '#/settings/home', text: pages.home },
+          { value: 'about', href: '#/settings/about', text: t.about },
+        ]}
+      />
+      {now === 'me' && (
+        <>
+          {!shared && <Me email={email} />}
+          {language}
+          <Group title={t.look}>
+            <Chips
+              label={t.look}
+              value={look}
+              options={(Object.keys(t.looks) as Look[]).map((l) => ({ value: l, label: t.looks[l] }))}
+              onChange={(l) => {
+                chooseLook(l)
+                setLook(l)
+              }}
+            />
+          </Group>
+          {deviceFor}
+          {shared && household.homes && (
+            <Suspense>
+              <ScreenHome />
+            </Suspense>
+          )}
+          {shared && <Resting />}
+          {notifications}
+          {devices}
+          {signOut}
+        </>
       )}
-      {shared && <Resting />}
-      {notifications}
-      {devices}
-      {join}
-      <HomeLook />
-      <Meals />
-      {mealie}
-      <Calendars />
-      <WeekCardSetting />
-      <StarsSetting />
-      {!shared && allowed('people') && !household.missing.includes('people') && (
-        <Suspense>
-          <HomesSetting />
-        </Suspense>
+      {now === 'home' && (
+        <>
+          <HomeLook />
+          {join}
+          <Meals />
+          {mealie}
+          <Calendars />
+          <WeekCardSetting />
+          <StarsSetting />
+          {!shared && allowed('people') && !household.missing.includes('people') && (
+            <Suspense>
+              <HomesSetting />
+            </Suspense>
+          )}
+          {!shared && openTodo && <Group title="OpenTodo">{openTodo}</Group>}
+        </>
       )}
-      {!shared && openTodo && <Group title="OpenTodo">{openTodo}</Group>}
+      {now === 'about' && <About />}
+    </div>
+  )
+}
+
+function About() {
+  const t = useMessages()
+  const button = 'flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-2 font-medium active:opacity-80'
+  return (
+    <>
       <Group title={t.about}>
         <CardList>
           <li>
@@ -302,7 +342,6 @@ export function Settings({
         </div>
         <p className="px-1 text-sm text-soft">{t.thanks}</p>
       </Group>
-      {signOut}
-    </div>
+    </>
   )
 }

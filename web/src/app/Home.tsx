@@ -4,7 +4,8 @@ import type { Person } from '../household/types'
 import { useMessages } from '../i18n'
 import { Drawing } from '../ui/Drawing'
 import { Face } from '../ui/Face'
-import { CardList, quiet, Row, Section } from '../ui/layout'
+import { quiet, Section } from '../ui/layout'
+import { RoomIcon } from '../ui/RoomIcon'
 import { useSession } from './context'
 import { Gone } from './Gone'
 import { AddPerson } from './AddPerson'
@@ -18,7 +19,11 @@ const faceFrame = 'flex w-full min-w-0 flex-col items-center gap-1.5 rounded-xl 
 
 export function Home() {
   const t = useMessages()
-  const { household, person, personId, shared, allowed, store } = useSession()
+  const { household, person, personId, shared, allowed, store, today } = useSession()
+  /** Chores of the rooms that are for today. */
+  const waiting = household.chores.filter(
+    (c) => !c.finished && c.day <= today && household.areas.some((a) => a.id === c.areaId),
+  ).length
   const roleOf = (p: Person) => household.roles.find((r) => r.id === p.roleId)?.name
   const [looking, setLooking] = useState<string | null>()
   const [ordering, setOrdering] = useState(false)
@@ -94,16 +99,25 @@ export function Home() {
         <Gone list="people" />
       </div>
       <div className="flex flex-col gap-8">
-        <CardList>
-          <li>
-            <Row
-              href="#/cleaning"
-              start={<Drawing name="chore-brush-cleaning" className="size-10 shrink-0" />}
-              title={t.cleaning}
-              end={<ChevronRight aria-hidden className="size-4 shrink-0 text-soft" strokeWidth={1.75} />}
-            />
-          </li>
-        </CardList>
+        <a href="#/cleaning" className="flex flex-col gap-3 rounded-card bg-card p-4">
+          <span className="flex items-center gap-3">
+            <Drawing name="chore-brush-cleaning" className="size-12 shrink-0" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-xl leading-tight font-bold tracking-tight">{t.cleaning} </span>
+              {household.areas.length > 0 && <span className="text-soft">{t.toDo(waiting)}</span>}
+            </span>
+            <ChevronRight aria-hidden className="size-4 shrink-0 text-soft" strokeWidth={1.75} />
+          </span>
+          {household.areas.length > 0 && (
+            <span aria-hidden className="flex gap-2 overflow-hidden">
+              {household.areas.slice(0, 5).map((a) => (
+                <span key={a.id} className="grid size-13 shrink-0 place-items-center rounded-2xl bg-page">
+                  <RoomIcon name={a.name} className="size-10" />
+                </span>
+              ))}
+            </span>
+          )}
+        </a>
         <Dates />
         {!shared && (
           <a href="#/settings" className={`-mt-4 ${quiet}`}>

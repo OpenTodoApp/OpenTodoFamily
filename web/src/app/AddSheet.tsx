@@ -30,14 +30,21 @@ function drawingOf(read: Read): string {
  * One field for anything: a sentence becomes a chore, an appointment, things to buy or a meal while it is written, and
  * shows what will be added. It is read on this device, and nothing is kept before Add.
  */
-export default function AddSheet({ onClose }: { onClose: () => void }) {
+export default function AddSheet({
+  start,
+  onClose,
+}: {
+  /** What it is taken for until someone says otherwise: on Shopping, things to buy. */
+  start?: Kind
+  onClose: () => void
+}) {
   const m = useMessages()
   const t = { ...m, ...addWords(m.lang) }
   const say = useSay()
   const { act, allowed, household, person, personId, shared, today } = useSession()
   const kinds = useMayAdd()
   const [text, setText] = useState('')
-  const [kind, setKind] = useState<Kind>()
+  const [kind, setKind] = useState(start)
   const [details, setDetails] = useState(false)
   const [now] = useState(() => new Date().toTimeString().slice(0, 5))
   const read = readSentence(
@@ -149,6 +156,7 @@ export default function AddSheet({ onClose }: { onClose: () => void }) {
                   type="button"
                   onClick={(e) => {
                     setText(example)
+                    setKind(k as Kind)
                     e.currentTarget.form?.querySelector('textarea')?.focus()
                   }}
                   className="flex min-h-13 w-full items-center gap-3 rounded-card bg-card px-4 py-2 text-left"

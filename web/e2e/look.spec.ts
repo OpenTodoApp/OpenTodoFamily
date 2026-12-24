@@ -18,7 +18,7 @@ test.describe('The look of the home', () => {
   for (const colorScheme of ['light', 'dark'] as const)
     test(`every colour can be chosen and is there at once next time: ${colorScheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
-      await open(page, 'settings')
+      await open(page, 'settings/home')
       const choices = home(page).getByRole('group', { name: 'Colour' }).getByRole('button')
       await expect(choices).toHaveCount(10)
       const plain = await colourOf(page)
@@ -36,7 +36,7 @@ test.describe('The look of the home', () => {
       await open(page, 'today')
       expect(await colourOf(page)).toBe(sky)
       await audit(page)
-      await open(page, 'settings')
+      await open(page, 'settings/home')
       await home(page).getByRole('button', { name: 'Green' }).click()
       expect(await colourOf(page)).toBe(plain)
       await page.getByRole('button', { name: 'Undo' }).click()
@@ -47,7 +47,7 @@ test.describe('The look of the home', () => {
     test(`a picture is behind the titles and fills the tablet at rest: ${colorScheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
       await page.setViewportSize({ width: 390, height: 844 })
-      await open(page, 'settings')
+      await open(page, 'settings/home')
       const chooser = page.waitForEvent('filechooser')
       await home(page).getByRole('button', { name: 'Choose a picture' }).click()
       await (await chooser).setFiles('e2e/files/evening.jpg')
@@ -71,7 +71,7 @@ test.describe('The look of the home', () => {
       await expect(rest.locator('img').first()).toBeVisible()
       await audit(page)
       await page.mouse.click(300, 300)
-      await open(page, 'settings')
+      await open(page, 'settings/home')
       await home(page).getByRole('button', { name: 'Remove' }).click()
       await expect(behind(page)).toHaveCount(0)
       await page.getByRole('button', { name: 'Undo' }).click()
@@ -79,13 +79,13 @@ test.describe('The look of the home', () => {
     })
 
   test('is not for someone whose role may not change people', async ({ page }) => {
-    await open(page, 'settings', '&shared=0&as=luce')
-    await expect(page.getByRole('heading', { name: 'Light or dark' })).toBeVisible()
+    await open(page, 'settings/home', '&shared=0&as=luce')
+    await expect(page.getByRole('link', { name: 'The home', exact: true })).toBeVisible()
     await expect(home(page)).toHaveCount(0)
   })
 
   test('a file that is no picture changes nothing', async ({ page }) => {
-    await open(page, 'settings')
+    await open(page, 'settings/home')
     await home(page)
       .locator('input[type=file]')
       .setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('no') })

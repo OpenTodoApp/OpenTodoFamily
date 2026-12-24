@@ -10,6 +10,11 @@ import { useSession } from './context'
 
 const DateSheet = lazy(() => import('./DateSheet'))
 
+/** From here on the days are not counted: the date says it. */
+const far = 60
+/** How many Home shows at first. */
+const few = 3
+
 /** What a date is called: a birthday only has a name. */
 export const useDateName = () => {
   const t = useMessages()
@@ -38,7 +43,12 @@ function Row({
       start={<Drawing name={`event-${date.birthday ? 'cake' : eventOf(date.name)}`} className="size-10 shrink-0" />}
       title={name(date)}
       detail={below.filter(Boolean).join(' · ')}
-      end={!bare && <span className="shrink-0 font-display font-bold">{left === 0 ? t.today : t.inDays(left)}</span>}
+      end={
+        !bare &&
+        !(full && left > far) && (
+          <span className="shrink-0 font-display font-bold">{left === 0 ? t.today : t.inDays(left)}</span>
+        )
+      }
     />
   )
 }
@@ -96,7 +106,9 @@ export function Dates() {
   const t = useMessages()
   const { household, store, today } = useSession()
   const [open, setOpen] = useState<string | null>()
+  const [every, setEvery] = useState(false)
   const all = coming(household, today)
+  const shown = every || all.length <= few + 1 ? all : all.slice(0, few)
   const opened = household.dates.find((d) => d.id === (open && store.idNow(open)))
   if (household.missing.includes('people')) return null
   return (
@@ -112,7 +124,7 @@ export function Dates() {
     >
       {all.length > 0 ? (
         <CardList>
-          {all.map((c) => (
+          {shown.map((c) => (
             <li key={c.date.id}>
               <Row coming={c} onOpen={() => setOpen(c.date.id)} full />
             </li>
@@ -120,6 +132,11 @@ export function Dates() {
         </CardList>
       ) : (
         <Empty action={<Button onClick={() => setOpen(null)}>{t.newDate}</Button>}>{t.datesHow}</Empty>
+      )}
+      {shown.length < all.length && (
+        <SectionAction onClick={() => setEvery(true)} className="my-0 -ml-2 self-start">
+          {t.showAll(all.length)}
+        </SectionAction>
       )}
       {(opened || open === null) && (
         <Suspense>

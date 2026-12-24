@@ -7,6 +7,7 @@ const words = (lang: Lang) => {
     return {
       choresLeft: (n: number) => `noch ${n}`,
       allDoneToday: 'Heute alles erledigt',
+      allDone: 'Alles erledigt',
       oneAtATimeOf: (name: string) => `${name}: eins nach dem anderen`,
       allDoneName: (name: string) => `Alles erledigt, ${name}`,
       backSoon: 'In ein paar Sekunden zurück zu allen',
@@ -22,6 +23,7 @@ const words = (lang: Lang) => {
     ? {
         choresLeft: (n: number) => `${n} da fare`,
         allDoneToday: 'Hanno finito per oggi',
+        allDone: 'Fatto tutto',
         oneAtATimeOf: (name: string) => `${name}: una alla volta`,
         allDoneName: (name: string) => `Fatto tutto, ${name}`,
         backSoon: 'Tra pochi secondi si torna a tutti',
@@ -35,6 +37,7 @@ const words = (lang: Lang) => {
     : {
         choresLeft: (n: number) => `${n} left`,
         allDoneToday: 'All done today',
+        allDone: 'All done',
         oneAtATimeOf: (name: string) => `${name}: one at a time`,
         allDoneName: (name: string) => `All done, ${name}`,
         backSoon: 'Back to everyone in a few seconds',
