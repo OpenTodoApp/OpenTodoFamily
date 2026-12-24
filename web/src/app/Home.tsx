@@ -32,7 +32,7 @@ export function Home() {
     <div className={`flex flex-col gap-8 ${shared ? '' : 'lg:grid lg:grid-cols-2 lg:items-start lg:gap-10'}`}>
       <div className="flex flex-col gap-8">
         <Section title={t.people}>
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-x-2 gap-y-4">
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] wide:grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-x-2 gap-y-4">
             {household.people.map((p) => (
               <li key={p.id}>
                 {!p.account || (!shared && (p.id === personId || allowed('people'))) ? (
