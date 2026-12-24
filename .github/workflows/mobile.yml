@@ -279,7 +279,12 @@ jobs:
           version=${RELEASE#v}
           IFS=. read -r a b c <<< "$version"
           build=$((a * 10000 + b * 100 + c))
-          echo "$ASC_KEY" | base64 -d > "$RUNNER_TEMP/key.p8"
+          # The key as Apple gives it (-----BEGIN PRIVATE KEY-----, as OpenTodo keeps it) or in base64, wrapped or not.
+          if grep -q 'BEGIN PRIVATE KEY' <<< "$ASC_KEY"; then
+            printf '%s\n' "$ASC_KEY" > "$RUNNER_TEMP/key.p8"
+          else
+            tr -d ' \r\n' <<< "$ASC_KEY" | base64 -d > "$RUNNER_TEMP/key.p8"
+          fi
           auth=(-allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER")
           xcodebuild -project Family.xcodeproj -scheme Family -configuration Release -destination generic/platform=iOS \
             -archivePath build/Family.xcarchive DEVELOPMENT_TEAM="$TEAM" FAMILY_VERSION="$version" CURRENT_PROJECT_VERSION="$build" \
