@@ -1403,7 +1403,7 @@ test('a link for Nonna, who has no account: she takes a chore, and the link is s
   await audit(nonna)
 
   await aris.getByRole('link', { name: 'Today' }).click()
-  await group(aris, 'Everyone else').getByRole('button', { name: 'Nonna' }).click({ timeout: 15_000 })
+  // The only other one with something to do: the list is open already.
   await expect(aris.getByRole('list', { name: 'Nonna' })).toContainText('Water the plants', { timeout: 15_000 })
   await aris.getByRole('link', { name: 'Home' }).click()
   await aris.getByRole('button', { name: /Nonna$/ }).click()

@@ -20,7 +20,7 @@ async function enter(page: Page, shared = false) {
   await page.waitForFunction(() => !!navigator.serviceWorker.controller)
 }
 const openSettings = async (page: Page) => {
-  await page.getByRole('link', { name: 'Home' }).click()
+  await page.getByRole('link', { name: 'Home', exact: true }).click()
   await page.getByRole('link', { name: 'Settings', exact: true }).click()
 }
 const shown = (page: Page) =>
