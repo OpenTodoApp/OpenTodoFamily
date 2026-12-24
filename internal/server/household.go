@@ -166,10 +166,13 @@ type action struct {
 	Home *string `json:"home"`
 	// Holidays are when school is closed.
 	Holidays []household.Away `json:"holidays"`
+	// Count is how many days the school counts, or 0, and Number which one today is.
+	Count  int `json:"count"`
+	Number int `json:"number"`
 	// Waiting are days done that wait for a yes, and WaitFor the people whose stars do.
 	Waiting []string `json:"waiting"`
 	WaitFor []string `json:"waitFor"`
-	// Reward is the id of one, or of someone's wish for one; Stars is its price.
+	// Reward is the id of one, or of someone's wish for one; Stars is its price, or how many are given by hand.
 	Reward string `json:"reward"`
 	Stars  int    `json:"stars"`
 	// Appointment is the id of one, and Plan what it says.
@@ -271,6 +274,10 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 		return h.AnswerReward(ctx, by, a.Reward, a.On)
 	case "setHolidays":
 		return h.SetHolidays(ctx, by, a.Holidays)
+	case "setSchoolDays":
+		return h.SetSchoolDays(ctx, by, a.Count, a.Number)
+	case "giveStars":
+		return h.GiveStars(ctx, by, a.ID, person, a.Stars, a.Name)
 	case "setHomes":
 		return h.SetHomes(ctx, by, a.Homes)
 	case "setStay":

@@ -147,6 +147,8 @@ export interface ChoreInput {
   stars?: number
   /** Left out, it stays as it is. */
   notInHolidays?: boolean
+  /** Left out, they stay as they are. */
+  schoolDays?: number[]
 }
 
 /** What a person would say to leave a chore as it is. Its steps stay when nothing is said of them. */
@@ -180,6 +182,7 @@ export function changeChore(h: Household, choreId: string, input: ChoreInput, to
   const { doneAt, ride } = before
   const stars = input.stars ?? before.stars
   const notInHolidays = input.notInHolidays ?? before.notInHolidays
+  const schoolDays = input.schoolDays ?? before.schoolDays
   return change(
     h,
     before,
@@ -188,6 +191,7 @@ export function changeChore(h: Household, choreId: string, input: ChoreInput, to
       withTurns({
         ...input,
         notInHolidays: notInHolidays || undefined,
+        schoolDays: schoolDays?.length ? schoolDays : undefined,
         id: choreId,
         title,
         stars: stars || undefined,

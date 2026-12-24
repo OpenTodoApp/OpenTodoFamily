@@ -80,7 +80,8 @@ I turni usano quelli di OpenTodo tra persone con account. Tra persone senza acco
 - **Personali** (change `chore-points`, deciso il 21 dicembre): una casa le accende in Impostazioni. Ogni faccenda vale
   da 1 a 10 stelle (1 se nessuno lo dice), e le stelle vanno a chi la fa. Ognuno vede le sue e quelle degli altri:
   questa settimana, questo mese, in tutto, nell'ordine della casa. Ovunque: telefono, computer, tablet di casa, app.
-- Il valore si decide prima. Non si tolgono per punizione. Nessuna classifica e nessun importo nell'app: una paghetta
+- Il valore si decide prima. Dal 24 dicembre (change `stars-by-hand`) una persona può anche darle a mano, per qualcosa
+  fuori dalla lista, o toglierne se il conto è sbagliato, dicendo perché. L'app da sola non ne toglie mai. Nessuna classifica e nessun importo nell'app: una paghetta
   resta fuori da Family.
 - **Premi, spenti all'inizio** (change `rewards`, deciso il 24 dicembre): il listino della casa, con un prezzo in stelle;
   si chiede, qualcun altro dice di sì, le stelle si scalano. Le stelle di chi si sceglie possono aspettare un sì (change

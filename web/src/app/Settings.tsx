@@ -19,7 +19,7 @@ import { SectionsSheet } from './sections'
 import { chooseStaysOn, readStaysOn } from './staysOn'
 
 const StarsSetting = lazy(() => import('./StarsSetting'))
-const HolidaysSetting = lazy(() => import('./StarsSetting').then((m) => ({ default: m.HolidaysSetting })))
+const SchoolSetting = lazy(() => import('./SchoolSetting'))
 const ScreenHome = lazy(() => import('./homes').then((m) => ({ default: m.ScreenHome })))
 const HomesSetting = lazy(() => import('./homes').then((m) => ({ default: m.HomesSetting })))
 
@@ -276,7 +276,7 @@ export function Settings({
           <WeekCardSetting />
           <Suspense>
             <StarsSetting />
-            <HolidaysSetting />
+            <SchoolSetting />
           </Suspense>
           {!shared && allowed('people') && !household.missing.includes('people') && (
             <Suspense>

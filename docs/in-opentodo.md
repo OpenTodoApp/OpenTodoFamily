@@ -45,6 +45,9 @@ made the first time someone turns them on. A chore without a value, or with anyt
 worth 1. When a day of a chore is done, OpenTodo keeps it as a finished task with the value of then, so changing the value
 later does not change what was done.
 
+Stars given by hand are a finished chore too, named after what they were for. Stars taken back are one with a number below
+zero, from -1 to -10. Nobody's count goes below zero.
+
 Nobody's stars are stored: the app adds them up from the finished chores each time it reads the home. A finished chore
 counts for the name in **Who**, else for the account that completed it; for nobody when neither is someone of the home.
 "This week" starts on Monday and "this month" on the first, by the server's clock. Deleting finished chores in OpenTodo,
@@ -64,11 +67,15 @@ The name the home gives to stars, whose wait, and since when there are rewards a
 To show stars elsewhere, such as on a Home Assistant dashboard, read the finished tasks of Chores through OpenTodo's API
 and add them up the same way.
 
-## Certain days, and the school holidays
+## Certain days, and days without school
 
-A chore on certain days repeats in OpenTodo's own words, such as `every weekday` or `every monday, thursday`. One that is not
-for the school holidays says `left out` in its field **Holidays**; the server moves it to its first day after them. When they
+A chore on certain days repeats in OpenTodo's own words, such as `every weekday` or `every monday, thursday`. One that skips
+the days without school says `left out` in its field **Holidays**; the server moves it to its first day after them. When they
 are is a setting of Family.
+
+One that goes by a school's numbered days has them in its field **School day**, such as `1, 3`, and repeats `every weekday`. The
+server moves it to the next of its days, also after someone ticks it in OpenTodo. How many days the school counts, and which
+one today is, are settings of Family.
 
 ## Turns and being away
 

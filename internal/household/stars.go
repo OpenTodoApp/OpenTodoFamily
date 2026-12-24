@@ -25,6 +25,8 @@ type Stars struct {
 	// WaitFor are the people whose stars wait for someone's yes, and Waiting the days done that still do.
 	WaitFor []string  `json:"waitFor,omitempty"`
 	Waiting []Waiting `json:"waiting,omitempty"`
+	// Taken are the stars taken back by hand since the first of this month.
+	Taken []Taken `json:"taken,omitempty"`
 }
 
 // maxStars is the most a chore can be worth.
@@ -34,7 +36,9 @@ const maxStars = 10
 func starsIn(t opentodo.Task, field string) int { return numberIn(t, field, maxStars) }
 
 // numberIn reads a whole number from 1 to most, or 0 for anything else.
-func numberIn(t opentodo.Task, field string, most float64) int {
+func numberIn(t opentodo.Task, field string, most float64) int { return numberFrom(t, field, 1, most) }
+
+func numberFrom(t opentodo.Task, field string, least, most float64) int {
 	if field == "" {
 		return 0
 	}
@@ -45,7 +49,7 @@ func numberIn(t opentodo.Task, field string, most float64) int {
 	case string:
 		n, _ = strconv.ParseFloat(v, 64)
 	}
-	if n != math.Trunc(n) || n < 1 || n > most {
+	if n != math.Trunc(n) || n < least || n > most {
 		return 0
 	}
 	return int(n)
@@ -82,7 +86,7 @@ func (s *source) stars(h *Household, l Lists, now time.Time) *Stars {
 		if by == nil {
 			continue
 		}
-		n := max(1, starsIn(t, l.Stars))
+		n := worth(t, l)
 		if text(t, l.Confirm) != "" {
 			st.Waiting = append(st.Waiting, Waiting{t.ID, cmp.Or(t.SeriesID, t.ID), t.Title, cmp.Or(t.OccurrenceDate, dayOf(&t)), *by, int64(*t.CompletedAt), n})
 			continue
@@ -90,12 +94,21 @@ func (s *source) stars(h *Household, l Lists, now time.Time) *Stars {
 		at := t.CompletedAt.Time()
 		st.Total[*by] += n
 		if !at.Before(first) {
+			if n < 0 {
+				st.Taken = append(st.Taken, Taken{t.ID, t.Title, *by, int64(*t.CompletedAt), -n})
+			}
 			st.Month[*by] += n
 		}
 		if !at.Before(monday) {
 			st.Week[*by] += n
 		}
 	}
+	for _, counts := range []map[string]int{st.Week, st.Month, st.Total} {
+		for id, n := range counts {
+			counts[id] = max(0, n) // what is taken back may have been earned before
+		}
+	}
+	slices.SortStableFunc(st.Taken, func(a, b Taken) int { return cmp.Compare(b.At, a.At) })
 	slices.SortStableFunc(st.Waiting, func(a, b Waiting) int { return cmp.Compare(a.At, b.At) })
 	return st
 }
@@ -105,7 +118,7 @@ func (st *Stars) only(personID string) *Stars {
 	one := func(all map[string]int) map[string]int { return map[string]int{personID: all[personID]} }
 	waiting := slices.DeleteFunc(slices.Clone(st.Waiting), func(w Waiting) bool { return w.PersonID != personID })
 	waitFor := slices.DeleteFunc(slices.Clone(st.WaitFor), func(id string) bool { return id != personID })
-	return &Stars{one(st.Week), one(st.Month), one(st.Total), st.Name, waitFor, waiting}
+	return &Stars{one(st.Week), one(st.Month), one(st.Total), st.Name, waitFor, waiting, takenFrom(st.Taken, personID)}
 }
 
 // SetStars turns each person's stars on or off for the whole home. Turned on the first time, the chores get the field

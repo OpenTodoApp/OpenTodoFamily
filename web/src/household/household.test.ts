@@ -8,6 +8,7 @@ import {
   changeRecipe,
   addRecipe,
   mealOn,
+  mealAt,
   mealsOf,
   findRecipes,
   removeMeal,
@@ -595,6 +596,22 @@ describe('meals', () => {
     ])
     expect(gone.undo(gone.household)).toEqual(h)
     expect(mealsOf({ ...h, mealtimes: [], meals: [] }, today)).toEqual([{ id: '', name: '', meal: undefined }])
+  })
+
+  it('say what an appointment that is one of them has', () => {
+    const meals = [
+      { day: today, mealtimeId: 'dinner', dish: 'Lasagne', cookId: null },
+      { day: today, mealtimeId: 'lunch', dish: 'Soup', cookId: null },
+    ]
+    const planned = home({ meals })
+    const at = (title: string, h = planned) => mealAt(h, title, today)?.dish
+    expect(
+      ['Dinner', 'DINNER 🍝', 'Family dinner', 'Cena in famiglia', 'Supper', 'Abendessen'].map((t) => at(t)),
+    ).toEqual(Array(6).fill('Lasagne'))
+    expect(at('Lunch')).toBe('Soup')
+    expect(['Breakfast', 'Dinner with Noor', 'Dentist', '', '🍝'].map((t) => at(t))).toEqual(Array(5).fill(undefined))
+    const alone = { ...planned, mealtimes: [], meals: [{ ...meals[0], mealtimeId: '' }] }
+    expect([at('Dinner', alone), at('Lunch', alone)]).toEqual(['Lasagne', undefined])
   })
 
   it('suggests for breakfast what was breakfast', () => {

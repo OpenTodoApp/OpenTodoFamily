@@ -69,10 +69,10 @@ func (s *source) load(h *Household, l Lists, now time.Time) *Load {
 		if t.ParentID != "" || t.SectionID == l.Holders {
 			continue
 		}
-		if added(t) && isArea(t.SectionID) {
+		if worth(t, l) > 0 && added(t) && isArea(t.SectionID) {
 			week.Rooms[t.SectionID]++
 		}
-		if t.CompletedAt == nil || t.Skipped || t.DeletedAt != nil {
+		if t.CompletedAt == nil || t.Skipped || t.DeletedAt != nil || worth(t, l) < 0 {
 			continue
 		}
 		by := h.holder(t.CompletedBy, text(t, l.Who))

@@ -1471,7 +1471,8 @@ test('a reward, from the home’s list to a yes, and a chore of school days', as
   // Every day of the coming three weeks is a holiday: the chore waits for the first of its days after them.
   const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
   await ari.goto(`${home.url}/#/settings/home`)
-  await group(ari, 'School holidays').getByRole('button').click()
+  await group(ari, 'Days without school').getByRole('button').first().click()
+  await ari.getByRole('button', { name: 'Several days' }).click()
   await ari.getByLabel('From').fill(day(0))
   await ari.getByLabel('To', { exact: true }).fill(day(20))
   await ari.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click()
@@ -1483,7 +1484,7 @@ test('a reward, from the home’s list to a yes, and a chore of school days', as
   await ari.getByRole('group', { name: 'What is it?' }).getByRole('button', { name: 'Chore' }).click()
   await ari.getByRole('button', { name: 'Details' }).click()
   await ari.getByLabel('Again').selectOption('days')
-  await ari.getByLabel('Not in the school holidays').check()
+  await ari.getByLabel('Not on days without school').check()
   await ari.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click()
   await expect
     .poll(async () => {
@@ -1492,4 +1493,55 @@ test('a reward, from the home’s list to a yes, and a chore of school days', as
       return bag && { rule: bag.repeat.rule, after: bag.day > day(20) && bag.day <= day(24) }
     })
     .toEqual({ rule: 'every weekday', after: true })
+
+  // By number: with the holidays gone, today or the next school day is Day 2, and Day 2 is on it.
+  const read = async () => (await (await ari.request.get(`${home.url}/api/household`)).json()) as Home
+  type Home = { chores: { title: string; day: string }[]; stars: { total: Record<string, number>; taken?: unknown[] } }
+  await ari.goto(`${home.url}/#/settings/home`)
+  await group(ari, 'Days without school').getByRole('button').first().click()
+  await ari
+    .getByRole('dialog')
+    .getByRole('button', { name: /^Remove/ })
+    .click()
+  await ari.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+  await group(ari, 'Days without school').getByRole('button').last().click()
+  await ari.getByLabel('Numbered school days').check()
+  await ari.getByRole('dialog').getByRole('button', { name: 'Day 2' }).click()
+  await ari.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+  await ari.goto(`${home.url}/#/today`)
+  await ari.getByRole('button', { name: 'Add something' }).click()
+  await ari.getByLabel('What?').fill('Library books')
+  await ari.getByRole('group', { name: 'What is it?' }).getByRole('button', { name: 'Chore' }).click()
+  await ari.getByRole('button', { name: 'Details' }).click()
+  await ari.getByLabel('Again').selectOption('school')
+  await ari.getByRole('dialog').getByRole('button', { name: 'Day 2' }).click()
+  await ari.getByRole('dialog').getByRole('button', { name: 'Day 1' }).click()
+  await ari.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click()
+  const weekend = [0, 6].includes(new Date().getDay())
+  await expect
+    .poll(async () => (await read()).chores.find((c) => c.title === 'Library books')?.day)
+    .toBe(day(weekend ? (new Date().getDay() === 6 ? 2 : 1) : 0))
+
+  // Stars by hand: two for something on no list, and one back.
+  const before = Object.values((await read()).stars.total).reduce((a, b) => a + b, 0)
+  await ari
+    .getByRole('button', { name: /^Tokens/ })
+    .first()
+    .click()
+  const stars = ari.getByRole('dialog')
+  await stars.getByRole('button', { name: 'Give or take back: Sam' }).click()
+  await stars.getByRole('button', { name: 'More stars' }).click()
+  await stars.getByLabel('What for').fill('Emptied the dishwasher')
+  await stars.getByRole('button', { name: 'Give' }).click()
+  await stars.getByRole('button', { name: 'Give or take back: Sam' }).click()
+  await stars.getByRole('button', { name: 'Take back' }).click()
+  await stars.getByLabel('Why').fill('It was one')
+  await stars.getByRole('button', { name: 'Take back' }).last().click()
+  await expect(stars.getByText('It was one')).toBeVisible()
+  await expect
+    .poll(async () => {
+      const { stars } = await read()
+      return [Object.values(stars.total).reduce((a, b) => a + b, 0) - before, stars.taken?.length]
+    })
+    .toEqual([1, 1])
 })
