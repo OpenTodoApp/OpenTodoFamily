@@ -110,3 +110,14 @@ test('Home is a house whose rooms open, and the others show what they have in To
   await bo.click()
   await expect(page.getByText('Set the table')).toHaveCount(0)
 })
+
+test('with motion, one place fades into the next', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/?sample=generations&lang=en&shared=0')
+  for (const name of ['Calendar', 'Lists', 'Meals', 'Home']) {
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
+  }
+  await page.goBack()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Meals')
+})
