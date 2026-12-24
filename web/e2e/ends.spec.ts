@@ -66,6 +66,7 @@ test.describe('A list is used again', () => {
 
 test.describe('A good end', () => {
   test('the circle fills before the row goes, and a double tap does one', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
     await open(page, 'sample=generations')
     const tick = page.getByRole('button', { name: 'Done: Hang the washing' })
     await tick.evaluate((button) => {

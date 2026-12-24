@@ -7,7 +7,7 @@ import { addDays, addMonth, daysBetween, mondayOf } from '../household/days'
 import { inSharedOrder } from '../household/order'
 import { bagOf } from '../household/bags'
 import { whose } from '../household/chores'
-import { mealsOf } from '../household/meals'
+import { mealAt, mealsOf } from '../household/meals'
 import { pictureOf } from '../household/pictures'
 import { rideOf, ways } from '../household/rides'
 import type { CalendarEvent, Day, Household, Person } from '../household/types'
@@ -153,6 +153,7 @@ export default function Calendar({ at }: { at?: string }) {
     const rides = ridesOf(e, on)
     const bag = bagOf(household, e.event.id)?.steps
     const names = owners.map((p) => p.name).join(', ')
+    const meal = mealAt(home, e.event.title, on)
     const opens = mayOpen(e)
     const inside = (
       <>
@@ -164,6 +165,7 @@ export default function Calendar({ at }: { at?: string }) {
           <span className="leading-snug font-semibold break-words hyphens-auto wide:leading-tight">
             {e.event.title}{' '}
           </span>
+          {meal && <span className="text-sm break-words">{meal.dish} </span>}
           <span className="text-sm break-words empty:hidden">{[names, e.event.place].filter(Boolean).join(' · ')}</span>
           {bag && <span className="line-clamp-3 text-sm break-words">{t.bring(bag.map((s) => s.title))} </span>}
           {rides.length > 0 && (

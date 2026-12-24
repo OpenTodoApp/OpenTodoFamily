@@ -118,6 +118,8 @@ export interface Chore {
   stars?: number
   /** Left out while school is closed: it waits for the first of its days after the holidays. */
   notInHolidays?: boolean
+  /** The numbers of the days of the school it goes by. */
+  schoolDays?: number[]
 }
 
 /** What each person's chores were worth: since Monday, since the first of the month, and in all. Never a ranking. */
@@ -131,6 +133,24 @@ export interface Stars {
   waitFor?: string[]
   /** Days done whose stars still wait, the oldest first. */
   waiting?: WaitingStars[]
+  /** Those taken back by hand this month, the latest first. */
+  taken?: TakenStars[]
+}
+
+/** Stars that someone took back from a person; the title says why. */
+export interface TakenStars {
+  id: string
+  title: string
+  personId: string
+  at: number
+  stars: number
+}
+
+/** How a school counts its days: `count` of them, over and over. The first school day from `from` on is number `day`. */
+export interface SchoolDays {
+  count: number
+  from: Day
+  day: number
 }
 
 /** A day of a chore that is done, and whose stars wait for a yes. */
@@ -362,6 +382,8 @@ export interface Household {
   rewards?: Rewards
   /** When school is closed, both days included, in their order. */
   holidays?: Away[]
+  /** How the school counts its days; missing when it goes by the week (OpenSpec change school-day-rotation). */
+  schoolDays?: SchoolDays
 }
 
 /** Counts by person, never shown as numbers: they choose whom a free chore is offered to, and draw the week. */

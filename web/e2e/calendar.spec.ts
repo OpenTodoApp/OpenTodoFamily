@@ -108,3 +108,24 @@ for (const [kind, width, height, shared] of [
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
       }
     })
+
+test('an appointment that is a meal says what there is to eat', async ({ page }) => {
+  await open(page, 'sample=generations')
+  const add = async (title: string, time: string) => {
+    await page.getByRole('button', { name: 'New appointment', exact: true }).last().click()
+    await sheet(page).getByLabel('What?').fill(title)
+    await sheet(page).getByLabel('Time').fill(time)
+    await sheet(page).getByRole('button', { name: 'Add' }).click()
+  }
+  await add('Family dinner', '18:30')
+  await add('Dinner with Noor', '21:00')
+  const dish = 'Baked pasta'
+  await expect(entry(page, /Family dinner/).first()).toContainText(dish)
+  await expect(entry(page, /Dinner with Noor/).first()).not.toContainText(dish)
+  // On the kitchen tablet the whole day opens above the columns.
+  await page.setViewportSize({ width: 1180, height: 820 })
+  await page.goto('/?lang=en&sample=generations&shared=1#/today')
+  const day = page.getByRole('region', { name: 'The day' })
+  await day.getByRole('button', { expanded: false }).click()
+  await expect(day.getByRole('button', { name: /Family dinner/ })).toContainText(dish)
+})

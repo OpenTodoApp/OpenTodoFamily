@@ -102,6 +102,8 @@ export function YoursCard({ rows, end }: { rows: Rows; end?: ReactNode }) {
   const { household, personId, person, today } = useSession()
   const me = person(personId)
   const day = dayFor(household, personId, today)
+  // One for all the tiles: with no motion the next one is under the finger at once.
+  const oneTap = useOneTap()
   const left = day.mine.length
   if (!me || (!left && !day.done.some((c) => c.personId === personId))) return null
   const colours = { background: `var(--${me.hue}-full)`, color: `var(--on-${me.hue}-full)` }
@@ -122,7 +124,7 @@ export function YoursCard({ rows, end }: { rows: Rows; end?: ReactNode }) {
       </div>
       <ul className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2.5">
         {day.mine.map((c) => (
-          <Tile key={c.id} chore={c} rows={rows} colours={colours} />
+          <Tile key={c.id} chore={c} rows={rows} colours={colours} oneTap={oneTap} />
         ))}
       </ul>
     </section>
@@ -130,11 +132,20 @@ export function YoursCard({ rows, end }: { rows: Rows; end?: ReactNode }) {
 }
 
 /** One of mine. The upper half, with the drawing and an empty ring, ticks it; the title opens it. */
-function Tile({ chore, rows, colours }: { chore: Chore; rows: Rows; colours: CSSProperties }) {
+function Tile({
+  chore,
+  rows,
+  colours,
+  oneTap,
+}: {
+  chore: Chore
+  rows: Rows
+  colours: CSSProperties
+  oneTap: ReturnType<typeof useOneTap>
+}) {
   const t = useMessages()
   const { household } = useSession()
   const below = useBelow()(chore)
-  const oneTap = useOneTap()
   const [done, finish] = useFinish(() => rows.tick(chore))
   const room = household.areas.find((a) => a.id === chore.areaId)?.name
   return (

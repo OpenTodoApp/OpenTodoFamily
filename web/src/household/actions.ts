@@ -21,7 +21,7 @@ import { addList, addToList, removeItem, removeList, renameList, shareList, tick
 import { addPerson, admit, changePerson, orderPeople, removePerson, type PersonInput } from './people'
 import { setRides, type RideInput } from './rides'
 import { addRooms, type Room } from './rooms'
-import { setHolidays } from './holidays'
+import { setHolidays, setSchoolDays } from './holidays'
 import { setHomes, setStay } from './homes'
 import { setLook, type LookInput } from './home'
 import { addRole, changeRole, giveRole, removeRole, type RoleInput } from './roles'
@@ -37,6 +37,7 @@ import {
   putReward,
   removeReward,
   setRewards,
+  giveStars,
   setStarsWait,
   type RewardInput,
 } from './stars'
@@ -84,6 +85,10 @@ type Doing =
   | { type: 'answerReward'; reward: string; on: boolean }
   /** When school is closed. */
   | { type: 'setHolidays'; holidays: Away[] }
+  /** How many days the school counts, 0 when it goes by the week, and which one today is, or the next school day. */
+  | { type: 'setSchoolDays'; count: number; number: number }
+  /** For something that was on no list, or taken back when below zero; `name` says what for. */
+  | { type: 'giveStars'; person: string; stars: number; name: string }
   /** Asks whoever holds an area to give it to me. */
   | { type: 'offer'; area: string }
   /** Puts a room in turns week by week, whose week it is first; fewer than two take it out of turns. */
@@ -223,6 +228,10 @@ export function apply(h: Household, a: Action, { me, now, shared = false }: By):
       return a.on ? grantReward(h, a.reward, now) : dropReward(h, a.reward)
     case 'setHolidays':
       return setHolidays(h, a.holidays, dayOf(new Date(now)))
+    case 'setSchoolDays':
+      return setSchoolDays(h, a.count, a.number, dayOf(new Date(now)))
+    case 'giveStars':
+      return giveStars(h, a.id, a, now)
     case 'offer':
       return offerArea(h, a.area, me)
     case 'takeBack':
