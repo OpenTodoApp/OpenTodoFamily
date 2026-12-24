@@ -1505,7 +1505,7 @@ test('a reward, from the home’s list to a yes, and a chore of school days', as
     .click()
   await ari.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
   await group(ari, 'Days without school').getByRole('button').last().click()
-  await ari.getByLabel('Numbered school days').check()
+  await ari.getByRole('checkbox', { name: /^Numbered school days/ }).check()
   await ari.getByRole('dialog').getByRole('button', { name: 'Day 2' }).click()
   await ari.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
   await ari.goto(`${home.url}/#/today`)

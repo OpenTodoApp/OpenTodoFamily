@@ -122,6 +122,10 @@ test('an appointment that is a meal says what there is to eat', async ({ page })
   const dish = 'Baked pasta'
   await expect(entry(page, /Family dinner/).first()).toContainText(dish)
   await expect(entry(page, /Dinner with Noor/).first()).not.toContainText(dish)
-  await page.getByRole('link', { name: 'Today' }).click()
-  await expect(page.getByRole('button', { name: /Family dinner/ })).toContainText(dish)
+  // On the kitchen tablet the whole day opens above the columns.
+  await page.setViewportSize({ width: 1180, height: 820 })
+  await page.goto('/?lang=en&sample=generations&shared=1#/today')
+  const day = page.getByRole('region', { name: 'The day' })
+  await day.getByRole('button', { expanded: false }).click()
+  await expect(day.getByRole('button', { name: /Family dinner/ })).toContainText(dish)
 })
