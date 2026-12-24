@@ -6,8 +6,8 @@
 //     account; an area is a section of that project;
 //   - who holds an area is a task of the section "Who holds what", with the area's name as its title;
 //   - a person without an account, and anyone's drawing and colour, is a task of the people project;
-//   - a role is a task of its section "Roles", a date one of its section "Dates", and an appointment one of
-//     its section "Appointments";
+//   - a role is a task of its section "Roles", a date one of its section "Dates", an appointment one of its section
+//     "Appointments", and a reward one of its section "Rewards";
 //   - a thing to buy is a task of the shopping project, whose sections are the aisles;
 //   - a meal is a task of the meals project, with the dish as its title, and a recipe is a note there;
 //   - every other project of the workspace is a list, and OpenTodo decides who sees it;
@@ -52,6 +52,10 @@ type Lists struct {
 	Stay                     string // field of People, made when it is first said who lives where
 	Home                     string // field of Chores, made when a room first belongs to one of two homes
 	Stars                    string // number field of Chores, made when stars are first turned on
+	Confirm                  string // field of Chores, made when someone's stars first wait for a yes
+	Holidays                 string // field of Chores, made when a chore is first left out of the holidays
+	Rewards                  string // the section of People with the rewards, made with the first one
+	Price, Claims            string // fields of People, for rewards: how many stars, and who asked for it
 	Aisled                   bool   // the first aisles were made; from then on they are the home's own
 	Mealed                   bool   // the same for the first mealtimes
 	Lang                     string // the language of the words written in OpenTodo
@@ -114,7 +118,11 @@ type Household struct {
 	Homes *Homes `json:"homes,omitempty"`
 	// Stars are each person's, when the home turned them on; nil when it did not.
 	Stars *Stars `json:"stars,omitempty"`
-	today string // by the server's clock
+	// Rewards are what stars can be spent on, when the home turned that on; nil when it did not.
+	Rewards *Rewards `json:"rewards,omitempty"`
+	// Holidays are when school is closed, for the chores that are left out then.
+	Holidays []Away `json:"holidays,omitempty"`
+	today    string // by the server's clock
 }
 
 // Outsider has an account in the workspace and is not in the home.
@@ -160,6 +168,8 @@ type Chore struct {
 	Picture string `json:"picture,omitempty"`
 	// Stars is what it is worth, 1 to 10; 0 when nobody said, which counts as 1.
 	Stars int `json:"stars,omitempty"`
+	// NotInHolidays says that it is left out while school is closed.
+	NotInHolidays bool `json:"notInHolidays,omitempty"`
 	// Turns are the people who do it one after the other. HolderID is then whose turn it is.
 	Turns []string `json:"turns,omitempty"`
 	// DoneAt is when it was last done, in milliseconds, or 0.
@@ -274,6 +284,7 @@ type source struct {
 	members                  []string          // the accounts that are in the home
 	homes                    homesKept
 	mealiePlan               bool // the meal plan comes from Mealie
+	holidays                 []Away
 }
 
 // ErrGone says that the workspace itself is out of reach.
@@ -415,7 +426,7 @@ func (s *source) persons(l Lists, roles []Role, today string) (in []Person, outs
 	slices.SortStableFunc(entries, func(a, b opentodo.Task) int { return cmp.Compare(a.Position, b.Position) })
 	for _, t := range entries {
 		name := strings.TrimSpace(t.Title)
-		if t.DeletedAt != nil || t.CompletedAt != nil || t.ParentID != "" || name == "" || t.SectionID == l.Roles && l.Roles != "" || isDate(t, l) || isAppointment(t, l) {
+		if t.DeletedAt != nil || t.CompletedAt != nil || t.ParentID != "" || name == "" || t.SectionID == l.Roles && l.Roles != "" || isDate(t, l) || isAppointment(t, l) || isReward(t, l) {
 			continue
 		}
 		i := slices.IndexFunc(people, func(p Person) bool { return p.entry == "" && p.Account && p.ID == t.AssigneeID })
@@ -561,10 +572,11 @@ func (s *source) addChores(h *Household, l Lists, now time.Time) {
 		if t.DeletedAt != nil || t.ParentID != "" || t.SectionID == l.Holders {
 			continue
 		}
-		day := ""
-		if t.Due != nil {
-			day = t.Due.Date
+		moved := false
+		if t.CompletedAt == nil {
+			t, moved = s.outOfHolidays(t, l, now.Format(time.DateOnly))
 		}
+		day := dayOf(&t)
 		who := text(t, l.Who)
 		if t.CompletedAt != nil {
 			if t.Skipped || now.Sub(t.CompletedAt.Time()) > recent {
@@ -579,11 +591,17 @@ func (s *source) addChores(h *Household, l Lists, now time.Time) {
 		if l.Picture != "" {
 			c.Picture = drawingIn(text(t, l.Picture))
 		}
-		c.Stars = starsIn(t, l.Stars)
+		c.Stars, c.NotInHolidays = starsIn(t, l.Stars), notInHolidays(t, l)
 		if slices.ContainsFunc(h.Areas, func(a Area) bool { return a.ID == t.SectionID }) {
 			c.AreaID = t.SectionID
 		}
 		a := s.arrange(h, t, l, now.Format(time.DateOnly))
+		if moved {
+			if a.change == nil {
+				a.change = map[string]any{}
+			}
+			a.change["due"], a.settled = t.Due, false
+		}
 		c.arranged, c.HolderID, c.Turns = a, a.usual, a.turns
 		if !is(a.now, a.usual) {
 			c.StandIn = &OneDay{a.now, a.written.Away}

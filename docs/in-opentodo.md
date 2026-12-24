@@ -50,8 +50,25 @@ counts for the name in **Who**, else for the account that completed it; for nobo
 "This week" starts on Monday and "this month" on the first, by the server's clock. Deleting finished chores in OpenTodo,
 or clearing completed ones, deletes their stars too.
 
+When the stars of some people wait for a yes, a finished chore of theirs has **To confirm** set to `yes` until someone
+answers, and does not count until then. "Not yet" opens it again. That is for what is ticked in Family: a chore ticked in
+OpenTodo counts at once.
+
+[Rewards](using.md#rewards) are tasks in the section **Rewards** of People, with their price in the number field **Stars**
+there. What someone asked for is a task of its own, with their name in **Asked by**, ticked off when someone says yes. What a
+person has to spend is added up too: the stars since rewards were turned on, less those of what they had. It never goes below
+zero.
+
+The name the home gives to stars, whose wait, and since when there are rewards are settings of Family.
+
 To show stars elsewhere, such as on a Home Assistant dashboard, read the finished tasks of Chores through OpenTodo's API
 and add them up the same way.
+
+## Certain days, and the school holidays
+
+A chore on certain days repeats in OpenTodo's own words, such as `every weekday` or `every monday, thursday`. One that is not
+for the school holidays says `left out` in its field **Holidays**; the server moves it to its first day after them. When they
+are is a setting of Family.
 
 ## Turns and being away
 

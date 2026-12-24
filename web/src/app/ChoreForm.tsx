@@ -2,18 +2,21 @@ import { ChevronDown, Minus, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { monthly, usualHolder, type ChoreInput } from '../household/chores'
 import { addDays } from '../household/days'
+import { firstOf, onWeekdays, weekdaysOf } from '../household/holidays'
 import { pictureOf, pictures } from '../household/pictures'
 import type { Chore, Repeat } from '../household/types'
 import { useMessages } from '../i18n'
-import { Button, Chips, IconButton, Sheet } from '../ui/controls'
-import { TextArea, TextField } from '../ui/fields'
+import { Button, chip, Chips, IconButton, Sheet } from '../ui/controls'
+import { CheckField, TextArea, TextField } from '../ui/fields'
 import { ChoreDrawing, ChorePicture } from '../ui/ChorePicture'
 import { Face, FaceButton, FacePicker } from '../ui/Face'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
 import { pictureWords } from './pictureWords'
+import { schoolWords } from './schoolWords'
 import { stepWords } from './stepWords'
-import { StarMark, starWords } from './Stars'
+import { StarMark } from './Stars'
+import { starWords } from './starWords'
 import { labelClass } from '../ui/layout'
 
 const repeats = {
@@ -25,15 +28,21 @@ const repeats = {
 } satisfies Record<string, Repeat | undefined>
 type Often = keyof typeof repeats
 
-const often = (r?: Repeat): Often | 'other' =>
-  r?.rule
-    ? r.rule === monthly.rule
-      ? 'monthly'
-      : 'other'
-    : ((Object.keys(repeats) as Often[]).find((k) => {
-        const p: Repeat | undefined = repeats[k]
-        return p?.days === r?.days && p?.from === r?.from
-      }) ?? 'other')
+const often = (r?: Repeat): Often | 'days' | 'other' =>
+  weekdaysOf(r)
+    ? 'days'
+    : r?.rule
+      ? r.rule === monthly.rule
+        ? 'monthly'
+        : 'other'
+      : ((Object.keys(repeats) as Often[]).find((k) => {
+          const p: Repeat | undefined = repeats[k]
+          return p?.days === r?.days && p?.from === r?.from
+        }) ?? 'other')
+
+/** The name of a day of the week, 0 for Sunday. */
+const weekday = (lang: string, d: number, style: 'long' | 'short') =>
+  new Intl.DateTimeFormat(lang, { weekday: style, timeZone: 'UTC' }).format(new Date(Date.UTC(2023, 0, 1 + d)))
 
 /** Adds a chore, or changes the one it is given. `start` is what is known of a new one. */
 export function ChoreForm({
@@ -62,6 +71,10 @@ export function ChoreForm({
   const [order, setOrder] = useState(chore?.turns ?? [])
   /** What it is worth, with each person's stars on; a chore nobody gave stars to is worth one. */
   const [stars, setStars] = useState(chore?.stars || 1)
+  /** The days of the week, 0 for Sunday, for "On certain days"; the ones of school at first. */
+  const [weekdays, setWeekdays] = useState(() => weekdaysOf(from?.repeat) ?? [1, 2, 3, 4, 5])
+  const [notInHolidays, setNotInHolidays] = useState(!!chore?.notInHolidays)
+  const school = schoolWords(t.lang)
   const tomorrow = addDays(today, 1)
   const usual = who !== undefined ? who : usualHolder(household, areaId)
   const turns = repeat !== 'once' && order.length > 1 ? order : undefined
@@ -77,12 +90,14 @@ export function ChoreForm({
   const save = (e: React.FormEvent) => {
     e.preventDefault()
     if (!title.trim()) return
+    const again = repeat === 'other' ? kept : repeat === 'days' ? onWeekdays(weekdays) : repeats[repeat]
     const input = {
       title: title.trim(),
-      day,
+      day: repeat === 'days' ? firstOf(again!, day) : day,
       holderId,
       areaId: areaId || undefined,
-      repeat: repeat === 'other' ? kept : repeats[repeat],
+      repeat: again,
+      notInHolidays: !!again && notInHolidays,
       doneMeans: doneMeans.trim() || undefined,
       picture: picture || undefined,
       turns,
@@ -149,7 +164,7 @@ export function ChoreForm({
           <span className={`mb-2 block ${labelClass}`}>{t.repeats}</span>
           <select
             value={repeat}
-            onChange={(e) => setRepeat(e.target.value as Often)}
+            onChange={(e) => setRepeat(e.target.value as Often | 'days')}
             className="min-h-12 w-full rounded-xl border border-edge bg-card px-3"
           >
             {(Object.keys(repeats) as Often[]).map((value) => (
@@ -157,9 +172,39 @@ export function ChoreForm({
                 {t[value]}
               </option>
             ))}
+            <option value="days">{school.someDays}</option>
             {every && often(kept) === 'other' && <option value="other">{every}</option>}
           </select>
         </label>
+        {repeat === 'days' && (
+          <div role="group" aria-label={school.whichDays} className="grid grid-cols-7 gap-1.5">
+            {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+              <button
+                key={d}
+                type="button"
+                aria-pressed={weekdays.includes(d)}
+                onClick={() =>
+                  setWeekdays((now) => {
+                    const next = now.includes(d) ? now.filter((x) => x !== d) : [...now, d]
+                    return next.length ? next : now
+                  })
+                }
+                className={`${chip} justify-center px-0!`}
+              >
+                <span aria-hidden>{weekday(t.lang, d, 'short')}</span>
+                <span className="sr-only">{weekday(t.lang, d, 'long')}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {repeat !== 'once' && (repeat === 'days' || notInHolidays || !!household.holidays?.length) && (
+          <CheckField
+            label={school.not}
+            hint={household.holidays?.length ? undefined : school.sayWhen}
+            on={notInHolidays}
+            set={setNotInHolidays}
+          />
+        )}
         {household.stars && <StarsField value={stars} onChange={setStars} />}
         {repeat !== 'once' && household.people.length > 1 && (
           <div>
@@ -279,10 +324,11 @@ function Steps({
 /** What a chore is worth, from 1 to 10 stars. */
 function StarsField({ value, onChange }: { value: number; onChange: (n: number) => void }) {
   const t = starWords(useMessages().lang)
+  const { household } = useSession()
   return (
     <div className="flex items-center gap-3">
       <span id="chore-stars" className={`min-w-0 flex-1 ${labelClass}`}>
-        {t.stars}
+        {household.stars?.name ?? t.stars}
       </span>
       <IconButton icon={Minus} label={t.fewer} disabled={value <= 1} onClick={() => onChange(value - 1)} />
       <output

@@ -86,6 +86,7 @@ export const en = {
   given: (c: string) => `${c} is anyone’s today`,
   ticked: (c: string) => `${c}: done`,
   stars: (n: number) => (n === 1 ? '1 star' : `${n} stars`),
+  starsWait: 'waiting for a yes',
   since: (days: number, day: Day) =>
     days === 1 ? 'from yesterday' : days < 7 ? `from ${weekday(day)}` : 'from a while ago',
   on: (days: number, day: Day) => (days === 1 ? 'tomorrow' : weekday(day)),
@@ -599,6 +600,7 @@ export const en = {
     name_taken: 'There is already one with this name.',
     photo: 'That picture cannot be used.',
     empty: 'It needs a name.',
+    few_stars: 'There are not enough stars for this.',
     no_match: 'The email and the password do not match.',
     wrong_code: 'That code is not right, or it is too old.',
     outside: 'This account is not part of this home.',

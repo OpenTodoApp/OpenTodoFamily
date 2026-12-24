@@ -96,7 +96,8 @@ export function useSession() {
   const household = useMemo(() => (shared && kept.homes ? { ...kept, here } : kept), [shared, kept, here])
   const person = (id: string | null | undefined) => household.people.find((p) => p.id === id)
   /** Makes a change and gives back how to undo it, or nothing when there was nothing to change. */
-  const act = (doing: Doing, id = newId()) => store.act({ ...doing, id }, { me: personId, now: Date.now() })
+  const act = (doing: Doing, id = newId()) =>
+    store.act({ ...doing, id }, { me: personId, now: Date.now(), shared: session.shared || !!session.helper })
   /** Whether this person's role allows changing such things; on a shared screen, whether everyone's does. */
   const allowed = (what: Permission) => !session.helper && may(household, personId, session.shared, what)
   const lists = household.lists.filter((l) => sees(l, personId, session.shared))

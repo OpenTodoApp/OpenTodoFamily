@@ -80,8 +80,11 @@ I turni usano quelli di OpenTodo tra persone con account. Tra persone senza acco
 - **Personali** (change `chore-points`, deciso il 21 dicembre): una casa le accende in Impostazioni. Ogni faccenda vale
   da 1 a 10 stelle (1 se nessuno lo dice), e le stelle vanno a chi la fa. Ognuno vede le sue e quelle degli altri:
   questa settimana, questo mese, in tutto, nell'ordine della casa. Ovunque: telefono, computer, tablet di casa, app.
-- Il valore si decide prima. Non si tolgono per punizione. Nessuna classifica. Nessun premio né soldi nell'app: quello
-  che una famiglia ne fa, anche una paghetta, resta fuori da Family.
+- Il valore si decide prima. Non si tolgono per punizione. Nessuna classifica e nessun importo nell'app: una paghetta
+  resta fuori da Family.
+- **Premi, spenti all'inizio** (change `rewards`, deciso il 24 dicembre): il listino della casa, con un prezzo in stelle;
+  si chiede, qualcun altro dice di sì, le stelle si scalano. Le stelle di chi si sceglie possono aspettare un sì (change
+  `stars-wait-for-a-yes`), e la casa può dare loro un nome (`stars-own-name`).
 
 ### Poi
 - Quindici minuti a settimana: cosa pesa, cosa passa di mano.
@@ -107,7 +110,7 @@ Con ✓ quelle fatte. «Chi accompagna» è l'ultima perché parte dagli appunta
 
 **Da capire prima, con chi ne ha bisogno:** due case per gli stessi figli (giorni, scambi, consegne: è un prodotto dentro il prodotto, e tocca chi vede cosa); orario di scuola (per ora un calendario esterno basta); scheda per le emergenze (dati sulla salute: prima va deciso chi li legge e come si proteggono); compilare da una foto (serve un modello, che non può essere obbligatorio né esterno).
 
-**No, anche se altri le hanno:** prova fotografica, solleciti, serie di giorni e classifiche, che trasformano la casa in un controllo; punti che comprano premi o tempo davanti allo schermo; password e documenti, per cui esistono strumenti fatti apposta; chat e spese, come già deciso.
+**No, anche se altri le hanno:** prova fotografica, solleciti, serie di giorni e classifiche, che trasformano la casa in un controllo; tempo davanti allo schermo misurato dall'app; password e documenti, per cui esistono strumenti fatti apposta; chat e spese, come già deciso.
 
 ### Le prossime versioni (15 dicembre, dopo le prime due case che la provano)
 
@@ -150,7 +153,7 @@ Coolify c'è già. Un modello conta come fatto quando qualcuno ha installato l'a
 
 ### Le prossime cinque (15 dicembre: interfaccia ed esperienza prima di tutto)
 
-Da una ricerca su cosa le famiglie lodano e lamentano in Skylight, Hearth, Cozi, OurHome, Sweepy, AnyList, Mealie e Grocy (recensioni, articoli, Hacker News), dalle schermate di Family su telefono e tablet, e da quello che ha scritto chi la prova. Restano fuori, come già deciso: punti che comprano premi, serie di giorni, classifiche, prova fotografica, solleciti.
+Da una ricerca su cosa le famiglie lodano e lamentano in Skylight, Hearth, Cozi, OurHome, Sweepy, AnyList, Mealie e Grocy (recensioni, articoli, Hacker News), dalle schermate di Family su telefono e tablet, e da quello che ha scritto chi la prova. Restano fuori, come già deciso: punti che comprano premi (cambiato il 24 dicembre, sezione 4), serie di giorni, classifiche, prova fotografica, solleciti.
 
 | | Cosa | Perché | È fatta quando |
 | --- | --- | --- | --- |
@@ -186,6 +189,11 @@ Proposte dopo la 1, sulla stessa ricerca e su ciò che il piano aveva lasciato i
 **Deciso il 21 dicembre:** le stelle personali (sezione 4) si fanno, spente di base, senza premi né soldi nell'app (change
 `chore-points`, issue #18, proposta di tioan). Per le case che le accendono valgono meno tre regole: «una spunta, una
 stella» del barattolo, «mai un numero accanto a un nome» e «niente da raccogliere» alla fine delle proprie faccende.
+
+**Deciso il 24 dicembre:** i premi tornano, chiesti da chi usa l'app con due bambini e scelti dal maintainer tra tre
+prototipi: il listino della casa, con il sì di un'altra persona. Insieme: il sì anche per le faccende fatte, il nome delle
+stelle, e le faccende solo in certi giorni, saltando le vacanze scolastiche (`school-days`). Valgono per chiunque viva
+insieme, non solo con bambini, e sono spenti finché una casa non li accende.
 
 ### Le app native (17 dicembre)
 

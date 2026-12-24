@@ -113,6 +113,7 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
       'mealtime',
       'date',
       'appointment',
+      'reward',
     ]) {
       const id = named.get(copy[field] as string)
       if (id) copy[field] = id
@@ -133,6 +134,7 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
       const { people, rides, bag } = action.plan
       copy.plan = { ...action.plan, people: people.map(now), rides: rides.map((r) => ({ ...r, person: r.person && now(r.person) })), bag: bagOf(bag) } // prettier-ignore
     }
+    if (action.type === 'setStarsWait') copy.waitFor = action.waitFor.map(now)
     if (action.type === 'addRooms') copy.rooms = action.rooms.map((r) => ({ ...r, holderIds: r.holderIds.map(now) }))
     if (action.type === 'setMeals')
       copy.meals = action.meals.map((m) => ({ ...m, mealtime: now(m.mealtime), person: m.person && now(m.person) }))
@@ -165,6 +167,8 @@ export function remoteStore({ household, waiting: earlier = [], keep, onSignedOu
     if (action.type === 'addRecipe') match((h) => h.recipes, (r) => r.name) // prettier-ignore
     if (action.type === 'addDate') match((h) => h.dates, (d) => `${d.name} ${d.day}`) // prettier-ignore
     if (action.type === 'addAppointment') match((h) => h.appointments, (a) => `${a.title} ${a.day} ${a.time}`) // prettier-ignore
+    if (action.type === 'addReward') match((h) => h.rewards?.list ?? [], (r) => r.name) // prettier-ignore
+    if (action.type === 'askReward') match((h) => h.rewards?.asked ?? [], (r) => `${r.name} ${r.personId}`) // prettier-ignore
     if (action.type === 'addPerson') match((h) => h.people, (p) => p.name) // prettier-ignore
   }
 

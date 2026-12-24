@@ -8,9 +8,11 @@ import { useMessages } from '../i18n'
 import { Button, IconButton } from '../ui/controls'
 import { useOneTap } from '../ui/useOneTap'
 import { useSession } from './context'
+import { countStars } from './ticking'
 import { kitchenWords } from './kitchenWords'
 import { stepWords } from './stepWords'
-import { StarMark, starWords } from './Stars'
+import { StarMark } from './Stars'
+import { starWords } from './starWords'
 
 /**
  * One's own chores of today, one by one, with nothing else on the screen. On a shared screen, `who`
@@ -116,7 +118,7 @@ export default function One({ onClose, who, only }: { onClose: () => void; who?:
               {household.stars && (
                 <p className="flex items-center gap-2 text-2xl font-medium">
                   <StarMark className="size-7" />
-                  {t.stars(household.stars.week[someone.id] ?? 0)} {starWords(t.lang).week}
+                  {countStars(t, household, household.stars.week[someone.id] ?? 0)} {starWords(t.lang).week}
                 </p>
               )}
               <p className="text-lg text-soft">{t.backSoon}</p>

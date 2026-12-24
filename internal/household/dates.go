@@ -37,7 +37,7 @@ const everyYear = "every year"
 
 // isDate tells a date from a person in the same project, also when its section is gone.
 func isDate(t opentodo.Task, l Lists) bool {
-	return !isAppointment(t, l) && (l.Dates != "" && t.SectionID == l.Dates || text(t, l.Since) != "")
+	return !isAppointment(t, l) && !isReward(t, l) && (l.Dates != "" && t.SectionID == l.Dates || text(t, l.Since) != "")
 }
 
 // inYear is a day in another year; 29 February is the 28th where there is none.
@@ -131,6 +131,7 @@ func (m *Home) peopleSection(ctx context.Context, by Actor, v *view, id *string,
 		return err
 	}
 	lists.Dates, lists.Appointments = v.lists.Dates, v.lists.Appointments
+	lists.Rewards = cmp.Or(v.lists.Rewards, lists.Rewards)
 	return m.Store.SetLists(ctx, lists)
 }
 

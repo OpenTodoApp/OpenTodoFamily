@@ -1,13 +1,19 @@
 import { useEffect } from 'react'
-import type { Chore } from '../household/types'
+import { mustWait } from '../household/stars'
+import type { Chore, Household } from '../household/types'
 import { useMessages } from '../i18n'
+import type { Messages } from '../i18n/en'
 import { Button, Sheet } from '../ui/controls'
 import { FacePicker } from '../ui/Face'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
 
+/** So many stars, by the name the home gave them. */
+export const countStars = (t: Messages, h: Household, n: number) =>
+  h.stars?.name ? `${h.stars.name}: ${n}` : t.stars(n)
+
 export function useChoreActions() {
-  const { act, personId, household } = useSession()
+  const { act, personId, household, shared, helper } = useSession()
   const t = useMessages()
   const say = useSay()
   return {
@@ -17,7 +23,9 @@ export function useChoreActions() {
       navigator.vibrate?.(10)
       const done = t.ticked(c.title)
       say(
-        household.stars && by ? `${done} · ${t.stars(c.stars || 1)}` : done,
+        household.stars && by
+          ? `${done} · ${mustWait(household, by, personId, shared || !!helper) ? t.starsWait : countStars(t, household, c.stars || 1)}`
+          : done,
         act({ type: 'tick', chore: c.id, day: c.day, person: by }),
       )
     },

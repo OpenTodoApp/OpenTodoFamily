@@ -21,11 +21,25 @@ import { addList, addToList, removeItem, removeList, renameList, shareList, tick
 import { addPerson, admit, changePerson, orderPeople, removePerson, type PersonInput } from './people'
 import { setRides, type RideInput } from './rides'
 import { addRooms, type Room } from './rooms'
+import { setHolidays } from './holidays'
 import { setHomes, setStay } from './homes'
 import { setLook, type LookInput } from './home'
 import { addRole, changeRole, giveRole, removeRole, type RoleInput } from './roles'
 import { addSection, moveItem, orderSections, removeSection, renameSection } from './sections'
 import { addShopping, tickItem, type Entry, type Placed } from './shopping'
+import {
+  askReward,
+  confirm,
+  dropReward,
+  grantReward,
+  mustWait,
+  notYet,
+  putReward,
+  removeReward,
+  setRewards,
+  setStarsWait,
+  type RewardInput,
+} from './stars'
 import type { Away, Change, Day, Homes, Household, Seers, Stay, Which } from './types'
 
 /** Everything a person can do. The server reads the same shape, in internal/server/household.go. */
@@ -52,6 +66,24 @@ type Doing =
   | { type: 'setWeekCard'; on: boolean }
   /** Each person's stars, for the whole home. */
   | { type: 'setStars'; on: boolean }
+  /** What the home calls them; empty for the app's own word. */
+  | { type: 'setStarsName'; name: string }
+  /** Whose stars wait for someone's yes. */
+  | { type: 'setStarsWait'; waitFor: string[] }
+  /** Yes to days that wait, by their ids. */
+  | { type: 'confirm'; waiting: string[] }
+  /** One of them is to do again. */
+  | { type: 'notYet'; item: string }
+  | { type: 'setRewards'; on: boolean }
+  | ({ type: 'addReward' } & RewardInput)
+  | ({ type: 'changeReward'; reward: string } & RewardInput)
+  | { type: 'removeReward'; reward: string }
+  /** `person` asks with their stars, or takes back what they asked for. */
+  | { type: 'askReward' | 'dropReward'; reward: string; person: string }
+  /** `reward` is what someone asked for. */
+  | { type: 'answerReward'; reward: string; on: boolean }
+  /** When school is closed. */
+  | { type: 'setHolidays'; holidays: Away[] }
   /** Asks whoever holds an area to give it to me. */
   | { type: 'offer'; area: string }
   /** Puts a room in turns week by week, whose week it is first; fewer than two take it out of turns. */
@@ -115,22 +147,24 @@ export interface By {
   /** Who uses this device. */
   me: string
   now: number
+  /** On a screen that the whole home shares, or with a helper's link: nobody says yes there. */
+  shared?: boolean
 }
 
-export function apply(h: Household, a: Action, { me, now }: By): Change {
+export function apply(h: Household, a: Action, { me, now, shared = false }: By): Change {
   switch (a.type) {
     case 'take':
       return take(h, a.chore, a.person)
     case 'giveBack':
       return giveBack(h, a.chore, a.person)
     case 'tick':
-      return tick(h, { choreId: a.chore, day: a.day, personId: a.person, now })
+      return tick(h, { choreId: a.chore, day: a.day, personId: a.person, now, id: a.id, waits: mustWait(h, a.person, me, shared) }) // prettier-ignore
     case 'tickStep':
       return tickStep(h, a.chore, a.day, a.name, a.on)
     case 'addChore':
-      return addChore(h, a.id, a.input)
+      return addChore(h, a.id, a.input, dayOf(new Date(now)))
     case 'changeChore':
-      return changeChore(h, a.chore, a.input)
+      return changeChore(h, a.chore, a.input, dayOf(new Date(now)))
     case 'removeChore':
       return removeChore(h, a.chore)
     case 'setRides':
@@ -162,6 +196,33 @@ export function apply(h: Household, a: Action, { me, now }: By): Change {
       const none = { week: {}, month: {}, total: {} }
       return { household: { ...h, stars: a.on ? (was ?? none) : undefined }, undo: (x) => ({ ...x, stars: was }) }
     }
+    case 'setStarsName': {
+      const was = h.stars?.name
+      const put = (x: Household, name?: string) => (x.stars ? { ...x, stars: { ...x.stars, name } } : x)
+      return { household: put(h, a.name.trim() || undefined), undo: (x) => put(x, was) }
+    }
+    case 'setStarsWait':
+      return setStarsWait(h, a.waitFor, now)
+    case 'confirm':
+      return confirm(h, a.waiting, now)
+    case 'notYet':
+      return notYet(h, a.item)
+    case 'setRewards':
+      return setRewards(h, a.on)
+    case 'addReward':
+      return putReward(h, a.id, a)
+    case 'changeReward':
+      return putReward(h, a.reward, a)
+    case 'removeReward':
+      return removeReward(h, a.reward)
+    case 'askReward':
+      return askReward(h, a.id, a.reward, a.person)
+    case 'dropReward':
+      return dropReward(h, a.reward)
+    case 'answerReward':
+      return a.on ? grantReward(h, a.reward, now) : dropReward(h, a.reward)
+    case 'setHolidays':
+      return setHolidays(h, a.holidays, dayOf(new Date(now)))
     case 'offer':
       return offerArea(h, a.area, me)
     case 'takeBack':

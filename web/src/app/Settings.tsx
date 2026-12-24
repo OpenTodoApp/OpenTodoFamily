@@ -16,8 +16,9 @@ import { chooseLook, readLook, type Look } from './look'
 import { PersonSheet } from './PersonSheet'
 import { SectionsSheet } from './sections'
 import { chooseStaysOn, readStaysOn } from './staysOn'
-import { starWords } from './Stars'
 
+const StarsSetting = lazy(() => import('./StarsSetting'))
+const HolidaysSetting = lazy(() => import('./StarsSetting').then((m) => ({ default: m.HolidaysSetting })))
 const ScreenHome = lazy(() => import('./homes').then((m) => ({ default: m.ScreenHome })))
 const HomesSetting = lazy(() => import('./homes').then((m) => ({ default: m.HomesSetting })))
 
@@ -159,25 +160,6 @@ function WeekCardSetting() {
   )
 }
 
-/** Each person's stars, on or off for the whole home (OpenSpec change chore-points). */
-function StarsSetting() {
-  const t = useMessages()
-  const say = useSay()
-  const { act, household, shared, allowed } = useSession()
-  if (shared || !allowed('people')) return null
-  const w = starWords(t.lang)
-  return (
-    <Group title={w.setting}>
-      <CheckField
-        label={w.show}
-        hint={w.hint}
-        on={!!household.stars}
-        set={(on) => say(t.changed(w.setting), act({ type: 'setStars', on }))}
-      />
-    </Group>
-  )
-}
-
 /** One column, the same in the demo and in a home, which fills in what only it has. */
 export function Settings({
   lang,
@@ -264,7 +246,10 @@ export function Settings({
       {mealie}
       <Calendars />
       <WeekCardSetting />
-      <StarsSetting />
+      <Suspense>
+        <StarsSetting />
+        <HolidaysSetting />
+      </Suspense>
       {!shared && allowed('people') && !household.missing.includes('people') && (
         <Suspense>
           <HomesSetting />

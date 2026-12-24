@@ -19,6 +19,15 @@ until 1.0, a new 0.x may need a step, and it is written here.
   ([how](docs/install.md#without-docker)). The Docker image stays as it is.
 - **The iPhone app's pages cannot be inspected from a Mac.** A Mac the phone trusts could open the app's pages with
   Safari's developer tools and act in the home. Now only a build made for development allows it, as in the other apps.
+- **Rewards for stars, if your home wants them.** With stars on, Settings can turn on **Rewards**: a list the home writes,
+  each with its price. Someone asks for one, on their phone or on the kitchen tablet, and someone else in the home says yes.
+  Only then are the stars spent. Off until you turn it on, and never about money
+  ([how](docs/using.md#rewards)).
+- **Stars can wait for a yes.** Choose whose, in Settings. What those people tick is done at once, and its stars count when
+  someone else says it was really done; "Not yet" puts the chore back.
+- **Call stars what you like,** such as tokens or beans: Settings has the name.
+- **A chore on certain days of the week,** such as Monday to Friday, and one that skips the school holidays: write when they
+  are in Settings.
 
 ## 0.8.0 - 2026-12-23
 

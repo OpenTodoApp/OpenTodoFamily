@@ -1,7 +1,9 @@
-import { addDays, addMonth, dayOf } from './days'
+import { addDays, dayOf } from './days'
+import { dayAfter, outOfHolidays } from './holidays'
+import { earn } from './stars'
 import { isHere } from './stays'
 import { after as follows, settle, withTurns } from './turns'
-import type { Change, Chore, Day, Household, Repeat, Stars, Step } from './types'
+import type { Change, Chore, Day, Household, Repeat, Step } from './types'
 
 const nothing = (household: Household): Change => ({ household, undo: (h) => h })
 
@@ -40,9 +42,9 @@ export function giveBack(h: Household, choreId: string, personId: string): Chang
 export const monthly: Repeat = { days: 30, from: 'fixed', rule: 'every month' }
 
 function nextDay(chore: Chore, today: Day): Day {
-  const { days, from, rule } = chore.repeat!
-  if (from === 'elastic') return addDays(today, days)
-  const step = (day: Day) => (rule === monthly.rule ? addMonth(day) : addDays(day, days))
+  const repeat = chore.repeat!
+  if (repeat.from === 'elastic') return addDays(today, repeat.days)
+  const step = (day: Day) => dayAfter(repeat, day)
   let next = step(chore.day)
   // A chore that was left for a while starts again after today, not with a pile of old days.
   while (next <= today) next = step(next)
@@ -55,7 +57,22 @@ function nextDay(chore: Chore, today: Day): Day {
  */
 export function tick(
   h: Household,
-  { choreId, day, personId, now }: { choreId: string; day: Day; personId: string | null; now: number },
+  {
+    choreId,
+    day,
+    personId,
+    now,
+    id = '',
+    waits = false,
+  }: {
+    choreId: string
+    day: Day
+    personId: string | null
+    now: number
+    /** Of this tick, and whether its stars wait for someone's yes. */
+    id?: string
+    waits?: boolean
+  },
 ): Change {
   const before = find(h, choreId)
   if (!before || before.finished || before.day !== day) return nothing(h)
@@ -75,10 +92,9 @@ export function tick(
         ...(before.steps && { steps: before.steps.map(({ title }) => ({ title })) }),
       }
     : { ...before, finished: true }
-  // With stars on, whoever did it has the chore's at once; a chore nobody gave stars to is worth one.
-  const worth = h.stars && personId !== null ? before.stars || 1 : 0
+  const earned = earn(h, before, completion, id, waits)
   const household = settle(
-    { ...swap(h, after), completions: [...h.completions, completion], stars: addStars(h.stars, personId, worth) },
+    { ...swap(earned.household, outOfHolidays(h, after, today)), completions: [...h.completions, completion] },
     today,
   )
   const left = find(household, choreId)
@@ -87,9 +103,8 @@ export function tick(
     undo: (now) =>
       find(now, choreId) === left
         ? {
-            ...swap(now, before),
+            ...swap(earned.undo(now), before),
             completions: now.completions.filter((c) => c !== completion),
-            stars: addStars(now.stars, personId, -worth),
           }
         : now,
   }
@@ -115,12 +130,6 @@ function stepsFrom(titles: string[], old: Step[] = []): Step[] | undefined {
   return steps.size ? [...steps.values()] : undefined
 }
 
-function addStars(stars: Stars | undefined, personId: string | null, n: number): Stars | undefined {
-  if (!stars || !personId || !n) return stars
-  const add = (by: Record<string, number>) => ({ ...by, [personId]: (by[personId] ?? 0) + n })
-  return { week: add(stars.week), month: add(stars.month), total: add(stars.total) }
-}
-
 /** What a person says about a chore. */
 export interface ChoreInput {
   title: string
@@ -136,6 +145,8 @@ export interface ChoreInput {
   steps?: string[]
   /** 1 to 10, or 0 for nothing said; left out, it stays as it is. */
   stars?: number
+  /** Left out, it stays as it is. */
+  notInHolidays?: boolean
 }
 
 /** What a person would say to leave a chore as it is. Its steps stay when nothing is said of them. */
@@ -150,16 +161,17 @@ export function usualHolder(h: Household, areaId: string): string | null {
   return holders.length === 1 ? holders[0] : null
 }
 
-export function addChore(h: Household, id: string, input: ChoreInput): Change {
+export function addChore(h: Household, id: string, input: ChoreInput, today = input.day): Change {
   const title = input.title.trim()
   if (!title) return nothing(h)
+  const chore = withTurns({ ...input, id, title, steps: stepsFrom(input.steps ?? []) })
   return {
-    household: { ...h, chores: [...h.chores, withTurns({ ...input, id, title, steps: stepsFrom(input.steps ?? []) })] },
+    household: { ...h, chores: [...h.chores, outOfHolidays(h, chore, today)] },
     undo: (now) => ({ ...now, chores: now.chores.filter((c) => c.id !== id) }),
   }
 }
 
-export function changeChore(h: Household, choreId: string, input: ChoreInput): Change {
+export function changeChore(h: Household, choreId: string, input: ChoreInput, today = input.day): Change {
   const before = find(h, choreId)
   const title = input.title.trim()
   if (!before || before.finished || !title) return nothing(h)
@@ -167,19 +179,25 @@ export function changeChore(h: Household, choreId: string, input: ChoreInput): C
   const standIn = before.holderId === input.holderId && before.day === input.day ? before.standIn : undefined
   const { doneAt, ride } = before
   const stars = input.stars ?? before.stars
+  const notInHolidays = input.notInHolidays ?? before.notInHolidays
   return change(
     h,
     before,
-    withTurns({
-      ...input,
-      id: choreId,
-      title,
-      stars: stars || undefined,
-      steps: input.steps ? stepsFrom(input.steps, before.steps) : before.steps,
-      ...(doneAt && { doneAt }),
-      ...(ride && { ride }),
-      ...(standIn && { standIn }),
-    }),
+    outOfHolidays(
+      h,
+      withTurns({
+        ...input,
+        notInHolidays: notInHolidays || undefined,
+        id: choreId,
+        title,
+        stars: stars || undefined,
+        steps: input.steps ? stepsFrom(input.steps, before.steps) : before.steps,
+        ...(doneAt && { doneAt }),
+        ...(ride && { ride }),
+        ...(standIn && { standIn }),
+      }),
+      today,
+    ),
   )
 }
 
