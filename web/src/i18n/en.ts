@@ -75,7 +75,6 @@ export const en = {
   staysOn: 'The screen stays on from 6 to 22',
   showNow: 'Show it now',
   andMore: (n: number) => `and ${n} more`,
-  clock: (at: number) => new Intl.DateTimeFormat('en-GB', { hour: 'numeric', minute: '2-digit' }).format(at),
   done: 'Done today',
   empty: 'All done for today.',
   take: 'I’ll take it',
@@ -565,6 +564,8 @@ export const en = {
   sponsor: 'Sponsor on GitHub',
   thanks: 'OpenTodo and OpenTodo Family are free, and made by one person. Thank you.',
   language: 'Language',
+  timeFormat: 'Time format',
+  timeFormats: { '24h': '24-hour', '12h': '12-hour' },
   notifications: 'Notifications',
   notifyWhat:
     'When someone asks you something or answers you, once a day if you have chores, and a week before a birthday. Without details.',

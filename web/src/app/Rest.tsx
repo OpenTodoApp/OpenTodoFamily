@@ -10,15 +10,19 @@ import { Face } from '../ui/Face'
 import { useSession } from './context'
 import { House, isEvening } from './LitHouse'
 import { useMood } from './mood'
+import { clockFormatter, useTimeFormat, useTimeLabel } from './timeFormat'
 import { useDayline, useNow } from './useDayline'
 
 /** The home at a glance, for whoever passes by. Any touch or key gives the app back, and does nothing else. */
 export default function Rest({ onWake }: { onWake: () => void }) {
   const t = useMessages()
+  const format = useTimeFormat()
+  const timeLabel = useTimeLabel()
   const { household, person, personId, today } = useSession()
   const mood = useMood()
   const ref = useRef<HTMLDialogElement>(null)
   const now = useNow(5000)
+  const clock = clockFormatter(t.lang, format).formatToParts(now)
   const { next, allDay, meal } = useDayline(now)
   // After supper the day that comes says more than the one that ends.
   const evening = new Date(now).getHours() >= 20
@@ -88,8 +92,16 @@ export default function Rest({ onWake }: { onWake: () => void }) {
       >
         <div className="flex flex-col justify-between gap-8 landscape:h-full">
           <header className={picture ? 'text-white' : 'over-house'}>
-            <p className="font-display text-[8.5rem] leading-[0.85] font-bold tracking-tighter tabular-nums">
-              {t.clock(now)}
+            <p className="font-display text-[8.5rem] leading-[0.85] font-bold tracking-tighter whitespace-nowrap tabular-nums">
+              {clock.map(({ type, value }) =>
+                type === 'dayPeriod' ? (
+                  <span key={type} className="text-4xl tracking-normal">
+                    {value}
+                  </span>
+                ) : (
+                  value
+                ),
+              )}
             </p>
             <p className="mt-5 font-display text-3xl font-bold first-letter:uppercase">{t.date(today)}</p>
           </header>
@@ -171,7 +183,7 @@ export default function Rest({ onWake }: { onWake: () => void }) {
                   <Glance
                     key={event.id}
                     drawing={<Drawing name={`event-${eventOf(event.title)}`} className="size-14 shrink-0" />}
-                    above={from ?? t.allDay}
+                    above={from ? timeLabel(from) : t.allDay}
                     text={event.title}
                     end={who && <Face person={who} size="l" />}
                   />

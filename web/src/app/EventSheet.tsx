@@ -10,11 +10,13 @@ import { bagOf } from '../household/bags'
 import { BagField, thingsOf } from './Bag'
 import { bagWords } from './bagWords'
 import { useSession } from './context'
+import { useTimeLabel } from './timeFormat'
 import { labelClass } from '../ui/layout'
 
 /** An appointment, and who brings someone there and back. */
 export default function EventSheet({ event, personId, people: whom, onClose }: OnDay & { onClose: () => void }) {
   const t = useMessages()
+  const timeLabel = useTimeLabel()
   const say = useSay()
   const { act, household, person } = useSession()
   const [who, setWho] = useState(() => {
@@ -25,7 +27,10 @@ export default function EventSheet({ event, personId, people: whom, onClose }: O
     return { there: now('there'), back: now('back') }
   })
   const [things, setThings] = useState(thingsOf(household, event.id))
-  const times = ways.map((way) => rideAt(event, way).time)
+  const times = ways.map((way) => {
+    const { time } = rideAt(event, way)
+    return time && timeLabel(time)
+  })
   const owners = (whom.length ? whom : [personId]).map(person).filter((p) => !!p)
   const people = household.people.filter((p) => p.id !== personId)
 

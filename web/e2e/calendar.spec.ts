@@ -12,6 +12,35 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-16T09:00:00')) // a Wednesday
 })
 
+test('time format can be changed offline and is kept after reload', async ({ page, context }) => {
+  await open(page, 'sample=flatmates&as=ari')
+  const climb = entry(page, /Climbing/)
+  await expect(climb).toContainText('19:00')
+
+  const format = page.getByRole('group', { name: 'Time format' })
+  const twelve = format.getByRole('button', { name: '12-hour' })
+  const twentyFour = format.getByRole('button', { name: '24-hour' })
+  await page.locator('header a[href="#/settings"]').click()
+  await expect(twentyFour).toHaveAttribute('aria-pressed', 'true')
+  await context.setOffline(true)
+  await twelve.click()
+  await twelve.click()
+  await expect(twelve).toHaveAttribute('aria-pressed', 'true')
+  await context.setOffline(false)
+  await page.getByRole('link', { name: 'Calendar' }).click()
+  await expect(climb).toContainText('7:00 PM')
+  await page.reload()
+  await expect(climb).toContainText('7:00 PM')
+  await climb.click()
+  await expect(sheet(page).getByLabel('Time', { exact: true })).toHaveValue('19:00')
+  await sheet(page).getByRole('button', { name: 'Close' }).click()
+
+  await page.locator('header a[href="#/settings"]').click()
+  await twentyFour.click()
+  await page.getByRole('link', { name: 'Calendar' }).click()
+  await expect(climb).toContainText('19:00')
+})
+
 test('flatmates write an appointment, change it, and take it back', async ({ page }) => {
   await open(page, 'sample=flatmates&as=ari')
   await page.getByRole('button', { name: 'New appointment', exact: true }).last().click()

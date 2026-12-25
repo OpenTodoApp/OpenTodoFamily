@@ -75,7 +75,6 @@ export const de: Messages = {
   staysOn: 'Der Bildschirm bleibt von 6 bis 22 Uhr an',
   showNow: 'Jetzt zeigen',
   andMore: (n) => `und ${n} weitere`,
-  clock: (at) => new Intl.DateTimeFormat('de', { hour: 'numeric', minute: '2-digit' }).format(at),
   done: 'Heute erledigt',
   empty: 'Für heute ist alles erledigt.',
   take: 'Mach ich',
@@ -562,6 +561,8 @@ export const de: Messages = {
   sponsor: 'Auf GitHub sponsern',
   thanks: 'OpenTodo und OpenTodo Family sind kostenlos und von einer einzigen Person gemacht. Danke.',
   language: 'Sprache',
+  timeFormat: 'Uhrzeitformat',
+  timeFormats: { '24h': '24 Stunden', '12h': '12 Stunden' },
   notifications: 'Mitteilungen',
   notifyWhat:
     'Wenn dich jemand etwas fragt oder dir antwortet, einmal am Tag, wenn du Hausarbeiten hast, und eine Woche vor einem Geburtstag. Ohne Details.',

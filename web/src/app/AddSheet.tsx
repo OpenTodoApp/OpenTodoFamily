@@ -15,6 +15,7 @@ import { addWords } from './addWords'
 import { useMayAdd, useSession } from './context'
 import { useDayName } from './MealSheet'
 import { mealWords } from './mealWords'
+import { useTimeLabel } from './timeFormat'
 
 const ChoreForm = lazy(() => import('./ChoreForm').then((m) => ({ default: m.ChoreForm })))
 const AppointmentSheet = lazy(() => import('./AppointmentSheet'))
@@ -185,6 +186,7 @@ const Piece = ({ children }: { children: ReactNode }) => (
 /** What will be added, as the home will see it. */
 function Preview({ read, instead }: { read: Read; instead?: string }) {
   const m = useMessages()
+  const timeLabel = useTimeLabel()
   const t = { ...m, ...addWords(m.lang) }
   const { allowed, household, person } = useSession()
   const { cooks } = mealWords(m.lang)
@@ -236,7 +238,7 @@ function Preview({ read, instead }: { read: Read; instead?: string }) {
         {read.kind === 'chore' && (face(holder) || <Piece>{t.anyone}</Piece>)}
         {read.kind === 'appointment' && read.people.map((id) => face(id))}
         <Piece>{dayName(read.day)}</Piece>
-        {read.kind === 'appointment' && read.time && <Piece>{read.time}</Piece>}
+        {read.kind === 'appointment' && read.time && <Piece>{timeLabel(read.time)}</Piece>}
         {read.kind !== 'meal' && again(read.repeat)}
         {area && <Piece>{area.name}</Piece>}
         {mealtime && <Piece>{mealtime.name}</Piece>}

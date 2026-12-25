@@ -17,6 +17,7 @@ import { chooseLook, readLook, type Look } from './look'
 import { PersonSheet } from './PersonSheet'
 import { SectionsSheet } from './sections'
 import { chooseStaysOn, readStaysOn } from './staysOn'
+import { chooseTimeFormat, useTimeFormat } from './timeFormat'
 
 const StarsSetting = lazy(() => import('./StarsSetting'))
 const SchoolSetting = lazy(() => import('./SchoolSetting'))
@@ -199,6 +200,7 @@ export function Settings({
   const t = useMessages()
   const { shared, helper, person, personId, allowed, household } = useSession()
   const [look, setLook] = useState(readLook)
+  const timeFormat = useTimeFormat()
   const page = useSyncExternalStore(onHash, () => location.hash.split('/')[2])
   const pages = {
     it: { me: 'Io', screen: 'Schermo', home: 'La casa' },
@@ -219,11 +221,25 @@ export function Settings({
       />
     </Group>
   )
+  const time = (
+    <Group title={t.timeFormat}>
+      <Chips
+        label={t.timeFormat}
+        value={timeFormat}
+        options={[
+          { value: '24h', label: t.timeFormats['24h'] },
+          { value: '12h', label: t.timeFormats['12h'] },
+        ]}
+        onChange={chooseTimeFormat}
+      />
+    </Group>
+  )
   if (helper)
     return (
       <div className="flex max-w-2xl flex-col gap-8">
         <p className="text-lg">{t.helperHello(person(personId)?.name ?? '', until)}</p>
         {language}
+        {time}
         {signOut}
       </div>
     )
@@ -243,6 +259,7 @@ export function Settings({
         <>
           {!shared && <Me email={email} />}
           {language}
+          {time}
           <Group title={t.look}>
             <Chips
               label={t.look}

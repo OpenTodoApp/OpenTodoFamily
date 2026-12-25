@@ -71,7 +71,6 @@ export const it: Messages = {
   staysOn: 'Lo schermo resta acceso dalle 6 alle 22',
   showNow: 'Mostra ora',
   andMore: (n) => (n === 1 ? 'e un’altra' : `e altre ${n}`),
-  clock: (at) => new Intl.DateTimeFormat('it', { hour: 'numeric', minute: '2-digit' }).format(at),
   done: 'Fatto oggi',
   empty: 'Per oggi è tutto fatto.',
   take: 'Lo faccio io',
@@ -560,6 +559,8 @@ export const it: Messages = {
   sponsor: 'Sponsor su GitHub',
   thanks: 'OpenTodo e OpenTodo Family sono gratuiti, fatti da una persona sola. Grazie.',
   language: 'Lingua',
+  timeFormat: 'Formato dell’ora',
+  timeFormats: { '24h': '24 ore', '12h': '12 ore' },
   notifications: 'Notifiche',
   notifyWhat:
     'Quando qualcuno ti chiede qualcosa o ti risponde, una volta al giorno se hai faccende, e una settimana prima di un compleanno. Senza dettagli.',
