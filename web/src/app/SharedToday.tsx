@@ -19,6 +19,7 @@ import { useMood } from './mood'
 import { kitchenWords } from './kitchenWords'
 import { StarMark, StarsSheet } from './Stars'
 import { starWords } from './starWords'
+import { useTimeLabel } from './timeFormat'
 
 const RewardsSheet = lazy(() => import('./Rewards'))
 const One = lazy(() => import('./One'))
@@ -29,6 +30,7 @@ const One = lazy(() => import('./One'))
  * theirs one at a time. The whole row is the tick.
  */
 export default function SharedToday({ requests: cards }: { requests: React.ReactNode }) {
+  const timeLabel = useTimeLabel()
   const m = useMessages()
   const t = { ...m, ...kitchenWords(m.lang) }
   const { household, personId, today, store } = useSession()
@@ -70,7 +72,8 @@ export default function SharedToday({ requests: cards }: { requests: React.React
   /** When a ride is, and the room: what tells the chore apart besides its title. */
   const below = (c: Chore) => {
     const event = eventFor(household, c)
-    return [event && rideAt(event, c.ride!.way).time, roomOf(c)].filter(Boolean).join(' · ')
+    const time = event && rideAt(event, c.ride!.way).time
+    return [time && timeLabel(time), roomOf(c)].filter(Boolean).join(' · ')
   }
 
   const column = (key: string, head: React.ReactNode, chores: Chore[], hue?: Hue) => (

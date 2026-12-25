@@ -5,6 +5,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Time format.** Choose 12-hour or 24-hour time for appointments, rides, and the kitchen clock in Settings on each device. The default is 24-hour.
 - **Less to look for, every day.** **+** is on every screen, and the places in the bar never move. What the day has opens
   from its line in Today. A chore can be finished from its sheet too, and one that is still to do has an empty circle.
 - **Shopping finishes the word:** what your home buys often is offered while you write, and the field stays where it is

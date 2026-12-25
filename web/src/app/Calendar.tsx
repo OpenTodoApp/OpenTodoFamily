@@ -22,6 +22,7 @@ import { useChoreRows } from './chores'
 import { useMayOpen, useSession } from './context'
 import { useDateName } from './Dates'
 import { Gone } from './Gone'
+import { useTimeLabel } from './timeFormat'
 
 const AppointmentSheet = lazy(() => import('./AppointmentSheet'))
 const EventSheet = lazy(() => import('./EventSheet'))
@@ -90,6 +91,7 @@ export function NewAppointment() {
 /** The home's own calendar with those it reads: a day at a time on a phone, seven side by side where there is room. */
 export default function Calendar({ at }: { at?: string }) {
   const m = useMessages()
+  const timeLabel = useTimeLabel()
   const t = { ...m, ...appointmentWords(m.lang) }
   const { household: home, person, store, today } = useSession()
   const nameOf = useDateName()
@@ -158,8 +160,13 @@ export default function Calendar({ at }: { at?: string }) {
     const inside = (
       <>
         <span className="w-12 shrink-0 pt-0.5 text-sm text-soft wide:w-auto wide:pt-0 wide:text-inherit">
-          {e.from ??
-            (e.until ? t.untilTime(e.until) : <span className="sr-only wide:not-sr-only">{t.allDay}</span>)}{' '}
+          {e.from ? (
+            timeLabel(e.from)
+          ) : e.until ? (
+            t.untilTime(timeLabel(e.until))
+          ) : (
+            <span className="sr-only wide:not-sr-only">{t.allDay}</span>
+          )}{' '}
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5 wide:w-full">
           <span className="break-words hyphens-auto wide:leading-tight wide:font-semibold">{e.event.title} </span>

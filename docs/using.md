@@ -178,8 +178,8 @@ their page and choose **Make the link**, for a day, a week or a month. Send it t
 phone.
 
 They see Today and the lists for everyone, and can take, tick and give back chores and add to and tick on lists, always as
-themselves. Nothing else: no other screens, no settings, no people. What they do appears in OpenTodo as done by whoever made
-the link, with their name on the chore.
+themselves. They can choose their device's language and time format in Settings. What they do appears in OpenTodo as done
+by whoever made the link, with their name on the chore.
 
 The link ends by itself, when you choose **Stop the link**, when you make a new one, when they are removed, and when whoever
 made it signs out everywhere. Their phone is then signed out too.
@@ -205,6 +205,12 @@ A touch brings the app back and does nothing else. **Settings → Show it now** 
 
 From 6 to 22 the screen stays on, if the app is open over https and the browser allows it. At night the tablet follows its own
 settings. Turn it off in **Settings** if the tablet runs on its battery.
+
+## Time format
+
+Open **Settings → Time format** and choose **12-hour** or **24-hour**. The default is **24-hour**. The choice is saved on
+this device and applies to appointment and ride times and the resting tablet clock. The appointment time picker follows
+your browser or phone.
 
 ## Your home's own look
 

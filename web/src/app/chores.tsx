@@ -15,6 +15,7 @@ import { useFinish } from '../ui/useFinish'
 import { useOneTap } from '../ui/useOneTap'
 import { useSession } from './context'
 import { useChoreActions, WhoDidIt } from './ticking'
+import { useTimeLabel } from './timeFormat'
 
 const ChoreSheet = lazy(() => import('./ChoreSheet'))
 
@@ -83,6 +84,7 @@ function ChoreRow({
 /** What tells a chore apart besides its title: when a ride is, its room, and on which day when it is not today. */
 export function useBelow() {
   const t = useMessages()
+  const timeLabel = useTimeLabel()
   const { household, today } = useSession()
   return (chore: Chore, dated = true) => {
     const days = daysBetween(chore.day, today)
@@ -94,9 +96,10 @@ export function useBelow() {
           ? t.on(-days, chore.day)
           : undefined
     const event = eventFor(household, chore)
+    const time = event && rideAt(event, chore.ride!.way).time
     const room = household.areas.find((a) => a.id === chore.areaId)?.name
     const steps = chore.steps && t.doneOf(chore.steps.filter((s) => s.done).length, chore.steps.length)
-    return [event && rideAt(event, chore.ride!.way).time, room, when, steps].filter(Boolean).join(' · ')
+    return [time && timeLabel(time), room, when, steps].filter(Boolean).join(' · ')
   }
 }
 

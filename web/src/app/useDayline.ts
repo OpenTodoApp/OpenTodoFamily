@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { eventsOn } from '../household/calendars'
 import { mealsOf } from '../household/meals'
 import { useSession } from './context'
+import { useTimeLabel } from './timeFormat'
 
 /** The time, to the minute. */
 export function useNow(every = 60_000) {
@@ -16,6 +17,7 @@ export function useNow(every = 60_000) {
 /** The day in short: what is next, what lasts all day, and the last meal that is planned. */
 export function useDayline(now: number) {
   const { household, person, today } = useSession()
+  const timeLabel = useTimeLabel()
   const events = eventsOn(household, today)
   const plansMeals = !household.missing.includes('meals')
   const meal = plansMeals ? mealsOf(household, today).findLast((m) => m.meal) : undefined
@@ -24,7 +26,12 @@ export function useDayline(now: number) {
   return {
     events,
     plansMeals,
-    next: next && { on: next, from: next.from!, title: next.event.title, who: person(next.personId ?? next.people[0]) },
+    next: next && {
+      on: next,
+      from: timeLabel(next.from!),
+      title: next.event.title,
+      who: person(next.personId ?? next.people[0]),
+    },
     allDay: left.filter((e) => !e.from),
     meal: meal && { id: meal.id, name: meal.name, dish: meal.meal!.dish, cook: person(meal.meal!.cookId) },
   }
