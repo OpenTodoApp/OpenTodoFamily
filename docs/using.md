@@ -237,6 +237,10 @@ half hour on Android and when iOS allows on an iPhone, so they can come later th
 the other, or the month; a tablet or a computer seven days side by side, and a face above them shows one person's. **Meals
 and chores** puts those of each day beside the appointments, or leaves them out; each device keeps its choice.
 
+**People** shows the week as on a calendar on the wall: a row for each day and a column for each person, with your own first on
+your phone. What is for everyone goes across. Whoever drops someone off or picks them up has it in their own column, with a
+dashed edge. Tap an empty place to add an appointment for that person on that day.
+
 An appointment called like one of your meals, such as **Dinner** or **Family dinner**, says what is planned for it, also when
 the plan comes from Mealie. "Dinner with Noor" does not.
 
