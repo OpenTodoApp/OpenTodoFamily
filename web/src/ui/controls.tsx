@@ -19,7 +19,7 @@ export function Button({
     <button
       type="button"
       {...props}
-      className={`min-h-11 rounded-xl px-4 py-2 font-medium active:opacity-80 disabled:opacity-50 ${kinds[kind]} ${className}`}
+      className={`min-h-11 rounded-full px-5 py-2 font-medium active:scale-97 motion-safe:transition-transform disabled:opacity-50 ${kinds[kind]} ${className}`}
     />
   )
 }
@@ -70,7 +70,7 @@ export function IconButton({
 
 /** A choice among a few, or one of a row of places, such as the lists. Pressed or current, it is tinted. */
 export const chip =
-  'flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-4 py-2 aria-[current]:border-link aria-[current]:bg-tint aria-pressed:border-link aria-pressed:bg-tint disabled:text-soft'
+  'flex min-h-11 items-center gap-2 rounded-full border border-line bg-card px-4 py-2 aria-[current]:border-link aria-[current]:bg-tint aria-pressed:border-link aria-pressed:bg-tint disabled:text-soft'
 
 export function Chips<T extends string>({
   label,
@@ -122,11 +122,11 @@ export function Sheet({ title, onClose, children }: { title: ReactNode; onClose:
         onClose()
       }}
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      className="m-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-page text-ink sm:m-auto sm:max-w-xl sm:rounded-2xl"
+      className="m-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-[2rem] bg-page text-ink sm:m-auto sm:max-w-xl sm:rounded-[2rem]"
     >
       <div className="flex flex-col gap-5 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         <header className="flex items-start justify-between gap-3">
-          <h2 id={id} className="min-w-0 pt-1 text-lg font-semibold break-words">
+          <h2 id={id} className="min-w-0 pt-1 font-display text-2xl leading-tight font-bold tracking-tight break-words">
             {title}
           </h2>
           <button

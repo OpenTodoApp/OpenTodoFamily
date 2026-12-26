@@ -5,6 +5,14 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Home is your house, room by room.** Under its roof each room has the colour of who looks after it, and its light is on
+  when nothing is left to do. A tap opens the room, and the people of the home stand in front.
+- **Days are easier to read on a phone.** In Calendar an appointment has the colour of whose it is, with meals and chores
+  small below it. In Meals each day is a card with its dish drawn large. Today shows what everyone else has before you tap.
+- **Warmer colours** by day, a blue night, and round buttons. A home that chose its own colour keeps it.
+- **The same sky over every place.** The sky and hills of Today are now behind the title of Calendar, Lists, Meals, Home,
+  Cleaning and Settings, by day, in the evening and at night. A home with its own picture keeps it. On the kitchen tablet
+  the names of appointments are no longer cut in two, and on a computer the week of meals has its drawings.
 - **Less to look for, every day.** **+** is on every screen, and the places in the bar never move. What the day has opens
   from its line in Today. A chore can be finished from its sheet too, and one that is still to do has an empty circle.
 - **Shopping finishes the word:** what your home buys often is offered while you write, and the field stays where it is
