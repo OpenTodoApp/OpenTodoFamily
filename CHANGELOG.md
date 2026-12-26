@@ -53,6 +53,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
   day off moves the ones that follow ([how](docs/using.md#certain-days-and-days-without-school)).
 - **Dinner in the calendar says what there is.** An appointment called like one of your meals shows the dish planned for it,
   from Family or from Mealie.
+- **A column for each person in the calendar.** **People**, beside Week and Month, has a row for each day, so you see who has
+  what and when, and who takes whom ([how](docs/using.md#the-calendar)).
 
 ## 0.8.0 - 2026-12-23
 

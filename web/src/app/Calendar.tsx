@@ -24,25 +24,27 @@ import { useDateName } from './Dates'
 import { Gone } from './Gone'
 
 const AppointmentSheet = lazy(() => import('./AppointmentSheet'))
+const ByPerson = lazy(() => import('./ByPerson'))
 const EventSheet = lazy(() => import('./EventSheet'))
 const StaysOn = lazy(() => import('./homes').then((m) => ({ default: m.StaysOn })))
 const DateSheet = lazy(() => import('./DateSheet'))
 const MealSheet = lazy(() => import('./MealSheet').then((m) => ({ default: m.MealSheet })))
 
-/** Whether this device shows meals and chores too; at first where the days are one below the other. */
-const allKey = 'family-calendar-all'
-const readAll = () => {
-  const narrow = !matchMedia('(min-width: 37.5rem)').matches
+/** Whether this device shows meals and chores too; at first where the days are one below the other. Beside each other
+ * people have little room, so there each device says so by itself. */
+const allKey = (columns: boolean) => `family-calendar-all${columns ? '-people' : ''}`
+const readAll = (columns: boolean) => {
+  const narrow = !columns && !matchMedia('(min-width: 37.5rem)').matches
   try {
-    const saved = localStorage.getItem(allKey)
+    const saved = localStorage.getItem(allKey(columns))
     return saved ? saved === '1' : narrow
   } catch {
     return narrow
   }
 }
-const keepAll = (on: boolean) => {
+const keepAll = (columns: boolean, on: boolean) => {
   try {
-    localStorage.setItem(allKey, on ? '1' : '0')
+    localStorage.setItem(allKey(columns), on ? '1' : '0')
   } catch {
     /* until the page is closed */
   }
@@ -76,7 +78,8 @@ function useAround(from: Day): { household: Household; failed: boolean } {
 const hueOf = (p?: Person) =>
   ({ '--mine': p ? `var(--${p.hue})` : 'var(--well)', '--on-mine': p ? `var(--on-${p.hue})` : 'var(--ink)' }) as React.CSSProperties // prettier-ignore
 
-type Open = { meal: string; day: Day } | { appointment?: string; day: Day } | { event: OnDay } | { date: string }
+type Open =
+  { meal: string; day: Day } | { appointment?: string; day: Day; person?: string } | { event: OnDay } | { date: string }
 
 /** Below, beside the places. The calendar hears it, as it knows which day is open; the apps' own + says the same. */
 export function NewAppointment() {
@@ -87,7 +90,9 @@ export function NewAppointment() {
   return <IconButton icon={Plus} label={t.newAppointment} kind="main" size="l" onClick={add} className="self-center" />
 }
 
-/** The home's own calendar with those it reads: a day at a time on a phone, seven side by side where there is room. */
+/**
+ * The home's own calendar with those it reads: a day at a time on a phone, seven side by side where there is room, a month, or a week with a column for each person.
+ */
 export default function Calendar({ at }: { at?: string }) {
   const m = useMessages()
   const t = { ...m, ...appointmentWords(m.lang) }
@@ -95,6 +100,7 @@ export default function Calendar({ at }: { at?: string }) {
   const nameOf = useDateName()
   const mayOpen = useMayOpen()
   const month = at === 'month'
+  const columns = at === 'people'
   const [day, setDay] = useState(today)
   const [only, setOnly] = useState<string>()
   const [open, setOpen] = useState<Open>()
@@ -103,7 +109,8 @@ export default function Calendar({ at }: { at?: string }) {
   const { household, failed } = useAround(month ? grid : monday)
   const dates = coming(household, today)
   const rows = useChoreRows()
-  const [all, setAll] = useState(readAll)
+  const [alls, setAlls] = useState({ days: readAll(false), people: readAll(true) })
+  const all = columns ? alls.people : alls.days
 
   useEffect(() => {
     const add = (e: Event) => {
@@ -147,6 +154,9 @@ export default function Calendar({ at }: { at?: string }) {
       })}
     </span>
   )
+
+  const openEvent = (e: OnDay, on: Day) =>
+    setOpen(e.appointment ? { appointment: e.appointment.id, day: on } : { event: e })
 
   const entry = (e: OnDay, on: Day) => {
     const owners = ownersOf(e)
@@ -209,7 +219,7 @@ export default function Calendar({ at }: { at?: string }) {
             aria-haspopup="dialog"
             className={classes}
             style={style}
-            onClick={() => setOpen(e.appointment ? { appointment: e.appointment.id, day: on } : { event: e })}
+            onClick={() => openEvent(e, on)}
           >
             {inside}
           </button>
@@ -257,13 +267,31 @@ export default function Calendar({ at }: { at?: string }) {
   const opened = open && 'day' in open && !('meal' in open) ? open : undefined
   const appointment = home.appointments.find((a) => a.id === (opened?.appointment && store.idNow(opened.appointment)))
   const date = open && 'date' in open ? home.dates.find((d) => d.id === open.date) : undefined
+  const withMeals = (
+    <button
+      type="button"
+      aria-pressed={all}
+      onClick={() => {
+        keepAll(columns, !all)
+        setAlls({ ...alls, [columns ? 'people' : 'days']: !all })
+      }}
+      className={`${chip} px-3! sm:px-4! ${columns ? 'wide:-order-1' : ''}`}
+    >
+      {all ? (
+        <Check aria-hidden className="size-4" strokeWidth={2.5} />
+      ) : (
+        <Plus aria-hidden className="size-4" strokeWidth={2} />
+      )}
+      {t.mealsAndChores}
+    </button>
+  )
   return rows.around(
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
-        <h2 aria-live="polite" className="mr-auto pl-1 text-lg font-semibold first-letter:uppercase">
+        <h2 aria-live="polite" className="mr-auto wide:-order-2 pl-1 text-lg font-semibold first-letter:uppercase">
           {t.month(day)}
         </h2>
-        {people.length > 1 && !month && (
+        {people.length > 1 && !month && !columns && (
           <div role="group" aria-label={t.whose} className="mr-2 hidden wide:flex">
             {people.map((p) => (
               <button
@@ -283,29 +311,15 @@ export default function Calendar({ at }: { at?: string }) {
         <IconButton icon={ChevronRight} label={month ? t.after : t.weekAfter} onClick={() => step(1)} />
         <Segmented
           label={t.calendar}
-          current={month ? 'month' : 'week'}
+          current={month ? 'month' : columns ? 'people' : 'week'}
           views={[
             { value: 'week', href: '#/calendar', text: t.week },
+            ...(people.length > 1 ? [{ value: 'people', href: '#/calendar/people', text: t.people1 }] : []),
             { value: 'month', href: '#/calendar/month', text: t.month1 },
           ]}
-          className="mr-1 min-w-39 flex-1 wide:flex-none"
+          className="mr-1 flex-auto wide:flex-none"
         />
-        <button
-          type="button"
-          aria-pressed={all}
-          onClick={() => {
-            keepAll(!all)
-            setAll(!all)
-          }}
-          className={`${chip} px-3! sm:px-4!`}
-        >
-          {all ? (
-            <Check aria-hidden className="size-4" strokeWidth={2.5} />
-          ) : (
-            <Plus aria-hidden className="size-4" strokeWidth={2} />
-          )}
-          {t.mealsAndChores}
-        </button>
+        {withMeals}
       </div>
       <Gone list="people" />
       {failed && (
@@ -313,158 +327,181 @@ export default function Calendar({ at }: { at?: string }) {
           {t.noNews}
         </p>
       )}
-      <div className={`rounded-card bg-card p-1.5 ${month ? '' : 'wide:hidden'}`}>
-        {month && (
-          <div aria-hidden className="grid grid-cols-7 pb-1 text-center text-xs text-soft">
-            {days(monday, 7).map((d) => (
-              <span key={d}>{t.shortDay(d).name}</span>
-            ))}
-          </div>
-        )}
-        <div className="grid grid-cols-7 gap-0.5">
-          {days(month ? grid : monday, month ? 42 : 7).map((d) => {
-            const events = eventsOn(household, d)
-            const others = month && d.slice(0, 7) !== day.slice(0, 7)
-            return (
-              <button
-                key={d}
-                type="button"
-                aria-pressed={d === day}
-                aria-current={d === today ? 'date' : undefined}
-                onClick={() => setDay(d)}
-                className={`flex min-w-0 flex-col items-center gap-1 rounded-xl py-1.5 aria-pressed:bg-well ${month ? 'min-h-12 wide:min-h-24 wide:items-stretch wide:px-1' : 'min-h-18'} ${others ? 'text-soft' : ''}`}
-              >
-                <span className="sr-only">{label(d, events.length)}</span>
-                {!month && (
-                  <span aria-hidden className="text-xs text-soft">
-                    {t.shortDay(d).name}
-                  </span>
-                )}
-                {number(d, 'size-7.5 wide:self-center')}
-                {month ? (
-                  <>
-                    <span className="wide:hidden">{dots(events)}</span>
-                    {events.slice(0, 2).map((e) => {
-                      const owners = ownersOf(e)
-                      return (
-                        <span
-                          key={e.event.id}
-                          aria-hidden
-                          className="hidden truncate rounded-md bg-(--mine) px-1.5 py-0.5 text-left text-sm text-(--on-mine) wide:block"
-                          style={hueOf(owners.length === 1 ? owners[0] : undefined)}
-                        >
-                          {e.event.title}
-                        </span>
-                      )
-                    })}
-                    {events.length > 2 && (
-                      <span aria-hidden className="hidden px-1.5 text-left text-sm text-soft wide:block">
-                        {t.andMore(events.length - 2)}
-                      </span>
-                    )}
-                  </>
-                ) : (
-                  dots(events)
-                )}
-              </button>
-            )
-          })}
-        </div>
-      </div>
-      <div
-        className={`flex flex-col gap-5 ${month ? '' : 'wide:grid wide:grid-cols-7 wide:items-stretch wide:gap-2 wide:in-data-shared:gap-1 wide:in-data-shared:text-[0.75rem] wide:in-data-shared:[--text-sm:0.7rem]'}`}
-      >
-        {listed.map((d) => {
-          const events = eventsOn(household, d)
-          const there = dates.filter((c) => c.on === d)
-          const rest = restOf(d)
-          const away = daysBetween(today, d)
-          const hidden = month ? '' : d < day ? 'hidden wide:flex' : d > addDays(monday, 6) ? 'wide:hidden' : ''
-          return (
-            <section
-              key={d}
-              aria-label={t.date(d)}
-              className={`flex min-w-0 flex-col gap-2 ${hidden} ${month ? '' : `wide:min-h-80 wide:lg:min-h-[calc(100dvh-17rem)] wide:rounded-card wide:p-1.5 wide:in-data-shared:p-1 ${d === today ? 'wide:bg-card' : 'wide:bg-card/50'}`}`}
-            >
-              <h3 className="flex items-baseline gap-2 px-1 wide:hidden">
-                <span className="font-display text-xl font-bold tracking-tight first-letter:uppercase">
-                  {away === 0 ? t.today : away === 1 ? t.tomorrow : t.date(d).split(/[, ]/)[0]}
-                </span>
-                <span className="text-sm text-soft">{t.dayMonth(d)}</span>
-              </h3>
-              {!month && (
+      {!columns && (
+        <div className={`rounded-card bg-card p-1.5 ${month ? '' : 'wide:hidden'}`}>
+          {month && (
+            <div aria-hidden className="grid grid-cols-7 pb-1 text-center text-xs text-soft">
+              {days(monday, 7).map((d) => (
+                <span key={d}>{t.shortDay(d).name}</span>
+              ))}
+            </div>
+          )}
+          <div className="grid grid-cols-7 gap-0.5">
+            {days(month ? grid : monday, month ? 42 : 7).map((d) => {
+              const events = eventsOn(household, d)
+              const others = month && d.slice(0, 7) !== day.slice(0, 7)
+              return (
                 <button
+                  key={d}
                   type="button"
-                  disabled={household.missing.includes('people')}
-                  onClick={() => setOpen({ day: d })}
-                  className="hidden flex-col items-center gap-1 rounded-xl py-1.5 wide:flex"
+                  aria-pressed={d === day}
+                  aria-current={d === today ? 'date' : undefined}
+                  onClick={() => setDay(d)}
+                  className={`flex min-w-0 flex-col items-center gap-1 rounded-xl py-1.5 aria-pressed:bg-well ${month ? 'min-h-12 wide:min-h-24 wide:items-stretch wide:px-1' : 'min-h-18'} ${others ? 'text-soft' : ''}`}
                 >
-                  <span className="sr-only">{`${t.newAppointment}: ${t.date(d)}`}</span>
-                  <span aria-hidden className="text-sm text-soft">
-                    {t.shortDay(d).name}
-                  </span>
-                  {number(d, 'size-9 text-lg')}
+                  <span className="sr-only">{label(d, events.length)}</span>
+                  {!month && (
+                    <span aria-hidden className="text-xs text-soft">
+                      {t.shortDay(d).name}
+                    </span>
+                  )}
+                  {number(d, 'size-7.5 wide:self-center')}
+                  {month ? (
+                    <>
+                      <span className="wide:hidden">{dots(events)}</span>
+                      {events.slice(0, 2).map((e) => {
+                        const owners = ownersOf(e)
+                        return (
+                          <span
+                            key={e.event.id}
+                            aria-hidden
+                            className="hidden truncate rounded-md bg-(--mine) px-1.5 py-0.5 text-left text-sm text-(--on-mine) wide:block"
+                            style={hueOf(owners.length === 1 ? owners[0] : undefined)}
+                          >
+                            {e.event.title}
+                          </span>
+                        )
+                      })}
+                      {events.length > 2 && (
+                        <span aria-hidden className="hidden px-1.5 text-left text-sm text-soft wide:block">
+                          {t.andMore(events.length - 2)}
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    dots(events)
+                  )}
                 </button>
-              )}
-              {household.homes && (
-                <Suspense>
-                  <StaysOn day={d} />
-                </Suspense>
-              )}
-              <ul className="flex flex-wrap gap-2 wide:flex-col wide:flex-nowrap wide:gap-1.5">
-                {!events.length && !there.length && !rest.length && (
-                  <li className={`px-1 pb-1 text-soft ${month ? '' : 'wide:hidden'}`}>{t.nothing}</li>
+              )
+            })}
+          </div>
+        </div>
+      )}
+      {columns ? (
+        <Suspense>
+          <ByPerson
+            household={household}
+            days={days(monday, 7)}
+            dates={dates}
+            ownersOf={ownersOf}
+            ridesOf={ridesOf}
+            besides={restOf}
+            onAdd={(d, who) => setOpen({ day: d, person: who })}
+            onOpen={openEvent}
+            onDate={(date) => setOpen({ date })}
+          />
+        </Suspense>
+      ) : (
+        <div
+          className={`flex flex-col gap-5 ${month ? '' : 'wide:grid wide:grid-cols-7 wide:items-stretch wide:gap-2 wide:in-data-shared:gap-1 wide:in-data-shared:text-[0.75rem] wide:in-data-shared:[--text-sm:0.7rem]'}`}
+        >
+          {listed.map((d) => {
+            const events = eventsOn(household, d)
+            const there = dates.filter((c) => c.on === d)
+            const rest = restOf(d)
+            const away = daysBetween(today, d)
+            const hidden = month ? '' : d < day ? 'hidden wide:flex' : d > addDays(monday, 6) ? 'wide:hidden' : ''
+            return (
+              <section
+                key={d}
+                aria-label={t.date(d)}
+                className={`flex min-w-0 flex-col gap-2 ${hidden} ${month ? '' : `wide:min-h-80 wide:lg:min-h-[calc(100dvh-17rem)] wide:rounded-card wide:p-1.5 wide:in-data-shared:p-1 ${d === today ? 'wide:bg-card' : 'wide:bg-card/50'}`}`}
+              >
+                <h3 className="flex items-baseline gap-2 px-1 wide:hidden">
+                  <span className="font-display text-xl font-bold tracking-tight first-letter:uppercase">
+                    {away === 0 ? t.today : away === 1 ? t.tomorrow : t.date(d).split(/[, ]/)[0]}
+                  </span>
+                  <span className="text-sm text-soft">{t.dayMonth(d)}</span>
+                </h3>
+                {!month && (
+                  <button
+                    type="button"
+                    disabled={household.missing.includes('people')}
+                    onClick={() => setOpen({ day: d })}
+                    className="hidden flex-col items-center gap-1 rounded-xl py-1.5 wide:flex"
+                  >
+                    <span className="sr-only">{`${t.newAppointment}: ${t.date(d)}`}</span>
+                    <span aria-hidden className="text-sm text-soft">
+                      {t.shortDay(d).name}
+                    </span>
+                    {number(d, 'size-9 text-lg')}
+                  </button>
                 )}
-                {there.map((c) => {
-                  const Icon = c.date.birthday ? Cake : Star
-                  return (
-                    <li key={c.date.id} className="w-full">
+                {household.homes && (
+                  <Suspense>
+                    <StaysOn day={d} />
+                  </Suspense>
+                )}
+                <ul className="flex flex-wrap gap-2 wide:flex-col wide:flex-nowrap wide:gap-1.5">
+                  {!events.length && !there.length && !rest.length && (
+                    <li className={`px-1 pb-1 text-soft ${month ? '' : 'wide:hidden'}`}>{t.nothing}</li>
+                  )}
+                  {there.map((c) => {
+                    const Icon = c.date.birthday ? Cake : Star
+                    return (
+                      <li key={c.date.id} className="w-full">
+                        <button
+                          type="button"
+                          aria-haspopup="dialog"
+                          onClick={() => setOpen({ date: c.date.id })}
+                          className="flex min-h-14 w-full items-center gap-3 rounded-3xl bg-well px-4 py-3 text-left wide:min-h-11 wide:flex-col wide:items-start wide:gap-1 wide:rounded-2xl wide:p-2.5"
+                        >
+                          <span className="w-12 shrink-0 wide:w-auto">
+                            <Icon aria-hidden className="size-5" strokeWidth={1.75} />
+                          </span>
+                          <span className="min-w-0 flex-1 font-semibold break-words wide:leading-tight">
+                            {nameOf(c.date)}
+                          </span>
+                        </button>
+                      </li>
+                    )
+                  })}
+                  {events.map((e) => entry(e, d))}
+                  {rest.map((x) => (
+                    <li key={x.key} className="max-w-full wide:w-full">
                       <button
                         type="button"
                         aria-haspopup="dialog"
-                        onClick={() => setOpen({ date: c.date.id })}
-                        className="flex min-h-14 w-full items-center gap-3 rounded-3xl bg-well px-4 py-3 text-left wide:min-h-11 wide:flex-col wide:items-start wide:gap-1 wide:rounded-2xl wide:p-2.5"
+                        onClick={x.onOpen}
+                        className={`flex min-h-12 max-w-full items-center gap-2 rounded-3xl bg-card py-1 pr-3.5 pl-2 text-left wide:min-h-11 wide:w-full wide:flex-wrap wide:gap-1.5 wide:rounded-2xl wide:border wide:border-line wide:p-1.5 ${only && x.who?.id !== only ? 'wide:opacity-25' : ''}`}
                       >
-                        <span className="w-12 shrink-0 wide:w-auto">
-                          <Icon aria-hidden className="size-5" strokeWidth={1.75} />
+                        <span className="shrink-0">{x.drawing}</span>
+                        <span className="min-w-0 flex-1 text-[0.9375rem] leading-tight wide:min-w-16 wide:text-sm">
+                          <span className="block break-words hyphens-auto">{x.title} </span>
+                          {x.below && <span className="block text-xs text-soft wide:hidden">{x.below} </span>}
                         </span>
-                        <span className="min-w-0 flex-1 font-semibold break-words wide:leading-tight">
-                          {nameOf(c.date)}
-                        </span>
+                        {x.who && (
+                          <span className="-mr-1.5 shrink-0 wide:mr-0">
+                            <Face person={x.who} />
+                          </span>
+                        )}
                       </button>
                     </li>
-                  )
-                })}
-                {events.map((e) => entry(e, d))}
-                {rest.map((x) => (
-                  <li key={x.key} className="max-w-full wide:w-full">
-                    <button
-                      type="button"
-                      aria-haspopup="dialog"
-                      onClick={x.onOpen}
-                      className={`flex min-h-12 max-w-full items-center gap-2 rounded-3xl bg-card py-1 pr-3.5 pl-2 text-left wide:min-h-11 wide:w-full wide:flex-wrap wide:gap-1.5 wide:rounded-2xl wide:border wide:border-line wide:p-1.5 ${only && x.who?.id !== only ? 'wide:opacity-25' : ''}`}
-                    >
-                      <span className="shrink-0">{x.drawing}</span>
-                      <span className="min-w-0 flex-1 text-[0.9375rem] leading-tight wide:min-w-16 wide:text-sm">
-                        <span className="block break-words hyphens-auto">{x.title} </span>
-                        {x.below && <span className="block text-xs text-soft wide:hidden">{x.below} </span>}
-                      </span>
-                      {x.who && (
-                        <span className="-mr-1.5 shrink-0 wide:mr-0">
-                          <Face person={x.who} />
-                        </span>
-                      )}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )
-        })}
-      </div>
+                  ))}
+                </ul>
+              </section>
+            )
+          })}
+        </div>
+      )}
       <Suspense>
         {opened && (!opened.appointment || appointment) && (
-          <AppointmentSheet appointment={appointment} day={opened.day} onClose={() => setOpen(undefined)} />
+          <AppointmentSheet
+            appointment={appointment}
+            start={opened.person ? { title: '', day: opened.day, people: [opened.person], rides: {} } : undefined}
+            day={opened.day}
+            onClose={() => setOpen(undefined)}
+          />
         )}
         {open && 'event' in open && <EventSheet {...open.event} onClose={() => setOpen(undefined)} />}
         {date && <DateSheet date={date} onClose={() => setOpen(undefined)} />}

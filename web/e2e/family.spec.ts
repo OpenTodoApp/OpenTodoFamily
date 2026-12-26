@@ -884,6 +884,8 @@ test.describe('Meals', () => {
   })
 
   test('an evening without cooking asks nothing more', async ({ page }) => {
+    // On a Saturday or a Sunday the demo has planned more of the week after.
+    await page.clock.setFixedTime(new Date('2026-12-16T09:00:00')) // a Wednesday
     await open(page, 'sample=generations', 'meals')
     await nextWeek(page)
     await expect(days(page)).toHaveCount(7)
