@@ -3,6 +3,7 @@ import type { OnDay } from '../household/calendars'
 import { goerOn } from '../household/appointments'
 import { dayOf } from '../household/days'
 import { bagOf } from '../household/bags'
+import { mealAt } from '../household/meals'
 import { rideOf, ways } from '../household/rides'
 import { useMessages } from '../i18n'
 import { Face } from '../ui/Face'
@@ -37,6 +38,7 @@ export function Events({ events }: { events: OnDay[] }) {
             return ride ? [t.goes[way](person(goerOn(ride, day))?.name)] : []
           })
           const bag = bagOf(household, event.id)?.steps
+          const meal = mealAt(household, event.title, day)
           if (bag) rides.push(t.bring(bag.map((s) => s.title)))
           const inside = (
             <>
@@ -44,6 +46,7 @@ export function Events({ events }: { events: OnDay[] }) {
                 <span className={time}>{from ?? (until ? t.untilTime(until) : t.allDay)} </span>
                 <span className="min-w-0 flex-1">
                   <span className="block break-words">{event.title} </span>
+                  {meal && <span className="block text-sm break-words">{meal.dish} </span>}
                   {event.place && <span className="block truncate text-sm text-soft">{event.place} </span>}
                   {rides.map((ride) => (
                     <span key={ride} className="block text-sm break-words text-link">

@@ -33,6 +33,11 @@ them a name of its own, such as Tokens.
 done at once, and its stars wait. Whoever changes chores and is not among them finds it in Today on their own phone, under
 **Really done?**: **Yes** gives the stars, **Not yet** makes it a chore to do again.
 
+**For something that was on no list**, such as emptying the dishwasher unasked, open everyone's stars on your own phone and tap
+**+ −** beside a name: how many, and what for. The same place takes stars back when something was counted wrong, with a word
+for why, which stands under that person's stars until the month ends. It never takes more than they have. Whoever
+changes chores can do both, unless their own stars wait for a yes. The app itself never takes a star away.
+
 ## Rewards
 
 Off until someone turns them on, in **Settings → The home → Stars for each person → Rewards for stars**. Then **The home's rewards** is
@@ -45,11 +50,15 @@ now** they stay. Nobody says yes to themselves, nor does anyone whose own stars 
 Everyone has nothing to spend when rewards are turned on for the first time: stars count for them from that moment. A new
 price does not change what was asked for already.
 
-## Certain days, and the school holidays
+## Certain days, and days without school
 
-A chore can come back **On certain days** of the week, such as Monday to Friday. With **Not in the school holidays** it
-waits for the first of its days after them. Write when they are in **Settings → The home → School holidays**; if they change, the
-chores follow.
+A chore can come back **On certain days** of the week, such as Monday to Friday. With **Not on days without school** it
+waits for the first of its days after them. Write them in **Settings → The home → Days without school**, up to 40: one day, such as a day off for
+teachers, or several, such as the holidays. If they change, the chores follow.
+
+Some schools count Day 1 to Day 5, over and over, and a day off moves all that follow. In the same place, open
+**Numbered school days**, say how many there are and which one today is. Monday to Friday count, and the days without school do not. A
+chore can then come back **On certain numbered school days**: the library books on Day 3, whatever weekday that is.
 
 ## The cleaning plan
 
@@ -227,6 +236,13 @@ half hour on Android and when iOS allows on an iPhone, so they can come later th
 **Calendar** has what the home writes down itself, its dates, and the other calendars it reads. A phone shows one day after
 the other, or the month; a tablet or a computer seven days side by side, and a face above them shows one person's. **Meals
 and chores** puts those of each day beside the appointments, or leaves them out; each device keeps its choice.
+
+**People** shows the week as on a calendar on the wall: a row for each day and a column for each person, with your own first on
+your phone. What is for everyone goes across. Whoever drops someone off or picks them up has it in their own column, with a
+dashed edge. Tap an empty place to add an appointment for that person on that day.
+
+An appointment called like one of your meals, such as **Dinner** or **Family dinner**, says what is planned for it, also when
+the plan comes from Mealie. "Dinner with Noor" does not.
 
 **+** adds an appointment: what, whose, when and where. It can be one person's, several people's or everyone's, and come
 back every week or two. A change goes for every time it comes back.

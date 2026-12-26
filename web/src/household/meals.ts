@@ -24,6 +24,25 @@ const timeOf = (h: Household, meal: Meal) => (h.mealtimes.some((m) => m.id === m
 export const mealOn = (h: Household, day: Day, mealtime: string) =>
   h.meals.find((m) => m.day === day && timeOf(h, m) === mealtime)
 
+/** The usual names of the first, second and third meal of a day, in every language a home may have used. */
+const mealNames = [
+  ['breakfast', 'colazione', 'fruhstuck'],
+  ['lunch', 'pranzo', 'mittagessen'],
+  ['dinner', 'supper', 'cena', 'abendessen', 'abendbrot'],
+]
+/** What a home may say besides, when it eats at home. */
+const besides = /\b(family|house|time|in famiglia|di casa|a casa)\b|[^\p{L}\d ]/gu
+const mealKey = (name: string) => itemKey(itemKey(name).replace(besides, ''))
+
+/** What is planned for an appointment that is itself one of the home's meals, such as "Dinner". */
+export function mealAt(h: Household, title: string, day: Day): Meal | undefined {
+  const key = mealKey(title)
+  const same = mealNames.find((names) => names.includes(key)) ?? [key]
+  const time = h.mealtimes.find((m) => same.includes(mealKey(m.name)))
+  // A home without mealtimes plans dinners.
+  return time ? mealOn(h, day, time.id) : !h.mealtimes.length && same === mealNames[2] ? mealOn(h, day, '') : undefined
+}
+
 /** What a day has in the order of the home, and last what has no mealtime. A home without any plans one thing a day. */
 export function mealsOf(h: Household, day: Day): { id: string; name: string; meal?: Meal }[] {
   const all = h.mealtimes.map(({ id, name }) => ({ id, name, meal: mealOn(h, day, id) }))

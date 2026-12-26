@@ -40,8 +40,16 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Stars can wait for a yes.** Choose whose, in Settings. What those people tick is done at once, and its stars count when
   someone else says it was really done; "Not yet" puts the chore back.
 - **Call stars what you like,** such as tokens or beans: Settings has the name.
-- **A chore on certain days of the week,** such as Monday to Friday, and one that skips the school holidays: write when they
-  are in Settings.
+- **Stars by hand,** for something that was on no list: from everyone's stars, with a word for what it was. The same
+  place takes some back when something was counted wrong ([how](docs/using.md#today)).
+- **A chore on certain days of the week,** such as Monday to Friday, and one that skips the days without school. Write those in
+  Settings: the holidays, and single days off through the year.
+- **For schools that count Day 1 to Day 5:** a chore can come back on some of those days, such as library books on Day 3. A
+  day off moves the ones that follow ([how](docs/using.md#certain-days-and-days-without-school)).
+- **Dinner in the calendar says what there is.** An appointment called like one of your meals shows the dish planned for it,
+  from Family or from Mealie.
+- **A column for each person in the calendar.** **People**, beside Week and Month, has a row for each day, so you see who has
+  what and when, and who takes whom ([how](docs/using.md#the-calendar)).
 
 ## 0.8.0 - 2026-12-23
 

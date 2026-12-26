@@ -8,7 +8,7 @@ Today opens on the home under its sky; every other place opened on a grey page w
 
 - **The sky and the hills of Today are behind the title of every place**, by day, in the evening and at night, with the thing the place is about on the hill: a calendar, a shopping bag, a pot, a broom, a house. A home with a picture of its own keeps the picture.
 - **Cards lift a little off the page** on phones and computers too, as on the kitchen tablet, and what scrolls below the bar of a phone fades out.
-- **Calendar**: week or month and "Meals and chores" share one row where they fit. On the kitchen tablet the names of appointments fit their day.
+- **Calendar**: on the kitchen tablet the names of appointments fit their day.
 - **Meals**: on a computer the week has the drawings of the dishes, as on a phone.
 - **Home**: four faces in a row on a phone.
 

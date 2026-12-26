@@ -295,6 +295,7 @@ func (m *Home) fieldOf(ctx context.Context, by Actor, v *view, id *string, proje
 	lists.Stars, lists.Stay = cmp.Or(v.lists.Stars, lists.Stars), cmp.Or(v.lists.Stay, lists.Stay)
 	lists.Home = cmp.Or(v.lists.Home, lists.Home)
 	lists.Confirm, lists.Holidays = cmp.Or(v.lists.Confirm, lists.Confirm), cmp.Or(v.lists.Holidays, lists.Holidays)
+	lists.SchoolDay = cmp.Or(v.lists.SchoolDay, lists.SchoolDay)
 	lists.Price, lists.Claims = cmp.Or(v.lists.Price, lists.Price), cmp.Or(v.lists.Claims, lists.Claims)
 	return m.Store.SetLists(ctx, lists)
 }

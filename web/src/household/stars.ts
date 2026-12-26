@@ -31,6 +31,53 @@ export function addStars(h: Household, personId: string | null, n: number, at: n
   return { ...h, stars, rewards: h.rewards && { ...h.rewards, left: add(h.rewards.left) } }
 }
 
+/** The stars that can be taken back from a person: those left to spend, or all in a home without rewards. */
+export const starsOf = (h: Household, personId: string) => (h.rewards?.left ?? h.stars?.total)?.[personId] ?? 0
+
+/** Gives stars for something that was on no list, or takes some back when `stars` is below zero. */
+export function giveStars(
+  h: Household,
+  id: string,
+  { person: personId, stars, name }: { person: string; stars: number; name: string },
+  now: number,
+): Change {
+  const title = name.trim().replace(/\s+/g, ' ')
+  if (!h.stars || !stars || !title || starsOf(h, personId) < -stars) return nothing(h)
+  // A count never goes below zero, and Undo gives back what was taken from it.
+  const change = (x: Household, by: Partial<Record<'week' | 'month' | 'total' | 'left', number>>): Household => {
+    const add = (all: Record<string, number>, n = 0) => ({ ...all, [personId]: (all[personId] ?? 0) + n })
+    if (!x.stars) return x
+    const { week, month, total } = x.stars
+    return {
+      ...x,
+      stars: { ...x.stars, week: add(week, by.week), month: add(month, by.month), total: add(total, by.total) },
+      rewards: x.rewards && { ...x.rewards, left: add(x.rewards.left, by.left) },
+    }
+  }
+  const { week, month, total } = h.stars
+  const by = (all: Record<string, number> = {}, sign = 1) => sign * Math.max(-(all[personId] ?? 0), stars)
+  const each = (sign: number) => ({ week: by(week, sign), month: by(month, sign), total: by(total, sign), left: by(h.rewards?.left, sign) }) // prettier-ignore
+  const given = change(h, each(1))
+  const back = (x: Household) => change(x, each(-1))
+  if (stars > 0) {
+    const done: Completion = { choreId: id, title, day: dayOf(new Date(now)), personId, at: now }
+    return {
+      household: { ...given, completions: [...h.completions, done] },
+      undo: (x) => ({ ...back(x), completions: x.completions.filter((c) => c !== done) }),
+    }
+  }
+  const taken = { id, title, personId, at: now, stars: -stars }
+  const put = (x: Household, all: Stars['taken']) => (x.stars ? { ...x, stars: { ...x.stars, taken: all } } : x)
+  return {
+    household: put(given, [taken, ...(h.stars.taken ?? [])]),
+    undo: (x) =>
+      put(
+        back(x),
+        x.stars?.taken?.filter((s) => s !== taken),
+      ),
+  }
+}
+
 const waitingOf = (h: Household, waiting: WaitingStars[]): Household => ({ ...h, stars: { ...h.stars!, waiting } })
 
 /** Notes the stars of a tick: at once, or among those that wait. */

@@ -1,5 +1,6 @@
 import { addDays, addMonth, dayOf } from './days'
-import type { Away, Change, Chore, Day, Household, Repeat } from './types'
+import { countFor, inHolidays, nextOf, numberOf, onItsDay } from './schooldays'
+import type { Away, Change, Chore, Day, Household, Repeat, SchoolDays } from './types'
 
 // When school is closed, and the days of the week a chore is for (OpenSpec change school-days). The server has the same
 // rules, in internal/household/holidays.go.
@@ -25,8 +26,6 @@ export function onWeekdays(days: number[]): Repeat {
   return { days: 7, from: 'fixed', rule: `every ${said}` }
 }
 
-const inHolidays = (all: Away[] = [], day: Day) => all.some((a) => a.from <= day && day <= a.to)
-
 const falls = (repeat: Repeat, day: Day) => weekdaysOf(repeat)?.includes(weekdayOf(day)) ?? true
 
 /** The first day of a repeat from a day on, that day included. */
@@ -51,8 +50,16 @@ function outOf(repeat: Repeat, all: Away[] | undefined, day: Day, from: Day): Da
   return day
 }
 
-/** The chore as it is, or on its first day after the holidays when its day falls in them. */
+/**
+ * The chore as it is, or on its first day after the holidays when its day falls in them. One that goes by the days of the
+ * school is on one of its own.
+ */
 export function outOfHolidays(h: Household, chore: Chore, today: Day): Chore {
+  const count = chore.repeat && countFor(h.schoolDays, chore.schoolDays)
+  if (count) {
+    const day = onItsDay(count, h.holidays ?? [], chore.schoolDays!, chore.day, today)
+    return day === chore.day ? chore : { ...chore, day }
+  }
   const on = chore.day > today ? chore.day : today
   if (!chore.notInHolidays || !chore.repeat || !inHolidays(h.holidays, on)) return chore
   return { ...chore, day: outOf(chore.repeat, h.holidays, chore.day, on) }
@@ -73,17 +80,49 @@ function backFrom(h: Household, chore: Chore, next: Away[], today: Day): Chore {
   return day < chore.day ? { ...chore, day } : chore
 }
 
-/** Writes when school is closed. */
-export function setHolidays(h: Household, all: Away[], today: Day): Change {
-  const holidays = all.toSorted((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to))
-  const next = { ...h, holidays }
-  const chores = h.chores.map((c) => outOfHolidays(next, backFrom(h, c, holidays, today), today))
+/** Where a chore that stood on its next day of the school goes once the count or the holidays change. */
+function afterChange(h: Household, chore: Chore, next: Household, today: Day): Chore {
+  const { schoolDays: days = [], doneAt, day } = chore
+  const [was, now] = [countFor(h.schoolDays, days), countFor(next.schoolDays, days)]
+  if (chore.finished || day < today || !now) return chore
+  const from = doneAt && dayOf(new Date(doneAt)) === today ? addDays(today, 1) : today
+  if (was && nextOf(was, h.holidays ?? [], days, from) !== day) return chore
+  return { ...chore, day: nextOf(now, next.holidays ?? [], days, from) }
+}
+
+/** The home with other holidays or another count, and every chore on its day. */
+function withSchool(h: Household, school: Pick<Household, 'holidays' | 'schoolDays'>, today: Day): Change {
+  const next = { ...h, ...school }
+  const chores = h.chores.map((c) =>
+    outOfHolidays(
+      next,
+      countFor(next.schoolDays, c.schoolDays)
+        ? afterChange(h, c, next, today)
+        : backFrom(h, c, next.holidays ?? [], today),
+      today,
+    ),
+  )
   return {
     household: { ...next, chores },
     undo: (now) => ({
       ...now,
       holidays: h.holidays,
+      schoolDays: h.schoolDays,
       chores: now.chores.map((c) => (chores.includes(c) ? h.chores[chores.indexOf(c)] : c)),
     }),
   }
+}
+
+/** Writes when school is closed. A count goes on from today, so that holidays which change move only what follows. */
+export function setHolidays(h: Household, all: Away[], today: Day): Change {
+  const holidays = all.toSorted((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to))
+  const count = h.schoolDays
+  const schoolDays = count && { ...count, from: today, day: numberOf(count, h.holidays ?? [], today) }
+  return withSchool({ ...h, schoolDays }, { holidays, schoolDays }, today)
+}
+
+/** Says how many days the school counts and which one today is, or the next school day; 0 when it goes by the week. */
+export function setSchoolDays(h: Household, count: number, day: number, today: Day): Change {
+  const schoolDays: SchoolDays | undefined = count ? { count, from: today, day } : undefined
+  return withSchool(h, { holidays: h.holidays, schoolDays }, today)
 }

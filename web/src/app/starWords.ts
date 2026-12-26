@@ -2,7 +2,7 @@ import type { Lang } from '../i18n'
 
 /**
  * The words of each person's stars and of what they can be spent on (OpenSpec changes chore-points, stars-own-name,
- * stars-wait-for-a-yes and rewards), apart from the rest: only a home with them on needs them.
+ * stars-wait-for-a-yes, rewards and stars-by-hand), apart from the rest: only a home with them on needs them.
  */
 export const starWords = (lang: Lang) =>
   ({
@@ -20,6 +20,12 @@ export const starWords = (lang: Lang) =>
       name: 'Come le chiamate',
       waitFor: 'Di chi aspettano un sì',
       waitForHint: 'Le loro stelle contano quando qualcun altro della casa dice di sì, dal proprio telefono.',
+      give: 'Dai',
+      take: 'Togli',
+      giveTo: (name: string) => `Dai o togli: ${name}`,
+      starsFor: (name: string) => `Per ${name}`,
+      whatFor: 'Per cosa',
+      why: 'Perché',
       waiting: (n: number) => (n === 1 ? '1 aspetta un sì' : `${n} aspettano un sì`),
       reallyDone: 'Fatte davvero?',
       yes: 'Sì',
@@ -69,6 +75,12 @@ export const starWords = (lang: Lang) =>
       name: 'So heißen sie bei euch',
       waitFor: 'Wessen Sterne auf ein Ja warten',
       waitForHint: 'Ihre Sterne zählen, wenn jemand anderes im Haushalt Ja sagt, am eigenen Handy.',
+      give: 'Geben',
+      take: 'Zurücknehmen',
+      giveTo: (name: string) => `Geben oder zurücknehmen: ${name}`,
+      starsFor: (name: string) => `Für ${name}`,
+      whatFor: 'Wofür',
+      why: 'Warum',
       waiting: (n: number) => (n === 1 ? '1 wartet auf ein Ja' : `${n} warten auf ein Ja`),
       reallyDone: 'Wirklich erledigt?',
       yes: 'Ja',
@@ -118,6 +130,12 @@ export const starWords = (lang: Lang) =>
       name: 'What you call them',
       waitFor: 'Whose wait for a yes',
       waitForHint: 'Their stars count once someone else in the home says yes, on their own phone.',
+      give: 'Give',
+      take: 'Take back',
+      giveTo: (name: string) => `Give or take back: ${name}`,
+      starsFor: (name: string) => `For ${name}`,
+      whatFor: 'What for',
+      why: 'Why',
       waiting: (n: number) => (n === 1 ? '1 waits for a yes' : `${n} wait for a yes`),
       reallyDone: 'Really done?',
       yes: 'Yes',

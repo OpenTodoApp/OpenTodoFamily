@@ -153,8 +153,11 @@ func (m *Home) view(ctx context.Context, by Actor) (*view, error) {
 	if src.holidays, err = m.holidays(ctx); err != nil {
 		return nil, err
 	}
+	if src.schoolDays, err = m.schoolDays(ctx); err != nil {
+		return nil, err
+	}
 	h := src.household(lists, m.Now())
-	h.Holidays = src.holidays
+	h.Holidays, h.SchoolDays = src.holidays, src.schoolDays
 	h.Lists = src.lists(h, lists, by)
 	h.addRides(rides)
 	photoOf := func(id string) string {

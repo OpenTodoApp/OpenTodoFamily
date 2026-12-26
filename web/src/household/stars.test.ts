@@ -63,3 +63,42 @@ describe('each person’s stars', () => {
     expect([1, 2].map(en.stars).join(' ')).not.toMatch(banned)
   })
 })
+
+describe('stars by hand', () => {
+  const on = () => apply(home(), { id: 'a', type: 'setStars', on: true }, by).household
+  const give = (h: ReturnType<typeof home>, stars: number, name = 'Emptied  the dishwasher ', id = 'g') =>
+    apply(h, { id, type: 'giveStars', person: 'bo', stars, name }, by)
+
+  it('count at once, are among what is done, and Undo takes them back', () => {
+    const h = on()
+    const given = give(h, 2)
+    expect(given.household.stars!.week.bo).toBe(2)
+    expect(given.household.completions.at(-1)).toMatchObject({ title: 'Emptied the dishwasher', personId: 'bo' })
+    const undone = given.undo(given.household)
+    expect([undone.stars!.total.bo, undone.completions.length]).toEqual([0, h.completions.length])
+  })
+
+  it('taken back say why, are not among what is done, and never go below zero', () => {
+    const h = on()
+    const old = { ...h, stars: { week: { bo: 1 }, month: { bo: 5 }, total: { bo: 9 } } }
+    const taken = give(old, -3, 'Counted twice')
+    expect(taken.household.stars).toMatchObject({ week: { bo: 0 }, month: { bo: 2 }, total: { bo: 6 } })
+    expect(taken.household.stars!.taken).toMatchObject([{ title: 'Counted twice', stars: 3 }])
+    expect(taken.household.completions).toEqual(h.completions)
+    expect(taken.undo(taken.household).stars).toMatchObject({ ...old.stars, taken: [] })
+  })
+
+  it('are only taken from those to spend, need a word, and stars that are on', () => {
+    const h = on()
+    const spent = {
+      ...h,
+      stars: { ...h.stars!, total: { bo: 9 } },
+      rewards: { list: [], asked: [], had: [], left: { bo: 1 } },
+    }
+    expect(give(spent, -2).household).toBe(spent)
+    expect(give(spent, -1).household.rewards!.left.bo).toBe(0)
+    expect(give(spent, 1, '  ').household).toBe(spent)
+    const off = home()
+    expect(give(off, 1).household).toBe(off)
+  })
+})
