@@ -97,6 +97,30 @@ func TestLists(t *testing.T) {
 	want(f.sam, "Present for Ari", "made by Sam; Book")
 	f.ok(again(ctx, f.sam))
 	want(f.sam, "Present for Ari", "made by Sam; Book done")
+	key = f.key()
+	f.must(f.home.AddToList(ctx, f.sam, key, gift, things("Card")))
+	for range 2 {
+		undo = f.must(f.home.RenameItem(ctx, f.sam, book, "  Cook  book "))
+	}
+	want(f.sam, "Present for Ari", "made by Sam; Cook book done; Card")
+	for name, err := range map[string]error{" ": errEmpty, "cARD": errNameTaken} {
+		if _, got := f.home.RenameItem(ctx, f.sam, book, name); got != err {
+			t.Errorf("%q: %v", name, got)
+		}
+	}
+	for _, by := range []Actor{f.ari, {ID: tablet.ID, Caller: f.ari.Caller, Shared: true}, tablet} {
+		if _, err := f.home.RenameItem(ctx, by, book, "X"); err != errMissing {
+			t.Error(err)
+		}
+	}
+	f.ok(undo(ctx, f.sam)) // the second one changed nothing
+	want(f.sam, "Present for Ari", "made by Sam; Cook book done; Card")
+	f.ok(f.must(f.home.RenameItem(ctx, f.sam, book, "Novel"))(ctx, f.sam))
+	want(f.sam, "Present for Ari", "made by Sam; Cook book done; Card")
+	f.must(f.home.RenameItem(ctx, f.sam, book, "Book"))
+	h, err = f.home.Read(ctx, f.sam)
+	f.ok(err)
+	f.must(f.home.RemoveItem(ctx, f.sam, h.list(gift).Items[1].ID))
 	gone := f.must(f.home.RemoveItem(ctx, f.sam, book))
 	want(f.sam, "Present for Ari", "made by Sam")
 	f.ok(gone(ctx, f.sam))

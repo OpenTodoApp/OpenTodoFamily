@@ -46,8 +46,9 @@ function nextDay(chore: Chore, today: Day): Day {
   if (repeat.from === 'elastic') return addDays(today, repeat.days)
   const step = (day: Day) => dayAfter(repeat, day)
   let next = step(chore.day)
-  // A chore that was left for a while starts again after today, not with a pile of old days.
-  while (next <= today) next = step(next)
+  // As OpenTodo does: yesterday's leaves today's to do, and one that was left for longer starts again after today, not
+  // with a pile of old days.
+  if (next < today) while (next <= today) next = step(next)
   return next
 }
 

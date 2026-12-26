@@ -308,6 +308,7 @@ func TestFromSetupToTheThread(t *testing.T) {
 			}
 			for _, a := range []map[string]any{
 				{"type": "addToList", "entries": []map[string]string{{"name": "X"}}}, {"type": "tickItem", "item": item}, {"type": "removeItem", "item": item},
+				{"type": "renameItem", "item": item, "name": "X"},
 			} {
 				answers := []string{}
 				for _, list := range []string{id, "00000000-0000-4000-8000-000000000000"} {

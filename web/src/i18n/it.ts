@@ -119,6 +119,7 @@ export const it: Messages = {
   daily: 'Ogni giorno',
   weekly: 'Ogni settimana',
   loosely: 'Circa ogni due settimane',
+  fromDone: 'Conta da quando è stata fatta',
   monthly: 'Ogni mese',
   everyDays: (n) =>
     n === 1

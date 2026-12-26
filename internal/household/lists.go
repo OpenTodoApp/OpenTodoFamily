@@ -222,6 +222,34 @@ func (m *Home) AddToList(ctx context.Context, by Actor, key, id string, entries 
 	}, nil
 }
 
+// RenameItem gives a thing on a list another name. Shopping is not one of them: a name there says the aisle, too.
+func (m *Home) RenameItem(ctx context.Context, by Actor, id, name string) (Undo, error) {
+	name, err := listName(name)
+	if err != nil {
+		return nil, err
+	}
+	return m.onItem(ctx, by, id, func(v *view, t *opentodo.Task) (Undo, error) {
+		l := v.list(t.ProjectID)
+		if l == nil || !slices.ContainsFunc(l.Items, func(i Item) bool { return i.ID == id }) {
+			return nil, errMissing
+		}
+		if t.Title == name {
+			return nothing, nil
+		}
+		// A list has a thing once: what is added again comes back instead.
+		if slices.ContainsFunc(l.Items, func(i Item) bool { return i.ID != id && same(i.Name, name) }) {
+			return nil, errNameTaken
+		}
+		if _, err := by.Caller.PatchTask(ctx, id, map[string]any{"title": name}); err != nil {
+			return nil, gone(err)
+		}
+		return func(ctx context.Context, by Actor) error {
+			_, err := m.RenameItem(ctx, by, id, t.Title)
+			return err
+		}, nil
+	})
+}
+
 // Sharing says who should see which list. Without a ListID it makes one with that Name first.
 type Sharing struct {
 	Key    string `json:"id"` // of the change, so that sending it again makes no second list

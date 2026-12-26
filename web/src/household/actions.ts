@@ -17,7 +17,7 @@ import {
   type MealChange,
   type RecipeInput,
 } from './meals'
-import { addList, addToList, removeItem, removeList, renameList, shareList, tickListItem } from './lists'
+import { addList, addToList, removeItem, removeList, renameItem, renameList, shareList, tickListItem } from './lists'
 import { addPerson, admit, changePerson, orderPeople, removePerson, type PersonInput } from './people'
 import { setRides, type RideInput } from './rides'
 import { addRooms, type Room } from './rooms'
@@ -97,6 +97,8 @@ type Doing =
   /** On Shopping or another list. */
   | { type: 'tickItem'; item: string; on: boolean }
   | { type: 'removeItem'; item: string }
+  /** On a list other than Shopping. */
+  | { type: 'renameItem'; item: string; name: string }
   /** The server only makes a list for oneself this way: sharing one needs a password. */
   | ({ type: 'addList'; name: string } & Seers)
   | ({ type: 'shareList'; list: string } & Seers)
@@ -246,6 +248,8 @@ export function apply(h: Household, a: Action, { me, now, shared = false }: By):
       return h.shopping.some((i) => i.id === a.item)
         ? tickItem(h, a.item, a.on, now)
         : tickListItem(h, a.item, a.on, now)
+    case 'renameItem':
+      return renameItem(h, a.item, a.name)
     case 'removeItem':
       return removeItem(h, a.item)
     case 'addList':

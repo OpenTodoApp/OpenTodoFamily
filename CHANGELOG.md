@@ -20,6 +20,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
   phone apps. Nothing to do when you update: addresses, the Docker image, settings and data stay as they are. An app on
   your phone from before this version still opens your home; to add a new home with it, update it first. In OpenTodo, new
   sign-ins are listed as "OpenTodo Family" and earlier ones keep the old name.
+- **Things on a list can be changed.** **⋯** beside a thing on a list of your own gives it another name; removing it is there
+  too.
+- **Every day, or a day after it was done.** A chore of every day or every week can count from the day it is done, so that
+  dishes washed a day late are not due again at once.
+- **The kitchen tablet says since when** a chore waits, such as "from yesterday", and how many of its steps are done, as the
+  phone does.
 - **The image has a `stable` tag** from this release on, as OpenTodo's has. Here it is the same as `latest`: the newest
   release. Nothing to change.
 - **Notifications work on an iPhone, an iPad and in Safari on a Mac.** Apple refused the first one, so

@@ -123,6 +123,7 @@ export const de: Messages = {
   daily: 'Jeden Tag',
   weekly: 'Jede Woche',
   loosely: 'Etwa alle zwei Wochen',
+  fromDone: 'Zählt ab dem Tag, an dem es erledigt ist',
   monthly: 'Jeden Monat',
   everyDays: (n) =>
     n === 1
