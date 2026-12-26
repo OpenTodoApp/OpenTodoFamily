@@ -101,9 +101,10 @@ for (const [kind, width, height, shared] of [
     test(`${kind}, ${scheme}: readable, and nothing sticks out`, async ({ page }) => {
       await page.setViewportSize({ width, height })
       await page.emulateMedia({ colorScheme: scheme })
-      for (const at of ['calendar', 'calendar/month']) {
+      for (const at of ['calendar', 'calendar/people', 'calendar/month']) {
         await open(page, `sample=generations&shared=${shared}`, at)
         await page.getByRole('heading', { name: 'December 2026' }).waitFor()
+        await page.getByRole('region', { name: 'Wednesday 16 December' }).waitFor()
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
       }
@@ -128,4 +129,47 @@ test('an appointment that is a meal says what there is to eat', async ({ page })
   const day = page.getByRole('region', { name: 'The day' })
   await day.getByRole('button', { expanded: false }).click()
   await expect(day.getByRole('button', { name: /Family dinner/ })).toContainText(dish)
+})
+
+test('a week with a column for each person', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 })
+  await open(page, 'sample=generations&shared=1')
+  await page.getByRole('link', { name: 'People' }).click()
+  const cell = (day: string, name: string) =>
+    page.getByRole('region', { name: day }).getByRole('group', { name, exact: true })
+  const wednesday = 'Wednesday 16 December'
+  await expect(cell(wednesday, 'Bo')).toContainText('Dentist')
+  await expect(cell(wednesday, 'Luce')).not.toContainText('Dentist')
+  // Who takes someone has it in their own column, and what is everyone's is in nobody's.
+  await expect(cell(wednesday, 'Kai')).toContainText('Drops off Noor')
+  await expect(page.getByRole('region', { name: wednesday })).toContainText('Glass bins')
+  for (const name of ['Bo', 'Noor']) await expect(cell(wednesday, name)).not.toContainText('Glass bins')
+
+  // An empty place knows the day and the person; one for two people is in both columns, and one Undo takes it back.
+  await page.getByRole('button', { name: 'New appointment: Luce, Thursday 17 December' }).click()
+  await expect(sheet(page).getByLabel('When?')).toHaveValue('2026-12-17')
+  await expect(sheet(page).getByRole('button', { name: 'Luce' })).toHaveAttribute('aria-pressed', 'true')
+  await sheet(page).getByRole('button', { name: 'Ari' }).click()
+  await sheet(page).getByLabel('What?').fill('Cinema')
+  await sheet(page).getByRole('button', { name: 'Add' }).click()
+  for (const name of ['Luce', 'Ari']) await expect(cell('Thursday 17 December', name)).toContainText('Cinema')
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByRole('main').getByText('Cinema')).toHaveCount(0)
+
+  await expect(cell(wednesday, 'Bo')).not.toContainText('Set the table')
+  await page.getByRole('button', { name: 'Meals and chores' }).click()
+  await expect(cell(wednesday, 'Bo')).toContainText('Set the table')
+  await page.getByRole('button', { name: 'The week after' }).click()
+  await expect(cell('Friday 25 December', 'Bo')).toContainText('Judo')
+})
+
+test('on a phone the first column is one’s own, and the names stay in sight', async ({ page }) => {
+  await open(page, 'sample=generations&as=kai', 'calendar/people')
+  const names = page.getByRole('main').getByRole('heading', { level: 3 })
+  await expect(names.first()).toHaveText('Kai')
+  await expect(names).toHaveCount(6)
+  await names.last().scrollIntoViewIfNeeded()
+  await expect(names.last()).toBeInViewport()
+  await page.getByRole('region', { name: 'Sunday 20 December' }).scrollIntoViewIfNeeded()
+  await expect(names.last()).toBeInViewport()
 })
