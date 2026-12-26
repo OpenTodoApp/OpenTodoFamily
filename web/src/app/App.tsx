@@ -32,7 +32,7 @@ import { Face } from '../ui/Face'
 import { ToastArea } from '../ui/Toast'
 import { showColour } from './colour'
 import { SessionContext, useMayAdd, useSession, type WithServer } from './context'
-import { LitHouse } from './LitHouse'
+import { Outside } from './LitHouse'
 import { useMood } from './mood'
 import { Today } from './Today'
 
@@ -84,6 +84,15 @@ const icons: Record<Screen, LucideIcon> = {
   home: House,
 }
 
+/** What stands on the hill behind the title. */
+const things: Partial<Record<Place, string>> = {
+  calendar: 'event-day',
+  lists: 'chore-shopping-cart',
+  meals: 'chore-chef-hat',
+  cleaning: 'chore-brush-cleaning',
+  home: 'room-house',
+}
+
 /** `#/lists/<id>`: the screen, and what is open on it. */
 const here = (): { screen: Place; at?: string } => {
   const [name, at] = location.hash.replace(/^#\/?/, '').split('/')
@@ -130,9 +139,9 @@ function useToday() {
 }
 
 const barFrame =
-  'pointer-events-none fixed inset-x-0 bottom-0 mx-auto *:pointer-events-auto flex max-w-2xl gap-2 px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))]'
+  'pointer-events-none fixed inset-x-0 bottom-0 *:pointer-events-auto flex gap-2 bg-linear-to-t from-page from-40% px-[max(1rem,50%-20rem)] pt-8 pb-[calc(0.5rem+env(safe-area-inset-bottom))]'
 const railFrame =
-  'wide:inset-y-0 wide:right-auto wide:mx-0 wide:w-28 wide:flex-col wide:justify-center wide:gap-6 wide:border-r wide:border-line wide:px-3 wide:pb-0'
+  'wide:inset-y-0 wide:right-auto wide:w-28 wide:bg-none wide:pt-0 wide:flex-col wide:justify-center wide:gap-6 wide:border-r wide:border-line wide:px-3 wide:pb-0'
 
 /** Below, beside the places: on every screen, so that they never move. */
 function NewThing({ kind }: { kind?: Kind }) {
@@ -311,7 +320,7 @@ export function App({
   const days = screen === 'today' && at === 'days'
   useIcon(screen, at, days ? t.later : t[screen])
   const ofToday = screen === 'today' && !days
-  /** The house of Today; a home with a picture of its own has that instead. */
+  /** The house of Today; a home with a picture of its own has that instead, everywhere. */
   const house = ofToday && !picture
   const Current = screen === 'settings' ? undefined : screens[screen]
   /** The place in the bar that this screen belongs to. */
@@ -333,7 +342,7 @@ export function App({
             </p>
           )}
           <div className="relative" data-living>
-            {house && <LitHouse />}
+            {!picture && <Outside thing={ofToday ? undefined : (things[screen] ?? false)} />}
             {picture && (
               <img
                 src={picture}
@@ -346,7 +355,7 @@ export function App({
               className={`relative mx-auto px-5 pt-5 pb-[calc(8rem+env(safe-area-inset-bottom))] wide:pb-24 barred:pb-[calc(3rem+env(safe-area-inset-bottom))] ${shared ? '' : `max-w-2xl lg:px-8 lg:pt-8 ${screen === 'calendar' ? 'lg:max-w-7xl' : 'lg:max-w-5xl'}`}`}
             >
               <header
-                className={`mb-5 flex items-start justify-between gap-3 ${picture ? 'pt-14 [--soft:var(--ink)]' : ''} ${house ? 'over-house min-h-33 wide:min-h-[180px]' : ''}`}
+                className={`mb-5 flex items-start justify-between gap-3 ${picture ? 'pt-14 [--soft:var(--ink)]' : `over-house ${house ? 'min-h-33 wide:min-h-[180px]' : 'min-h-16 wide:min-h-22'}`}`}
               >
                 {(days || screen === 'cleaning') && (
                   <IconButton

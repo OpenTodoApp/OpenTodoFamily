@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **The same sky over every place.** The sky and hills of Today are now behind the title of Calendar, Lists, Meals, Home,
+  Cleaning and Settings, by day, in the evening and at night. A home with its own picture keeps it. On the kitchen tablet
+  the names of appointments are no longer cut in two, and on a computer the week of meals has its drawings.
 - **Less to look for, every day.** **+** is on every screen, and the places in the bar never move. What the day has opens
   from its line in Today. A chore can be finished from its sheet too, and one that is still to do has an empty circle.
 - **Shopping finishes the word:** what your home buys often is offered while you write, and the field stays where it is

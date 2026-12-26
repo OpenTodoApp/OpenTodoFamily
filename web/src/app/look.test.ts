@@ -17,6 +17,8 @@ describe('the drawings', () => {
       ...[...pictures, 'note'].map((p) => `chore-${p}`),
       ...drawn,
       'house',
+      'ground',
+      'hills',
     ]
     expect(names.toSorted()).toEqual(wanted.toSorted())
   })

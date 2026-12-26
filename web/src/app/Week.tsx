@@ -162,7 +162,7 @@ export function Week({ views }: { views: ReactNode }) {
       {from && over && !planned && <Empty>{t.nothingThatWeek}</Empty>}
       {from && (!over || planned > 0) && (
         <div
-          className={`divide-y divide-line overflow-hidden rounded-card bg-card ${shared ? `text-lg ${table ? '@2xl:text-base' : ''}` : ''}`}
+          className={`divide-y divide-line overflow-hidden rounded-card bg-card ${shared ? `text-lg ${table ? '@2xl:text-sm' : ''}` : ''}`}
           style={{ '--meals': `5.75rem repeat(${columns.length}, minmax(0, 1fr)) 2.75rem` } as CSSProperties}
         >
           {table && (
@@ -343,14 +343,14 @@ function DayRow({
                     <Plus aria-hidden className="size-4 text-edge" strokeWidth={1.75} />
                   )}
                 </button>
-                {m.id === ideaAt && yes('px-3')}
+                {m.id === ideaAt && yes('px-3 in-data-shared:px-2')}
               </div>
             )
           const inside = (
             <>
               <DishDrawing
                 dish={meal.dish}
-                className={`size-9 shrink-0 ${past ? 'opacity-60' : ''} ${table && columns.length > 3 ? '@2xl:hidden' : ''}`}
+                className={`size-9 shrink-0 ${past ? 'opacity-60' : ''} ${table && columns.length > 3 ? '@2xl:hidden @4xl:block' : ''}`}
               />
               <span className={`min-w-0 flex-1 break-words ${past ? 'text-soft' : ''}`}>
                 {columns.length > 1 && (

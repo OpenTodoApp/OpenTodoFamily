@@ -209,7 +209,7 @@ export default function Calendar({ at }: { at?: string }) {
         </span>
       </>
     )
-    const classes = `flex min-h-14 w-full items-start gap-3 px-4 py-3 text-left wide:min-h-0 wide:flex-col wide:gap-1 wide:rounded-xl wide:bg-(--mine) wide:p-2 wide:text-(--on-mine) ${isFor(e, on) ? '' : 'wide:opacity-25'}`
+    const classes = `flex min-h-14 w-full items-start gap-3 px-4 py-3 text-left wide:min-h-0 wide:flex-col wide:gap-1 wide:rounded-xl wide:bg-(--mine) wide:p-2 wide:in-data-shared:p-1.5 wide:in-data-shared:tracking-tight wide:text-(--on-mine) ${isFor(e, on) ? '' : 'wide:opacity-25'}`
     const style = hueOf(owners.length === 1 ? owners[0] : undefined)
     return (
       <li key={`${e.event.id} ${on}`}>
@@ -275,7 +275,7 @@ export default function Calendar({ at }: { at?: string }) {
         keepAll(columns, !all)
         setAlls({ ...alls, [columns ? 'people' : 'days']: !all })
       }}
-      className={`${chip} rounded-full ${columns ? 'wide:-order-1' : 'self-start'}`}
+      className={`${chip} rounded-full ${columns ? 'wide:-order-1' : ''}`}
     >
       {all ? (
         <Check aria-hidden className="size-4" strokeWidth={2.5} />
@@ -319,7 +319,7 @@ export default function Calendar({ at }: { at?: string }) {
           ]}
           className="w-full wide:ml-auto wide:w-auto"
         />
-        {columns && withMeals}
+        {withMeals}
       </div>
       <Gone list="people" />
       {failed && (
@@ -387,7 +387,6 @@ export default function Calendar({ at }: { at?: string }) {
           </div>
         </div>
       )}
-      {!columns && withMeals}
       {columns ? (
         <Suspense>
           <ByPerson
@@ -404,7 +403,7 @@ export default function Calendar({ at }: { at?: string }) {
         </Suspense>
       ) : (
         <div
-          className={`flex flex-col gap-5 ${month ? '' : 'wide:grid wide:grid-cols-7 wide:items-stretch wide:gap-2'}`}
+          className={`flex flex-col gap-5 ${month ? '' : 'wide:grid wide:grid-cols-7 wide:items-stretch wide:gap-2 wide:in-data-shared:gap-1 wide:in-data-shared:text-[0.75rem] wide:in-data-shared:[--text-sm:0.7rem]'}`}
         >
           {listed.map((d) => {
             const events = eventsOn(household, d)
@@ -416,7 +415,7 @@ export default function Calendar({ at }: { at?: string }) {
               <section
                 key={d}
                 aria-label={t.date(d)}
-                className={`flex min-w-0 flex-col gap-2 ${hidden} ${month ? '' : `wide:min-h-80 wide:lg:min-h-[calc(100dvh-17rem)] wide:rounded-card wide:p-1.5 ${d === today ? 'wide:bg-card' : 'wide:bg-card/50'}`}`}
+                className={`flex min-w-0 flex-col gap-2 ${hidden} ${month ? '' : `wide:min-h-80 wide:lg:min-h-[calc(100dvh-17rem)] wide:rounded-card wide:p-1.5 wide:in-data-shared:p-1 ${d === today ? 'wide:bg-card' : 'wide:bg-card/50'}`}`}
               >
                 <h3 className="flex items-baseline gap-2 px-1 wide:hidden">
                   <span className="font-semibold first-letter:uppercase">
