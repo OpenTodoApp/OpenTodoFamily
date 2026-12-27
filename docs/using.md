@@ -90,6 +90,12 @@ An area is anything someone looks after: a room, the pets, the garden. Open it, 
 someone else in your own place and they are asked first, and can say "Not now". Its chores follow whoever looks after it. A
 chore you gave to someone in particular stays theirs.
 
+## Writing
+
+A recipe, “Done means” and what a room has in it are read as Markdown, as in OpenTodo: `**bold**`, `- ` for a list,
+`- [ ]` for a check list, `>` for a quote, and links. The boxes of a check list are not ticked here, and pictures are
+shown as their description only.
+
 ## Turns, and being away
 
 A chore that repeats can go round between two or more people, with or without an account. Whoever does it has had their turn.

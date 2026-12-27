@@ -9,6 +9,7 @@ import { Button, Sheet } from '../ui/controls'
 import { CheckField, TextArea, TextField } from '../ui/fields'
 import { fromThisWeek } from '../household/weekly'
 import { Face, FaceButton } from '../ui/Face'
+import { Markdown } from '../ui/MarkdownView'
 import { useSay } from '../ui/Toast'
 import { PictureTick } from '../ui/Tick'
 import { pictureOf } from '../household/pictures'
@@ -217,7 +218,7 @@ export function AreaSheet({ area, onClose }: { area: Area; onClose: () => void }
     <Sheet title={area.name} onClose={onClose}>
       {area.includes && (
         <Card>
-          <p className="break-words whitespace-pre-line">{area.includes}</p>
+          <Markdown source={area.includes} />
         </Card>
       )}
       <AreaChores
