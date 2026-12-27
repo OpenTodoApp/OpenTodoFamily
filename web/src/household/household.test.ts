@@ -23,7 +23,17 @@ import {
   suggestions,
   toBuy,
 } from './meals'
-import { addList, addToList, removeItem, removeList, renameList, sees, shareList, tickListItem } from './lists'
+import {
+  addList,
+  addToList,
+  removeItem,
+  removeList,
+  renameItem,
+  renameList,
+  sees,
+  shareList,
+  tickListItem,
+} from './lists'
 import { addPerson, admit, changePerson, removePerson } from './people'
 import { addRooms, every, firstDays, moreOrLess } from './rooms'
 import { addRole, changeRole, giveRole, may, removeRole } from './roles'
@@ -39,7 +49,7 @@ import {
 } from './sections'
 import { addShopping, parseLine, placed, shoppingView, tickItem } from './shopping'
 import { inOrder, setAway } from './turns'
-import type { Chore, Household } from './types'
+import type { Chore, Household, Repeat } from './types'
 
 const now = new Date(2026, 11, 14, 12).getTime()
 const today = '2026-12-14'
@@ -137,6 +147,13 @@ describe('ticking', () => {
   it('does not bring back old days of a chore left for a week', () => {
     const h = tickDishes(home({ chores: [chore({ day: '2026-12-07' })] }), 'ari', '2026-12-07').household
     expect(h.chores[0].day).toBe('2026-12-15')
+  })
+  it('leaves today’s to do when yesterday’s is done today, as OpenTodo does', () => {
+    const next = (repeat: Repeat) =>
+      tickDishes(home({ chores: [chore({ day: '2026-12-13', repeat })] }), 'ari', '2026-12-13').household.chores[0].day
+    expect(next({ days: 1, from: 'fixed' })).toBe(today)
+    expect(next({ days: 1, from: 'elastic' })).toBe('2026-12-15')
+    expect(next({ days: 7, from: 'elastic' })).toBe('2026-12-21')
   })
   it('keeps the weekday of a weekly chore', () => {
     const weekly = chore({ day: '2026-12-11', repeat: { days: 7, from: 'fixed' } })
@@ -383,6 +400,19 @@ describe('sections', () => {
     const back = moveItem(h, socks, '')
     expect(where(back.household, list)).toEqual(['-: socks,hat'])
     expect(back.undo(back.household)).toEqual(h)
+  })
+  it('gives a thing on a list another name, once, and never that of another', () => {
+    const h = withList()
+    const renamed = renameItem(h, 'b-0', '  Wool   socks ')
+    expect(where(renamed.household, 'bag')).toEqual(['-: Wool socks,hat'])
+    expect(renameItem(renamed.household, 'b-0', 'Wool socks').household).toBe(renamed.household)
+    expect(renamed.undo(renamed.household)).toEqual(h)
+    for (const [id, name] of [
+      ['b-0', 'HAT'],
+      ['b-0', ' '],
+      ['s-0', 'gloves'],
+    ])
+      expect(renameItem(h, id, name).household).toBe(h)
   })
   it('refuses the name of another section', () => {
     const h = home()

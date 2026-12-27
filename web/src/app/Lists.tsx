@@ -101,7 +101,7 @@ function OneList({ list }: { list: List }) {
       oneTap={oneTap}
       onTick={(on) => say(on ? t.ticked(i.name) : t.back(i.name), act({ type: 'tickItem', item: i.id, on }))}
     >
-      <ItemEnd item={i} sections={list.sections} />
+      <ItemEnd item={i} list={list} />
     </ItemRow>
   )
 

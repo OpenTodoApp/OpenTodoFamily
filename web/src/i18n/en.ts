@@ -124,6 +124,7 @@ export const en = {
   daily: 'Every day',
   weekly: 'Every week',
   loosely: 'About every two weeks',
+  fromDone: 'Count from the day it is done',
   monthly: 'Every month',
   everyDays: (n: number) =>
     n === 1
