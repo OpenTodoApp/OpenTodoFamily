@@ -1,6 +1,7 @@
 import { ShoppingBasket } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { cooked, mealOn, recipeOf, suggestions, toBuy } from '../household/meals'
+import { plainText } from '../household/plain'
 import { daysBetween } from '../household/days'
 import type { Day, Recipe } from '../household/types'
 import { useMessages } from '../i18n'
@@ -230,7 +231,7 @@ function BuyHere({ recipe, onClose }: { recipe: Recipe; onClose: () => void }) {
   const t = useMessages()
   const say = useSay()
   const { act, household } = useSession()
-  const [all] = useState(() => toBuy(household, recipe.ingredients))
+  const [all] = useState(() => toBuy(household, recipe.ingredients.map(plainText)))
   const [out, setOut] = useState<string[]>([])
   const missing = all.filter((e) => !e.there)
   const entries = missing.filter((e) => !out.includes(e.name)).map(({ there: _, ...e }) => e)
