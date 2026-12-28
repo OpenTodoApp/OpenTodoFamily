@@ -57,15 +57,15 @@ export function House({ children }: { children?: ReactNode }) {
   )
 }
 
-/** The day outside, behind the title of every place: the home itself on Today, and elsewhere what the place is about. */
-export function Outside({ thing }: { thing?: string | false }) {
+/** The day outside, `tall` where a house of the page stands before it, behind the title of every place: the home itself on Today, and elsewhere what the place is about. */
+export function Outside({ thing, tall }: { thing?: string | false; tall?: boolean }) {
   const evening = isEvening(useNow()) || undefined
   const today = thing === undefined
   return (
     <div
       aria-hidden
       data-evening={evening}
-      className={`scene pointer-events-none absolute inset-x-0 top-0 overflow-hidden ${today ? 'h-43 wide:h-[224px]' : 'h-24 wide:h-28'}`}
+      className={`scene pointer-events-none absolute inset-x-0 top-0 overflow-hidden ${today || tall ? 'h-43 wide:h-[224px]' : 'h-24 wide:h-28'}`}
       style={{ background: 'var(--sky)' }}
     >
       {today ? (
