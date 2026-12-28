@@ -106,6 +106,18 @@ describe('a sentence in German', () => {
   ])('%s', (text, read) => expect(said('de', text)).toBe(read))
 })
 
+describe('a sentence in Russian', () => {
+  it.each([
+    ['Молоко, 6 яиц и хлеб', 'shopping | Молоко | 6 яиц | хлеб'],
+    ['молоко и хлеб', 'shopping | молоко | хлеб'],
+    ['завтра стоматолог в 15:30', 'appointment | Стоматолог | 12-24 | 15:30'],
+    ['в пятницу стоматолог в 15:30, везёт Kai', 'appointment | Стоматолог | 12-25 | 15:30 | there Kai'],
+    ['уборка кухни каждую субботу', 'chore | Уборка кухни | 12-26 | every 7'],
+    ['лазанья в пятницу, готовит Kai', 'meal | Лазанья | 12-25 | Kai'],
+    ['позвонить Kai завтра', 'chore | Позвонить Kai | 12-24'],
+  ])('%s', (text, read) => expect(said('ru', text)).toBe(read))
+})
+
 describe('what someone says it is', () => {
   it('counts more than the guess, and nothing they wrote gets lost', () => {
     expect(said('en', 'bins at 8', 'chore')).toBe('chore | Bins at 8 | 12-23')
@@ -129,7 +141,7 @@ describe('what someone says it is', () => {
 })
 
 describe('the examples on the empty field', () => {
-  it.each(['en', 'it', 'de'] as const)('become what they say, in %s', (lang) => {
+  it.each(['en', 'it', 'de', 'ru'] as const)('become what they say, in %s', (lang) => {
     for (const [kind, text] of addWords(lang).forInstance('Kai', 'Bo'))
       expect(readSentence(text, { household: home(lang), lang, today, now: '10:00' }, all)?.kind).toBe(kind)
     expect(said(lang, addWords(lang).forInstance('Kai', 'Bo')[0][1])).toMatch(/12-24 \| 15:30 \| Bo \| there Kai$/)

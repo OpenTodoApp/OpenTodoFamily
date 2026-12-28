@@ -55,8 +55,8 @@ describe('each person’s stars', () => {
 
   it('have no word that compares people, in any language', () => {
     const banned =
-      /\b(first|last|most|least|more than|behind|ahead|winner|best|top|rank|primo|ultimo|di più|vince|classifica|migliore|erste|letzte|meisten|mehr als|vorne|hinten|gewinn|beste|rangliste)/i
-    for (const lang of ['en', 'it', 'de'] as const) {
+      /\b(first|last|most|least|more than|behind|ahead|winner|best|top|rank|primo|ultimo|di più|vince|classifica|migliore|erste|letzte|meisten|mehr als|vorne|hinten|gewinn|beste|rangliste|перв|последн|больше всех|меньше всех|победител|лучш|рейтинг|впереди|позади)/i
+    for (const lang of ['en', 'it', 'de', 'ru'] as const) {
       const words = [starWords(lang), schoolWords(lang)].flatMap((w) => Object.values(w)).join(' | ')
       expect(words).not.toMatch(banned)
     }

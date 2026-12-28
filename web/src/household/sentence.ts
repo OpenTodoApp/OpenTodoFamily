@@ -131,11 +131,12 @@ function readDay(rest: Rest, w: Words, lang: Context['lang'], today: Day): Day |
   }
   if (rest.take(`${on}${weekday}${on}(\\d{1,2})(?:°|\\.|st|nd|rd|th)? (?:of )?(?:${month})${year}`, (m) => on7(m[1], m.slice(2, 14), m[14])) && day) return day // prettier-ignore
   if (lang === 'en' && rest.take(`${on}${weekday}(?:${month}) (\\d{1,2})(?:st|nd|rd|th)?${year}`, (m) => on7(m[13], m.slice(1, 13), m[14])) && day) return day // prettier-ignore
-  // Which comes first, the day or the month, English does not say.
+  // Which comes first, the day or the month, English does not say. German and Russian write the day first, with dots.
   if (lang !== 'en') {
-    const between = lang === 'de' ? '[./]' : '/'
-    const end = lang === 'de' ? '(?:[./](\\d{4}))?\\.?' : '(?:/(\\d{4}))?'
-    if (rest.take(`${on}${weekday}${on}(\\d{1,2})${between}(\\d{1,2})(?!\\d)${lang === 'de' ? '(?=[./])' : ''}${end}`, (m) => found(+m[2] > 12 ? undefined : m[3] ? valid(+m[3], +m[2], +m[1]) : nextDate(today, +m[2], +m[1]))) && day) return day // prettier-ignore
+    const dotted = lang === 'de' || lang === 'ru'
+    const between = dotted ? '[./]' : '/'
+    const end = dotted ? '(?:[./](\\d{4}))?\\.?' : '(?:/(\\d{4}))?'
+    if (rest.take(`${on}${weekday}${on}(\\d{1,2})${between}(\\d{1,2})(?!\\d)${dotted ? '(?=[./])' : ''}${end}`, (m) => found(+m[2] > 12 ? undefined : m[3] ? valid(+m[3], +m[2], +m[1]) : nextDate(today, +m[2], +m[1]))) && day) return day // prettier-ignore
   }
   const away = rest.take(`(?:${w.within}) (?:(\\d{1,2})|${any(w.numbers)}) (?:(${w.day})|(${w.week}))`)
   if (away) return addDays(today, (away[1] ? +away[1] : which(away.slice(2, 8)) + 1) * (away[9] ? 7 : 1))
@@ -157,7 +158,7 @@ function readDay(rest: Rest, w: Words, lang: Context['lang'], today: Day): Day |
     if (rest.take(`${on}(?:${phrase})`, () => (hour ? `${gap} ${hour} ${gap}` : gap))) return addDays(today, days)
   const weekly = rest.take(`${on}(?:${any(w.weekdays)})(?: prossimo| prossima)?`)
   if (weekly) return next(which(weekly.slice(1)))
-  const alone = { it: 'il (\\d{1,2})', en: 'on the (\\d{1,2})(?:st|nd|rd|th)', de: 'am (\\d{1,2})\\.' }[lang]
+  const alone = { it: 'il (\\d{1,2})', en: 'on the (\\d{1,2})(?:st|nd|rd|th)', de: 'am (\\d{1,2})\\.', ru: '(\\d{1,2})(?!\\d)' }[lang] // prettier-ignore
   rest.take(`${alone}(?= *(?:$|[,;${gap}]|(?:${w.at}) ))`, (m) => found(nextNumber(today, +m[1])))
   return day
 }

@@ -24,10 +24,17 @@ const common: Record<Lang, string> = {
     Wurst, Tofu, Eis, Erbsen, Wasser, Wein, Bier, Saft, Waschmittel, Spülmittel, Schwämme, Glühbirnen, Batterien,
     Servietten, Toilettenpapier, Küchenrolle, Müllbeutel, Seife, Shampoo, Zahnpasta, Zahnbürste, Deo, Pflaster, Windeln,
     Katzenfutter, Hundefutter`,
+  ru: `молоко, яйца, хлеб, масло, йогурт, сыр, сливки, яблоки, бананы, апельсины, лимоны, груши, виноград, клубника,
+    помидоры, салат, морковь, лук, чеснок, картофель, кабачки, баклажаны, перец, грибы, шпинат, базилик, имбирь,
+    макароны, рис, мука, сахар, соль, перец чёрный, масло растительное, уксус, горошек, фасоль, чечевица, тунец,
+    хлопья, печенье, варенье, мёд, кофе, чай, шоколад, курица, фарш, ветчина, лосось, рыба, колбаса, тофу, мороженое,
+    вода, вино, пиво, сок, порошок стиральный, губки, отбеливатель, лампочки, батарейки, салфетки, туалетная бумага,
+    бумажные полотенца, мешки для мусора, мыло, шампунь, зубная паста, зубная щётка, дезодорант, пластырь, прокладки,
+    подгузники, корм для кота`,
 }
 
 /** What comes before the thing that is being written: "milk, 2 bre" is about bread. */
-const before = /^(?:.*(?:[,;]|\s(?:e|ed|and|und)\s)\s*)?/is
+const before = /^(?:.*(?:[,;]|\s(?:e|ed|and|und|и)\s)\s*)?/is
 const many = 4
 
 /**
