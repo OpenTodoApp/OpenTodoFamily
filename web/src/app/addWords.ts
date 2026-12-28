@@ -43,4 +43,17 @@ export const addWords = (lang: Lang) =>
         ['chore', 'Müll jeden Montag', 'alone'],
       ],
     },
+    ru: {
+      asYouSay: 'Напиши, как сказал бы',
+      kind: 'Что это?',
+      kinds: { chore: 'Дело', appointment: 'Событие', shopping: 'Покупки', meal: 'Еда' },
+      details: 'Подробнее',
+      insteadOf: (dish: string) => `Вместо: ${dish}`,
+      forInstance: (a: string, b: string) => [
+        ['appointment', `${b} к стоматологу в четверг в 15:30, везёт ${a}`],
+        ['shopping', 'Молоко, 6 яиц и хлеб', 'alone'],
+        ['meal', `Лазанья в пятницу, готовит ${a}`],
+        ['chore', 'Мусор каждую субботу', 'alone'],
+      ],
+    },
   })[lang]

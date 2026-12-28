@@ -19,6 +19,23 @@ const words = (lang: Lang) => {
       moveLater: (name: string) => `${name} nach hinten`,
       ordered: 'Das Küchentablet folgt der neuen Reihenfolge',
     }
+  if (lang === 'ru')
+    return {
+      choresLeft: (n: number) => `ещё ${n}`,
+      allDoneToday: 'На сегодня всё сделано',
+      allDone: 'Всё сделано',
+      oneAtATimeOf: (name: string) => `${name}: по одному`,
+      allDoneName: (name: string) => `Всё сделано, ${name}`,
+      backSoon: 'Через несколько секунд снова все',
+      backNow: 'Вернуться сейчас',
+      requests: 'Просьбы',
+      requestsFor: (n: number, names: string[]) =>
+        `${n === 1 ? '1 просьба' : `${n} ${n < 5 ? 'просьбы' : 'просьб'}`} для ${list(names)}`,
+      onTheTabletHow: 'Порядок людей на общем экране.',
+      moveEarlier: (name: string) => `${name} раньше`,
+      moveLater: (name: string) => `${name} позже`,
+      ordered: 'Планшет в кухне следует новому порядку',
+    }
   return lang === 'it'
     ? {
         choresLeft: (n: number) => `${n} da fare`,

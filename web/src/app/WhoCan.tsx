@@ -12,6 +12,7 @@ const words = (lang: Lang) =>
     it: { ask: 'Ci pensi tu?', notToday: 'Oggi no' },
     de: { ask: 'Übernimmst du das?', notToday: 'Heute nicht' },
     en: { ask: 'Can you take it?', notToday: 'Not today' },
+    ru: { ask: 'Возьмёшь?', notToday: 'Сегодня нет' },
   })[lang]
 
 const key = 'family-not-today'

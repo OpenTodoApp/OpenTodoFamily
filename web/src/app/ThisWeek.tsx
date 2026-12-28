@@ -19,7 +19,12 @@ const words = (lang: Lang) =>
           yours: (rooms: string) => `Questa settimana tocca a te: ${rooms}`,
           thanks: (p: string) => `${p} ti dice grazie`,
         }
-      : { yours: (rooms: string) => `This week it’s yours: ${rooms}`, thanks: (p: string) => `${p} says thank you` }
+      : lang === 'ru'
+        ? {
+            yours: (rooms: string) => `На этой неделе твоё: ${rooms}`,
+            thanks: (p: string) => `${p} говорит спасибо`,
+          }
+        : { yours: (rooms: string) => `This week it’s yours: ${rooms}`, thanks: (p: string) => `${p} says thank you` }
 
 /** What was seen on this device, read once when Today opens. */
 function useSeen<T>(name: string, empty: T): T {

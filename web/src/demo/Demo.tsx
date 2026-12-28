@@ -161,6 +161,7 @@ export function Demo() {
                 { value: 'it', label: 'Italiano' },
                 { value: 'en', label: 'English' },
                 { value: 'de', label: 'Deutsch' },
+                { value: 'ru', label: 'Русский' },
               ]}
               onChange={(l) => choose({ lang: l })}
             />

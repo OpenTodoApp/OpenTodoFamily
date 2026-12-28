@@ -28,6 +28,23 @@ export const weekWords = (lang: Lang) => {
       close: 'Woche schließen',
       list,
     }
+  if (lang === 'ru')
+    return {
+      title: 'Неделя',
+      doing: 'Делать',
+      thinking: 'Думать',
+      much: { most: 'почти всё', some: 'часть', little: 'немного' },
+      oneSide: 'На этой неделе думать пришлось почти одному человеку. Что-то передать?',
+      shared: 'Неделя была поделена хорошо.',
+      counts: 'Каждая часть важна, и думать тоже.',
+      take: 'Я что-то возьму',
+      offered: (a: string) => `Ты предложил заняться: ${a}`,
+      thanks: 'Спасибо',
+      thankWho: 'Кому ты говоришь спасибо?',
+      thanked: (p: string) => `Сказано ${p}`,
+      close: 'Закрыть неделю',
+      list,
+    }
   return lang === 'it'
     ? {
         title: 'La settimana',

@@ -149,6 +149,12 @@ function WeekCardSetting() {
       hint: 'On Sunday evening and Monday, in Today: how it was shared, without numbers.',
       week: 'The week',
     },
+    ru: {
+      title: 'Неделя одним взглядом',
+      show: 'Показывать неделю',
+      hint: 'В воскресенье вечером и в понедельник, в Сегодня: как она была поделена, без цифр.',
+      week: 'Неделя',
+    },
   }[t.lang]
   return (
     <Group title={w.title}>
@@ -205,6 +211,7 @@ export function Settings({
     it: { me: 'Io', screen: 'Schermo', home: 'La casa' },
     de: { me: 'Ich', screen: 'Bildschirm', home: 'Zuhause' },
     en: { me: 'Me', screen: 'This screen', home: 'The home' },
+    ru: { me: 'Я', screen: 'Этот экран', home: 'Дом' },
   }[t.lang]
   const language = (
     <Group title={t.language}>
@@ -215,6 +222,7 @@ export function Settings({
           { value: 'it', label: 'Italiano' },
           { value: 'en', label: 'English' },
           { value: 'de', label: 'Deutsch' },
+          { value: 'ru', label: 'Русский' },
         ]}
         onChange={setLang}
       />
