@@ -63,8 +63,8 @@ func TestHelperLinks(t *testing.T) {
 
 	// It goes with the person it is for, and with its maker.
 	for _, end := range []func(){
-		func() { _ = s.EndPerson(ctx, "nonna") },
-		func() { _ = s.EndPerson(ctx, ari.ID) },
+		func() { _, _ = s.EndPerson(ctx, "nonna") },
+		func() { _, _ = s.EndPerson(ctx, ari.ID) },
 	} {
 		signIn(t, s, ari, now)
 		link, _ := s.MakeHelper(ctx, Helper{PersonID: "nonna", MakerID: ari.ID, Until: week})

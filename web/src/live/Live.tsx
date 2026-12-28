@@ -17,6 +17,7 @@ import { toMealie } from './Mealie'
 import { follow, remoteStore, type RemoteStore } from './store'
 import { barOfApp, surfaceOfApp } from './shell'
 import { useApp } from './useApp'
+import { useApps } from './useApps'
 
 const sendToMealie = toMealie(call)
 
@@ -131,6 +132,7 @@ export function Live() {
     return () => removeEventListener('hashchange', opened)
   }, [open])
 
+  const apps = useApps(view.at === 'home' && !view.me.shared && !view.me.helper ? view.me.id : undefined)
   const store = view.at === 'home' ? view.store : undefined
   useApp(view.at !== 'loading', store, view.at === 'home' ? view.me : undefined, t)
   useEffect(() => store && follow(store), [store])
@@ -237,6 +239,7 @@ export function Live() {
           addCalendar={view.store.addCalendar}
           weekOfMeals={view.store.weekOfMeals}
           eventsFrom={view.store.eventsFrom}
+          apps={apps}
           toMealie={sendToMealie}
         />
       )}

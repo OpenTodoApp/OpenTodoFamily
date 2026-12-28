@@ -55,7 +55,7 @@ const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
  * These say what should be true, so it does no harm to send them late or twice. A ticked chore names the day that the
  * person saw. The rest depends on who was first.
  */
-const late = ['addShopping', 'tickItem', 'moveItem', 'addToList', 'tick', 'tickStep']
+const late = ['addShopping', 'tickItem', 'moveItem', 'renameItem', 'addToList', 'tick', 'tickStep']
 
 /**
  * Keeps what the server said last, and shows the changes still on their way on top of it. They are sent one at a time

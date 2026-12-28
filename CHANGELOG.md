@@ -8,6 +8,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **The same sky over every place.** The sky and hills of Today are now behind the title of Calendar, Lists, Meals, Home,
   Cleaning and Settings, by day, in the evening and at night. A home with its own picture keeps it. On the kitchen tablet
   the names of appointments are no longer cut in two, and on a computer the week of meals has its drawings.
+- **Your other apps, one press away.** OpenTodo and OpenTodo Read are at the foot of the menu on a computer, and at the top of
+  Settings on a phone. The app adds itself to the list that OpenTodo keeps for each person, so they show it too. The list
+  needs the next OpenTodo; before it, only OpenTodo is there. The kitchen tablet and a helper's link show none.
 - **Less to look for, every day.** **+** is on every screen, and the places in the bar never move. What the day has opens
   from its line in Today. A chore can be finished from its sheet too, and one that is still to do has an empty circle.
 - **Shopping finishes the word:** what your home buys often is offered while you write, and the field stays where it is
@@ -23,6 +26,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
   phone apps. Nothing to do when you update: addresses, the Docker image, settings and data stay as they are. An app on
   your phone from before this version still opens your home; to add a new home with it, update it first. In OpenTodo, new
   sign-ins are listed as "OpenTodo Family" and earlier ones keep the old name.
+- **Things on a list can be changed.** **⋯** beside a thing on a list of your own gives it another name; removing it is there
+  too.
+- **Every day, or a day after it was done.** A chore of every day or every week can count from the day it is done, so that
+  dishes washed a day late are not due again at once.
+- **The kitchen tablet says since when** a chore waits, such as "from yesterday", and how many of its steps are done, as the
+  phone does.
 - **The image has a `stable` tag** from this release on, as OpenTodo's has. Here it is the same as `latest`: the newest
   release. Nothing to change.
 - **Notifications work on an iPhone, an iPad and in Safari on a Mac.** Apple refused the first one, so

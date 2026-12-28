@@ -24,6 +24,7 @@ const longDate = (at: number) =>
 export const de: Messages = {
   lang: 'de',
   nav: 'Hauptmenü',
+  yourApps: 'Deine Apps',
   today: 'Heute',
   shopping: 'Einkauf',
   lists: 'Listen',
@@ -123,6 +124,7 @@ export const de: Messages = {
   daily: 'Jeden Tag',
   weekly: 'Jede Woche',
   loosely: 'Etwa alle zwei Wochen',
+  fromDone: 'Zählt ab dem Tag, an dem es erledigt ist',
   monthly: 'Jeden Monat',
   everyDays: (n) =>
     n === 1

@@ -81,6 +81,21 @@ export function addToList(h: Household, id: string, listId: string, entries: Ent
   }
 }
 
+/** Whether the list of a thing has another one with this name. */
+export const itemTaken = (l: List, itemId: string, name: string) =>
+  l.items.some((i) => i.id !== itemId && itemKey(i.name) === itemKey(name))
+
+/** Gives a thing on a list another name; not on Shopping, where the name says the aisle too. */
+export function renameItem(h: Household, itemId: string, name: string): Change {
+  const list = h.lists.find((l) => l.items.some((i) => i.id === itemId))
+  const before = list?.items.find((i) => i.id === itemId)
+  if (!list || !before || !clean(name) || clean(name) === before.name || itemTaken(list, itemId, name))
+    return nothing(h)
+  const call = (x: Household, to: string) =>
+    put(x, list.id, (l) => ({ ...l, items: l.items.map((i) => (i.id === itemId ? { ...i, name: to } : i)) }))
+  return { household: call(h, clean(name)), undo: (now) => call(now, before.name) }
+}
+
 /** Takes a thing off Shopping or another list. */
 export function removeItem(h: Household, itemId: string): Change {
   const at = h.shopping.findIndex((i) => i.id === itemId)

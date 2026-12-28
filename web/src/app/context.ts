@@ -7,6 +7,7 @@ import { sees } from '../household/lists'
 import type { Kind } from '../household/sentence'
 import type { CalendarEvent, Day, Household, Meal, Seers } from '../household/types'
 import { onHere, readHere } from './here'
+import type { FamilyApp } from '../live/api'
 import type { Surface } from './surface'
 
 /** A password, or what follows it when the account has a second factor, or an admin token for an account without one. */
@@ -64,6 +65,8 @@ export interface WithServer {
   weekOfMeals?: WeekOfMeals
   /** Missing when the household has every day. */
   eventsFrom?: EventsFrom
+  /** The person's other apps of the family; none on a shared screen or for a helper. */
+  apps?: FamilyApp[]
 }
 
 export interface Session extends WithServer {

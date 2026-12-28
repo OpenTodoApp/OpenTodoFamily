@@ -219,9 +219,14 @@ func (s *Server) endConnection(w http.ResponseWriter, r *http.Request, v *visito
 		if err := s.asPerson(ctx, v, func(by household.Actor) error { return s.home.RestoreAll(ctx, by) }); err != nil {
 			s.Log.Warn("chores taken for one day stay with whoever took them", "error", err)
 		}
+		people, err := s.Store.Tokens(ctx, s.Now())
+		if err != nil {
+			return err
+		}
 		if err := s.Store.Disconnect(context.WithoutCancel(ctx)); err != nil {
 			return err
 		}
+		s.leaveApps(ctx, people...)
 		s.undos.forget()
 		s.setup.forget()
 		s.live.tell("")

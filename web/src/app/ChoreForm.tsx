@@ -29,6 +29,9 @@ const repeats = {
 } satisfies Record<string, Repeat | undefined>
 type Often = keyof typeof repeats
 
+/** Those that go by the calendar or by the day the chore was done, as someone chooses. */
+const canCount = (often: string) => often === 'daily' || often === 'weekly'
+
 const often = (r?: Repeat): Often | 'days' | 'other' =>
   weekdaysOf(r)
     ? 'days'
@@ -38,7 +41,7 @@ const often = (r?: Repeat): Often | 'days' | 'other' =>
         : 'other'
       : ((Object.keys(repeats) as Often[]).find((k) => {
           const p: Repeat | undefined = repeats[k]
-          return p?.days === r?.days && p?.from === r?.from
+          return p?.days === r?.days && (p?.from === r?.from || canCount(k))
         }) ?? 'other')
 
 /** The name of a day of the week, 0 for Sunday. */
@@ -67,6 +70,8 @@ export function ChoreForm({
   const [repeat, setRepeat] = useState(() =>
     countFor(count, from?.schoolDays) ? ('school' as const) : often(from?.repeat),
   )
+  /** Counts from the day it was done, not from the day it was due. */
+  const [fromDone, setFromDone] = useState(canCount(repeat) && from?.repeat?.from === 'elastic')
   const [doneMeans, setDoneMeans] = useState(chore?.doneMeans ?? '')
   /** Chosen by someone; empty for the one guessed from the title. */
   const [picture, setPicture] = useState(chore?.picture ?? '')
@@ -104,7 +109,9 @@ export function ChoreForm({
           ? onWeekdays([1, 2, 3, 4, 5])
           : repeat === 'days'
             ? onWeekdays(weekdays)
-            : repeats[repeat]
+            : canCount(repeat) && fromDone
+              ? { ...repeats[repeat]!, from: 'elastic' as const }
+              : repeats[repeat]
     const input = {
       title: title.trim(),
       day: bySchool
@@ -239,6 +246,7 @@ export function ChoreForm({
             ))}
           </div>
         )}
+        {canCount(repeat) && <CheckField label={t.fromDone} on={fromDone} set={setFromDone} />}
         {repeat !== 'once' &&
           repeat !== 'school' &&
           (repeat === 'days' || notInHolidays || !!household.holidays?.length) && (

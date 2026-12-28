@@ -28,6 +28,18 @@ export const Meals: Story = { parameters: { at: 'meals' } }
 export const Recipes: Story = { parameters: { at: 'meals/recipes' } }
 export const Home: Story = { parameters: { at: 'home' } }
 export const Settings: Story = { parameters: { at: 'settings' } }
+export const SettingsWithApps: Story = {
+  name: 'Settings, with other apps',
+  parameters: {
+    at: 'settings',
+    home: {
+      apps: [
+        { app: 'opentodo', url: 'https://todo.example.com' },
+        { app: 'read', url: 'https://read.example.com' },
+      ],
+    },
+  },
+}
 export const SettingsHome: Story = { name: 'Settings, the home', parameters: { at: 'settings/home' } }
 export const SettingsAbout: Story = { name: 'Settings, about', parameters: { at: 'settings/about' } }
 export const Flatmates: Story = { name: 'Today, flatmates', parameters: { at: 'today', home: { sample: 'flatmates' } } }

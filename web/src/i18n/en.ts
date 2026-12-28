@@ -23,6 +23,7 @@ const span = (from: Day, to: Day) =>
 export const en = {
   lang: 'en' as 'it' | 'en' | 'de',
   nav: 'Main',
+  yourApps: 'Your apps',
   today: 'Today',
   shopping: 'Shopping',
   lists: 'Lists',
@@ -124,6 +125,7 @@ export const en = {
   daily: 'Every day',
   weekly: 'Every week',
   loosely: 'About every two weeks',
+  fromDone: 'Count from the day it is done',
   monthly: 'Every month',
   everyDays: (n: number) =>
     n === 1

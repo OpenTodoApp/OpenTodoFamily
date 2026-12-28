@@ -184,6 +184,24 @@
   --l: color-mix(in oklab, var(--c) 32%, #ffffff);
 }
 
+/* Seven days side by side on the kitchen tablet, whose letters are large: small enough for a word to fit its day. */
+@utility seven-days {
+  @media (min-width: 37.5rem) {
+    [data-shared] & {
+      gap: 0.25rem;
+      font-size: 0.75rem;
+      --text-sm: 0.7rem;
+      > section {
+        padding: 0.25rem;
+      }
+      li > * {
+        padding: 0.375rem;
+        letter-spacing: -0.025em;
+      }
+    }
+  }
+}
+
 @utility scene-night {
   --sky: #232f66;
   --star: #f6efc8;

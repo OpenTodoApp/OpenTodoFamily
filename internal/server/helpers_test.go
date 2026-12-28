@@ -53,7 +53,7 @@ func TestAHelperReachesOnlyTheThingsOfTheDay(t *testing.T) {
 			t.Errorf("%s answers a helper %d %s", r.pattern, got.Code, got.Body)
 		}
 	}
-	for _, a := range []string{"addChore", "changeChore", "removeChore", "addPerson", "setAway", "setMeal", "addCalendar", "removeList"} {
+	for _, a := range []string{"addChore", "changeChore", "removeChore", "addPerson", "setAway", "setMeal", "addCalendar", "removeList", "renameItem"} {
 		if _, err := s.do(context.Background(), household.Actor{ID: ari.ID, Shared: true, Helper: "nonna"}, action{Type: a}); err != errHelper {
 			t.Errorf("%s: %v", a, err)
 		}

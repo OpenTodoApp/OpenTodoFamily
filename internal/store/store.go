@@ -103,6 +103,7 @@ var migrations = []string{
 	   at INTEGER NOT NULL, -- seconds
 	   PRIMARY KEY (sign_in_id, kind)
 	 ) STRICT;`,
+	`ALTER TABLE people ADD COLUMN apps TEXT NOT NULL DEFAULT ''; -- their other apps, as OpenTodo last listed them (JSON)`,
 }
 
 const (
