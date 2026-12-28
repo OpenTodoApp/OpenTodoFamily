@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Your other apps, one press away.** OpenTodo and OpenTodo Read are at the foot of the menu on a computer, and at the top of
+  Settings on a phone. The app adds itself to the list that OpenTodo keeps for each person, so they show it too. The list
+  needs the next OpenTodo; before it, only OpenTodo is there. The kitchen tablet and a helper's link show none.
 - **Less to look for, every day.** **+** is on every screen, and the places in the bar never move. What the day has opens
   from its line in Today. A chore can be finished from its sheet too, and one that is still to do has an empty circle.
 - **Shopping finishes the word:** what your home buys often is offered while you write, and the field stays where it is

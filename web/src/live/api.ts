@@ -61,6 +61,11 @@ export interface Me {
   helper?: boolean
   until?: number
 }
+/** One of the person's other apps of the family, OpenTodo first. */
+export interface FamilyApp {
+  app: string
+  url: string
+}
 export interface Helper {
   person: string
   /** Milliseconds. */

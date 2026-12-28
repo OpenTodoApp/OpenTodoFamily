@@ -149,8 +149,9 @@ func (s *Server) Run(ctx context.Context) {
 		case <-s.mealieState.now:
 			err = s.followMealie(ctx)
 		case <-expire.C:
-			_, err = s.Store.EndExpired(ctx, s.Now())
-			err = errors.Join(err, s.home.CloseMeals(ctx, s.openTodo), s.home.CloseDates(ctx, s.openTodo), s.home.CloseAppointments(ctx, s.openTodo))
+			gone, ended := s.Store.EndExpired(ctx, s.Now())
+			s.leaveApps(ctx, gone...)
+			err = errors.Join(ended, s.tellApps(ctx), s.home.CloseMeals(ctx, s.openTodo), s.home.CloseDates(ctx, s.openTodo), s.home.CloseAppointments(ctx, s.openTodo))
 		}
 		if err != nil && ctx.Err() == nil {
 			s.Log.Warn("will try again", "error", err)

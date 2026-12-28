@@ -237,6 +237,13 @@ In the **app** for Android, iPhone and iPad ([Apps](apps.md)) nothing needs the 
 the phone and arrives on time, even without a network; the others reach the app when it looks at your server, about every
 half hour on Android and when iOS allows on an iPhone, so they can come later than in a browser.
 
+## Your other apps
+
+If you also use [OpenTodo Read](https://read.open-todo.app), its icon and OpenTodo's are at the foot of the menu on a computer, and at
+the top of **Settings** on a phone. Press one to go there. The app adds itself to your list in OpenTodo, under **Settings →
+Integrations → Your apps**, where you can remove it; signing out on your last device takes it off too. With an OpenTodo from
+before that list, only OpenTodo is there. The tablet of the whole home and a helper's link show none.
+
 ## The calendar
 
 **Calendar** has what the home writes down itself, its dates, and the other calendars it reads. A phone shows one day after

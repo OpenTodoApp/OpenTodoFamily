@@ -20,6 +20,7 @@ const span = (from: Day, to: Day) =>
 export const it: Messages = {
   lang: 'it',
   nav: 'Principale',
+  yourApps: 'Le tue app',
   today: 'Oggi',
   shopping: 'Spesa',
   lists: 'Liste',

@@ -212,12 +212,16 @@ func (m *Home) RemovePerson(ctx context.Context, by Actor, id string) (Undo, err
 		if err != nil {
 			return nil, err
 		}
+		gone, err := m.Store.EndPerson(ctx, id)
+		if gone != nil && m.Left != nil {
+			m.Left(ctx, *gone)
+		}
 		return func(ctx context.Context, by Actor) error {
 			if err := m.Admit(ctx, by, nil, Admission{People: []string{id}}); err != nil {
 				return err
 			}
 			return putBack(ctx)
-		}, m.Store.EndPerson(ctx, id)
+		}, err
 	}
 	if err := by.Caller.DeleteTask(ctx, p.entry); err != nil {
 		return nil, gone(err)
