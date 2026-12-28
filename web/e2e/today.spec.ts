@@ -312,6 +312,14 @@ test.describe('The kitchen tablet, for everyone', () => {
     expect((await names(page)).slice(0, 2)).toEqual(['Luce', 'Bo'])
   })
 
+  test('a chore of another day says since when, and one of today does not', async ({ page }) => {
+    await page.setViewportSize(tablet)
+    await open(page, 'sample=flatmates&shared=1')
+    await expect(page.getByRole('button', { name: /Take the glass down/ })).toContainText('from yesterday')
+    await expect(page.getByRole('button', { name: /Dishes/ })).not.toContainText('from')
+    await fine(page)
+  })
+
   test('a picture is guessed, and can be chosen', async ({ page }) => {
     await page.setViewportSize(phone)
     await open(page, 'sample=generations&shared=0')

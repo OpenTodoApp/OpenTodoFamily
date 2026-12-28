@@ -185,7 +185,7 @@ var actionID = regexp.MustCompile(`^[A-Za-z0-9-]{8,64}$`)
 // everyday is what a shared screen may do: the things of every day, and nothing about who lives here or looks after what.
 var everyday = map[string]bool{
 	"take": true, "giveBack": true, "tick": true, "tickStep": true, "addChore": true, "changeChore": true, "removeChore": true, "setRides": true, "answer": true,
-	"addShopping": true, "tickItem": true, "moveItem": true, "addToList": true, "removeItem": true,
+	"addShopping": true, "tickItem": true, "moveItem": true, "renameItem": true, "addToList": true, "removeItem": true,
 	"addSection": true, "renameSection": true, "removeSection": true, "orderSections": true,
 	"setAway": true, "setMeal": true, "removeMeal": true, "setMeals": true, "addRecipe": true, "changeRecipe": true, "removeRecipe": true,
 	"addDate": true, "changeDate": true, "removeDate": true,
@@ -296,6 +296,8 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 		return h.TickItem(ctx, by, a.Item, a.On)
 	case "moveItem":
 		return h.MoveItem(ctx, by, a.Item, a.Section)
+	case "renameItem":
+		return h.RenameItem(ctx, by, a.Item, a.Name)
 	case "removeItem":
 		return h.RemoveItem(ctx, by, a.Item)
 	case "addList":

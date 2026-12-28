@@ -106,7 +106,7 @@ func New(c Config) *Server {
 	s := &Server{Config: c, mux: http.NewServeMux(), openTodo: opentodo.New(c.OpenTodoURL), pollEvery: pollEvery, tellAfter: tellAfter, closing: make(chan struct{}), look: make(chan struct{}, 1)}
 	s.public.Store(cmp.Or(c.PublicURL, c.LearnedURL))
 	s.mealieState.now = make(chan struct{}, 1)
-	s.home = &household.Home{Store: c.Store, Now: c.Now, Tell: s.tellSoon}
+	s.home = &household.Home{Store: c.Store, Now: c.Now, Tell: s.tellSoon, Left: func(ctx context.Context, p store.Person) { s.leaveApps(ctx, p) }}
 	s.handle("GET /healthz", public("the container's health check"), s.health)
 	s.handle("/", public("the app's files hold no data"), s.app)
 	s.handle("/api/", signedIn, func(http.ResponseWriter, *http.Request, *visitor) error { return errNotFound })
@@ -117,6 +117,7 @@ func New(c Config) *Server {
 	s.connectionRoutes()
 	s.helperRoutes()
 	s.mealieRoutes()
+	s.handle("GET /api/apps", signedIn, s.yourApps)
 	return s
 }
 

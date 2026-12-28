@@ -54,7 +54,7 @@ sign in again.
 
 **I cannot add rooms or people.** Your role may not allow it, or the device is set to the whole home.
 
-**No calendars in Settings.** They need [OpenTodo 1.21.1 or later](using.md#calendars).
+**No calendars in Settings.** They need [OpenTodo 1.21.1 or later](using.md#other-calendars).
 
 ## Phones
 

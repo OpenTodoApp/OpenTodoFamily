@@ -1,9 +1,7 @@
 import { ChevronRight, Gift } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { eventFor } from '../household/calendars'
 import { dayFor, doers, whose } from '../household/chores'
 import { inSharedOrder } from '../household/order'
-import { rideAt } from '../household/rides'
 import { pictureOf } from '../household/pictures'
 import type { Chore, Hue, Person } from '../household/types'
 import { useMessages } from '../i18n'
@@ -13,6 +11,7 @@ import { Face } from '../ui/Face'
 import { useFinish } from '../ui/useFinish'
 import { useOneTap } from '../ui/useOneTap'
 import { rested } from './AtRest'
+import { useBelow } from './chores'
 import { useChoreActions, WhoDidIt } from './ticking'
 import { useSession } from './context'
 import { useMood } from './mood'
@@ -67,11 +66,7 @@ export default function SharedToday({ requests: cards }: { requests: React.React
   const waiting = household.areas.filter((a) => a.passing)
   const asked = household.chores.find((c) => c.id === (asking && store.idNow(asking)) && !c.finished)
   const roomOf = (c: Chore) => household.areas.find((a) => a.id === c.areaId)?.name
-  /** When a ride is, and the room: what tells the chore apart besides its title. */
-  const below = (c: Chore) => {
-    const event = eventFor(household, c)
-    return [event && rideAt(event, c.ride!.way).time, roomOf(c)].filter(Boolean).join(' · ')
-  }
+  const below = useBelow()
 
   const column = (key: string, head: React.ReactNode, chores: Chore[], hue?: Hue) => (
     <section key={key} aria-labelledby={`col-${key}`} className="flex flex-col overflow-hidden rounded-card bg-card">
@@ -206,7 +201,7 @@ export default function SharedToday({ requests: cards }: { requests: React.React
   )
 }
 
-/** A chore as a large button: its picture, its title, its room. A tap ticks it, and the picture becomes a tick. */
+/** A chore as a large button: its picture, its title, and what tells it apart. A tap ticks it, and the picture becomes a tick. */
 function BigRow({
   chore,
   room,

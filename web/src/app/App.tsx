@@ -69,6 +69,7 @@ const AddSheet = lazy(others.add)
 /** It comes with the calendar: a tap before the calendar is there would be lost. */
 const NewAppointment = lazy(() => others.calendar().then((m) => ({ default: m.NewAppointment })))
 const AtRest = lazy(() => import('./AtRest').then((m) => ({ default: m.AtRest })))
+const AppsInRail = lazy(() => import('./YourApps').then((m) => ({ default: m.AppsInRail })))
 type Screen = keyof typeof screens
 /** Those with a place in the bar. The cleaning opens from Home. */
 const barred: Screen[] = ['today', 'calendar', 'lists', 'meals', 'home']
@@ -145,7 +146,7 @@ function useToday() {
 const barFrame =
   'pointer-events-none fixed inset-x-0 bottom-0 *:pointer-events-auto flex gap-2 bg-linear-to-t from-page from-40% px-[max(1rem,50%-20rem)] pt-8 pb-[calc(0.5rem+env(safe-area-inset-bottom))]'
 const railFrame =
-  'wide:inset-y-0 wide:right-auto wide:w-28 wide:bg-none wide:pt-0 wide:flex-col wide:justify-center wide:gap-6 wide:border-r wide:border-line wide:px-3 wide:pb-0'
+  'wide:inset-y-0 wide:right-auto wide:w-28 wide:bg-none wide:pt-0 wide:flex-col wide:gap-6 wide:border-r wide:border-line wide:px-3 wide:pb-0'
 
 /** Below, beside the places: on every screen, so that they never move. */
 function NewThing({ kind }: { kind?: Kind }) {
@@ -265,6 +266,7 @@ export function App({
   toMealie,
   weekOfMeals,
   eventsFrom,
+  apps,
   onPlaces,
   surface,
 }: AppProps) {
@@ -287,6 +289,7 @@ export function App({
       toMealie,
       weekOfMeals,
       eventsFrom,
+      apps,
       surface,
     }),
     [
@@ -304,6 +307,7 @@ export function App({
       toMealie,
       weekOfMeals,
       eventsFrom,
+      apps,
       surface,
     ],
   )
@@ -411,6 +415,8 @@ export function App({
         )}
         {!onPlaces && (
           <div className={`bar ${barFrame} ${railFrame}`}>
+            {/* As much room above the places as below, where the other apps are: the places stay in the middle. */}
+            <div className="hidden wide:block wide:flex-1" />
             <nav
               aria-label={t.nav}
               className="flex-1 rounded-full border border-line bg-card p-1 shadow-lg wide:flex-none wide:rounded-none wide:border-0 wide:bg-transparent wide:p-0 wide:shadow-none"
@@ -440,6 +446,13 @@ export function App({
                 </Suspense>
               ) : (
                 <NewThing kind={screen === 'meals' ? 'meal' : screen === 'lists' && !at ? 'shopping' : undefined} />
+              )}
+            </div>
+            <div className="hidden wide:flex wide:flex-1 wide:flex-col wide:justify-end wide:pb-4">
+              {!!apps?.length && (
+                <Suspense>
+                  <AppsInRail />
+                </Suspense>
               )}
             </div>
           </div>

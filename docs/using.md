@@ -61,6 +61,10 @@ Some schools count Day 1 to Day 5, over and over, and a day off moves all that f
 **Numbered school days**, say how many there are and which one today is. Monday to Friday count, and the days without school do not. A
 chore can then come back **On certain numbered school days**: the library books on Day 3, whatever weekday that is.
 
+**Every day** and **Every week** go by the calendar: done a day late, the next one is still due on its day. With **Count from
+the day it is done**, done on Saturday means due again on Sunday, or a week after that Saturday. In turns, whoever is late
+keeps their turn until it is done.
+
 ## The cleaning plan
 
 In **Home → Cleaning**, choose **Make the cleaning plan**. With rooms there already, it is **Add** beside them.
@@ -101,6 +105,8 @@ takes it off; **Aisles** beside it changes the aisles and their order.
 
 **+** makes another list: for a suitcase, a party, a present. Only you see it, or some people, or everyone. Sharing asks for
 your OpenTodo password, or an [admin token](install.md#an-account-without-a-password) when your account has none. Whoever may not see a list finds no trace of it, and the shared tablet shows only those for everyone.
+
+**⋯** beside a thing gives it another name, puts it in another section or takes it off.
 
 What was ticked more than two days ago is behind **Show all**. **Use it again** makes everything that was ticked on a list to do once more: the suitcase for the next trip.
 
@@ -234,6 +240,13 @@ chores, and a week before a birthday. They never say whose or what, because they
 In the **app** for Android, iPhone and iPad ([Apps](apps.md)) nothing needs the Home Screen. The daily one is kept on
 the phone and arrives on time, even without a network; the others reach the app when it looks at your server, about every
 half hour on Android and when iOS allows on an iPhone, so they can come later than in a browser.
+
+## Your other apps
+
+If you also use [OpenTodo Read](https://read.open-todo.app), its icon and OpenTodo's are at the foot of the menu on a computer, and at
+the top of **Settings** on a phone. Press one to go there. The app adds itself to your list in OpenTodo, under **Settings →
+Integrations → Your apps**, where you can remove it; signing out on your last device takes it off too. With an OpenTodo from
+before that list, only OpenTodo is there. The tablet of the whole home and a helper's link show none.
 
 ## The calendar
 

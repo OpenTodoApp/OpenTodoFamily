@@ -1329,6 +1329,44 @@ test('settings on the shared screen, and when the address is set on the server',
   await expect(screen.getByRole('link', { name: 'Ari: settings' })).toBeVisible()
 })
 
+test('the other apps: in the settings of a phone, in the rail of a computer, not in the kitchen', async ({
+  browser,
+  home,
+}) => {
+  const apps = [
+    { app: 'opentodo', url: 'https://todo.example.com' },
+    { app: 'read', url: 'https://read.example.com' },
+    { app: 'people', url: 'https://people.example.com' }, // not known to this version
+  ]
+  const withApps = async (device: typeof phone) => {
+    const context = await browser.newContext(device)
+    // What an OpenTodo with the list answers through the server (TestYourAppsInOpenTodo).
+    await context.route('**/api/apps', (route) => route.fulfill({ json: { apps } }))
+    return context
+  }
+  const links = (page: Page) => page.getByRole('navigation', { name: 'Your apps' }).getByRole('link')
+  const onPhone = await enter(browser, home, home.ari, phone, false, await withApps(phone))
+  await expect(links(onPhone)).toHaveCount(0)
+  await onPhone.getByRole('link', { name: 'Ari: settings' }).click()
+  await expect(links(onPhone)).toHaveText(['OpenTodo', 'OpenTodo Read'])
+  await expect(links(onPhone).last()).toHaveAttribute('href', 'https://read.example.com')
+  await audit(onPhone)
+
+  const desk = { ...phone, viewport: { width: 1280, height: 800 }, hasTouch: false }
+  const onDesk = await enter(browser, home, home.ari, desk, false, await withApps(desk))
+  await expect(links(onDesk)).toHaveCount(2)
+  await expect(onDesk.getByRole('link', { name: 'OpenTodo Read' })).toBeInViewport()
+  await onDesk.getByRole('link', { name: 'Ari: settings' }).click()
+  await expect(links(onDesk)).toHaveCount(2) // in the rail only
+  await audit(onDesk)
+
+  const kitchen = await enter(browser, home, home.ari, tablet, true, await withApps(tablet))
+  await expect(links(kitchen)).toHaveCount(0)
+  // Someone signed out, and the kitchen, learn nothing from the server itself.
+  expect((await (await browser.newContext()).request.get(`${home.url}/api/apps`)).status()).toBe(401)
+  expect(await (await kitchen.context().request.get(`${home.url}/api/apps`)).json()).toEqual({ apps: [] })
+})
+
 test('an icon opens the page it was saved from', async ({ browser, home }) => {
   const page = await enter(browser, home, home.sam)
   const browserSays = await page.context().newCDPSession(page)

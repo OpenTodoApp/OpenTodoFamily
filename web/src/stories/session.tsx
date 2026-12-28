@@ -8,6 +8,7 @@ import type { Colour } from '../household/home'
 import { browserStore } from '../household/store'
 import type { Household } from '../household/types'
 import type { Lang } from '../i18n'
+import type { FamilyApp } from '../live/api'
 import { ToastArea } from '../ui/Toast'
 import { FROZEN_ISO } from './clock'
 
@@ -23,6 +24,8 @@ export interface HomeParameters {
   /** Changes the sample before it is shown. */
   change?: (h: Household) => Household
   colour?: Colour
+  /** The person's other apps of the family. */
+  apps?: FamilyApp[]
 }
 
 /** A home of the demo, kept in memory: what a story changes is gone when it is shown again. */
@@ -87,6 +90,7 @@ export function Screen({
       store={store}
       personId={home.as ?? firstPerson[home.sample ?? 'generations']}
       shared={shared}
+      apps={home.apps}
       settings={<DemoSettings lang={lang} setLang={() => {}} onShared={() => {}} home={store} />}
     />
   )

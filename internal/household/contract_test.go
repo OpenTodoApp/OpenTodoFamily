@@ -333,6 +333,13 @@ func TestHousehold(t *testing.T) {
 			f.wantDone(c.Title, day(-1)+" Sam")
 		}
 
+		// Done a day late: by the calendar today's is still to do, and counted from the last time it is not.
+		for from, want := range map[string]string{"fixed": now, "elastic": day(1)} {
+			id := f.add(ChoreInput{Title: "Dishes " + from, Day: day(-1), Repeat: &Repeat{Days: 1, From: from}, HolderID: &sam, Turns: []string{sam, ari}})
+			f.must(f.home.Tick(ctx, f.sam, id, day(-1), &sam, time.Time{}))
+			f.want("Dishes "+from, want+" Ari")
+		}
+
 		// Undo finds it where it was put.
 		id := f.add(ChoreInput{Title: "Descale", Repeat: &Repeat{Days: 5, From: "elastic"}})
 		f.ok(f.must(f.home.Tick(ctx, f.sam, id, now, &sam, at(24*time.Hour)))(ctx, f.sam))
