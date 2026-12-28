@@ -9,13 +9,17 @@ import { dirname, join } from 'node:path'
 export const password = 'correct-horse-battery-9'
 const root = join(import.meta.dirname, '../..')
 
-const freePort = () =>
-  new Promise<number>((done) => {
-    const s = createServer().listen(0, '127.0.0.1', () => {
-      const { port } = s.address() as { port: number }
-      s.close(() => done(port))
-    })
+// Each worker has ports of its own, below those that systems give to outgoing connections (32768 on Linux): one of
+// those could be taken between the moment it is found free and the moment a server listens on it.
+let next = 20_000 + Number(process.env.TEST_PARALLEL_INDEX ?? 0) * 1000
+const freePort = (): Promise<number> => {
+  const port = next++
+  return new Promise<number>((done, fail) => {
+    const s = createServer()
+      .once('error', (e: NodeJS.ErrnoException) => (e.code === 'EADDRINUSE' ? done(freePort()) : fail(e)))
+      .listen(port, '127.0.0.1', () => s.close(() => done(port)))
   })
+}
 
 async function up(url: string) {
   for (let i = 0; i < 200; i++) {
@@ -74,9 +78,7 @@ export async function startHouse({
   for (const part of ['opentodo', 'family']) mkdirSync(join(data, part), { recursive: true, mode: 0o700 })
   const todoPort = keep && port ? port + 1 : await freePort()
   const todo = `http://${host}:${todoPort}`
-  // A port is free only until something takes it: the second one asked for may be the first, which OpenTodo takes later.
-  let familyPort = port ?? (await freePort())
-  while (familyPort === todoPort) familyPort = await freePort()
+  const familyPort = port ?? (await freePort())
   const url = `http://${host}:${familyPort}`
   let log = ''
   const run = (file: string, env: Record<string, string>) => {
