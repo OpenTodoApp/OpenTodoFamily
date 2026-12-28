@@ -44,6 +44,38 @@ test.describe('The look of the home', () => {
     })
 
   for (const colorScheme of ['light', 'dark'] as const)
+    test(`the sky of Today is over every place: ${colorScheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+      await page.setViewportSize({ width: 390, height: 844 })
+      const skies = new Set<string>()
+      for (const screen of ['today', 'calendar', 'lists', 'cleaning', 'meals', 'home', 'settings']) {
+        await open(page, screen)
+        const sky = page.locator('.scene')
+        await expect(sky).toHaveCount(1)
+        skies.add(await sky.evaluate((e) => getComputedStyle(e).backgroundColor))
+        await audit(page)
+      }
+      expect(skies.size).toBe(1)
+    })
+
+  for (const view of ['calendar', 'calendar/people'])
+    test(`on the kitchen tablet the name of an appointment is on one line: ${view}`, async ({ page }) => {
+      // A Thursday: both are in the same week.
+      await page.clock.setFixedTime(new Date('2026-12-24T10:00:00'))
+      await page.setViewportSize({ width: 1180, height: 820 })
+      await open(page, view, '&shared=1')
+      for (const name of ['Swimming', 'Appointment']) {
+        const title = page.locator('main').getByText(name, { exact: true })
+        const lines = await title.first().evaluate((e) => {
+          const range = document.createRange()
+          range.selectNodeContents(e)
+          return new Set([...range.getClientRects()].filter((r) => r.width > 1).map((r) => r.top)).size
+        })
+        expect(lines).toBe(1)
+      }
+    })
+
+  for (const colorScheme of ['light', 'dark'] as const)
     test(`a picture is behind the titles and fills the tablet at rest: ${colorScheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
       await page.setViewportSize({ width: 390, height: 844 })
@@ -57,6 +89,7 @@ test.describe('The look of the home', () => {
       for (const screen of ['today', 'calendar', 'lists', 'cleaning', 'meals', 'home']) {
         await open(page, screen)
         await expect(behind(page)).toBeVisible()
+        await expect(page.locator('.scene')).toHaveCount(0)
         await audit(page)
         // It is gone where the small grey text begins.
         const melted = await behind(page).evaluate((i) => i.getBoundingClientRect().top + i.clientHeight * 0.78)

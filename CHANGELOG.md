@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **The same sky over every place.** The sky and hills of Today are now behind the title of Calendar, Lists, Meals, Home,
+  Cleaning and Settings, by day, in the evening and at night. A home with its own picture keeps it. On the kitchen tablet
+  the names of appointments are no longer cut in two, and on a computer the week of meals has its drawings.
 - **Your other apps, one press away.** OpenTodo and OpenTodo Read are at the foot of the menu on a computer, and at the top of
   Settings on a phone. The app adds itself to the list that OpenTodo keeps for each person, so they show it too. The list
   needs the next OpenTodo; before it, only OpenTodo is there. The kitchen tablet and a helper's link show none.

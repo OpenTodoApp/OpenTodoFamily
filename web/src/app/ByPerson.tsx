@@ -89,7 +89,12 @@ export default function ByPerson({
     const dish = mealAt(home, e.event.title, on)?.dish
     const inside = (
       <>
-        {!way && <Drawing name={`event-${eventOf(e.event.title)}`} className="hidden size-6 shrink-0 wide:lg:block" />}
+        {!way && (
+          <Drawing
+            name={`event-${eventOf(e.event.title)}`}
+            className="hidden size-6 shrink-0 wide:lg:block in-data-shared:hidden!"
+          />
+        )}
         <span className="min-w-0 flex-1 break-words hyphens-auto">
           {time && <span className={of ? 'block' : ''}>{time} </span>}
           <span className="font-semibold">

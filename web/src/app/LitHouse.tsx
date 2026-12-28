@@ -57,24 +57,28 @@ export function House({ children }: { children?: ReactNode }) {
   )
 }
 
-/** The home behind the title of Today. Only a picture: what it shows is said in words below it. */
-export function LitHouse() {
-  const now = useNow()
+/** The day outside, behind the title of every place: the home itself on Today, and elsewhere what the place is about. */
+export function Outside({ thing }: { thing?: string | false }) {
+  const evening = isEvening(useNow()) || undefined
+  const today = thing === undefined
   return (
     <div
       aria-hidden
-      data-evening={isEvening(now) || undefined}
-      className="scene pointer-events-none absolute inset-x-0 top-0 h-43 overflow-hidden wide:h-[224px]"
+      data-evening={evening}
+      className={`scene pointer-events-none absolute inset-x-0 top-0 overflow-hidden ${today ? 'h-43 wide:h-[224px]' : 'h-24 wide:h-28'}`}
       style={{ background: 'var(--sky)' }}
     >
-      <div className="absolute right-[-3.5rem] bottom-0 h-[250px] w-[390px] origin-bottom scale-58 wide:right-[20%] wide:scale-80">
-        <House>
-          <path
-            d="M-1600 232c300-14 500 14 800 2s520-12 800 2c60 2 128-14 196-12s130-14 194-2c300 20 600-10 1600 6v40H-1600z"
-            fill="var(--page)"
-          />
-        </House>
-      </div>
+      {today ? (
+        <div className="absolute right-[-3.5rem] bottom-0 h-[250px] w-[390px] origin-bottom scale-58 wide:right-[20%] wide:scale-80">
+          <House />
+          <Drawing name="ground" className="absolute size-full overflow-visible" />
+        </div>
+      ) : (
+        <div className="absolute right-0 bottom-0 h-[100px] w-[390px] wide:right-[20%]">
+          <Drawing name="hills" className="absolute size-full overflow-visible" />
+          {thing && <Drawing name={thing} className="absolute right-19 bottom-2.5 size-15 wide:right-8 wide:size-18" />}
+        </div>
+      )}
     </div>
   )
 }

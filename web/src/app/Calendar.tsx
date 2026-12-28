@@ -275,7 +275,7 @@ export default function Calendar({ at }: { at?: string }) {
         keepAll(columns, !all)
         setAlls({ ...alls, [columns ? 'people' : 'days']: !all })
       }}
-      className={`${chip} rounded-full ${columns ? 'wide:-order-1' : 'self-start'}`}
+      className={`${chip} rounded-full ${columns ? 'wide:-order-1' : ''}`}
     >
       {all ? (
         <Check aria-hidden className="size-4" strokeWidth={2.5} />
@@ -319,7 +319,7 @@ export default function Calendar({ at }: { at?: string }) {
           ]}
           className="w-full wide:ml-auto wide:w-auto"
         />
-        {columns && withMeals}
+        {withMeals}
       </div>
       <Gone list="people" />
       {failed && (
@@ -387,7 +387,6 @@ export default function Calendar({ at }: { at?: string }) {
           </div>
         </div>
       )}
-      {!columns && withMeals}
       {columns ? (
         <Suspense>
           <ByPerson
@@ -404,7 +403,7 @@ export default function Calendar({ at }: { at?: string }) {
         </Suspense>
       ) : (
         <div
-          className={`flex flex-col gap-5 ${month ? '' : 'wide:grid wide:grid-cols-7 wide:items-stretch wide:gap-2'}`}
+          className={`flex flex-col gap-5 ${month ? '' : 'wide:grid wide:grid-cols-7 wide:items-stretch wide:gap-2 seven-days'}`}
         >
           {listed.map((d) => {
             const events = eventsOn(household, d)
