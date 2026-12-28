@@ -163,7 +163,11 @@ const base = (lang: Lang) => ({
   mealtimes: mealtimes(
     lang === 'it'
       ? { breakfast: 'Colazione', lunch: 'Pranzo', dinner: 'Cena' }
-      : { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner' },
+      : {
+          breakfast: demoIn(lang, 'Breakfast'),
+          lunch: demoIn(lang, 'Lunch'),
+          dinner: demoIn(lang, 'Dinner'),
+        },
   ),
   recipes: [],
   calendars: [],
