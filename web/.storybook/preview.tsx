@@ -60,6 +60,8 @@ const preview: Preview = {
         items: [
           { value: 'en', title: 'English' },
           { value: 'it', title: 'Italiano' },
+          { value: 'de', title: 'Deutsch' },
+          { value: 'ru', title: 'Русский' },
         ],
         dynamicTitle: true,
       },

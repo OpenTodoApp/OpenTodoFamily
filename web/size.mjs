@@ -2,7 +2,9 @@
 // by following the imports. The other screens, sheets and languages come after it, and have a limit of their own.
 import { readdirSync, readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
-const limits = { first: Number(process.env.SIZE_LIMIT_KB ?? 130), all: 255 }
+// A fourth language: its words are a chunk of their own, but the aisles, the offers and the meals it also fills live in
+// `household-`, which the first load already carries. First stays tight; all grows by the words of one more language.
+const limits = { first: Number(process.env.SIZE_LIMIT_KB ?? 136), all: 275 }
 const dir = 'dist-demo/assets'
 const all = readdirSync(dir).filter((f) => f.endsWith('.js'))
 const code = Object.fromEntries(all.map((f) => [f, readFileSync(`${dir}/${f}`, 'utf8')]))
