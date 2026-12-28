@@ -79,7 +79,7 @@ tick their own chores there.
   on a locked screen.
 - **Works in the shop.** Installed over `https`, the list opens without a network and catches up later.
 
-English, Italian and German, light and dark.
+English, Italian, German and Russian, light and dark.
 
 ## Install
 

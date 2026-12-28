@@ -19,7 +19,7 @@ Una webapp semplice per chi vive insieme. Usa un workspace di OpenTodo: chi vuol
 | Stack | Go, SQLite, React, TypeScript, Vite, Tailwind, Dexie; un container |
 | Strumenti | CLI, MCP, API e Home Assistant sono quelli di OpenTodo |
 | Licenza | AGPL-3.0. Repository locale finché la tappa 2 non funziona |
-| Lingue | Codice, commit e documentazione in inglese. App in italiano e inglese |
+| Lingue | Codice, commit e documentazione in inglese. App in inglese, italiano, tedesco e russo |
 
 ## 2. Principi
 
