@@ -2,10 +2,14 @@ package app.opentodo.family
 
 import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
+import android.graphics.Typeface
+import android.text.TextUtils
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.TextView
 import org.json.JSONObject
 
 /**
@@ -62,11 +66,22 @@ class TabBar(private val bar: LinearLayout, private val open: (String) -> Unit, 
         capsule.removeAllViews()
         bar.visibility = if (places.isEmpty()) View.GONE else View.VISIBLE
         for ((id, label) in places) {
-            // As OpenTodo's bar: icons only, the label read out.
-            val icon = ImageView(bar.context).apply {
+            // As the page's bar: each place's picture over its name.
+            val tab = LinearLayout(bar.context).apply {
                 tag = id
-                setImageResource(ICONS[id] ?: R.drawable.ic_place_today)
-                scaleType = ImageView.ScaleType.CENTER
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(4), 0, dp(4), 0)
+                addView(ImageView(bar.context).apply { setImageResource(ICONS[id] ?: R.drawable.ic_place_today) }, LinearLayout.LayoutParams(dp(22), dp(22)))
+                addView(TextView(bar.context).apply {
+                    text = label
+                    // The bar has one height: larger letters stop where they would no longer fit; the name is read out whole.
+                    setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f * minOf(resources.configuration.fontScale, 1.2f))
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    includeFontPadding = false
+                    isSingleLine = true
+                    ellipsize = TextUtils.TruncateAt.END
+                }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(3) })
                 isClickable = true
                 isFocusable = true
                 contentDescription = label
@@ -74,7 +89,8 @@ class TabBar(private val bar: LinearLayout, private val open: (String) -> Unit, 
                 accessibilityDelegate = Tab
                 setOnClickListener { open(id) }
             }
-            capsule.addView(icon, LinearLayout.LayoutParams(0, dp(56), 1f).apply { marginEnd = dp(2) })
+            // A longer name takes more of the bar than a short one.
+            capsule.addView(tab, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(56), 1f))
         }
     }
 
@@ -82,7 +98,6 @@ class TabBar(private val bar: LinearLayout, private val open: (String) -> Unit, 
         val colour = { name: String, fallback: Int -> state.colours[name] ?: bar.context.getColor(fallback) }
         val brand = colour("brand", R.color.brand)
         val soft = colour("soft", R.color.soft)
-        val dark = state.dark == true
         bar.setBackgroundColor(colour("page", R.color.page))
         capsule.background = GradientDrawable().apply {
             cornerRadius = dp(40).toFloat()
@@ -90,21 +105,21 @@ class TabBar(private val bar: LinearLayout, private val open: (String) -> Unit, 
             setStroke(dp(1), colour("line", R.color.line))
         }
         plus.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(brand) }
-        plus.imageTintList = ColorStateList.valueOf(android.graphics.Color.WHITE)
+        plus.imageTintList = ColorStateList.valueOf(Kit.on(brand))
         plus.contentDescription = state.add
         plus.visibility = if (state.add != null) View.VISIBLE else View.GONE
         for (i in 0 until capsule.childCount) {
-            val tab = capsule.getChildAt(i) as ImageView
+            val tab = capsule.getChildAt(i) as LinearLayout
             val on = tab.tag == state.current
+            val ink = if (on) colour("link", R.color.brand) else soft
             tab.isSelected = on
-            tab.imageTintList = ColorStateList.valueOf(if (on) colour("link", R.color.brand) else soft)
-            // The open place on a raised pill, as in OpenTodo.
+            (tab.getChildAt(0) as ImageView).imageTintList = ColorStateList.valueOf(ink)
+            (tab.getChildAt(1) as TextView).setTextColor(ink)
+            // The open place on the pale brand, as on the page.
             tab.background = if (on) GradientDrawable().apply {
                 cornerRadius = dp(28).toFloat()
-                setColor(colour(if (dark) "well" else "bar", R.color.field))
+                setColor(colour("tint", R.color.tint))
             } else null
-            tab.elevation = if (on) dp(2).toFloat() else 0f
-            tab.outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
         }
     }
 
@@ -144,7 +159,7 @@ class TabBar(private val bar: LinearLayout, private val open: (String) -> Unit, 
             val current = o.optString("current").takeIf { o.has("current") && !o.isNull("current") && ID.matches(it) }
             val c = o.optJSONObject("colours")
             val colours = buildMap {
-                for (name in listOf("bar", "well", "ink", "soft", "line", "page", "brand", "link")) {
+                for (name in listOf("bar", "well", "ink", "soft", "line", "page", "brand", "link", "tint", "sky")) {
                     val value = c?.optString(name).orEmpty()
                     colourOf(value)?.let { put(name, it) }
                 }

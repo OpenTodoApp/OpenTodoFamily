@@ -9,10 +9,11 @@ import androidx.core.view.WindowInsetsCompat
 
 /**
  * Edge to edge, as Android 15 wants: the content keeps clear of the bars and the keyboard, on the page's colour. A bar of
- * places, when there is one, reaches under the system's navigation and steps aside for the keyboard.
+ * places, when there is one, reaches under the system's navigation and steps aside for the keyboard. With `top`, the
+ * content goes up behind the clock and is told how much room that takes: the home's sky begins there.
  */
 object Insets {
-    fun pad(root: View, window: Window, bar: View? = null, wanted: () -> Boolean = { false }) {
+    fun pad(root: View, window: Window, bar: View? = null, wanted: () -> Boolean = { false }, top: ((Int) -> Unit)? = null) {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val night = (root.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         look(root, window, night)
@@ -23,7 +24,8 @@ object Insets {
             bar?.visibility = if (withBar) View.VISIBLE else View.GONE
             val dp = v.resources.displayMetrics.density
             bar?.setPadding((12 * dp).toInt(), (8 * dp).toInt(), (12 * dp).toInt(), (if (withBar) bars.bottom else 0) + (8 * dp).toInt())
-            v.setPadding(bars.left, bars.top, bars.right, if (withBar) 0 else maxOf(bars.bottom, keyboard))
+            top?.invoke(bars.top)
+            v.setPadding(bars.left, if (top != null) 0 else bars.top, bars.right, if (withBar) 0 else maxOf(bars.bottom, keyboard))
             WindowInsetsCompat.CONSUMED
         }
     }
