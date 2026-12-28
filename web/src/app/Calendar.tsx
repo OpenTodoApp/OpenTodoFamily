@@ -403,7 +403,7 @@ export default function Calendar({ at }: { at?: string }) {
         </Suspense>
       ) : (
         <div
-          className={`flex flex-col gap-5 ${month ? '' : 'wide:grid wide:grid-cols-7 wide:items-stretch wide:gap-2 wide:in-data-shared:gap-1 wide:in-data-shared:text-[0.75rem] wide:in-data-shared:[--text-sm:0.7rem]'}`}
+          className={`flex flex-col gap-5 ${month ? '' : 'wide:grid wide:grid-cols-7 wide:items-stretch wide:gap-2 seven-days'}`}
         >
           {listed.map((d) => {
             const events = eventsOn(household, d)

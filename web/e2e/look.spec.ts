@@ -58,19 +58,22 @@ test.describe('The look of the home', () => {
       expect(skies.size).toBe(1)
     })
 
-  test('on the kitchen tablet the name of an appointment is on one line', async ({ page }) => {
-    await page.setViewportSize({ width: 1180, height: 820 })
-    await open(page, 'calendar', '&shared=1')
-    for (const name of ['Swimming', 'Appointment']) {
-      const title = page.locator('main li').getByText(name, { exact: true })
-      const lines = await title.first().evaluate((e) => {
-        const range = document.createRange()
-        range.selectNodeContents(e)
-        return new Set([...range.getClientRects()].filter((r) => r.width > 1).map((r) => r.top)).size
-      })
-      expect(lines).toBe(1)
-    }
-  })
+  for (const view of ['calendar', 'calendar/people'])
+    test(`on the kitchen tablet the name of an appointment is on one line: ${view}`, async ({ page }) => {
+      // A Thursday: both are in the same week.
+      await page.clock.setFixedTime(new Date('2026-12-24T10:00:00'))
+      await page.setViewportSize({ width: 1180, height: 820 })
+      await open(page, view, '&shared=1')
+      for (const name of ['Swimming', 'Appointment']) {
+        const title = page.locator('main').getByText(name, { exact: true })
+        const lines = await title.first().evaluate((e) => {
+          const range = document.createRange()
+          range.selectNodeContents(e)
+          return new Set([...range.getClientRects()].filter((r) => r.width > 1).map((r) => r.top)).size
+        })
+        expect(lines).toBe(1)
+      }
+    })
 
   for (const colorScheme of ['light', 'dark'] as const)
     test(`a picture is behind the titles and fills the tablet at rest: ${colorScheme}`, async ({ page }) => {
