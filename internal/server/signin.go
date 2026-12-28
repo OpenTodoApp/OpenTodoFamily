@@ -313,8 +313,12 @@ func (s *Server) signInToken(w http.ResponseWriter, r *http.Request, _ *visitor)
 }
 
 func (s *Server) signOut(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	if _, err := s.Store.End(r.Context(), v.person.ID, v.signIn.ID); err != nil && !errors.Is(err, store.ErrNotFound) {
+	last, err := s.Store.End(r.Context(), v.person.ID, v.signIn.ID)
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return err
+	}
+	if last != nil {
+		s.leaveApps(r.Context(), *last)
 	}
 	gone := s.cookie("")
 	gone.MaxAge = -1
@@ -351,10 +355,14 @@ func (s *Server) endDevice(w http.ResponseWriter, r *http.Request, v *visitor) e
 	if err != nil {
 		return errNotFound
 	}
-	if _, err := s.Store.End(r.Context(), v.person.ID, id); errors.Is(err, store.ErrNotFound) {
+	last, err := s.Store.End(r.Context(), v.person.ID, id)
+	if errors.Is(err, store.ErrNotFound) {
 		return errNotFound
 	} else if err != nil {
 		return err
+	}
+	if last != nil {
+		s.leaveApps(r.Context(), *last)
 	}
 	s.live.tell(v.person.ID) // the device asks for something, and learns that it is out
 	s.answer(w, http.StatusOK, map[string]bool{"ended": true})

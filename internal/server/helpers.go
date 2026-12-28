@@ -93,9 +93,11 @@ func (s *Server) endHelper(w http.ResponseWriter, r *http.Request, v *visitor) e
 			return err
 		}
 		// A maker who was signed in only there is forgotten, as when signing out on a last device.
-		if _, err := s.Store.EndHelper(r.Context(), r.PathValue("person")); err != nil {
+		gone, err := s.Store.EndHelper(r.Context(), r.PathValue("person"))
+		if err != nil {
 			return err
 		}
+		s.leaveApps(r.Context(), gone...)
 		s.live.tell(v.person.ID)
 		s.answer(w, http.StatusOK, map[string]bool{"ended": true})
 		return nil

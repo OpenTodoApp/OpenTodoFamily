@@ -56,7 +56,7 @@ func (s *Store) Create(ctx context.Context, p Person, device string, now time.Ti
 			old = before
 		}
 		if _, err := tx.ExecContext(ctx, `INSERT INTO people (id, name, token, token_id) VALUES (?, ?, ?, ?)
-			ON CONFLICT (id) DO UPDATE SET name = excluded.name, token = excluded.token, token_id = excluded.token_id`,
+			ON CONFLICT (id) DO UPDATE SET name = excluded.name, token = excluded.token, token_id = excluded.token_id, apps = ''`,
 			p.ID, p.Name, s.key.seal(p.Token, p.ID), p.TokenID); err != nil {
 			return err
 		}
@@ -145,12 +145,16 @@ func (s *Store) End(ctx context.Context, personID string, id int64) (last *Perso
 	return last, nil
 }
 
-// EndPerson signs a person out everywhere and forgets their token, as when they leave the home.
-func (s *Store) EndPerson(ctx context.Context, id string) error {
-	_, err1 := s.db.ExecContext(ctx, "DELETE FROM people WHERE id = ?", id) // sign-ins and notices go with them
+// EndPerson signs a person out everywhere and forgets their token, as when they leave the home. Someone who was signed in
+// is returned.
+func (s *Store) EndPerson(ctx context.Context, id string) (gone *Person, err error) {
+	gone, err1 := s.scanPerson(s.db.QueryRowContext(ctx, "DELETE FROM people WHERE id = ? RETURNING id, name, token, token_id", id)) // sign-ins and notices go with them
+	if errors.Is(err1, ErrNotFound) {
+		gone, err1 = nil, nil
+	}
 	_, err2 := s.db.ExecContext(ctx, "DELETE FROM helpers WHERE person_id = ?", id)
 	_, err3 := s.db.ExecContext(ctx, "DELETE FROM sign_ins WHERE helper = ?", id)
-	return errors.Join(err1, err2, err3)
+	return gone, errors.Join(err1, err2, err3)
 }
 
 // Refused says that OpenTodo no longer accepts a person's token. It signs them out everywhere, unless another device has

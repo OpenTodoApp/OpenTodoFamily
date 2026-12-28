@@ -16,6 +16,7 @@ import { HomeLook } from './HomeLook'
 import { chooseLook, readLook, type Look } from './look'
 import { PersonSheet } from './PersonSheet'
 import { SectionsSheet } from './sections'
+import { AppsInSettings } from './YourApps'
 import { chooseStaysOn, readStaysOn } from './staysOn'
 
 const StarsSetting = lazy(() => import('./StarsSetting'))
@@ -242,6 +243,7 @@ export function Settings({
       {now === 'me' && (
         <>
           {!shared && <Me email={email} />}
+          <AppsInSettings />
           {language}
           <Group title={t.look}>
             <Chips

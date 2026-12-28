@@ -24,6 +24,7 @@ const longDate = (at: number) =>
 export const de: Messages = {
   lang: 'de',
   nav: 'Hauptmenü',
+  yourApps: 'Deine Apps',
   today: 'Heute',
   shopping: 'Einkauf',
   lists: 'Listen',
