@@ -122,9 +122,8 @@ jobs:
     name: iOS (build and test)
     # A release signed again by hand was tested when it was tagged: one Mac fewer to wait for.
     if: ${{ !inputs.release }}
-    # Intel Macs: GitHub's arm64 Macs are often not available ("capacity constraints"), and the job then never starts.
-    runs-on: macos-15-intel
-    timeout-minutes: 60
+    runs-on: macos-15
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: mobile/ios
