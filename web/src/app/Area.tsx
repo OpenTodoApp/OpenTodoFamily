@@ -29,6 +29,12 @@ export const weekWords = (lang: Lang) => {
       weeklyHint: 'Jede Woche gehört alles einer Person: bemerken, daran denken, machen. Wechsel ist am Montag.',
       order: ([first, ...rest]: string[]) => `Diese Woche ${first}, dann ${list(rest)}`,
     }
+  if (lang === 'ru')
+    return {
+      weekly: 'По неделе на человека',
+      weeklyHint: 'Каждую неделю всё у одного человека: заметить, помнить, сделать. Смена в понедельник.',
+      order: ([first, ...rest]: string[]) => `На этой неделе ${first}, потом ${list(rest)}`,
+    }
   return lang === 'it'
     ? {
         weekly: 'Una settimana a testa',

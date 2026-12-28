@@ -79,6 +79,23 @@ var languages = map[string]words{
 		aisles: map[string]string{"produce": "Obst und Gemüse", "bakery": "Brot", "dairy": "Milchprodukte und Eier", "meat": "Fleisch und Fisch",
 			"pantry": "Vorrat", "frozen": "Tiefkühl", "drinks": "Getränke", "household": "Für den Haushalt", "personal": "Pflege"},
 	},
+	"ru": {
+		chores: "Дела", people: "Люди", shopping: "Покупки", holders: "Кто за что отвечает", roles: "Роли",
+		role: "Роль", may: "Может менять", mayPeople: "людей", mayChores: "дела",
+		who: "Кто", asked: "Передача", drawing: "Рисунок", colour: "Цвет", quantity: "Количество",
+		choresNote: "Дела дома. Они видны и в OpenTodo Family.",
+		peopleNote: "Люди дома, и как их показывает OpenTodo Family.",
+		meals:      "Еда", ingredients: "Продукты", method: "Как готовить", turns: "По очереди", away: "Нет",
+		dates: "Даты", since: "С", birthdayOf: "День рождения", birthday: "День рождения: %s",
+		appointments: "События", whose: "Для", where: "Где",
+		picture: "Картинка", place: "Место", stars: "Звёзды", stay: "Живёт в", home: "Дом",
+		confirm: "Подтвердить", yes: "да", holidays: "Каникулы", leftOut: "пропускается", schoolDay: "Учебный день",
+		rewards: "Награды", askedBy: "Просит",
+		mealsNote: "Что и в какой день едят, и рецепты дома как заметки. Они видны и в OpenTodo Family.",
+		mealtimes: []string{"Завтрак", "Обед", "Ужин"},
+		aisles: map[string]string{"produce": "Фрукты и овощи", "bakery": "Хлеб", "dairy": "Молочное и яйца", "meat": "Мясо и рыба",
+			"pantry": "Кладовая", "frozen": "Заморозка", "drinks": "Напитки", "household": "Для дома", "personal": "Гигиена"},
+	},
 }
 
 var aisleOrder = []string{"produce", "bakery", "dairy", "meat", "pantry", "frozen", "drinks", "household", "personal"}

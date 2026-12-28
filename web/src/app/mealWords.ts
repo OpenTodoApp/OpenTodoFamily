@@ -30,4 +30,13 @@ export const mealWords = (lang: Lang) =>
       yesTo: (dish: string, day: string) => `Ja: ${dish}, ${day}`,
       another: 'Andere Idee',
     },
+    ru: {
+      cooks: (name: string) => `${name} готовит`,
+      daysBefore: 'Раньше на этой неделе',
+      addOne: 'Добавить еду',
+      idea: (dish: string) => `${dish}?`,
+      yes: 'Да',
+      yesTo: (dish: string, day: string) => `Да: ${dish}, ${day}`,
+      another: 'Другая идея',
+    },
   })[lang]

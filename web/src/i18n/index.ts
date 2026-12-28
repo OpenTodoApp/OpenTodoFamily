@@ -6,6 +6,7 @@ const loaders = {
   it: () => import('./it').then((m) => m.it),
   en: () => import('./en').then((m) => m.en),
   de: () => import('./de').then((m) => m.de),
+  ru: () => import('./ru').then((m) => m.ru),
 } satisfies Record<string, () => Promise<Messages>>
 export type Lang = keyof typeof loaders
 export const isLang = (name: string): name is Lang => Object.hasOwn(loaders, name)
@@ -16,7 +17,7 @@ export const useLanguage = (lang: Lang) => use((loaded[lang] ??= loaders[lang]()
 
 export const browserLang = (): Lang => {
   const name = navigator.language.toLowerCase()
-  return name.startsWith('it') ? 'it' : name.startsWith('de') ? 'de' : 'en'
+  return name.startsWith('it') ? 'it' : name.startsWith('de') ? 'de' : name.startsWith('ru') ? 'ru' : 'en'
 }
 
 export const MessagesContext = createContext<Messages | null>(null)

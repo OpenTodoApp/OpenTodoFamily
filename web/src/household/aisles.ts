@@ -1,32 +1,39 @@
 import type { Household } from './types'
 
-/** Common things to buy, in Italian, English and German, as `itemKey` writes them. */
+/** Common things to buy, in every language a home may have used, as `itemKey` writes them. */
 const known: Record<string, string> = Object.fromEntries(
   Object.entries({
     produce: `frutta verdura mele mela banane arance limoni limone pomodori insalata carote cipolle cipolla aglio patate
       zucchine melanzane peperoni funghi spinaci basilico prezzemolo avocado fragole uva pere zenzero
       fruit vegetables apples bananas oranges lemons tomatoes salad carrots onions garlic potatoes courgettes
       peppers mushrooms spinach basil strawberries grapes pears ginger
-      obst gemuse apfel bananen zitronen tomaten salat gurke karotten mohren zwiebeln knoblauch kartoffeln paprika pilze erdbeeren trauben birnen`,
+      obst gemuse apfel bananen zitronen tomaten salat gurke karotten mohren zwiebeln knoblauch kartoffeln paprika pilze erdbeeren trauben birnen
+      фрукты овощи яблоки бананы апельсины лимоны помидоры салат морковь лук чеснок картофель кабачки баклажаны перец грибы шпинат базилик клубника виноград груши имбирь`,
     bakery: `pane panini focaccia cornetti pancarre grissini bread rolls croissants bagels
-      brot brotchen toast`,
+      brot brotchen toast
+      хлеб батон булочки лаваш`,
     dairy: `latte burro yogurt panna mozzarella parmigiano formaggio ricotta uova milk butter cream cheese eggs
-      milch sahne kase quark eier joghurt`,
+      milch sahne kase quark eier joghurt
+      молоко масло йогурт сливки сыр творог яйца яиц яйцо`,
     meat: `pollo carne macinato prosciutto salmone pesce tonno_fresco salsicce tofu chicken meat mince ham salmon fish sausages
-      hahnchen fleisch hackfleisch schinken lachs fisch wurst`,
+      hahnchen fleisch hackfleisch schinken lachs fisch wurst
+      курица мясо фарш ветчина лосось рыба колбаса сосиски тофу`,
     pantry: `pasta riso farina zucchero sale pepe olio aceto passata pelati ceci fagioli lenticchie tonno cereali biscotti
       marmellata miele caffe te cioccolato rice flour sugar salt pepper oil vinegar chickpeas beans lentils tuna
       cereal biscuits jam honey coffee tea chocolate
-      nudeln reis mehl zucker salz pfeffer essig linsen kichererbsen bohnen thunfisch musli kekse marmelade honig kaffee schokolade`,
+      nudeln reis mehl zucker salz pfeffer essig linsen kichererbsen bohnen thunfisch musli kekse marmelade honig kaffee schokolade
+      макароны рис мука сахар соль перец уксус горошек фасоль чечевица тунец хлопья печенье варенье мёд кофе чай шоколад`,
     frozen: `gelato piselli surgelati ghiaccio peas ice
-      eis erbsen`,
+      eis erbsen мороженое пельмени`,
     drinks: `acqua vino birra succo water wine beer juice
-      wasser wein bier saft`,
+      wasser wein bier saft вода вино пиво сок`,
     household: `detersivo spugne candeggina lampadine pile tovaglioli detergent sponges bleach batteries napkins
-      waschmittel spulmittel schwamme servietten batterien mullbeutel toilettenpapier kuchenrolle`,
+      waschmittel spulmittel schwamme servietten batterien mullbeutel toilettenpapier kuchenrolle
+      порошок губки отбеливатель лампочки батарейки салфетки`,
     personal: `sapone shampoo dentifricio spazzolino deodorante cerotti assorbenti pannolini soap toothpaste toothbrush
       deodorant plasters pads tampons nappies
-      seife zahnpasta zahnburste pflaster windeln`,
+      seife zahnpasta zahnburste pflaster windeln
+      мыло шампунь дезодорант пластырь прокладки подгузники`,
   }).flatMap(([aisle, words]) => words.split(/\s+/).map((w) => [w.replace('_', ' '), aisle])),
 )
 
@@ -43,6 +50,14 @@ const phrases: Record<string, string> = {
   'latte di cocco': 'pantry',
   'coconut milk': 'pantry',
   'olive oil': 'pantry',
+  'зубная паста': 'personal',
+  'туалетная бумага': 'household',
+  'бумажные полотенца': 'household',
+  'мешки для мусора': 'household',
+  'перец чёрный': 'pantry',
+  'масло растительное': 'pantry',
+  'порошок стиральный': 'household',
+  'корм для кота': 'household',
 }
 
 /** Whether this, as `itemKey` writes it, is a thing that one buys, and not only begins like one. */

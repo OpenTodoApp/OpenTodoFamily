@@ -11,6 +11,7 @@ import {
   type Repeat,
 } from '../household/types'
 import type { Lang } from '../i18n'
+import { demoIn } from './samples.ru'
 
 const daily: Repeat = { days: 1, from: 'fixed' }
 const weekly: Repeat = { days: 7, from: 'fixed' }
@@ -49,6 +50,17 @@ const aisleNames: Record<Lang, string[]> = {
     'Bevande',
     'Per la casa',
     'Igiene',
+  ],
+  ru: [
+    'Фрукты и овощи',
+    'Хлеб',
+    'Молочное и яйца',
+    'Мясо и рыба',
+    'Кладовая',
+    'Заморозка',
+    'Напитки',
+    'Для дома',
+    'Гигиена',
   ],
   en: [
     'Fruit and veg',
@@ -151,7 +163,11 @@ const base = (lang: Lang) => ({
   mealtimes: mealtimes(
     lang === 'it'
       ? { breakfast: 'Colazione', lunch: 'Pranzo', dinner: 'Cena' }
-      : { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner' },
+      : {
+          breakfast: demoIn(lang, 'Breakfast'),
+          lunch: demoIn(lang, 'Lunch'),
+          dinner: demoIn(lang, 'Dinner'),
+        },
   ),
   recipes: [],
   calendars: [],
@@ -162,7 +178,7 @@ const base = (lang: Lang) => ({
 })
 
 const flatmates: Build = (today, lang) => {
-  const s = (it: string, en: string) => (lang === 'it' ? it : en)
+  const s = (it: string, en: string) => (lang === 'it' ? it : demoIn(lang, en))
   return {
     ...base(lang),
     id: 'flatmates',
@@ -259,7 +275,7 @@ const flatmates: Build = (today, lang) => {
 }
 
 const generations: Build = (today, lang) => {
-  const s = (it: string, en: string) => (lang === 'it' ? it : en)
+  const s = (it: string, en: string) => (lang === 'it' ? it : demoIn(lang, en))
   const ago = (days: number) => Date.now() - days * 86_400_000
   const bath = { areaId: 'bath', holderId: 'ari', turns: ['ari', 'toni'] }
   return {
@@ -550,7 +566,7 @@ const generations: Build = (today, lang) => {
 }
 
 const river: Build = (today, lang) => {
-  const s = (it: string, en: string) => (lang === 'it' ? it : en)
+  const s = (it: string, en: string) => (lang === 'it' ? it : demoIn(lang, en))
   return {
     ...base(lang),
     id: 'river',
@@ -571,7 +587,7 @@ const river: Build = (today, lang) => {
 }
 
 const centre: Build = (today, lang) => {
-  const s = (it: string, en: string) => (lang === 'it' ? it : en)
+  const s = (it: string, en: string) => (lang === 'it' ? it : demoIn(lang, en))
   const home: Household = {
     ...base(lang),
     id: 'centre',

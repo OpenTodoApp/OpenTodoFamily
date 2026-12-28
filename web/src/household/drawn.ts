@@ -2,59 +2,59 @@ import { events, find, table } from './drawnEvents'
 import { cooked } from './meals'
 
 const food = table({
-  'pet-food': 'crocchett cibo_(?:gatt|can|per) lettier pet_food (?:cat|dog)_(?:food|litter) kibble katzenfutter hundefutter tierfutter katzenstreu', // prettier-ignore
-  roll: 'carta_(?:igien|da_cucina) scottex toilet_(?:roll|paper) kitchen_(?:roll|paper) paper_towel tovagliol fazzolett napkin tissues toilettenpapier klopapier küchenrolle serviett taschent', // prettier-ignore
-  bag: 'sacch busta buste bin_(?:bag|liner) freezer_bag müllbeutel müllsäcke',
-  detergent: 'detersiv ammorbid candeggin lavatric spugn sgrassat detergent bleach fabric_softener washing_up washing_powder dishwasher sponge waschmittel spülmittel weichspüler schwämme schwamm putzmittel', // prettier-ignore
-  toothpaste: 'dentifric spazzolin toothpaste toothbrush zahnpasta zahnbürst',
-  shampoo: 'shampoo bagnoschiuma docciaschiuma balsamo deodorant crema_(?:solar|man) conditioner shower_gel duschgel sonnencreme sonnenmilch', // prettier-ignore
-  soap: 'sapon soap$ hand_soap seife',
-  plaster: 'cerott plasters band.?aids pflaster',
-  bulb: 'lampadin light_?bulb bulbs? glühbirn glühlamp',
-  battery: 'pile$ batteri',
-  icecream: 'gelat ghiacciol ice_?cream ice_loll eis$ eiscreme speiseeis',
-  juice: 'succ[oh] spremut (?:\\p{L}+_)?juice (?:\\p{L}*)saft',
-  beer: 'birr[ae] beers? lager bier$ biere$',
-  wine: 'vino vini prosecco spumante (?:red_|white_)?wine wein$ rotwein weißwein sekt',
-  water: 'acqua water$ wasser mineralwasser sprudel',
-  coffee: 'caff[eè] coffee espresso kaffee',
-  tea: 't[eèé]$ tisan camomilla tea$ teabag tee$ kräutertee',
-  milk: 'latte(?!_di_cocco) panna milk cream$ (?:oat|soya?|almond)_(?:milk|drink) milch hafermilch sahne kefir',
-  yoghurt: 'yogh?urt joghurt quark skyr budino pudding',
+  'pet-food': 'crocchett cibo_(?:gatt|can|per) lettier pet_food (?:cat|dog)_(?:food|litter) kibble katzenfutter hundefutter tierfutter katzenstreu корм\\p{L}* наполнител', // prettier-ignore
+  roll: 'carta_(?:igien|da_cucina) scottex toilet_(?:roll|paper) kitchen_(?:roll|paper) paper_towel tovagliol fazzolett napkin tissues toilettenpapier klopapier küchenrolle serviett taschent туалетн\\p{L}*_бумаг бумажн\\p{L}*_полотенц салфетк', // prettier-ignore
+  bag: 'sacch busta buste bin_(?:bag|liner) freezer_bag müllbeutel müllsäcke пакет мешк',
+  detergent: 'detersiv ammorbid candeggin lavatric spugn sgrassat detergent bleach fabric_softener washing_up washing_powder dishwasher sponge waschmittel spülmittel weichspüler schwämme schwamm putzmittel порошок стиральн\\p{L}* отбеливател губк моющ', // prettier-ignore
+  toothpaste: 'dentifric spazzolin toothpaste toothbrush zahnpasta zahnbürst зубн\\p{L}*_паст зубн\\p{L}*_щётк',
+  shampoo: 'shampoo bagnoschiuma docciaschiuma balsamo deodorant crema_(?:solar|man) conditioner shower_gel duschgel sonnencreme sonnenmilch шампун дезодорант крем_от_солнца', // prettier-ignore
+  soap: 'sapon soap$ hand_soap seife мыло$',
+  plaster: 'cerott plasters band.?aids pflaster пластыр',
+  bulb: 'lampadin light_?bulb bulbs? glühbirn glühlamp лампочк',
+  battery: 'pile$ batteri батарейк',
+  icecream: 'gelat ghiacciol ice_?cream ice_loll eis$ eiscreme speiseeis мороженое$',
+  juice: 'succ[oh] spremut (?:\\p{L}+_)?juice (?:\\p{L}*)saft сок$',
+  beer: 'birr[ae] beers? lager bier$ biere$ пиво$',
+  wine: 'vino vini prosecco spumante (?:red_|white_)?wine wein$ rotwein weißwein sekt вино$',
+  water: 'acqua water$ wasser mineralwasser sprudel вода$',
+  coffee: 'caff[eè] coffee espresso kaffee кофе$',
+  tea: 't[eèé]$ tisan camomilla tea$ teabag tee$ kräutertee чай$',
+  milk: 'latte(?!_di_cocco) panna milk cream$ (?:oat|soya?|almond)_(?:milk|drink) milch hafermilch sahne kefir молок кефир',
+  yoghurt: 'yogh?urt joghurt quark skyr budino pudding йогурт',
   cheese:
-    'formagg parmigian mozzarell ricott pecorin grana$ stracchin feta cheese cheddar parmesan halloumi käse frischkäse',
-  butter: 'burro margarin (?<!peanut_)butter$ margarine',
-  eggs: 'uov[ao] eggs? ei$ eier',
-  chicken: 'poll[oi] tacchin chicken turkey hähnchen huhn pute putenbrust',
-  fish: 'pesc[ei](?!hi?$|a$) salmon[ei]? merluzz bastoncini gamber fish salmon cod$ prawns fisch lachs garnelen',
-  sausage: 'salsicc wurstel würstel salam[ei] sausage hot_dogs? wurst würst bratwurst',
-  meat: 'carn[ei] macinat manz bistecc prosciutt pancett bresaol speck$ hamburger mince beef steak ham$ bacon lamb pork fleisch hackfleisch rindfleisch schinken', // prettier-ignore
-  tin: 'cec[ei]$ fagiol lenticch tonno pelat passata mais$ polpa_di (?:tinned|canned) chickpeas beans lentils tuna sweetcorn chopped_tomatoes kichererbsen bohnen linsen thunfisch dosentomaten', // prettier-ignore
+    'formagg parmigian mozzarell ricott pecorin grana$ stracchin feta cheese cheddar parmesan halloumi käse frischkäse сыр$ творог',
+  butter: 'burro margarin (?<!peanut_)butter$ margarine масло_сливочн сливочн\\p{L}*_масл',
+  eggs: 'uov[ao] eggs? ei$ eier яйц яйцо',
+  chicken: 'poll[oi] tacchin chicken turkey hähnchen huhn pute putenbrust куриц курица',
+  fish: 'pesc[ei](?!hi?$|a$) salmon[ei]? merluzz bastoncini gamber fish salmon cod$ prawns fisch lachs garnelen рыб лосось тунец',
+  sausage: 'salsicc wurstel würstel salam[ei] sausage hot_dogs? wurst würst bratwurst колбас сосиск',
+  meat: 'carn[ei] macinat manz bistecc prosciutt pancett bresaol speck$ hamburger mince beef steak ham$ bacon lamb pork fleisch hackfleisch rindfleisch schinken мясо фарш ветчин', // prettier-ignore
+  tin: 'cec[ei]$ fagiol lenticch tonno pelat passata mais$ polpa_di (?:tinned|canned) chickpeas beans lentils tuna sweetcorn chopped_tomatoes kichererbsen bohnen linsen thunfisch dosentomaten нут фасол чечевиц тун[её]ц', // prettier-ignore
   peas: 'pisell fagiolini peas green_beans erbsen',
-  pasta: 'pasta$ spaghett penne$ fusilli maccheron lasagn noodles nudeln',
-  rice: 'riso$ basmati cous_?cous quinoa farro rice$ couscous reis$',
-  flour: 'farin zucchero lievit cereal[ie] avena muesli sale$ flour sugar yeast oats cereal salt$ mehl zucker hefe haferflocken müsli salz', // prettier-ignore
-  oil: 'olio aceto oil$ olive_oil vinegar öl$ olivenöl essig soy_sauce sojasauce salsa_di_soia',
+  pasta: 'pasta$ spaghett penne$ fusilli maccheron lasagn noodles nudeln макарон спагетт лазань',
+  rice: 'riso$ basmati cous_?cous quinoa farro rice$ couscous reis$ рис$',
+  flour: 'farin zucchero lievit cereal[ie] avena muesli sale$ flour sugar yeast oats cereal salt$ mehl zucker hefe haferflocken müsli salz мука сахар соль', // prettier-ignore
+  oil: 'olio aceto oil$ olive_oil vinegar öl$ olivenöl essig soy_sauce sojasauce salsa_di_soia масло_растительн уксус',
   jar: 'marmellat miele maion ketchup nutella senape pesto$ sugo jam$ honey mayo mustard peanut_butter tahini hummus honig marmelade konfitüre senf erdnussbutter', // prettier-ignore
   chocolate: 'cioccolat chocolate schokolade kakao cacao cocoa',
   biscuits:
     'biscott merendin cracker grissin fett[ea]_biscott biscuit cookies crackers rice_cakes keks plätzchen zwieback',
   bread:
-    'pane$ panin pancarr[eé] focacc piadin cornett bread rolls$ buns toast wraps tortillas brot brötchen toastbrot',
-  carrot: 'carot carrot karott möhre',
-  tomato: 'pomodor tomato tomate cherry_tomato',
-  salad: 'insalat lattug spinac cavol broccol rucola zucchin cetriol verdur basilic prezzemol salad lettuce spinach cabbage broccoli courgett zucchini cucumber vegetables herbs basil parsley salat gurke spinat kohl brokkoli gemüse kräuter basilikum petersilie', // prettier-ignore
-  potato: 'patat potato kartoffel süßkartoffel sweet_potato',
-  onion: 'cipoll scalogn onion shallot zwiebel schalott',
-  garlic: 'agli[oe]? zenzero garlic ginger knoblauch ingwer',
-  lemon: 'limon[ei]? lime$ lemon zitrone limette',
-  orange: 'aranc[ei] mandarin[io]? clementin orange satsuma mandarine',
-  berries: 'fragol lampon mirtill ciliegi strawberr raspberr blueberr berries cherries erdbeer himbeer heidelbeer blaubeer kirschen', // prettier-ignore
-  grapes: 'uva$ grape trauben weintrauben',
-  pepper: 'peperon[ie] melanzan peppers aubergine paprika',
-  mushroom: 'fung[oh] mushroom pilze champignon',
-  banana: 'banan',
-  apple: 'mel[ae]$ per[ae]$ frutta apple pears? fruit apfel äpfel birne obst',
+    'pane$ panin pancarr[eé] focacc piadin cornett bread rolls$ buns toast wraps tortillas brot brötchen toastbrot хлеб$ батон булочк лаваш',
+  carrot: 'carot carrot karott möhre морков',
+  tomato: 'pomodor tomato tomate cherry_tomato помидор',
+  salad: 'insalat lattug spinac cavol broccol rucola zucchin cetriol verdur basilic prezzemol salad lettuce spinach cabbage broccoli courgett zucchini cucumber vegetables herbs basil parsley salat gurke spinat kohl brokkoli gemüse kräuter basilikum petersilie салат огурц кабачк баклажан капуст брокколи зелень', // prettier-ignore
+  potato: 'patat potato kartoffel süßkartoffel sweet_potato картоф',
+  onion: 'cipoll scalogn onion shallot zwiebel schalott лук$',
+  garlic: 'agli[oe]? zenzero garlic ginger knoblauch ingwer чеснок имбирь',
+  lemon: 'limon[ei]? lime$ lemon zitrone limette лимон',
+  orange: 'aranc[ei] mandarin[io]? clementin orange satsuma mandarine апельсин мандарин',
+  berries: 'fragol lampon mirtill ciliegi strawberr raspberr blueberr berries cherries erdbeer himbeer heidelbeer blaubeer kirschen клубник малин черник вишн', // prettier-ignore
+  grapes: 'uva$ grape trauben weintrauben виноград',
+  pepper: 'peperon[ie] melanzan peppers aubergine paprika перец',
+  mushroom: 'fung[oh] mushroom pilze champignon гриб',
+  banana: 'banan банан',
+  apple: 'mel[ae]$ per[ae]$ frutta apple pears? fruit apfel äpfel birne obst яблок груш',
 })
 
 const dish = table({

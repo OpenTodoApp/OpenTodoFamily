@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Family speaks Russian,** besides English, Italian and German: choose it in Settings, under you. What a Russian home
+  buys gets its drawing, its aisle and the words to offer it, and the one field reads a Russian line. A name written in
+  another case stays in the title, where the sheet shows it before saving.
 - **Home is your house, room by room.** Under its roof each room has the colour of who looks after it, and its light is on
   when nothing is left to do. A tap opens the room, and the people of the home stand in front.
 - **Days are easier to read on a phone.** In Calendar an appointment has the colour of whose it is, with meals and chores

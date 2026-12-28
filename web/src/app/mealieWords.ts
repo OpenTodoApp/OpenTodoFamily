@@ -36,6 +36,37 @@ export const mealieWords = (lang: Lang) => {
         mealie_key: 'Mealie nimmt diesen Schlüssel nicht an.',
       } as Record<string, string>,
     }
+  if (lang === 'ru')
+    return {
+      connect: 'Подключить Mealie',
+      address: 'Адрес',
+      key: 'Ключ API',
+      keyHow:
+        'В Mealie: профиль → API-токены. Лучше отдельного пользователя Mealie: ключ может всё, что может его пользователь.',
+      answers: (version: string) => `Отвечает, ${version}`,
+      silent: 'Сейчас не отвечает',
+      refused: 'Больше не принимает ключ',
+      importRecipes: 'Импортировать рецепты',
+      imported: (n: number) =>
+        n === 0 ? 'Новых рецептов нет' : `Импортировано ${n} ${n === 1 ? 'рецепт' : n < 5 ? 'рецепта' : 'рецептов'}`,
+      already: (names: string[]) => `Уже есть: ${list(names)}`,
+      stopped: 'Mealie перестал отвечать. Импортируй ещё раз для остального.',
+      plan: 'План еды из Mealie',
+      leftOut: (n: number) =>
+        `${n} ${n === 1 ? 'запись' : n < 5 ? 'записи' : 'записей'} из Mealie не подходит ни к одному приёму пищи.`,
+      listTo: 'Продукты идут в',
+      ownList: 'Покупки',
+      disconnect: 'Отключить',
+      disconnectWhat: 'Family больше не спрашивает Mealie. Рецепты и еда, которые он принёс, остаются.',
+      planned: 'Запланировано в Mealie, там и меняется.',
+      onList: (n: number, name: string) => (n === 0 ? `Уже в ${name}` : `${n} в ${name} в Mealie`),
+      toList: (name: string) => `Добавить в ${name} в Mealie`,
+      errors: {
+        mealie_address: 'Это не адрес вида https://mealie.example.com.',
+        mealie_silent: 'По этому адресу нет Mealie, или он не отвечает.',
+        mealie_key: 'Mealie не принимает этот ключ.',
+      } as Record<string, string>,
+    }
   return lang === 'it'
     ? {
         connect: 'Collega Mealie',
