@@ -210,8 +210,11 @@ func (s *Server) madeHere(_ context.Context, email string) bool {
 }
 
 func homeTitle(lang string) string {
-	if strings.HasPrefix(lang, "it") {
+	switch {
+	case strings.HasPrefix(lang, "it"):
 		return "Casa"
+	case strings.HasPrefix(lang, "ru"):
+		return "Дом"
 	}
 	return "Home"
 }
