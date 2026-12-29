@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Several dishes for a meal.** In a meal, **Another dish** puts one beside what is there, such as pesto with the spaghetti.
+  Each opens its own recipe, and **Put on the shopping list** has the ingredients of all.
 - **A chore comes back as often as you like.** Under **Again**, **Every…** takes any number of days, weeks or months.
 - **Home is your house, room by room.** Under its roof each room has the colour of who looks after it, and its light is on
   when nothing is left to do. A tap opens the room, and the people of the home stand in front.

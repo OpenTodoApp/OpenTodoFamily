@@ -194,6 +194,21 @@ func (v *view) note(id string) *opentodo.Note {
 	return &v.src.notes[i]
 }
 
+// renamed gives a meal another name for a dish, alone or as one of several: "Spaghetti + Pesto".
+func renamed(meal, from, to string) string {
+	if same(meal, from) {
+		return to
+	}
+	const plus = " + "
+	dishes := strings.Split(meal, plus)
+	for i, d := range dishes {
+		if same(d, from) {
+			dishes[i] = to
+		}
+	}
+	return strings.Join(dishes, plus)
+}
+
 // ChangeRecipe replaces what a recipe says. The meals of that dish get its new name too.
 func (m *Home) ChangeRecipe(ctx context.Context, by Actor, id string, in RecipeInput) (Undo, error) {
 	defer m.locks.lock(recipesLock)()
@@ -220,8 +235,8 @@ func (m *Home) ChangeRecipe(ctx context.Context, by Actor, id string, in RecipeI
 		}
 		var errs []error
 		for _, t := range v.src.meals {
-			if t.DeletedAt == nil && same(t.Title, before.Title) {
-				_, err := by.Caller.PatchTask(ctx, t.ID, map[string]any{"title": to})
+			if has := renamed(t.Title, before.Title, "") != t.Title; has && t.DeletedAt == nil {
+				_, err := by.Caller.PatchTask(ctx, t.ID, map[string]any{"title": renamed(t.Title, before.Title, to)})
 				if !opentodo.IsStatus(err, 404) {
 					errs = append(errs, err)
 				}

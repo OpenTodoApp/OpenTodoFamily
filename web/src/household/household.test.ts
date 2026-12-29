@@ -18,6 +18,10 @@ import {
   swapDays,
   copyDays,
   clearDays,
+  dishesOf,
+  mealRecipe,
+  withDish,
+  withoutDish,
   againIn,
   week,
   suggestions,
@@ -676,6 +680,32 @@ describe('meals', () => {
       '|salt|pantry|',
       '1/2 tsp|pepper|pantry|',
     ])
+  })
+
+  it('a meal has several dishes, each of them the home’s own', () => {
+    const yesterday = addDays(today, -1)
+    const h = home({
+      meals: [eaten(yesterday, 'Spaghetti + Pesto'), eaten(today, 'Rice')],
+      recipes: [
+        recipe('Pesto', '2 garlic', 'basil'),
+        recipe('Spaghetti', '1 garlic', 'spaghetti'),
+        recipe('Mac + cheese'),
+      ],
+    })
+    expect(withDish(h, 'Spaghetti', ' Bolognese ')).toBe('Spaghetti + Bolognese')
+    expect(withDish(h, 'Spaghetti + Pesto', 'spaghetti')).toBe('Pesto + spaghetti') // never twice
+    expect(withoutDish(h, 'Spaghetti + Pesto', 'Spaghetti')).toBe('Pesto')
+    expect(dishesOf(h, 'Mac + cheese')).toEqual(['Mac + cheese'])
+    expect(suggestions(h, today, 'dinner').sort()).toEqual(['Mac + cheese', 'Pesto', 'Spaghetti'])
+    const all = mealRecipe(h, 'Spaghetti + Pesto')!.ingredients
+    expect(toBuy(h, all).map((e) => [e.quantity, e.name])).toEqual([
+      ['1 + 2', 'garlic'],
+      [undefined, 'spaghetti'],
+      [undefined, 'basil'],
+    ])
+    const to = changeRecipe(h, 'Pesto', recipe('Green pesto'))
+    expect(to.household.meals[0].dish).toBe('Spaghetti + Green pesto')
+    expect(to.undo(to.household).meals[0].dish).toBe('Spaghetti + Pesto')
   })
 
   it('a recipe’s new name follows to the meals, and there and back', () => {

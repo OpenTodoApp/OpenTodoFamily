@@ -12,7 +12,8 @@ import (
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
 )
 
-// Meal is what there is to eat on a day, for breakfast, lunch or whatever the home plans. Each has one dish.
+// Meal is what there is to eat on a day, for breakfast, lunch or whatever the home plans. Several dishes are
+// one title with a plus between them, as someone would write it in OpenTodo: "Spaghetti + Pesto".
 type Meal struct {
 	Day string `json:"day"`
 	// MealtimeID is a section of the list, or empty when nobody said which, or when that one was removed.
