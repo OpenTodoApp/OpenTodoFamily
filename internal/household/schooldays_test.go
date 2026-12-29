@@ -25,16 +25,9 @@ func TestSchoolDays(t *testing.T) {
 		{[]int{5}, "2027-02-09", "2027-02-22"},
 		{[]int{1, 3}, "2027-02-10", "2027-02-11"},
 	} {
-		if got := s.next(off, x.days, x.from); got != x.want {
+		if got := s.next(off, nil, x.days, x.from); got != x.want {
 			t.Errorf("%v from %s: %s, want %s", x.days, x.from, got, x.want)
 		}
-	}
-	// Overdue, it stays; in the holidays it does not.
-	if got := s.onItsDay(off, []int{3}, "2027-02-03", "2027-02-04"); got != "2027-02-03" {
-		t.Errorf("overdue: %s", got)
-	}
-	if got := s.onItsDay(off, []int{4}, "2027-02-12", "2027-02-15"); got != "2027-02-26" {
-		t.Errorf("overdue in the holidays: %s", got)
 	}
 	// Told from another day, it is the same count; then a day off that is taken away moves nothing.
 	later := s.from(off, "2027-02-20")
@@ -72,7 +65,7 @@ func TestChoresOnSchoolDays(t *testing.T) {
 	school := &Repeat{Days: 7, From: "fixed", Rule: "every weekday"}
 	next := func(days []int, from string) string {
 		h := f.read()
-		return h.SchoolDays.next(h.Holidays, days, from)
+		return h.SchoolDays.next(h.Holidays, nil, days, from)
 	}
 	want := func(day string) {
 		f.Helper()

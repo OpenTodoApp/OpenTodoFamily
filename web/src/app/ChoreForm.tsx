@@ -2,10 +2,11 @@ import { ChevronDown, Minus, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { monthly, usualHolder, type ChoreInput } from '../household/chores'
 import { addDays } from '../household/days'
-import { everyMonths, firstOf, monthsOf, onWeekdays, weekdaysOf } from '../household/holidays'
+import { everyMonths, firstOf, goesByDays, monthsOf, onWeekdays, weekdaysOf } from '../household/holidays'
+import { dayparts } from '../household/season'
 import { countFor, nextOf } from '../household/schooldays'
 import { pictureOf, pictures } from '../household/pictures'
-import type { Chore, Repeat } from '../household/types'
+import type { Chore, Daypart, Repeat, Season } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button, chip, Chips, IconButton, Sheet } from '../ui/controls'
 import { CheckField, TextArea, TextField } from '../ui/fields'
@@ -13,6 +14,7 @@ import { ChoreDrawing, ChorePicture } from '../ui/ChorePicture'
 import { Face, FaceButton, FacePicker } from '../ui/Face'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
+import { momentWords } from './momentWords'
 import { pictureWords } from './pictureWords'
 import { schoolWords } from './schoolWords'
 import { stepWords } from './stepWords'
@@ -111,7 +113,12 @@ export function ChoreForm({
   /** The numbered days of the school, for a home that counts them. */
   const [schoolDays, setSchoolDays] = useState(() => from?.schoolDays ?? [1])
   const [notInHolidays, setNotInHolidays] = useState(!!chore?.notInHolidays)
+  const [missedOver, setMissedOver] = useState(!!chore?.missedOver)
+  const [season, setSeason] = useState(chore?.season)
+  const [daypart, setDaypart] = useState<Daypart | ''>(chore?.daypart ?? '')
+  const [noYes, setNoYes] = useState(!!chore?.noYes)
   const school = schoolWords(t.lang)
+  const moment = momentWords(t.lang)
   const tomorrow = addDays(today, 1)
   const usual = who !== undefined ? who : usualHolder(household, areaId)
   const turns = repeat !== 'once' && order.length > 1 ? order : undefined
@@ -123,10 +130,8 @@ export function ChoreForm({
     })
   const kept = from?.repeat
 
-  const save = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!title.trim()) return
-    const bySchool = repeat === 'school'
+  const bySchool = repeat === 'school'
+  const again = () => {
     const chosen =
       repeat === 'other'
         ? kept
@@ -139,18 +144,28 @@ export function ChoreForm({
               : custom.unit === 'month'
                 ? everyMonths(custom.count)
                 : { days: custom.count * (custom.unit === 'week' ? 7 : 1), from: 'fixed' as const }
-    const again = byDone && fromDone ? { ...chosen!, from: 'elastic' as const } : chosen
+    return byDone && fromDone ? { ...chosen!, from: 'elastic' as const } : chosen
+  }
+  const comes = again()
+  const mayMiss = goesByDays(comes)
+
+  const save = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!title.trim()) return
     const input = {
       title: title.trim(),
       day: bySchool
         ? nextOf(count!, household.holidays ?? [], schoolDays, day)
         : repeat === 'days'
-          ? firstOf(again!, day)
+          ? firstOf(comes!, day)
           : day,
       holderId,
       areaId: areaId || undefined,
-      repeat: again,
-      notInHolidays: !!again && (bySchool || notInHolidays),
+      repeat: comes,
+      missedOver: mayMiss && missedOver,
+      season: (comes && season) || { from: 0, to: 0 },
+      daypart,
+      notInHolidays: !!comes && (bySchool || notInHolidays),
       // Left as they are while the home does not count them.
       ...(count && { schoolDays: bySchool ? schoolDays : [] }),
       doneMeans: doneMeans.trim() || undefined,
@@ -159,6 +174,7 @@ export function ChoreForm({
       steps: steps?.split('\n'),
       // Left as it is when the home has stars off, so that turning them on again finds it.
       ...(household.stars && { stars }),
+      ...(household.stars?.waitFor?.length && { noYes }),
     }
     const undo = act(chore ? { type: 'changeChore', chore: chore.id, input } : { type: 'addChore', input })
     if (undo) say(chore ? t.changed(input.title) : t.added(input.title), undo)
@@ -277,6 +293,7 @@ export function ChoreForm({
           </div>
         )}
         {byDone && <CheckField label={t.fromDone} on={fromDone} set={setFromDone} />}
+        {mayMiss && <CheckField label={moment.missedOver} on={missedOver} set={setMissedOver} />}
         {repeat !== 'once' &&
           repeat !== 'school' &&
           (repeat === 'days' || notInHolidays || !!household.holidays?.length) && (
@@ -288,6 +305,17 @@ export function ChoreForm({
             />
           )}
         {household.stars && <StarsField value={stars} onChange={setStars} />}
+        {!!household.stars?.waitFor?.length && (
+          <CheckField
+            label={moment.waits}
+            hint={household.stars.waitFor
+              .map((id) => household.people.find((p) => p.id === id)?.name)
+              .filter(Boolean)
+              .join(', ')}
+            on={!noYes}
+            set={(on) => setNoYes(!on)}
+          />
+        )}
         {repeat !== 'once' && household.people.length > 1 && (
           <div>
             <p className={`mb-1 ${labelClass}`}>{t.inTurns}</p>
@@ -322,6 +350,19 @@ export function ChoreForm({
             <ChevronDown aria-hidden className="size-4 group-open:rotate-180" strokeWidth={1.75} />
           </summary>
           <div className="flex flex-col gap-4 pt-2">
+            <div>
+              <p className={`mb-2 ${labelClass}`}>{moment.daypart}</p>
+              <Chips
+                label={moment.daypart}
+                value={daypart}
+                onChange={setDaypart}
+                options={[
+                  { value: '', label: moment.anyTime },
+                  ...dayparts.map((value) => ({ value, label: t.dayparts[value] })),
+                ]}
+              />
+            </div>
+            {comes && <SeasonField value={season} onChange={setSeason} today={today} />}
             {household.areas.length > 0 && (
               <div>
                 <p className={`mb-2 ${labelClass}`}>{t.area}</p>
@@ -421,6 +462,53 @@ function StarsField({ value, onChange }: { value: number; onChange: (n: number) 
         {value}
       </output>
       <IconButton icon={Plus} label={t.more} disabled={value >= 10} onClick={() => onChange(value + 1)} />
+    </div>
+  )
+}
+
+/** The part of the year a chore is for: from the first of one month to the end of another. */
+function SeasonField({
+  value,
+  onChange,
+  today,
+}: {
+  value?: Season
+  onChange: (season?: Season) => void
+  today: string
+}) {
+  const { lang } = useMessages()
+  const t = momentWords(lang)
+  const month = Number(today.slice(5, 7))
+  const name = new Intl.DateTimeFormat(lang, { month: 'long', timeZone: 'UTC' })
+  return (
+    <div className="flex flex-col gap-2">
+      <CheckField
+        label={t.season}
+        on={!!value}
+        // Half a year from now on, so that today is in it.
+        set={(on) => onChange(on ? { from: month, to: ((month + 4) % 12) + 1 } : undefined)}
+      />
+      {value && (
+        <div role="group" aria-label={t.season} className="grid grid-cols-2 gap-2">
+          {(['from', 'to'] as const).map((end) => (
+            <label key={end}>
+              <span className={`mb-1 block ${labelClass}`}>{t[end]}</span>
+              <select
+                aria-label={t[end]}
+                value={value[end]}
+                onChange={(e) => onChange({ ...value, [end]: Number(e.target.value) })}
+                className="min-h-12 w-full rounded-xl border border-edge bg-card px-3"
+              >
+                {Array.from({ length: 12 }, (_, i) => (
+                  <option key={i} value={i + 1}>
+                    {name.format(Date.UTC(2023, i, 1))}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

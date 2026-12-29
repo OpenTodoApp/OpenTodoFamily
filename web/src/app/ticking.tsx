@@ -24,7 +24,7 @@ export function useChoreActions() {
       const done = t.ticked(c.title)
       say(
         household.stars && by
-          ? `${done} · ${mustWait(household, by, personId, shared || !!helper) ? t.starsWait : countStars(t, household, c.stars || 1)}`
+          ? `${done} · ${!c.noYes && mustWait(household, by, personId, shared || !!helper) ? t.starsWait : countStars(t, household, c.stars || 1)}`
           : done,
         act({ type: 'tick', chore: c.id, day: c.day, person: by }),
       )

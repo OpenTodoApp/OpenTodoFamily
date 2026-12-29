@@ -120,7 +120,23 @@ export interface Chore {
   notInHolidays?: boolean
   /** The numbers of the days of the school it goes by. */
   schoolDays?: number[]
+  /** A day nobody did is over at midnight, instead of waiting. */
+  missedOver?: boolean
+  /** The part of the year it is for; missing for all of it. */
+  season?: Season
+  /** Missing for any time. */
+  daypart?: Daypart
+  /** Its stars never wait for someone's yes. */
+  noYes?: boolean
 }
+
+/** From the first of one month to the end of another, 1 to 12, also over New Year. */
+export interface Season {
+  from: number
+  to: number
+}
+
+export type Daypart = 'morning' | 'afternoon' | 'evening'
 
 /** What each person's chores were worth: since Monday, since the first of the month, and in all. Never a ranking. */
 export interface Stars {

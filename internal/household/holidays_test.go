@@ -8,6 +8,7 @@ import (
 
 func TestOutOfHolidays(t *testing.T) {
 	christmas := []Away{{"2026-12-24", "2027-01-06"}, {"2027-01-07", "2027-01-07"}}
+	closed := func(day string) bool { return inHolidays(christmas, day) }
 	school := &Repeat{Days: 7, From: "fixed", Rule: "every weekday"}
 	for _, x := range []struct {
 		r         *Repeat
@@ -20,7 +21,7 @@ func TestOutOfHolidays(t *testing.T) {
 		{&Repeat{Days: 3, From: "elastic"}, "2026-12-29", "2027-01-08"},     // the first day there is
 		{&Repeat{Days: 7, Rule: "every month"}, "2026-12-29", "2027-01-08"}, // words of OpenTodo's own
 	} {
-		if got := x.r.outOf(christmas, x.day, x.day); got != x.want {
+		if got := x.r.outOf(closed, x.day, x.day); got != x.want {
 			t.Errorf("%+v from %s: %s, want %s", *x.r, x.day, got, x.want)
 		}
 	}

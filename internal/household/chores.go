@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -97,11 +98,21 @@ func (m *Home) Tick(ctx context.Context, by Actor, choreID, day string, personID
 		return nil, err
 	}
 	c := v.chore(choreID)
-	if c == nil || c.Day != "" && c.Day != day {
+	done := doneAt(made, m.Now())
+	late := false
+	if c != nil && c.MissedOver && day < c.Day && !v.src.wasDone(choreID, day) {
+		switch done.In(m.Now().Location()).Format(time.DateOnly) {
+		case c.Day: // seen before midnight and ticked after it: that is today's
+			day = c.Day
+		case day: // ticked in time, by a phone that had no network
+			late = true
+		}
+	}
+	if c == nil || c.Day != "" && c.Day != day && !late {
 		return tooLate, nil // already done
 	}
 	before := *v.task(choreID)
-	if due, moved := c.arranged.change["due"].(*opentodo.Due); moved { // out of the holidays, and not written yet
+	if due, moved := c.arranged.change["due"].(*opentodo.Due); moved { // out of the holidays or after a missed day, and not written yet
 		if _, err := by.Caller.PatchTask(ctx, choreID, map[string]any{"due": due}); err != nil {
 			return nil, gone(err)
 		}
@@ -116,12 +127,21 @@ func (m *Home) Tick(ctx context.Context, by Actor, choreID, day string, personID
 	} else if p.ID != by.ID {
 		who = p.Name
 	}
-	if err := m.remember(ctx, by, c); err != nil {
+	that := *c // the chore on the day that is done
+	if late {
+		that.Day, that.arranged.written.Day = day, day
+		due := *before.Due
+		due.Date = day
+		if _, err := by.Caller.PatchTask(ctx, choreID, map[string]any{"due": due}); err != nil {
+			return nil, gone(err)
+		}
+	}
+	if err := m.remember(ctx, by, &that); err != nil {
 		return nil, err
 	}
-	done := doneAt(made, m.Now())
+	that.arranged = c.arranged
 	fields := map[string]any{v.lists.Who: orNull(who)}
-	waits := v.mustWait(by, personID)
+	waits := v.mustWait(by, personID) && !c.NoYes
 	if waits {
 		fields[v.lists.Confirm] = say(v.lists.Lang).yes
 	}
@@ -132,7 +152,7 @@ func (m *Home) Tick(ctx context.Context, by Actor, choreID, day string, personID
 		late, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 		defer cancel()
 		now, readErr := by.Caller.Task(late, choreID)
-		if readErr != nil || now.CompletedAt == nil && dayOf(now) == dayOf(&before) {
+		if readErr != nil || now.CompletedAt == nil && dayOf(now) == day {
 			return nil, err
 		}
 		after, err = now, nil
@@ -141,6 +161,11 @@ func (m *Home) Tick(ctx context.Context, by Actor, choreID, day string, personID
 		return nil, gone(err)
 	}
 	m.stepsAgain(context.WithoutCancel(ctx), by, v, c)
+	if late { // the day that is open stays the one it was
+		if after, err = by.Caller.PatchTask(context.WithoutCancel(ctx), choreID, map[string]any{"due": before.Due}); err != nil {
+			return nil, gone(err)
+		}
+	}
 	after = m.countFrom(context.WithoutCancel(ctx), by, c, after, done)
 	if waits && c.Repeat != nil {
 		// The day that is done has the word now; the next one begins without it. If this fails, that one waits too.
@@ -149,8 +174,8 @@ func (m *Home) Tick(ctx context.Context, by Actor, choreID, day string, personID
 	if err := m.settle(context.WithoutCancel(ctx), by, choreID); err != nil {
 		return nil, err
 	}
-	next, _ := v.src.outOfHolidays(*after, v.lists, m.Now().Format(time.DateOnly))
-	return m.untick(c, &before, v.src.stepsOf(choreID), dayOf(&next)), nil
+	next, _, _ := v.src.onItsDay(*after, v.lists, m.Now().Format(time.DateOnly))
+	return m.untick(&that, &before, v.src.stepsOf(choreID), dayOf(&next)), nil
 }
 
 // countFrom puts right the next day of a chore that comes back some days after the last time, when it was ticked on
@@ -227,7 +252,7 @@ func (m *Home) untick(was *Chore, before *opentodo.Task, steps []opentodo.Task, 
 		for k, value := range v.held(before.AssigneeID, text(*before, v.lists.Who)) {
 			back[k] = value
 		}
-		if v.lists.Confirm != "" {
+		if v.lists.Confirm != "" && !was.NoYes {
 			back["fields"].(map[string]any)[v.lists.Confirm] = nil
 		}
 		if _, err = by.Caller.PatchTask(ctx, was.ID, back); err != nil {
@@ -295,6 +320,14 @@ type ChoreInput struct {
 	NotInHolidays *bool `json:"notInHolidays"`
 	// SchoolDays are the numbers of the days of the school it goes by, or none; nil leaves them as they are.
 	SchoolDays []int `json:"schoolDays"`
+	// MissedOver ends a day nobody did at midnight; nil leaves it as it is.
+	MissedOver *bool `json:"missedOver"`
+	// Season is the part of the year it is for, or zeros for all of it; nil leaves it as it is.
+	Season *Season `json:"season"`
+	// Daypart is one of the parts of the day, or empty for any time; nil leaves it as it is.
+	Daypart *string `json:"daypart"`
+	// NoYes says that its stars never wait for a yes; nil leaves it as it is.
+	NoYes *bool `json:"noYes"`
 	// Steps are what it is made of, in order; nil leaves them as they are.
 	Steps []string `json:"steps"`
 }
@@ -359,6 +392,9 @@ func (m *Home) properties(ctx context.Context, by Actor, v *view, in *ChoreInput
 		}
 		p["fields"].(map[string]any)[v.lists.SchoolDay] = orNull(daysText(in.SchoolDays))
 	}
+	if err := m.moment(ctx, by, v, in, p["fields"].(map[string]any)); err != nil {
+		return nil, err
+	}
 	if in.Day != "" {
 		if _, err := time.Parse(time.DateOnly, in.Day); err != nil {
 			return nil, errMissing
@@ -366,6 +402,61 @@ func (m *Home) properties(ctx context.Context, by Actor, v *view, in *ChoreInput
 		p["due"] = opentodo.Due{Date: in.Day}
 	}
 	return p, nil
+}
+
+// moment writes when in the year and the day a chore is for, and what happens to a day that nobody did or that is done.
+func (m *Home) moment(ctx context.Context, by Actor, v *view, in *ChoreInput, fields map[string]any) error {
+	w := say(v.lists.Lang)
+	put := func(id *string, name, word string) error {
+		if word == "" && *id == "" {
+			return nil // a home that never needed the field does not get it
+		}
+		if err := m.field(ctx, by, v, id, v.lists.Chores, name); err != nil {
+			return err
+		}
+		fields[*id] = orNull(word)
+		return nil
+	}
+	when := func(on bool, word string) string {
+		if on {
+			return word
+		}
+		return ""
+	}
+	if in.MissedOver != nil {
+		if err := put(&v.lists.Missed, w.missed, when(*in.MissedOver, w.over)); err != nil {
+			return err
+		}
+	}
+	if in.Season != nil {
+		word := ""
+		if *in.Season != (Season{}) {
+			if !in.Season.valid() {
+				return errMissing
+			}
+			word = fmt.Sprintf("%d-%d", in.Season.From, in.Season.To)
+		}
+		if err := put(&v.lists.Season, w.season, word); err != nil {
+			return err
+		}
+	}
+	if in.Daypart != nil {
+		word := ""
+		if *in.Daypart != "" {
+			i := slices.Index(dayparts, *in.Daypart)
+			if i < 0 {
+				return errMissing
+			}
+			word = w.dayparts[i]
+		}
+		if err := put(&v.lists.Daypart, w.daypart, word); err != nil {
+			return err
+		}
+	}
+	if in.NoYes != nil {
+		return put(&v.lists.Confirm, w.confirm, when(*in.NoYes, w.no))
+	}
+	return nil
 }
 
 // AddChore adds a chore. key makes sending it again harmless.
@@ -478,7 +569,11 @@ func (m *Home) changeChore(ctx context.Context, by Actor, choreID string, say fu
 // input is what a person would say to make the chore as it is.
 func (c *Chore) input() ChoreInput {
 	stars, notInHolidays, schoolDays := c.Stars, c.NotInHolidays, append([]int{}, c.SchoolDays...)
-	return ChoreInput{Title: c.Title, Day: c.Day, HolderID: c.HolderID, AreaID: c.AreaID, Repeat: c.Repeat, DoneMeans: c.DoneMeans, Picture: c.Picture, Turns: c.Turns, Stars: &stars, NotInHolidays: &notInHolidays, SchoolDays: schoolDays}
+	missedOver, season, daypart, noYes := c.MissedOver, Season{}, c.Daypart, c.NoYes
+	if c.Season != nil {
+		season = *c.Season
+	}
+	return ChoreInput{Title: c.Title, Day: c.Day, HolderID: c.HolderID, AreaID: c.AreaID, Repeat: c.Repeat, DoneMeans: c.DoneMeans, Picture: c.Picture, Turns: c.Turns, Stars: &stars, NotInHolidays: &notInHolidays, SchoolDays: schoolDays, MissedOver: &missedOver, Season: &season, Daypart: &daypart, NoYes: &noYes}
 }
 
 // RemoveChore moves a chore to OpenTodo's trash.

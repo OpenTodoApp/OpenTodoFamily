@@ -23,6 +23,8 @@ type words struct {
 	picture, place, stars, stay, home        string
 	confirm, yes, holidays, leftOut          string // what stands in the fields "To confirm" and "Holidays"
 	schoolDay                                string
+	no, missed, over, season, daypart        string // the answer in "To confirm", then the fields of a chore's moment
+	dayparts                                 []string
 	rewards, askedBy                         string
 	aisles                                   map[string]string
 }
@@ -39,7 +41,9 @@ var languages = map[string]words{
 		appointments: "Appointments", whose: "For", where: "Where",
 		picture: "Picture", place: "Place", stars: "Stars", stay: "Lives in", home: "Home",
 		confirm: "To confirm", yes: "yes", holidays: "Holidays", leftOut: "left out", schoolDay: "School day",
-		rewards: "Rewards", askedBy: "Asked by",
+		no: "no", missed: "Missed", over: "is over", season: "Months", daypart: "Time of day",
+		dayparts: []string{"morning", "afternoon", "evening"},
+		rewards:  "Rewards", askedBy: "Asked by",
 		mealsNote: "What there is to eat on which day, and the home's recipes as notes. OpenTodo Family shows them too.",
 		mealtimes: []string{"Breakfast", "Lunch", "Dinner"},
 		aisles: map[string]string{"produce": "Fruit and veg", "bakery": "Bakery", "dairy": "Dairy and eggs", "meat": "Meat and fish",
@@ -56,7 +60,9 @@ var languages = map[string]words{
 		appointments: "Appuntamenti", whose: "Per", where: "Dove",
 		picture: "Immagine", place: "Posto", stars: "Stelle", stay: "Vive a", home: "Casa",
 		confirm: "Da confermare", yes: "sì", holidays: "Vacanze", leftOut: "si salta", schoolDay: "Giorno di scuola",
-		rewards: "Premi", askedBy: "Chiesto da",
+		no: "no", missed: "Saltata", over: "non resta", season: "Mesi", daypart: "Momento del giorno",
+		dayparts: []string{"mattina", "pomeriggio", "sera"},
+		rewards:  "Premi", askedBy: "Chiesto da",
 		mealsNote: "Cosa si mangia e quando, e le ricette di casa come note. Si vedono anche in OpenTodo Family.",
 		mealtimes: []string{"Colazione", "Pranzo", "Cena"},
 		aisles: map[string]string{"produce": "Frutta e verdura", "bakery": "Pane", "dairy": "Latticini e uova", "meat": "Carne e pesce",
@@ -73,7 +79,9 @@ var languages = map[string]words{
 		appointments: "Kalender", whose: "Für", where: "Wo",
 		picture: "Bild", place: "Platz", stars: "Sterne", stay: "Wohnt in", home: "Zuhause",
 		confirm: "Zu bestätigen", yes: "ja", holidays: "Ferien", leftOut: "fällt aus", schoolDay: "Schultag",
-		rewards: "Belohnungen", askedBy: "Gewünscht von",
+		no: "nein", missed: "Verpasst", over: "ist vorbei", season: "Monate", daypart: "Tageszeit",
+		dayparts: []string{"morgens", "nachmittags", "abends"},
+		rewards:  "Belohnungen", askedBy: "Gewünscht von",
 		mealsNote: "Was es an welchem Tag zu essen gibt, und die Rezepte des Zuhauses als Notizen. OpenTodo Family zeigt sie auch.",
 		mealtimes: []string{"Frühstück", "Mittagessen", "Abendessen"},
 		aisles: map[string]string{"produce": "Obst und Gemüse", "bakery": "Brot", "dairy": "Milchprodukte und Eier", "meat": "Fleisch und Fisch",

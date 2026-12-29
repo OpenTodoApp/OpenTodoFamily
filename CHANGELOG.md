@@ -5,6 +5,13 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **A missed day can be over.** A chore can say **A missed day is over at midnight**: the cat that nobody fed yesterday is to
+  feed once today, not twice, and Friday's school bag is not there on Saturday. Off until you choose it, for each chore.
+- **Chores for part of the year.** Under **More**, a chore that comes back can be **Only part of the year**, such as the lawn from
+  April to October. Outside its months it waits for the next ones.
+- **Morning, afternoon, evening.** A chore can have a time of day. Today shows the morning first.
+- **A chore that needs no yes.** Where someone's stars wait for a yes, a chore can leave that out, such as brushing teeth once
+  it is a habit.
 - **I’ll get it.** Say who gets a thing on Shopping or on a list you share: hold it, or press **Change**, and tap a face.
   Everyone sees it there, it is still to get, and a tap puts it in the cart as before. In the Android and iPhone apps holding
   a thing makes it yours at once. Added again the next time, it is nobody's.

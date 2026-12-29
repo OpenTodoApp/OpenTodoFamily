@@ -34,6 +34,9 @@ them a name of its own, such as Tokens.
 done at once, and its stars wait. Whoever changes chores and is not among them finds it in Today on their own phone, under
 **Really done?**: **Yes** gives the stars, **Not yet** makes it a chore to do again.
 
+A chore that needs no yes, such as brushing teeth once it is a habit, says so itself: open it, **Change**, and turn off **Stars wait
+for a yes**.
+
 **For something that was on no list**, such as emptying the dishwasher unasked, open everyone's stars on your own phone and tap
 **+ −** beside a name: how many, and what for. The same place takes stars back when something was counted wrong, with a word
 for why, which stands under that person's stars until the month ends. It never takes more than they have. Whoever
@@ -65,6 +68,18 @@ chore can then come back **On certain numbered school days**: the library books 
 the day it is done**, done on Saturday means due again on Sunday, or a week after that Saturday. In turns, whoever is late keeps their turn until it is done.
 
 **Every…** is for any other rhythm: say how many days, weeks or months. Months always go by the calendar.
+
+## A missed day, a season, a time of day
+
+A chore nobody did waits, and Today says since when. With **A missed day is over at midnight** it does not: the next morning
+it is there once, for the new day, and nobody is told. It is for chores that come back every so many days or on certain days,
+not for those that count from the day they are done, nor for every month.
+
+Under **More**, **Only part of the year** gives a chore its months, such as April to October for the lawn, or November to
+February. Between them it waits.
+
+There too, **Time of day** is for the morning, the afternoon or the evening. Today and the kitchen tablet show them in this
+order, and then what can be done at any time.
 
 ## The cleaning plan
 

@@ -1,9 +1,10 @@
 import { addDays, dayOf } from './days'
-import { dayAfter, outOfHolidays } from './holidays'
+import { dayAfter, onItsDay } from './holidays'
 import { earn } from './stars'
+import { byDaypart } from './season'
 import { isHere } from './stays'
 import { after as follows, settle, withTurns } from './turns'
-import type { Change, Chore, Day, Household, Repeat, Step } from './types'
+import type { Change, Chore, Day, Daypart, Household, Repeat, Season, Step } from './types'
 
 const nothing = (household: Household): Change => ({ household, undo: (h) => h })
 
@@ -75,11 +76,13 @@ export function tick(
     waits?: boolean
   },
 ): Change {
-  const before = find(h, choreId)
-  if (!before || before.finished || before.day !== day) return nothing(h)
-  const completion = { choreId, title: before.title, day, personId, at: now }
-  const { standIn: _, ...standing } = before
+  const kept = find(h, choreId)
   const today = dayOf(new Date(now))
+  // The day before is over also where nobody said so yet, on a phone without a network.
+  const before = kept && onItsDay(h, kept, today)
+  if (!before || before.finished || (before.day !== day && kept.day !== day)) return nothing(h)
+  const completion = { choreId, title: before.title, day: before.day, personId, at: now }
+  const { standIn: _, ...standing } = before
   // Whoever did it had a turn.
   const by = personId !== null && before.turns?.includes(personId) ? personId : before.holderId
   const holderId = before.turns ? follows(before.turns, by) : before.holderId
@@ -93,9 +96,9 @@ export function tick(
         ...(before.steps && { steps: before.steps.map(({ title }) => ({ title })) }),
       }
     : { ...before, finished: true }
-  const earned = earn(h, before, completion, id, waits)
+  const earned = earn(h, before, completion, id, waits && !before.noYes)
   const household = settle(
-    { ...swap(earned.household, outOfHolidays(h, after, today)), completions: [...h.completions, completion] },
+    { ...swap(earned.household, onItsDay(h, after, today)), completions: [...h.completions, completion] },
     today,
   )
   const left = find(household, choreId)
@@ -112,10 +115,12 @@ export function tick(
 }
 
 /** Ticks a step of the day the person saw, or opens it again. The last one is for `tick`, which says who did the chore. */
-export function tickStep(h: Household, choreId: string, day: Day, title: string, on: boolean): Change {
-  const before = find(h, choreId)
+export function tickStep(h: Household, choreId: string, day: Day, title: string, on: boolean, today = day): Change {
+  const kept = find(h, choreId)
+  const before = kept && onItsDay(h, kept, today)
   const step = before?.steps?.find((s) => s.title === title)
-  if (!before || before.finished || before.day !== day || !step || !!step.done === on) return nothing(h)
+  if (!before || before.finished || (before.day !== day && kept.day !== day) || !step || !!step.done === on)
+    return nothing(h)
   return change(h, before, { ...before, steps: before.steps!.map((s) => (s === step ? { ...s, done: on } : s)) })
 }
 
@@ -150,12 +155,32 @@ export interface ChoreInput {
   notInHolidays?: boolean
   /** Left out, they stay as they are. */
   schoolDays?: number[]
+  /** Left out, it stays as it is; so do the next three. */
+  missedOver?: boolean
+  /** Zeros for the whole year. */
+  season?: Season
+  /** Empty for any time. */
+  daypart?: Daypart | ''
+  noYes?: boolean
 }
 
 /** What a person would say to leave a chore as it is. Its steps stay when nothing is said of them. */
 export function inputOf(chore: Chore): ChoreInput {
   const { id: _, standIn: __, finished: ___, doneAt: ____, steps: _____, ...input } = chore
-  return input
+  // Said also when there is none, so that Undo takes away what a change gave it.
+  const { season = { from: 0, to: 0 }, daypart = '', missedOver = false, noYes = false } = chore
+  return { ...input, season, daypart, missedOver, noYes }
+}
+
+/** What someone said of a chore's moment, over what it was. */
+const momentOf = (input: ChoreInput, was?: Chore) => {
+  const season = input.season ?? was?.season
+  return {
+    missedOver: (input.missedOver ?? was?.missedOver) || undefined,
+    season: season?.from ? season : undefined,
+    daypart: (input.daypart ?? was?.daypart) || undefined,
+    noYes: (input.noYes ?? was?.noYes) || undefined,
+  }
 }
 
 /** Who gets a new chore of an area when nobody says: its only holder, or else anyone. */
@@ -167,9 +192,9 @@ export function usualHolder(h: Household, areaId: string): string | null {
 export function addChore(h: Household, id: string, input: ChoreInput, today = input.day): Change {
   const title = input.title.trim()
   if (!title) return nothing(h)
-  const chore = withTurns({ ...input, id, title, steps: stepsFrom(input.steps ?? []) })
+  const chore = withTurns({ ...input, ...momentOf(input), id, title, steps: stepsFrom(input.steps ?? []) })
   return {
-    household: { ...h, chores: [...h.chores, outOfHolidays(h, chore, today)] },
+    household: { ...h, chores: [...h.chores, onItsDay(h, chore, today)] },
     undo: (now) => ({ ...now, chores: now.chores.filter((c) => c.id !== id) }),
   }
 }
@@ -187,10 +212,11 @@ export function changeChore(h: Household, choreId: string, input: ChoreInput, to
   return change(
     h,
     before,
-    outOfHolidays(
+    onItsDay(
       h,
       withTurns({
         ...input,
+        ...momentOf(input, before),
         notInHolidays: notInHolidays || undefined,
         schoolDays: schoolDays?.length ? schoolDays : undefined,
         id: choreId,
@@ -226,12 +252,14 @@ export const doers = (h: Household, today: Day) =>
 /** Today's chores as one person sees them. With two homes, those of the one where they are, and what is theirs anyway. */
 export function dayFor(h: Household, personId: string, today: Day) {
   const open = h.chores
+    .map((c) => onItsDay(h, c, today))
     .filter(
       (c) =>
         !c.finished && ((!h.here && whose(c) === personId) || isHere(h, personId, c.day > today ? c.day : today)(c)),
     )
     .sort((a, b) => a.day.localeCompare(b.day))
-  const due = open.filter((c) => c.day <= today)
+  // The morning first; without a part of the day, the oldest first as they were.
+  const due = open.filter((c) => c.day <= today).sort(byDaypart)
   return {
     mine: due.filter((c) => whose(c) === personId),
     anyones: due.filter((c) => whose(c) === null),

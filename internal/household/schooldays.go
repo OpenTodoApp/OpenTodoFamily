@@ -77,11 +77,16 @@ func (s *SchoolDays) number(holidays []Away, day string) int {
 	return n + 1
 }
 
+// isOne says whether a day is a school day with one of these numbers.
+func (s *SchoolDays) isOne(holidays []Away, days []int, day string) bool {
+	return isSchoolDay(holidays, day) && slices.Contains(days, s.number(holidays, day))
+}
+
 // next is the first school day from one on with one of these numbers. Holidays end, so there is one: the limit is for what
 // someone wrote by hand.
-func (s *SchoolDays) next(holidays []Away, days []int, from string) string {
+func (s *SchoolDays) next(holidays []Away, season *Season, days []int, from string) string {
 	for range 10_000 {
-		if isSchoolDay(holidays, from) && slices.Contains(days, s.number(holidays, from)) {
+		if season.has(from) && s.isOne(holidays, days, from) {
 			break
 		}
 		from = addDays(from, 1)
@@ -123,15 +128,6 @@ func daysText(days []int) string {
 	return strings.Join(said, ", ")
 }
 
-// onItsDay is the day of a chore that goes by the school's days: its own when that is one of them, also when it is overdue,
-// and else the next.
-func (s *SchoolDays) onItsDay(holidays []Away, days []int, day, today string) string {
-	if isSchoolDay(holidays, day) && slices.Contains(days, s.number(holidays, day)) && !inHolidays(holidays, max(day, today)) {
-		return day
-	}
-	return s.next(holidays, days, max(day, today))
-}
-
 // afterChange is the other day a chore gets once the count or the holidays change, when it stood on its next one; or empty.
 func (c *Chore) afterChange(was *SchoolDays, wasHolidays []Away, now *SchoolDays, holidays []Away, at time.Time) string {
 	today := at.Format(time.DateOnly)
@@ -142,10 +138,10 @@ func (c *Chore) afterChange(was *SchoolDays, wasHolidays []Away, now *SchoolDays
 	if c.DoneAt > 0 && time.UnixMilli(c.DoneAt).In(at.Location()).Format(time.DateOnly) == today {
 		from = addDays(today, 1)
 	}
-	if was.has(c.SchoolDays) && was.next(wasHolidays, c.SchoolDays, from) != c.Day {
+	if was.has(c.SchoolDays) && was.next(wasHolidays, c.Season, c.SchoolDays, from) != c.Day {
 		return ""
 	}
-	if day := now.next(holidays, c.SchoolDays, from); day != c.Day {
+	if day := now.next(holidays, c.Season, c.SchoolDays, from); day != c.Day {
 		return day
 	}
 	return ""

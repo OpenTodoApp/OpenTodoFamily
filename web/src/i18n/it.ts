@@ -116,6 +116,7 @@ export const it: Messages = {
   lately: 'Di recente',
   whoseTurn: 'A chi tocca?',
   repeats: 'Si ripete',
+  dayparts: { morning: 'Mattina', afternoon: 'Pomeriggio', evening: 'Sera' },
   once: 'Una volta sola',
   daily: 'Ogni giorno',
   weekly: 'Ogni settimana',

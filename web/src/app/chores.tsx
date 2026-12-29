@@ -96,7 +96,9 @@ export function useBelow() {
     const event = eventFor(household, chore)
     const room = household.areas.find((a) => a.id === chore.areaId)?.name
     const steps = chore.steps && t.doneOf(chore.steps.filter((s) => s.done).length, chore.steps.length)
-    return [event && rideAt(event, chore.ride!.way).time, room, when, steps].filter(Boolean).join(' · ')
+    return [event && rideAt(event, chore.ride!.way).time, chore.daypart && t.dayparts[chore.daypart], room, when, steps]
+      .filter(Boolean)
+      .join(' · ')
   }
 }
 

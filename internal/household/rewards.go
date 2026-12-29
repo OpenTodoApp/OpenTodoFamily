@@ -64,7 +64,7 @@ func (s *source) rewards(h *Household, l Lists, since int64) *Rewards {
 		r.Left[p.ID] = 0
 	}
 	for _, t := range s.chores {
-		if by := h.earned(t, l); by != nil && int64(*t.CompletedAt) >= since && text(t, l.Confirm) == "" {
+		if by := h.earned(t, l); by != nil && int64(*t.CompletedAt) >= since && !waits(t, l) {
 			r.Left[*by] += worth(t, l)
 		}
 	}

@@ -179,7 +179,7 @@ export function apply(h: Household, a: Action, { me, now, shared = false }: By):
     case 'tick':
       return tick(h, { choreId: a.chore, day: a.day, personId: a.person, now, id: a.id, waits: mustWait(h, a.person, me, shared) }) // prettier-ignore
     case 'tickStep':
-      return tickStep(h, a.chore, a.day, a.name, a.on)
+      return tickStep(h, a.chore, a.day, a.name, a.on, dayOf(new Date(now)))
     case 'addChore':
       return addChore(h, a.id, a.input, dayOf(new Date(now)))
     case 'changeChore':
@@ -225,7 +225,7 @@ export function apply(h: Household, a: Action, { me, now, shared = false }: By):
     case 'confirm':
       return confirm(h, a.waiting, now)
     case 'notYet':
-      return notYet(h, a.item)
+      return notYet(h, a.item, dayOf(new Date(now)))
     case 'setRewards':
       return setRewards(h, a.on)
     case 'addReward':

@@ -119,11 +119,12 @@ export function confirm(h: Household, ids: string[], now: number): Change {
 }
 
 /** "Not yet": to do again, for the same person, unless it was done again since. */
-export function notYet(h: Household, id: string): Change {
+export function notYet(h: Household, id: string, today = ''): Change {
   const w = h.stars?.waiting?.find((x) => x.id === id)
   if (!w) return nothing(h)
   const before = h.chores.find((c) => c.id === w.choreId)
-  const since = h.completions.some((c) => c.choreId === w.choreId && c.day > w.day)
+  const since =
+    h.completions.some((c) => c.choreId === w.choreId && c.day > w.day) || (before?.missedOver && w.day < today)
   const theirs = before?.turns?.includes(w.personId) || before?.holderId === w.personId || !before?.repeat
   const { standIn: _, finished: __, ...rest } = before ?? ({} as Chore)
   const again: Chore | undefined =

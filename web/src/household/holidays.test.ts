@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { samples } from '../demo/samples'
 import { addChore, tick } from './chores'
-import { dayAfter, everyMonths, monthsOf, onWeekdays, outOfHolidays, setHolidays, weekdaysOf } from './holidays'
+import { dayAfter, everyMonths, monthsOf, onWeekdays, onItsDay, setHolidays, weekdaysOf } from './holidays'
 import type { Household } from './types'
 
 // 2026-12-21 is a Monday.
@@ -57,7 +57,7 @@ describe('school holidays', () => {
   it('that nothing gets out of do not run forever', () => {
     const h = { ...home(), holidays: [{ from: '2026-01-01', to: '2099-01-01' }] }
     const chore = { ...pack(home()).chores[0] }
-    expect(outOfHolidays(h, chore, today).day > today).toBe(true)
+    expect(onItsDay(h, chore, today).day > today).toBe(true)
   })
 })
 

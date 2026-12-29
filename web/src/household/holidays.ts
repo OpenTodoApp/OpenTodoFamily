@@ -1,5 +1,6 @@
 import { addDays, addMonth, dayOf } from './days'
-import { countFor, inHolidays, nextOf, numberOf, onItsDay } from './schooldays'
+import { countFor, inHolidays, isOne, nextOf, numberOf } from './schooldays'
+import { inSeason } from './season'
 import type { Away, Change, Chore, Day, Household, Repeat, SchoolDays } from './types'
 
 // When school is closed, and the days of the week a chore is for (OpenSpec change school-days). The server has the same
@@ -55,28 +56,43 @@ export function dayAfter({ days, rule, from }: Repeat, day: Day): Day {
   return months ? addMonth(day, months) : addDays(day, days)
 }
 
-/** The first day of a chore from `from` on that is in no holiday; `day` is one of its days. */
-function outOf(repeat: Repeat, all: Away[] | undefined, day: Day, from: Day): Day {
+type Closed = (day: Day) => boolean
+
+/** The first day of a chore from `from` on that is not closed, as in the holidays; `day` is one of its days. */
+function outOf(repeat: Repeat, closed: Closed, day: Day, from: Day): Day {
   const steps = !repeat.rule && repeat.from === 'fixed'
   if (!steps && day < from) day = from
-  for (let i = 0; i < 10_000 && (day < from || inHolidays(all, day) || !falls(repeat, day)); i++)
+  for (let i = 0; i < 10_000 && (day < from || closed(day) || !falls(repeat, day)); i++)
     day = addDays(day, steps ? repeat.days : 1)
   return day
 }
 
+/** Whether the next day of a repeat follows from the calendar alone, so that a missed one can be over. */
+export const goesByDays = (repeat?: Repeat) => repeat?.from === 'fixed' && (!repeat.rule || !!weekdaysOf(repeat))
+
 /**
- * The chore as it is, or on its first day after the holidays when its day falls in them. One that goes by the days of the
- * school is on one of its own.
+ * The chore as it is, or on the first of its days from today on when it is closed today, in the holidays or outside its
+ * part of the year, or when a day nobody did is over.
  */
-export function outOfHolidays(h: Household, chore: Chore, today: Day): Chore {
-  const count = chore.repeat && countFor(h.schoolDays, chore.schoolDays)
-  if (count) {
-    const day = onItsDay(count, h.holidays ?? [], chore.schoolDays!, chore.day, today)
-    return day === chore.day ? chore : { ...chore, day }
-  }
-  const on = chore.day > today ? chore.day : today
-  if (!chore.notInHolidays || !chore.repeat || !inHolidays(h.holidays, on)) return chore
-  return { ...chore, day: outOf(chore.repeat, h.holidays, chore.day, on) }
+export function onItsDay(h: Household, chore: Chore, today: Day): Chore {
+  const { repeat, day, season, schoolDays, steps } = chore
+  if (!repeat || chore.finished) return chore
+  const from = day > today ? day : today
+  const count = countFor(h.schoolDays, schoolDays)
+  const missed = day < today && !!chore.missedOver && goesByDays(repeat)
+  const closed: Closed = (d) =>
+    ((!!count || !!chore.notInHolidays) && inHolidays(h.holidays, d)) || !inSeason(season, d)
+  const holidays = h.holidays ?? []
+  const next = count
+    ? missed || closed(from) || !isOne(count, holidays, schoolDays!, day)
+      ? nextOf(count, holidays, schoolDays!, from, season)
+      : day
+    : missed || closed(from)
+      ? outOf(repeat, closed, day, from)
+      : day
+  if (next === day) return chore
+  // A new day begins with the first of the steps.
+  return { ...chore, day: next, ...(missed && steps && { steps: steps.map(({ title }) => ({ title })) }) }
 }
 
 /** Where a chore goes back to when the holidays it waited for change. */
@@ -86,11 +102,16 @@ function backFrom(h: Household, chore: Chore, next: Away[], today: Day): Chore {
   if (!weekdaysOf(repeat) && (repeat.rule || repeat.from !== 'fixed')) return chore
   const from = doneAt && dayOf(new Date(doneAt)) === today ? addDays(today, 1) : today
   const step = repeat.rule ? 1 : repeat.days
+  const closed =
+    (all?: Away[]): Closed =>
+    (d) =>
+      inHolidays(all, d) || !inSeason(chore.season, d)
   let first = from
   if (!repeat.rule) for (first = chore.day; addDays(first, -step) >= from;) first = addDays(first, -step)
   // The first of its days that the holidays took: one before them was not its turn any more.
-  while (first < chore.day && outOf(repeat, h.holidays, first, first) !== chore.day) first = addDays(first, step)
-  const day = outOf(repeat, next, first, first)
+  while (first < chore.day && outOf(repeat, closed(h.holidays), first, first) !== chore.day)
+    first = addDays(first, step)
+  const day = outOf(repeat, closed(next), first, first)
   return day < chore.day ? { ...chore, day } : chore
 }
 
@@ -100,15 +121,15 @@ function afterChange(h: Household, chore: Chore, next: Household, today: Day): C
   const [was, now] = [countFor(h.schoolDays, days), countFor(next.schoolDays, days)]
   if (chore.finished || day < today || !now) return chore
   const from = doneAt && dayOf(new Date(doneAt)) === today ? addDays(today, 1) : today
-  if (was && nextOf(was, h.holidays ?? [], days, from) !== day) return chore
-  return { ...chore, day: nextOf(now, next.holidays ?? [], days, from) }
+  if (was && nextOf(was, h.holidays ?? [], days, from, chore.season) !== day) return chore
+  return { ...chore, day: nextOf(now, next.holidays ?? [], days, from, chore.season) }
 }
 
 /** The home with other holidays or another count, and every chore on its day. */
 function withSchool(h: Household, school: Pick<Household, 'holidays' | 'schoolDays'>, today: Day): Change {
   const next = { ...h, ...school }
   const chores = h.chores.map((c) =>
-    outOfHolidays(
+    onItsDay(
       next,
       countFor(next.schoolDays, c.schoolDays)
         ? afterChange(h, c, next, today)
