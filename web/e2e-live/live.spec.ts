@@ -660,7 +660,7 @@ test('sections: added and filled on one phone, removed and undone on another', a
   await aris.getByLabel('Name of Dairy and eggs').fill('Fridge')
   await aris.keyboard.press('Enter')
   await aris.getByRole('button', { name: 'Close' }).click()
-  await aris.getByRole('button', { name: 'Where tahini goes' }).click()
+  await aris.getByRole('button', { name: 'Change “tahini”' }).click()
   await aris.getByRole('button', { name: 'For the cat' }).click()
   await expect(group(sams, 'For the cat')).toContainText('tahini')
   await expect(group(sams, 'Fridge')).toContainText('milk')

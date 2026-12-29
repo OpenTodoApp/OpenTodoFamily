@@ -307,7 +307,7 @@ func TestFromSetupToTheThread(t *testing.T) {
 				t.Errorf("%s sees it: %s", name, got.Body)
 			}
 			for _, a := range []map[string]any{
-				{"type": "addToList", "entries": []map[string]string{{"name": "X"}}}, {"type": "tickItem", "item": item}, {"type": "removeItem", "item": item},
+				{"type": "addToList", "entries": []map[string]string{{"name": "X"}}}, {"type": "tickItem", "item": item}, {"type": "claimItem", "item": item}, {"type": "removeItem", "item": item},
 				{"type": "renameItem", "item": item, "name": "X"},
 			} {
 				answers := []string{}

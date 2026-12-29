@@ -33,6 +33,11 @@ export interface ItemSurface {
   name: string
   detail?: string
   drawing?: string
+  /** Who gets it, and the same in words, to be read out (OpenSpec change i-get-it). */
+  face?: FaceSurface
+  whose?: string
+  /** What holding it does, in words; none when it does nothing. */
+  claim?: string
 }
 
 /** A face as the app draws it: a letter on a hue of the page, or the person's drawing in their full colour. */
@@ -88,6 +93,8 @@ export interface TodaySurface {
 /** What the person did on the app's screen. */
 export type Intent =
   | { kind: 'tick'; id: string; on: boolean }
+  /** Held: it is this person's, or no longer. */
+  | { kind: 'claim'; id: string }
   | { kind: 'add'; line: string }
   | { kind: 'undo' }
   | { kind: 'open'; list: string }

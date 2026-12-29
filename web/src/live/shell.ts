@@ -233,7 +233,8 @@ export function intentOf(detail: unknown): Intent | undefined {
     return { kind: 'tick', id: d.id as string, on: d.on }
   if (d.kind === 'add' && text(d.line)) return { kind: 'add', line: d.line as string }
   if (d.kind === 'open' && text(d.list)) return { kind: 'open', list: d.list as string }
-  if ((d.kind === 'take' || d.kind === 'chore') && text(d.id)) return { kind: d.kind, id: d.id as string }
+  if ((d.kind === 'take' || d.kind === 'chore' || d.kind === 'claim') && text(d.id))
+    return { kind: d.kind, id: d.id as string }
   if (d.kind === 'undo' || d.kind === 'page' || d.kind === 'newChore') return { kind: d.kind }
 }
 

@@ -233,6 +233,8 @@ export interface ShoppingItem {
   sectionId: string
   /** When it was ticked, in milliseconds. */
   tickedAt?: number
+  /** Who gets it: its assignee in OpenTodo. */
+  personId?: string | null
 }
 
 /** Who besides its maker sees a list. `with` is null when OpenTodo knows and does not say. */
@@ -247,6 +249,8 @@ export interface ListItem {
   sectionId?: string
   /** When it was ticked, in milliseconds. */
   tickedAt?: number
+  /** Who gets it: its assignee in OpenTodo. */
+  personId?: string | null
 }
 
 /** A list besides Shopping. */

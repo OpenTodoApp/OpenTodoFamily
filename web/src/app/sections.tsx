@@ -1,12 +1,13 @@
 import { ArrowDown, ArrowUp, Ellipsis, LayoutList, Plus, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { itemTaken } from '../household/lists'
+import { getters, itemTaken } from '../household/lists'
 import { mealtimes, sectionsOf } from '../household/sections'
 import { itemKey } from '../household/shopping'
-import type { List, ListItem, Section } from '../household/types'
+import type { List, ListItem, Person, Section } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button, Chips, IconButton, Sheet } from '../ui/controls'
 import { AddInput } from '../ui/AddInput'
+import { FacePicker } from '../ui/Face'
 import { TextField } from '../ui/fields'
 import { SheetStatus } from '../ui/SheetStatus'
 import { CardList, Section as Titled } from '../ui/layout'
@@ -129,7 +130,7 @@ export function SectionsSheet({ list, onClose }: { list: string; onClose: () => 
 export function ItemEnd({ item, list }: { item: ListItem; list: List }) {
   const t = useMessages()
   const say = useSay()
-  const { act, helper } = useSession()
+  const { act, helper, household, personId } = useSession()
   const [open, setOpen] = useState(false)
   if (item.tickedAt !== undefined || (helper && !list.sections.length))
     return (
@@ -154,6 +155,7 @@ export function ItemEnd({ item, list }: { item: ListItem; list: List }) {
         <ItemSheet
           item={item}
           list={helper ? undefined : list}
+          getters={helper ? [] : getters(household, personId, list)}
           sections={list.sections}
           onClose={() => setOpen(false)}
         />
@@ -162,21 +164,37 @@ export function ItemEnd({ item, list }: { item: ListItem; list: List }) {
   )
 }
 
-/** Where a thing goes, its name when its `list` is given, and the way to take it off. */
+/** Who gets a thing, says it, and takes it back. `person` is null for nobody. */
+export function useClaim() {
+  const t = useMessages()
+  const say = useSay()
+  const { act, person } = useSession()
+  return (item: ListItem, to: string | null) => {
+    const who = person(to)
+    const undo = act({ type: 'claimItem', item: item.id, person: to, was: item.personId ?? null })
+    if (undo) say(who ? `${item.name}: ${t.getsIt(who.name)}` : t.freed(item.name), undo)
+  }
+}
+
+/** Who gets a thing, where it goes, its name when its `list` is given, and the way to take it off. */
 export function ItemSheet({
   item,
   list,
+  getters,
   sections,
   onClose,
 }: {
   item: ListItem
   list?: List
+  /** Who can get it. */
+  getters: Person[]
   sections: Section[]
   onClose: () => void
 }) {
   const t = useMessages()
   const say = useSay()
   const { act } = useSession()
+  const claim = useClaim()
   const [name, setName] = useState(item.name)
   const given = name.trim().replace(/\s+/g, ' ')
   const taken = !!list && itemTaken(list, item.id, given)
@@ -187,6 +205,20 @@ export function ItemSheet({
   }
   return (
     <Sheet title={item.name} onClose={onClose}>
+      {getters.length > 0 && (
+        <FacePicker
+          label={t.whoGets}
+          people={getters}
+          chosen={item.personId ?? null}
+          anyone={t.anyone}
+          onPick={(id) => {
+            // What was typed is kept, too.
+            rename()
+            claim(item, id)
+            onClose()
+          }}
+        />
+      )}
       {list && (
         <form
           onSubmit={(e) => {

@@ -66,10 +66,10 @@ const aisleNames: Record<Lang, string[]> = {
 const things = (id: string, names: string[], ticked: number) =>
   names.map((name, i) => ({ id: `${id}${i}`, name, ...(i < ticked && { tickedAt: Date.now() - 3_600_000 }) }))
 
-/** `[name, aisle, quantity]` */
-type Item = [string, string, string?]
+/** `[name, aisle, quantity, who gets it]` */
+type Item = [string, string, string?, string?]
 const items = (list: Item[]) =>
-  list.map(([name, sectionId, quantity], i) => ({ id: `s${i}`, name, sectionId, quantity }))
+  list.map(([name, sectionId, quantity, personId], i) => ({ id: `s${i}`, name, sectionId, quantity, personId }))
 const chores = (list: Omit<Chore, 'id'>[]): Chore[] => list.map((c, i) => ({ ...c, id: `c${i}` }))
 
 const steps = (titles: string, done = 0) =>
@@ -405,7 +405,7 @@ const generations: Build = (today, lang) => {
       [s('ceci', 'chickpeas'), 'pantry'],
       [s('pasta', 'pasta'), 'pantry', '2'],
       [s('crocchette per il gatto', 'cat food'), ''],
-      [s('detersivo', 'detergent'), 'household'],
+      [s('detersivo', 'detergent'), 'household', undefined, 'toni'],
     ]),
     mealtimes: mealtimes({
       breakfast: s('Colazione', 'Breakfast'),

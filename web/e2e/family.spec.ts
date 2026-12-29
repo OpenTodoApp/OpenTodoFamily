@@ -377,7 +377,7 @@ test.describe('Shopping', () => {
     await field.fill('tahini')
     await page.keyboard.press('Enter')
     await page.getByRole('main').getByRole('button', { name: 'Change', exact: true }).click()
-    await page.getByRole('button', { name: 'Where tahini goes' }).click()
+    await page.getByRole('button', { name: 'Change “tahini”' }).click()
     await page.getByRole('button', { name: 'Cupboard' }).click()
     await page.getByRole('button', { name: 'Done', exact: true }).click()
     await page.getByRole('checkbox').click()
