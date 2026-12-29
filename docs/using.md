@@ -62,8 +62,9 @@ Some schools count Day 1 to Day 5, over and over, and a day off moves all that f
 chore can then come back **On certain numbered school days**: the library books on Day 3, whatever weekday that is.
 
 **Every day** and **Every week** go by the calendar: done a day late, the next one is still due on its day. With **Count from
-the day it is done**, done on Saturday means due again on Sunday, or a week after that Saturday. In turns, whoever is late
-keeps their turn until it is done.
+the day it is done**, done on Saturday means due again on Sunday, or a week after that Saturday. In turns, whoever is late keeps their turn until it is done.
+
+**Every…** is for any other rhythm: say how many days, weeks or months. Months always go by the calendar.
 
 ## The cleaning plan
 

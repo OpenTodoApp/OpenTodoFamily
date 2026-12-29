@@ -289,6 +289,22 @@ test.describe('Today on a phone', () => {
     await expect(page.getByRole('dialog')).not.toContainText('Done means')
   })
 
+  // Descriptions written in OpenTodo have several lines; an edit here must not join them.
+  test('what done means keeps its lines', async ({ page }) => {
+    await open(page, 'sample=flatmates')
+    const chore = page.getByRole('button', { name: /^Dishes/ })
+    const sheet = page.getByRole('dialog')
+    await chore.click()
+    await sheet.getByRole('button', { name: 'Change', exact: true }).click()
+    await sheet.getByLabel('Done means').fill('Sink empty\nWorktop clean')
+    await sheet.getByRole('button', { name: 'Save' }).click()
+    await expect(sheet).toHaveCount(0)
+    await chore.click()
+    await expect(sheet.getByText('Sink empty')).toHaveJSProperty('innerText', 'Sink empty\nWorktop clean') // toHaveText ignores line breaks
+    await sheet.getByRole('button', { name: 'Change', exact: true }).click()
+    await expect(sheet.getByLabel('Done means')).toHaveValue('Sink empty\nWorktop clean')
+  })
+
   test('a chore needs only its name', async ({ page }) => {
     await open(page, 'sample=river')
     await page.getByRole('button', { name: 'Add something' }).click()
@@ -507,6 +523,21 @@ test.describe('Areas', () => {
     await expect(sheet).toContainText('It has 4 chores.')
     await sheet.getByRole('button', { name: 'Remove the chores too' }).click()
     await expect(rooms.getByRole('button', { name: /^Bathroom/ })).toHaveCount(0)
+  })
+
+  test('what is in a room keeps its lines', async ({ page }) => {
+    await open(page, 'sample=generations', 'cleaning')
+    const room = group(page, 'Rooms and areas').getByRole('button', { name: /^Bathroom/ })
+    const sheet = page.getByRole('dialog')
+    await room.click()
+    await sheet.getByRole('button', { name: 'Change the area' }).click()
+    await sheet.getByLabel('What is in it').fill('Shower and sink\nTowels')
+    await sheet.getByRole('button', { name: 'Save' }).click()
+    await expect(sheet).toHaveCount(0)
+    await room.click()
+    await expect(sheet.getByText('Shower and sink')).toHaveJSProperty('innerText', 'Shower and sink\nTowels') // toHaveText ignores line breaks
+    await sheet.getByRole('button', { name: 'Change the area' }).click()
+    await expect(sheet.getByLabel('What is in it')).toHaveValue('Shower and sink\nTowels')
   })
 
   test('who looks after a room changes when it is saved, with one Undo', async ({ page }) => {
