@@ -134,6 +134,9 @@ One week at a time, up to four weeks ahead. On a phone this week begins with tod
 eaten for longest. The **⋯** of a day adds a meal, and moves, copies or clears them, and the one of the week does the same for all seven days. In a
 week that is over, **Plan this week again** fills what is free.
 
+A meal can have several dishes: open it and choose **Another dish**. They are one task in OpenTodo, "Spaghetti + Pesto", and you can
+write it that way too. What there is to buy is then for all of them.
+
 **Recipes** are beside the week. **Put on the shopping list** adds the ingredients that are not there yet.
 
 Which meals you plan is in **Settings → The home**.

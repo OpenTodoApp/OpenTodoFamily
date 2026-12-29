@@ -244,6 +244,14 @@ func TestRecipes(t *testing.T) {
 	_, err := h.AddRecipe(ctx, f.sam, f.key(), RecipeInput{Name: "pasta"})
 	f.refuses(errNameTaken, err)
 
+	// A better name is on the meals too, also on one of several dishes, and Undo takes it back there.
+	f.must(h.SetMeal(ctx, f.sam, f.key(), day(2), dinner, "Salad + pasta", nil))
+	toBaked := f.must(h.ChangeRecipe(ctx, f.sam, id, RecipeInput{Name: "Baked pasta", Ingredients: []string{"400 g pasta", "cheese"}, Text: "Boil.\nBake."}))
+	f.wantMeals(day(2) + " Dinner Salad + Baked pasta anyone")
+	f.ok(toBaked(ctx, f.sam))
+	f.wantMeals(day(2) + " Dinner Salad + Pasta anyone")
+	f.must(h.RemoveMeal(ctx, f.sam, day(2), dinner))
+
 	// A better name is on the meals too, also on those of before.
 	f.must(h.SetMeal(ctx, f.sam, f.key(), day(1), dinner, "Pasta", nil))
 	f.must(h.SetMeal(ctx, f.sam, f.key(), day(-3), dinner, "pasta", nil))
