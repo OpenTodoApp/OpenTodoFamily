@@ -88,12 +88,12 @@ jobs:
           adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941 > /dev/null
           adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false > /dev/null
           mkdir -p shots
-          # Each place of the bar in light, and Today in dark, in English and Italian.
+          # Each place of the bar in light, and Today and Lists in dark, in English and Italian.
           for lang in en it; do
             adb shell cmd locale set-app-locales app.opentodo.family.debug --locales "$lang"
-            for shot in today calendar lists meals home today-dark; do
+            for shot in today calendar lists meals home today-dark lists-dark; do
               screen=${shot%-dark}
-              adb shell cmd uimode night "$([ "$shot" = today-dark ] && echo yes || echo no)" > /dev/null
+              adb shell cmd uimode night "$([[ $shot = *-dark ]] && echo yes || echo no)" > /dev/null
               adb shell am force-stop app.opentodo.family.debug
               adb shell am start -n app.opentodo.family.debug/app.opentodo.family.MainActivity -e open "'/?sample=generations&shot#/$screen'" > /dev/null
               sleep 20
@@ -123,7 +123,7 @@ jobs:
     # A release signed again by hand was tested when it was tagged: one Mac fewer to wait for.
     if: ${{ !inputs.release }}
     runs-on: macos-15
-    timeout-minutes: 40
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: mobile/ios
@@ -136,9 +136,11 @@ jobs:
           brew install xcodegen
           xcodegen generate
           xcodebuild -version
+      # One for the tests and the screenshots: on a busy Mac a second one took 25 minutes to start. The App Store takes the
+      # largest iPhone's.
       - name: A simulator
         run: |
-          udid=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | test("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
+          udid=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | test("iOS")) | .value[] | select(.name | startswith("iPhone"))] | (map(select(.name | test("Pro Max"))) | last) // last | .udid')
           [ -n "$udid" ] && [ "$udid" != null ] || { xcrun simctl list devices available; exit 1; }
           echo "SIM_ID=$udid" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$udid" -b > /dev/null
@@ -153,18 +155,16 @@ jobs:
         run: |
           (cd web && npm ci --no-audit --no-fund > /dev/null && npx vite build --mode demo --outDir dist-demo > /dev/null)
           python3 -m http.server 5180 --bind 127.0.0.1 -d web/dist-demo > /dev/null 2>&1 &
-          big=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | test("iOS")) | .value[] | select(.name | test("Pro Max"))] | last | .udid')
-          sim=${big:-$SIM_ID}; [ "$sim" = null ] && sim=$SIM_ID
-          xcrun simctl boot "$sim" 2> /dev/null || true
+          sim=$SIM_ID
           xcrun simctl bootstatus "$sim" -b > /dev/null
           xcrun simctl install "$sim" mobile/ios/build/Build/Products/Debug-iphonesimulator/Family.app
           xcrun simctl status_bar "$sim" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
           mkdir -p shots
-          # Each place of the bar in light, and Today in dark, in English and Italian.
+          # Each place of the bar in light, and Today and Lists in dark, in English and Italian.
           for lang in en it; do
-            for shot in today calendar lists meals home today-dark; do
+            for shot in today calendar lists meals home today-dark lists-dark; do
               screen=${shot%-dark}
-              xcrun simctl ui "$sim" appearance "$([ "$shot" = today-dark ] && echo dark || echo light)"
+              xcrun simctl ui "$sim" appearance "$([[ $shot = *-dark ]] && echo dark || echo light)"
               xcrun simctl terminate "$sim" app.open-todo.family 2> /dev/null || true
               xcrun simctl launch "$sim" app.open-todo.family -origin http://127.0.0.1:5180 -open "/?sample=generations&shot#/$screen" \
                 -AppleLanguages "($lang)" -AppleLocale "$lang" > /dev/null
@@ -173,8 +173,10 @@ jobs:
             done
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() # those made before the time ran out, too
         with:
           name: ios-screenshots
+          if-no-files-found: ignore
           path: shots/
           retention-days: 30
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

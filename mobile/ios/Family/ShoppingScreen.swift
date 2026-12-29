@@ -1,22 +1,24 @@
 import SwiftUI
 import UIKit
 
-/// Shopping, drawn by the app on an iPhone (OpenSpec change native-shopping): big rows for one hand, the field at the
-/// thumb. The page is the engine: it sends what to show, in words, and this sends back what the person did, as an intent.
+/// Shopping, drawn by the app on an iPhone (OpenSpec changes native-shopping and native-house-of-rooms): a tile for each
+/// thing in the colour of its aisle, the cart and the field at the thumb. The page is the engine: it sends what to show, in words, and this sends back what the person did, as an intent.
 /// No list semantics here.
 struct ShoppingShown: Equatable {
     struct Item: Equatable, Identifiable {
         var id: String
         var name: String
         var detail: String?
+        /// One of the drawings the app carries; its first letter when nobody drew it.
+        var drawing: String? = nil
     }
 
     struct Section: Equatable, Identifiable {
         var id: Int
         var name: String?
         var items: [Item]
-        /// A ready-made aisle's key, such as "produce", and the name of its hue.
-        var picture: Picture?
+        /// The name of the colour of its tiles.
+        var hue = "slate"
     }
 
     struct Picture: Equatable {
@@ -44,13 +46,9 @@ struct ShoppingShown: Equatable {
         }
     }
 
-    /// The colour of each ready-made aisle.
-    static let aisleHues = ["produce": "green", "bakery": "yellow", "dairy": "blue", "meat": "red", "pantry": "orange", "frozen": "cyan",
+    /// The colour of each ready-made aisle, for a home whose server does not say it yet.
+    static let aisleHues = ["produce": "green", "bakery": "orange", "dairy": "blue", "meat": "red", "pantry": "yellow", "frozen": "cyan",
                             "drinks": "teal", "household": "violet", "personal": "pink"]
-
-    /// The SF Symbols that draw the ready-made aisles.
-    static let aisles = ["produce": "carrot", "bakery": "birthday.cake", "dairy": "drop", "meat": "fork.knife", "pantry": "shippingbox",
-                         "frozen": "snowflake", "drinks": "cup.and.saucer", "household": "sparkles", "personal": "shower"]
 
     struct Other: Equatable, Identifiable {
         var id: String
@@ -72,6 +70,9 @@ struct ShoppingShown: Equatable {
     var lists: [Other]
     var notice: Notice?
     var words: [String: String]
+    var me: Face? = nil
+    /// Whether the sky is the evening's; `nil` when the home has a picture of its own.
+    var evening: Bool? = nil
 
     /// The page's view, checked and cut to size; `nil` when it is not one.
     static func parse(_ json: String) -> ShoppingShown? {
@@ -84,13 +85,13 @@ struct ShoppingShown: Equatable {
                 let id = cut(i["id"], 200), name = cut(i["name"], 200)
                 if id.isEmpty || name.trimmingCharacters(in: .whitespaces).isEmpty { return nil }
                 let detail = cut(i["detail"], 60)
-                return Item(id: id, name: name, detail: detail.isEmpty ? nil : detail)
+                return Item(id: id, name: name, detail: detail.isEmpty ? nil : detail,
+                            drawing: (i["drawing"] as? String).flatMap { $0.hasPrefix("food-") && Drawings.all[$0] != nil ? $0 : nil })
             }
         }
         let sections = ((o["sections"] as? [[String: Any]]) ?? []).prefix(50).enumerated().map { n, s -> Section in
-            let key = cut(s["aisle"], 20)
-            return Section(id: n, name: cut(s["name"], 60).isEmpty ? nil : cut(s["name"], 60), items: items(s["items"]),
-                           picture: aisleHues[key].map { Picture(key: key, hue: $0) })
+            let hue = (s["hue"] as? String).flatMap { Places.isId($0) ? $0 : nil } ?? aisleHues[cut(s["aisle"], 20)] ?? "slate"
+            return Section(id: n, name: cut(s["name"], 60).isEmpty ? nil : cut(s["name"], 60), items: items(s["items"]), hue: hue)
         }
         let lists = ((o["lists"] as? [[String: Any]]) ?? []).prefix(50).compactMap { l -> Other? in
             let id = cut(l["id"], 200)
@@ -103,7 +104,8 @@ struct ShoppingShown: Equatable {
         for key in ["add", "ticked", "empty", "undo", "edit", "shopping"] { words[key] = cut((o["words"] as? [String: Any])?[key], 60) }
         let faces = ((o["faces"] as? [Any]) ?? []).prefix(6).compactMap { Face.parse($0) }
         return ShoppingShown(title: String(title.prefix(60)), left: cut(o["left"], 60), home: cut(o["home"], 60), faces: Array(faces),
-                             sections: Array(sections), ticked: items(o["ticked"]), lists: Array(lists), notice: notice, words: words)
+                             sections: Array(sections), ticked: items(o["ticked"]), lists: Array(lists), notice: notice, words: words,
+                             me: Face.parse(o["me"]), evening: (o["scene"] as? [String: Any]).map { $0["evening"] as? Bool == true })
     }
 
     /// The script that tells the page what the person did.
@@ -119,71 +121,68 @@ struct ShoppingScreen: View {
     var hues: [String: Places.Hue] = [:]
     let send: ([String: Any]) -> Void
     @State private var line = ""
-    @State private var notice: ShoppingShown.Notice?
+    /// All that is in the cart is shown, not only the last few.
+    @State private var wide = false
+    /// The sky is in sight behind the clock.
+    @State private var sky = true
     @FocusState private var typing: Bool
+    @Environment(\.colorScheme) private var scheme
+
+    /// So many things of the cart are in sight before it is opened.
+    private static let few = 3
 
     private func colour(_ name: String, _ fallback: String) -> Color { colours[name].map { Color(uiColor: $0) } ?? Color(fallback) }
+
+    /// A thing with the colour of its aisle, and the aisle's name where it begins.
+    private struct Tile {
+        var item: ShoppingShown.Item
+        var hue: String
+        var aisle: String?
+    }
 
     var body: some View {
         let page = colour("page", "LaunchBackground"), card = colour("bar", "Field"), ink = colour("ink", "Brand"),
             soft = colour("soft", "Line"), brand = colour("brand", "Brand"), link = colour("link", "Brand"), well = colour("well", "Field"),
             edge = colour("line", "Line")
-        let warm = hues["orange"].map { Color(uiColor: $0.ink) } ?? brand
+        // One tile after the other, in the order of the store.
+        let tiles = shown.sections.flatMap { s in s.items.enumerated().map { n, item in Tile(item: item, hue: s.hue, aisle: n == 0 ? s.name : nil) } }
+        let columns = 3
         VStack(spacing: 0) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    // The home: its mark and name, and the faces of who lives there.
-                    HStack(spacing: 8) {
-                        Image("Logo").resizable().frame(width: 22, height: 22).accessibilityHidden(true)
-                        Text(shown.home).font(.system(size: 14, weight: .semibold)).foregroundColor(ink).lineLimit(1)
-                        Spacer(minLength: 8)
-                        faces(page: page, well: well, ink: ink)
-                    }
-                    .padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 8)
-                    Text(shown.title).font(.system(size: 28, weight: .bold)).tracking(-0.7).foregroundColor(ink)
-                        .padding(.horizontal, 20).accessibilityAddTraits(.isHeader)
-                    if !shown.left.isEmpty {
-                        Text(shown.left).font(.system(size: 15)).foregroundColor(soft).padding(.horizontal, 20).padding(.top, 2)
-                    }
+                    // The hills of the page's lists behind the title; over them, how much is left and who is using the app.
+                    TitleView(title: shown.title, lead: shown.left, me: shown.me, hues: hues, ink: ink,
+                              scene: shown.evening.map { SceneView(lit: nil, evening: $0, night: scheme == .dark, page: page, roof: brand) }, tall: 112)
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 6) {
-                            chip(shown.words["shopping"] ?? shown.title, on: true, ink: ink, soft: soft, well: well, line: edge) {}
+                        HStack(spacing: 8) {
+                            chip(shown.words["shopping"] ?? shown.title, on: true, ink: ink, link: link, card: card, edge: edge) {}
                             ForEach(shown.lists) { l in
-                                chip(l.name, on: false, ink: ink, soft: soft, well: well, line: edge) { send(["kind": "open", "list": l.id]) }
+                                chip(l.name, on: false, ink: ink, link: link, card: card, edge: edge) { send(["kind": "open", "list": l.id]) }
                             }
-                            chip(shown.words["edit"] ?? "", on: false, ink: ink, soft: soft, well: well, line: edge) { send(["kind": "page"]) }
+                            chip(shown.words["edit"] ?? "", on: false, ink: ink, link: link, card: card, edge: edge) { send(["kind": "page"]) }
                         }
-                        .padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 4)
+                        .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 8)
                     }
-                    if shown.sections.allSatisfy({ $0.items.isEmpty }) {
+                    if tiles.isEmpty {
                         Text(shown.words["empty"] ?? "").foregroundColor(soft).frame(maxWidth: .infinity).padding(.vertical, 48)
                     }
-                    // As OpenTodo's lists: each aisle a card of rows, its name and count above it.
-                    ForEach(shown.sections) { section in
-                        if !section.items.isEmpty {
-                            if let name = section.name {
-                                header(name, section.items.count, section.picture, ink: ink, soft: soft, well: well)
-                            } else {
-                                Spacer().frame(height: 12)
-                            }
-                            group(section.items, ticked: false, ink: ink, soft: soft, card: card, well: well, edge: edge)
-                        }
-                    }
-                    if !shown.ticked.isEmpty {
-                        header(shown.words["ticked"] ?? "", shown.ticked.count, nil, ink: ink, soft: soft, well: well)
-                        group(shown.ticked, ticked: true, ink: ink, soft: soft, card: card, well: well, edge: edge)
+                    ForEach(Array(stride(from: 0, to: tiles.count, by: columns)), id: \.self) { n in
+                        row(Array(tiles[n ..< min(n + columns, tiles.count)]), columns: columns, ink: ink, card: card, well: well)
                     }
                 }
-                .padding(.bottom, 24)
+                .padding(.bottom, 16)
             }
+            .clockStrip(page, sky: $sky)
+            .snack(shown.notice, undo: shown.words["undo"] ?? "", card: card, edge: edge, ink: ink, link: link) { send(["kind": "undo"]) }
+            if !shown.ticked.isEmpty { cart(ink: ink, card: card, well: well, brand: brand) }
             TextField(shown.words["add"] ?? "", text: $line)
                 .focused($typing)
                 .submitLabel(.send)
                 .font(.system(size: 17))
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 22)
                 .frame(height: 52)
-                .background(RoundedRectangle(cornerRadius: 16).fill(card))
-                .overlay(RoundedRectangle(cornerRadius: 16).stroke(edge))
+                .background(Capsule().fill(card))
+                .overlay(Capsule().strokeBorder(edge))
                 .foregroundColor(ink)
                 .padding(.horizontal, 16).padding(.vertical, 10)
                 .onSubmit {
@@ -193,128 +192,139 @@ struct ShoppingScreen: View {
                     typing = true
                 }
         }
-        // OpenTodo's glow at the top, in the home's colour and a warm one of Family's.
-        .background(
-            ZStack(alignment: .top) {
-                page
-                GeometryReader { g in
-                    ZStack {
-                        RadialGradient(colors: [brand.opacity(0.22), .clear], center: UnitPoint(x: 0.12, y: 0), startRadius: 0,
-                                       endRadius: g.size.width * 0.75)
-                        RadialGradient(colors: [warm.opacity(0.13), .clear], center: UnitPoint(x: 0.95, y: 0.08), startRadius: 0,
-                                       endRadius: g.size.width * 0.75)
-                    }
-                }
-                .frame(height: 352)
-            }
-            .ignoresSafeArea()
-        )
-        .overlay(alignment: .bottom) {
-            if let notice {
-                // OpenTodo's undo toast.
-                HStack {
-                    Text(notice.text).font(.system(size: 14)).foregroundColor(ink).frame(maxWidth: .infinity, alignment: .leading)
-                    if notice.undo {
-                        Button(shown.words["undo"] ?? "") {
-                            send(["kind": "undo"])
-                            self.notice = nil
-                        }
-                        .font(.system(size: 14, weight: .semibold)).foregroundColor(link).padding(.horizontal, 12).frame(minHeight: 44)
-                    }
-                }
-                .padding(.leading, 14).padding(.trailing, 4).padding(.vertical, 2)
-                .background(RoundedRectangle(cornerRadius: 8).fill(card).shadow(color: .black.opacity(0.12), radius: 6, y: 2))
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(edge))
-                .padding(.horizontal, 16).padding(.bottom, 84)
-                .accessibilityElement(children: .contain)
-            }
-        }
-        .onChange(of: shown.notice) { next in
-            guard let next, next.n != notice?.n else { return }
-            notice = next
-            UIAccessibility.post(notification: .announcement, argument: next.text)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 7) { if notice?.n == next.n { notice = nil } }
-        }
+        .background(page.ignoresSafeArea())
     }
 
-    /// Family's faces, overlapping a little.
-    private func faces(page: Color, well: Color, ink: Color) -> some View {
-        FaceStack(faces: shown.faces, hues: hues, ring: page, well: well, ink: ink)
-    }
-
-    /// An aisle's name, with its picture in its hue when it is a ready-made one, and how many are in it.
-    private func header(_ name: String, _ count: Int, _ picture: ShoppingShown.Picture?, ink: Color, soft: Color, well: Color) -> some View {
-        HStack(spacing: 8) {
-            if let picture, let symbol = ShoppingShown.aisles[picture.key], let hue = hues[picture.hue] {
-                Image(systemName: symbol).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(uiColor: hue.ink))
-                    .frame(width: 24, height: 24).background(RoundedRectangle(cornerRadius: 8).fill(Color(uiColor: hue.ground)))
-                    .accessibilityHidden(true)
-            }
-            Text(name).font(.system(size: 14, weight: .semibold)).foregroundColor(ink).accessibilityAddTraits(.isHeader)
-            Text("\(count)").font(.system(size: 12, weight: .medium)).foregroundColor(soft).padding(.horizontal, 7)
-                .frame(minWidth: 20, minHeight: 20).background(Capsule().fill(well)).accessibilityHidden(true)
-        }
-        .frame(minHeight: 44)
-        .padding(.leading, 24).padding(.trailing, 20).padding(.top, 6)
-    }
-
-    private func group(_ items: [ShoppingShown.Item], ticked: Bool, ink: Color, soft: Color, card: Color, well: Color, edge: Color) -> some View {
-        VStack(spacing: 0) {
-            ForEach(Array(items.enumerated()), id: \.element.id) { n, item in
-                if n > 0 { edge.frame(height: 1).padding(.leading, 60) }
-                row(item, ticked: ticked, ink: ink, soft: soft, card: card, well: well)
-            }
-        }
-        .background(RoundedRectangle(cornerRadius: 16).fill(card))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .shadow(color: .black.opacity(0.06), radius: 10, y: 3)
-        .padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 8)
-    }
-
-    private func chip(_ label: String, on: Bool, ink: Color, soft: Color, well: Color, line: Color, action: @escaping () -> Void) -> some View {
+    private func chip(_ label: String, on: Bool, ink: Color, link: Color, card: Color, edge: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(label).font(.system(size: 14, weight: on ? .semibold : .medium)).foregroundColor(on ? ink : soft)
-                .padding(.horizontal, 12).frame(minHeight: 40)
-                .background(RoundedRectangle(cornerRadius: 6).fill(on ? well : Color.clear))
-                .overlay(RoundedRectangle(cornerRadius: 6).stroke(on ? Color.clear : line))
+            Text(label).font(.system(size: 16)).foregroundColor(on ? link : ink)
+                .padding(.horizontal, 18).frame(minHeight: 44)
+                .background(Capsule().fill(on ? colour("tint", "Tint") : card))
+                .overlay(Capsule().strokeBorder(on ? link : edge))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
-    private func row(_ item: ShoppingShown.Item, ticked: Bool, ink: Color, soft: Color, card: Color, well: Color) -> some View {
-        Button {
-            send(["kind": "tick", "id": item.id, "on": !ticked])
-        } label: {
-            HStack(spacing: 24) {
-                // OpenTodo's check: a 24 pt ring, filled with the mark when done.
-                ZStack {
-                    Circle().fill(ticked ? soft : Color.clear)
-                    Circle().strokeBorder(soft, lineWidth: 2)
-                    if ticked { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundColor(card) }
+    /// The tiles of a row, of the same height, and over them the names of the aisles that begin there.
+    private func row(_ some: [Tile], columns: Int, ink: Color, card: Color, well: Color) -> some View {
+        VStack(spacing: 6) {
+            if some.contains(where: { $0.aisle != nil }) {
+                HStack(alignment: .bottom, spacing: 8) {
+                    ForEach(0 ..< columns, id: \.self) { n in
+                        let name = n < some.count ? some[n].aisle : nil
+                        Text(name ?? "").font(.system(size: 14, weight: .semibold)).foregroundColor(ink)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
+                            .accessibilityAddTraits(.isHeader).accessibilityHidden(name == nil)
+                            // Each name is read before its own tiles.
+                            .accessibilitySortPriority(Double(2 * (columns - n) + 1))
+                    }
                 }
-                .frame(width: 24, height: 24)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(item.name).font(.system(size: 16)).foregroundColor(ticked ? soft : ink).strikethrough(ticked)
-                    if let detail = item.detail { Text(detail).font(.system(size: 13)).foregroundColor(soft) }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 10)
             }
-            .padding(.leading, 12).padding(.trailing, 16).padding(.vertical, 8)
-            .frame(minHeight: 56)
-            .contentShape(Rectangle())
+            HStack(spacing: 8) {
+                ForEach(0 ..< columns, id: \.self) { n in
+                    if n < some.count {
+                        tile(some[n], ink: ink, card: card, well: well).accessibilitySortPriority(Double(2 * (columns - n)))
+                    } else {
+                        Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                    }
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .buttonStyle(Press(color: well))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel([item.name, item.detail].compactMap { $0 }.joined(separator: ", "))
-        .accessibilityAddTraits(ticked ? [.isButton, .isSelected] : .isButton)
+        .padding(.horizontal, 16).padding(.bottom, 8)
+        .accessibilityElement(children: .contain)
     }
-}
 
-/// The `selected` fill while pressed, as OpenTodo's rows.
-private struct Press: ButtonStyle {
-    let color: Color
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.background(configuration.isPressed ? color : Color.clear)
+    /// The drawing of a thing, or its first letter when nobody drew it.
+    @ViewBuilder private func thing(_ item: ShoppingShown.Item, size: CGFloat, ink: Color, ground: Color) -> some View {
+        if let drawing = item.drawing {
+            DrawingView(names: [drawing]).frame(width: size, height: size)
+        } else {
+            Text(item.name.prefix(1).uppercased()).font(Kit.display(size * 0.42)).foregroundColor(ink)
+                .frame(width: size, height: size).background(Circle().fill(ground)).accessibilityHidden(true)
+        }
+    }
+
+    private func capital(_ name: String) -> String { name.prefix(1).uppercased() + name.dropFirst() }
+
+    private func tick(_ item: ShoppingShown.Item, _ on: Bool) {
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        send(["kind": "tick", "id": item.id, "on": on])
+    }
+
+    /// A thing to take, on the colour of its aisle: a tap puts it in the cart.
+    private func tile(_ t: Tile, ink: Color, card: Color, well: Color) -> some View {
+        Button { tick(t.item, true) } label: {
+            VStack(spacing: 6) {
+                thing(t.item, size: 54, ink: ink, ground: card)
+                VStack(spacing: 1) {
+                    Text(capital(t.item.name)).font(.system(size: 16, weight: .medium))
+                    if let detail = t.item.detail { Text(detail).font(.system(size: 14)) }
+                }
+                .foregroundColor(ink).multilineTextAlignment(.center).frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .padding(.horizontal, 8).padding(.top, 12).padding(.bottom, 10)
+            .frame(maxWidth: .infinity, minHeight: 124, maxHeight: .infinity)
+            .background(RoundedRectangle(cornerRadius: 24).fill(hues[t.hue].map { Color(uiColor: $0.ground) } ?? well))
+        }
+        .buttonStyle(Press())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([t.item.name, t.item.detail].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityAddTraits(.isButton)
+    }
+
+    /// What is in the cart stays in sight while the list scrolls; a tap puts a thing back.
+    private func cart(ink: Color, card: Color, well: Color, brand: Color) -> some View {
+        let more = shown.ticked.count > Self.few
+        let open = wide && more
+        return VStack(spacing: 8) {
+            HStack(spacing: 4) {
+                Button { if more { wide.toggle() } } label: {
+                    HStack(spacing: 8) {
+                        Text("\(shown.ticked.count)").font(Kit.display(28))
+                        Text(shown.words["ticked"] ?? "").font(.system(size: 14)).multilineTextAlignment(.leading).lineLimit(2)
+                        Spacer(minLength: 0)
+                    }
+                    .foregroundColor(Kit.on(colours["brand"])).padding(.horizontal, 8).frame(minHeight: 48).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(shown.ticked.count) \(shown.words["ticked"] ?? "")")
+                .accessibilityAddTraits(more ? .isButton : .isStaticText)
+                if !open { ForEach(shown.ticked.suffix(Self.few)) { item in back(item, named: false, ink: ink, card: card, well: well).frame(width: 48) } }
+            }
+            if open {
+                ScrollView {
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                        ForEach(shown.ticked) { item in back(item, named: true, ink: ink, card: card, well: well) }
+                    }
+                }
+                .frame(height: min(224, CGFloat((shown.ticked.count + 1) / 2) * 56 - 8))
+            }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 8)
+        .background(RoundedRectangle(cornerRadius: 24).fill(brand))
+        .padding(.horizontal, 16).padding(.top, 8)
+    }
+
+    private func back(_ item: ShoppingShown.Item, named: Bool, ink: Color, card: Color, well: Color) -> some View {
+        Button { tick(item, false) } label: {
+            HStack(spacing: 8) {
+                thing(item, size: 36, ink: ink, ground: well)
+                if named {
+                    Text(capital(item.name)).font(.system(size: 15)).foregroundColor(ink).lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+            }
+            .padding(.leading, 6).padding(.trailing, named ? 10 : 6)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(RoundedRectangle(cornerRadius: 16).fill(card))
+        }
+        .buttonStyle(Press())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(item.name)
+        .accessibilityAddTraits([.isButton, .isSelected])
     }
 }

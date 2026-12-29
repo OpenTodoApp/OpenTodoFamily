@@ -156,18 +156,22 @@ final class PlacesTests: XCTestCase {
 }
 
 final class ShoppingTests: XCTestCase {
-    func testTheHomeItsFacesAndTheAislePictures() {
-        let shown = ShoppingShown.parse(##"{"title":"Spesa","home":"Casa Rossi","faces":[{"name":"Ari","letter":"A","hue":"orange"},{"name":"x","letter":""}],"sections":[{"name":"Frutta","aisle":"produce","items":[]},{"name":"Mio","aisle":"../x","items":[]}]}"##)!
+    func testTheHomeItsFacesAndTheColourOfEachAisle() {
+        let shown = ShoppingShown.parse(##"{"title":"Spesa","home":"Casa Rossi","faces":[{"name":"Ari","letter":"A","hue":"orange"},{"name":"x","letter":""}],"sections":[{"name":"Frutta","aisle":"produce","items":[]},{"name":"Mio","aisle":"../x","items":[]},{"name":"Feste","hue":"pink","items":[]},{"name":"Brutto","hue":"<b>","items":[]}]}"##)!
         XCTAssertEqual(shown.home, "Casa Rossi")
         XCTAssertEqual(shown.faces, [ShoppingShown.Face(name: "Ari", letter: "A", hue: "orange")])
-        XCTAssertEqual(shown.sections[0].picture, ShoppingShown.Picture(key: "produce", hue: "green"))
-        XCTAssertNil(shown.sections[1].picture)
+        // An older server does not say the colour: a ready-made aisle has its own.
+        XCTAssertEqual(shown.sections.map(\.hue), ["green", "slate", "pink", "slate"])
+        XCTAssertNil(shown.me)
+        XCTAssertNil(shown.evening)
     }
 
-    func testEachAisleHasASymbol() {
-        for (key, symbol) in ShoppingShown.aisles {
-            XCTAssertNotNil(UIImage(systemName: symbol), key)
-        }
+    func testThingsAreDrawnUnderTheSky() {
+        let shown = ShoppingShown.parse(##"{"title":"Spesa","me":{"name":"Ari","letter":"A","hue":"orange"},"scene":{"evening":true},"sections":[{"hue":"blue","items":[{"id":"a","name":"latte","drawing":"food-milk"},{"id":"b","name":"x","drawing":"../x"}]}],"ticked":[{"id":"c","name":"mele","drawing":"food-apple"}]}"##)!
+        XCTAssertEqual(shown.me?.name, "Ari")
+        XCTAssertEqual(shown.evening, true)
+        XCTAssertEqual(shown.sections[0].items.map(\.drawing), ["food-milk", nil])
+        XCTAssertEqual(shown.ticked[0].drawing, "food-apple")
     }
 
     func testThePageSaysWhatToShowInItsWords() {
@@ -197,10 +201,11 @@ final class ShoppingTests: XCTestCase {
 
 final class TodayTests: XCTestCase {
     func testThePageSaysTheDayInItsWords() {
-        let shown = TodayShown.parse(##"{"title":"Oggi","lead":"giovedì","home":"Casa Rossi","faces":[{"name":"Ari","letter":"A","hue":"orange"}],"day":[{"above":["Cena",null,"Sam"],"text":"Pasta al forno"},{"above":["x"],"text":" "}],"groups":[{"name":"Tue","take":false,"rows":[{"id":"c1","name":"Lavastoviglie","below":"Cucina","picture":{"key":"utensils-crossed","hue":"orange"},"tick":true}]},{"name":"Chi può?","take":true,"rows":[{"id":"c2","name":"Vetro","picture":{"key":"../x","hue":"teal"},"face":{"name":"Sam","letter":"S","hue":"blue"},"tick":true}]},{"name":"Vuoto","rows":[]}],"done":[{"name":"Letto","face":{"name":"Lia","letter":"L","hue":"pink"}}],"words":{"take":"Prendo io"}}"##)!
+        let shown = TodayShown.parse(##"{"title":"Oggi","lead":"giovedì","home":"Casa Rossi","faces":[{"name":"Ari","letter":"A","hue":"orange"}],"day":[{"above":["Cena",null,"Sam"],"text":"Pasta al forno","face":{"name":"Sam","letter":"S","hue":"blue"}},{"above":["x"],"text":" "}],"groups":[{"name":"Tue","take":false,"rows":[{"id":"c1","name":"Lavastoviglie","below":"Cucina","picture":{"key":"utensils-crossed","hue":"orange"},"tick":true}]},{"name":"Chi può?","take":true,"rows":[{"id":"c2","name":"Vetro","picture":{"key":"../x","hue":"teal"},"face":{"name":"Sam","letter":"S","hue":"blue"},"tick":true}]},{"name":"Vuoto","rows":[]}],"done":[{"name":"Letto","face":{"name":"Lia","letter":"L","hue":"pink"}}],"words":{"take":"Prendo io"}}"##)!
         XCTAssertEqual(shown.home, "Casa Rossi")
         XCTAssertEqual(shown.day.map(\.text), ["Pasta al forno"])
         XCTAssertEqual(shown.day.map(\.above), ["Cena · Sam"])
+        XCTAssertEqual(shown.day.map(\.face?.name), ["Sam"])
         XCTAssertEqual(shown.groups.map(\.name), ["Tue", "Chi può?"])
         XCTAssertEqual(shown.groups[0].rows[0].picture, ShoppingShown.Picture(key: "utensils-crossed", hue: "orange"))
         XCTAssertNil(shown.groups[1].rows[0].picture)
@@ -230,11 +235,13 @@ final class TodayTests: XCTestCase {
     }
 
     func testTheHouseMyTilesAndTheFacesDrawn() {
-        let shown = TodayShown.parse(##"{"title":"Mercoledì","lead":"23 dicembre","home":"Casa","faces":[],"me":{"name":"Ari","letter":"A","hue":"orange","drawing":"cat","mood":"happy"},"scene":{"lit":12,"evening":true},"calm":"La tua parte è fatta","groups":[{"name":"Ari, 2 cose","take":false,"mine":true,"rows":[{"id":"c1","name":"Pacco","picture":{"key":"package","hue":"orange"},"tick":true}]},{"name":"Altri","take":false,"rows":[{"id":"c2","name":"Letto","picture":{"key":"note","hue":"blue"},"face":{"name":"Bo","letter":"B","hue":"teal","drawing":"../x","mood":"sad"},"tick":true}]}],"done":[],"words":{}}"##)!
+        let shown = TodayShown.parse(##"{"title":"Mercoledì","lead":"23 dicembre","home":"Casa","faces":[],"me":{"name":"Ari","letter":"A","hue":"orange","drawing":"cat","mood":"happy"},"scene":{"lit":12,"evening":true},"calm":"La tua parte è fatta","groups":[{"name":"Ari, 2 cose","take":false,"mine":true,"rows":[{"id":"c1","name":"Pacco","picture":{"key":"package","hue":"orange"},"tick":true}]},{"name":"Altri","take":false,"people":true,"rows":[{"id":"c2","name":"Letto","picture":{"key":"note","hue":"blue"},"face":{"name":"Bo","letter":"B","hue":"teal","drawing":"../x","mood":"sad"},"tick":true}]}],"done":[],"words":{}}"##)!
         XCTAssertEqual(shown.me, ShoppingShown.Face(name: "Ari", letter: "A", hue: "orange", drawing: "cat", mood: "happy"))
         XCTAssertEqual(shown.scene, TodayShown.Scene(lit: 8, evening: true))
         XCTAssertEqual(shown.calm, "La tua parte è fatta")
         XCTAssertEqual(shown.groups.map(\.mine), [true, false])
+        XCTAssertEqual(shown.groups.map(\.people), [false, true])
+        XCTAssertEqual(TodayScreen.byPerson(shown.groups[1].rows).map(\.name), ["Bo"])
         XCTAssertEqual(shown.groups[1].rows[0].face, ShoppingShown.Face(name: "Bo", letter: "B", hue: "teal"))
         XCTAssertEqual(shown.groups[1].rows[0].picture?.key, "note")
     }
