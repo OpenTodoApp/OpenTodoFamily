@@ -74,9 +74,9 @@ func (r *Repeat) falls(day string) bool {
 	return days == nil || err == nil && slices.Contains(days, d.Weekday())
 }
 
-// outOf is the first day of a chore on or after `from` that is in no holiday; day is one of its days. Holidays end, so
-// there is one: the limit is for what someone wrote by hand.
-func (r *Repeat) outOf(all []Away, day, from string) string {
+// outOf is the first day of a chore on or after `from` that is not closed, as in the holidays; day is one of its days.
+// Holidays end, and so does every other part of the year, so there is one: the limit is for what someone wrote by hand.
+func (r *Repeat) outOf(closed func(string) bool, day, from string) string {
 	step := 1
 	if r.Rule == "" && r.From == "fixed" {
 		step = r.Days
@@ -84,34 +84,12 @@ func (r *Repeat) outOf(all []Away, day, from string) string {
 		day = max(day, from)
 	}
 	for range 10_000 {
-		if day >= from && !inHolidays(all, day) && r.falls(day) {
+		if day >= from && !closed(day) && r.falls(day) {
 			return day
 		}
 		day = addDays(day, step)
 	}
 	return day
-}
-
-// outOfHolidays moves an open chore whose day falls in the holidays to the first one after them, and one that goes by the
-// days of the school to its next. moved says that
-// OpenTodo does not have it so yet.
-func (s *source) outOfHolidays(t opentodo.Task, l Lists, today string) (_ opentodo.Task, moved bool) {
-	if days := daysIn(t, l); t.Due != nil && s.schoolDays.has(days) {
-		day := s.schoolDays.onItsDay(s.holidays, days, t.Due.Date, today)
-		if day == t.Due.Date {
-			return t, false
-		}
-		due := *t.Due
-		due.Date, t.Due = day, &due
-		return t, true
-	}
-	if t.Due == nil || !notInHolidays(t, l) || !inHolidays(s.holidays, max(t.Due.Date, today)) {
-		return t, false
-	}
-	due := *t.Due
-	due.Date = repeat(t.Recurrence).outOf(s.holidays, due.Date, max(due.Date, today))
-	t.Due = &due
-	return t, true
 }
 
 // SetHolidays writes when school is closed. Chores that waited for the end of holidays which are gone or shorter now come
@@ -171,7 +149,9 @@ func (m *Home) SetHolidays(ctx context.Context, by Actor, all []Away) (Undo, err
 }
 
 // backFrom is the earlier day a chore has once holidays change, when it was those that it waited for; or empty.
-func (c *Chore) backFrom(was, now []Away, at time.Time) string {
+func (c *Chore) backFrom(wasHolidays, nowHolidays []Away, at time.Time) string {
+	was := func(day string) bool { return inHolidays(wasHolidays, day) || !c.Season.has(day) }
+	now := func(day string) bool { return inHolidays(nowHolidays, day) || !c.Season.has(day) }
 	r := c.Repeat
 	if !c.NotInHolidays || c.Day == "" || r == nil || r.weekdays() == nil && (r.Rule != "" || r.From != "fixed") {
 		return "" // one that goes by the last time has no other day to go back to

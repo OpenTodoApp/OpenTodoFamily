@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { samples } from '../demo/samples'
 import { addChore, changeChore, tick } from './chores'
 import { onWeekdays, setHolidays, setSchoolDays } from './holidays'
-import { nextOf, numberOf, onItsDay } from './schooldays'
+import { nextOf, numberOf } from './schooldays'
 import type { Household } from './types'
 
 // The same days as in the server's schooldays_test.go. Thursday 4 February 2027 is Day 4 of 5; Friday is a day off, twice.
@@ -23,8 +23,6 @@ describe('the days of a school that counts them', () => {
   it('come again after weekends and days off', () => {
     expect(nextOf(count, off, [5], '2027-02-05')).toBe('2027-02-08')
     expect(nextOf(count, off, [5], '2027-02-09')).toBe('2027-02-22')
-    expect(onItsDay(count, off, [3], '2027-02-03', '2027-02-04')).toBe('2027-02-03')
-    expect(onItsDay(count, off, [4], '2027-02-12', '2027-02-15')).toBe('2027-02-26')
   })
 })
 

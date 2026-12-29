@@ -88,6 +88,8 @@ type arrangement struct {
 	written store.StandIn
 	keep    bool
 	change  map[string]any
+	// missed says that the day before is over, and its steps with it.
+	missed bool
 	// settled says that nothing has to be written anywhere.
 	settled bool
 }
@@ -161,6 +163,13 @@ func (s *source) lastDone(id, from string) *opentodo.Task {
 	return last
 }
 
+// wasDone says whether a day of a repeating chore has its record.
+func (s *source) wasDone(id, day string) bool {
+	return slices.ContainsFunc(s.chores, func(t opentodo.Task) bool {
+		return t.SeriesID == id && t.OccurrenceDate == day && t.CompletedAt != nil && t.DeletedAt == nil
+	})
+}
+
 // settle writes down who has a chore. The caller holds the chore's lock.
 func (m *Home) settle(ctx context.Context, by Actor, id string) error {
 	v, err := m.view(ctx, by)
@@ -186,6 +195,9 @@ func (m *Home) settle(ctx context.Context, by Actor, id string) error {
 	if a.change != nil {
 		if _, err := by.Caller.PatchTask(ctx, id, a.change); err != nil {
 			return gone(err)
+		}
+		if a.missed {
+			m.stepsAgain(ctx, by, v, c)
 		}
 	}
 	switch {
@@ -295,7 +307,8 @@ func (m *Home) fieldOf(ctx context.Context, by Actor, v *view, id *string, proje
 	lists.Stars, lists.Stay = cmp.Or(v.lists.Stars, lists.Stars), cmp.Or(v.lists.Stay, lists.Stay)
 	lists.Home = cmp.Or(v.lists.Home, lists.Home)
 	lists.Confirm, lists.Holidays = cmp.Or(v.lists.Confirm, lists.Confirm), cmp.Or(v.lists.Holidays, lists.Holidays)
-	lists.SchoolDay = cmp.Or(v.lists.SchoolDay, lists.SchoolDay)
+	lists.SchoolDay, lists.Missed = cmp.Or(v.lists.SchoolDay, lists.SchoolDay), cmp.Or(v.lists.Missed, lists.Missed)
+	lists.Season, lists.Daypart = cmp.Or(v.lists.Season, lists.Season), cmp.Or(v.lists.Daypart, lists.Daypart)
 	lists.Price, lists.Claims = cmp.Or(v.lists.Price, lists.Price), cmp.Or(v.lists.Claims, lists.Claims)
 	return m.Store.SetLists(ctx, lists)
 }

@@ -87,7 +87,7 @@ func (s *source) stars(h *Household, l Lists, now time.Time) *Stars {
 			continue
 		}
 		n := worth(t, l)
-		if text(t, l.Confirm) != "" {
+		if waits(t, l) {
 			st.Waiting = append(st.Waiting, Waiting{t.ID, cmp.Or(t.SeriesID, t.ID), t.Title, cmp.Or(t.OccurrenceDate, dayOf(&t)), *by, int64(*t.CompletedAt), n})
 			continue
 		}

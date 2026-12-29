@@ -1,5 +1,6 @@
 import { addDays } from './days'
-import type { Away, Day, SchoolDays } from './types'
+import { inSeason } from './season'
+import type { Away, Day, SchoolDays, Season } from './types'
 
 // A school that counts Day 1 to Day 5 instead of going by the week (OpenSpec change school-day-rotation). The server has
 // the same rules, in internal/household/schooldays.go.
@@ -32,21 +33,16 @@ export const isSchoolDay = (holidays: Away[], day: Day) => dayNumber(day) % 7 < 
 export const numberOf = ({ count, from, day }: SchoolDays, holidays: Away[], on: Day) =>
   ((((day - 1 + schoolBefore(holidays, on) - schoolBefore(holidays, from)) % count) + count) % count) + 1
 
-const isOne = (s: SchoolDays, holidays: Away[], days: number[], day: Day) =>
+export const isOne = (s: SchoolDays, holidays: Away[], days: number[], day: Day) =>
   isSchoolDay(holidays, day) && days.includes(numberOf(s, holidays, day))
 
 /** The first school day from one on with one of these numbers. */
-export function nextOf(s: SchoolDays, holidays: Away[], days: number[], from: Day): Day {
-  for (let i = 0; i < 10_000 && !isOne(s, holidays, days, from); i++) from = addDays(from, 1)
+export function nextOf(s: SchoolDays, holidays: Away[], days: number[], from: Day, season?: Season): Day {
+  for (let i = 0; i < 10_000 && !(inSeason(season, from) && isOne(s, holidays, days, from)); i++)
+    from = addDays(from, 1)
   return from
 }
 
 /** The count, when a chore goes by it: it may be shorter than when the chore's numbers were chosen. */
 export const countFor = (s: SchoolDays | undefined, days?: number[]) =>
   s && days?.some((n) => n <= s.count) ? s : undefined
-
-/** The day of a chore that goes by them: its own when that is one of them, also when it is overdue, and else the next. */
-export function onItsDay(s: SchoolDays, holidays: Away[], days: number[], day: Day, today: Day): Day {
-  const on = day > today ? day : today
-  return isOne(s, holidays, days, day) && !inHolidays(holidays, on) ? day : nextOf(s, holidays, days, on)
-}

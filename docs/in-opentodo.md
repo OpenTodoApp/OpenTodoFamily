@@ -78,6 +78,13 @@ One that goes by a school's numbered days has them in its field **School day**, 
 server moves it to the next of its days, also after someone ticks it in OpenTodo. How many days the school counts, and which
 one today is, are settings of Family.
 
+## A missed day, a season, a time of day
+
+A chore whose missed days are over says `is over` in its field **Missed**; shortly after midnight the server moves it to the first of its
+days from then on. One for part of the year has the numbers of its months in **Months**, such as `4-10` for April to October, and the server
+moves it to its first day in them. **Time of day** is `morning`, `afternoon` or `evening`. One whose stars never wait for a yes
+has `no` in **To confirm**. The fields are made when they are first needed.
+
 ## Turns and being away
 
 When everyone who takes turns has an account, OpenTodo hands the chore over by itself. As soon as one person has none, the

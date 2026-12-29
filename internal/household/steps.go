@@ -149,6 +149,14 @@ func (m *Home) TickStep(ctx context.Context, by Actor, choreID, day, title strin
 	if c == nil || c.Day != "" && c.Day != day {
 		return tooLate, nil // the day is done, and its steps are open again for the next
 	}
+	if c.arranged.missed { // yesterday's steps are not opened yet
+		if err := m.settle(ctx, by, choreID); err != nil {
+			return nil, err
+		}
+		if v, err = m.view(ctx, by); err != nil {
+			return nil, err
+		}
+	}
 	all := v.src.stepsOf(choreID)
 	i := slices.IndexFunc(all, func(t opentodo.Task) bool { return same(t.Title, title) })
 	if i < 0 {

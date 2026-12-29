@@ -55,6 +55,9 @@ type Lists struct {
 	Confirm                  string // field of Chores, made when someone's stars first wait for a yes
 	Holidays                 string // field of Chores, made when a chore is first left out of the holidays
 	SchoolDay                string // field of Chores, made when a chore first goes by the days of the school
+	Missed                   string // field of Chores, made when a missed day is first over
+	Season                   string // field of Chores, made when one is first for a part of the year
+	Daypart                  string // field of Chores, made when one is first for a part of the day
 	Rewards                  string // the section of People with the rewards, made with the first one
 	Price, Claims            string // fields of People, for rewards: how many stars, and who asked for it
 	Aisled                   bool   // the first aisles were made; from then on they are the home's own
@@ -175,6 +178,14 @@ type Chore struct {
 	NotInHolidays bool `json:"notInHolidays,omitempty"`
 	// SchoolDays are the numbers of the days of the school it goes by.
 	SchoolDays []int `json:"schoolDays,omitempty"`
+	// MissedOver says that a day nobody did is over at midnight, instead of waiting.
+	MissedOver bool `json:"missedOver,omitempty"`
+	// Season is the part of the year it is for; nil for all of it.
+	Season *Season `json:"season,omitempty"`
+	// Daypart is "morning", "afternoon" or "evening"; empty for any time.
+	Daypart string `json:"daypart,omitempty"`
+	// NoYes says that its stars never wait for someone's yes.
+	NoYes bool `json:"noYes,omitempty"`
 	// Turns are the people who do it one after the other. HolderID is then whose turn it is.
 	Turns []string `json:"turns,omitempty"`
 	// DoneAt is when it was last done, in milliseconds, or 0.
@@ -580,9 +591,9 @@ func (s *source) addChores(h *Household, l Lists, now time.Time) {
 		if t.DeletedAt != nil || t.ParentID != "" || t.SectionID == l.Holders {
 			continue
 		}
-		moved := false
+		var moved, missed bool
 		if t.CompletedAt == nil {
-			t, moved = s.outOfHolidays(t, l, now.Format(time.DateOnly))
+			t, moved, missed = s.onItsDay(t, l, now.Format(time.DateOnly))
 		}
 		day := dayOf(&t)
 		who := text(t, l.Who)
@@ -600,6 +611,12 @@ func (s *source) addChores(h *Household, l Lists, now time.Time) {
 			c.Picture = drawingIn(text(t, l.Picture))
 		}
 		c.Stars, c.NotInHolidays, c.SchoolDays = starsIn(t, l.Stars), notInHolidays(t, l), daysIn(t, l)
+		c.MissedOver, c.Season, c.Daypart, c.NoYes = missedOver(t, l), seasonIn(t, l), daypartIn(t, l), needsNoYes(t, l)
+		if missed {
+			for i := range c.Steps { // the new day begins with the first one
+				c.Steps[i].Done = false
+			}
+		}
 		if slices.ContainsFunc(h.Areas, func(a Area) bool { return a.ID == t.SectionID }) {
 			c.AreaID = t.SectionID
 		}
@@ -608,7 +625,7 @@ func (s *source) addChores(h *Household, l Lists, now time.Time) {
 			if a.change == nil {
 				a.change = map[string]any{}
 			}
-			a.change["due"], a.settled = t.Due, false
+			a.change["due"], a.settled, a.missed = t.Due, false, missed
 		}
 		c.arranged, c.HolderID, c.Turns = a, a.usual, a.turns
 		if !is(a.now, a.usual) {

@@ -117,6 +117,7 @@ export const de: Messages = {
   area: 'Bereich',
   none: 'Keiner',
   repeats: 'Wieder',
+  dayparts: { morning: 'Morgens', afternoon: 'Nachmittags', evening: 'Abends' },
   inTurns: 'Abwechselnd',
   lately: 'Zuletzt',
   whoseTurn: 'Wer ist dran?',

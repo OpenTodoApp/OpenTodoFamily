@@ -185,7 +185,7 @@ func (m *Home) NotYet(ctx context.Context, by Actor, id string) (Undo, error) {
 		return gone(err)
 	}
 	c := v.chore(w.ChoreID)
-	if c == nil || slices.ContainsFunc(v.src.chores, func(t opentodo.Task) bool {
+	if c == nil || c.MissedOver && w.Day < m.today() || slices.ContainsFunc(v.src.chores, func(t opentodo.Task) bool {
 		return t.SeriesID == w.ChoreID && t.CompletedAt != nil && t.DeletedAt == nil && t.OccurrenceDate > w.Day
 	}) {
 		return again, nil

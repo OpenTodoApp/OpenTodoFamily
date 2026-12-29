@@ -118,6 +118,7 @@ export const en = {
   area: 'Area',
   none: 'None',
   repeats: 'Again',
+  dayparts: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' },
   inTurns: 'In turns',
   lately: 'Lately',
   whoseTurn: 'Whose turn?',
