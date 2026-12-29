@@ -10,6 +10,8 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.View
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -28,7 +30,16 @@ import org.json.JSONObject
  * list semantics here.
  */
 class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObject) -> Unit) {
-    data class Item(val id: String, val name: String, val detail: String?, val drawing: String? = null)
+    /** `face`: who gets it, and `whose` the same in words; `claim`: what holding it does, nothing without (OpenSpec change i-get-it). */
+    data class Item(
+        val id: String,
+        val name: String,
+        val detail: String?,
+        val drawing: String? = null,
+        val face: Kit.Face? = null,
+        val whose: String? = null,
+        val claim: String? = null,
+    )
     /** `hue`: the name of the colour of its tiles. */
     data class Section(val name: String?, val items: List<Item>, val hue: String = "slate")
     data class Shown(
@@ -216,18 +227,30 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(card) }
         }
 
-    /** A thing to take, on the colour of its aisle: a tap puts it in the cart. */
-    private fun tile(item: Item, ground: Int, ink: Int, card: Int) = LinearLayout(context).apply {
+    /** A thing to take, on the colour of its aisle: a tap puts it in the cart, holding it says who gets it. */
+    private fun tile(item: Item, ground: Int, ink: Int, card: Int) = FrameLayout(context).apply {
+        minimumHeight = dp(124)
+        background = RippleDrawable(ColorStateList.valueOf(0x22000000), rounded(ground, 24, null), null)
+        isClickable = true
+        isFocusable = true
+        contentDescription = listOfNotNull(item.name, item.detail, item.whose).joinToString(", ")
+        accessibilityDelegate = Check(false, item.claim)
+        setOnClickListener { tick(it, item, true) }
+        if (item.claim != null) setOnLongClickListener {
+            send(JSONObject().put("kind", "claim").put("id", item.id))
+            true
+        }
+        addView(inside(item, ink, card), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        item.face?.let {
+            addView(Kit.face(context, it, hues, card), FrameLayout.LayoutParams(dp(36), dp(36), Gravity.TOP or Gravity.END).apply { setMargins(0, dp(3), dp(3), 0) })
+        }
+    }
+
+    private fun inside(item: Item, ink: Int, card: Int) = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
         minimumHeight = dp(124)
         setPadding(dp(8), dp(12), dp(8), dp(10))
-        background = RippleDrawable(ColorStateList.valueOf(0x22000000), rounded(ground, 24, null), null)
-        isClickable = true
-        isFocusable = true
-        contentDescription = listOfNotNull(item.name, item.detail).joinToString(", ")
-        accessibilityDelegate = Check(false)
-        setOnClickListener { tick(it, item, true) }
         addView(thing(item, ink, card), LinearLayout.LayoutParams(dp(54), dp(54)))
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -308,13 +331,14 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
 
     private fun capital(name: String) = name.replaceFirstChar { it.titlecase() }
 
-    /** Read as a checkbox, ticked or not. */
-    private class Check(val ticked: Boolean) : View.AccessibilityDelegate() {
-        override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
+    /** Read as a checkbox, ticked or not, and what holding it does. */
+    private class Check(val ticked: Boolean, val hold: String? = null) : View.AccessibilityDelegate() {
+        override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
             super.onInitializeAccessibilityNodeInfo(host, info)
             info.className = "android.widget.CheckBox"
             info.isCheckable = true
             info.isChecked = ticked
+            if (hold != null) info.addAction(AccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, hold))
         }
     }
 
@@ -361,7 +385,15 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
                 val one = a!!.getJSONObject(i)
                 val id = one.optString("id").take(200)
                 val name = one.optString("name").take(200)
-                if (id.isEmpty() || name.isBlank()) null else Item(id, name, one.optString("detail").take(60).ifBlank { null }, one.optString("drawing").takeIf { DRAWING.matches(it) })
+                if (id.isEmpty() || name.isBlank()) null else Item(
+                    id,
+                    name,
+                    one.optString("detail").take(60).ifBlank { null },
+                    one.optString("drawing").takeIf { DRAWING.matches(it) },
+                    Kit.faceOf(one.optJSONObject("face")),
+                    one.optString("whose").take(120).ifBlank { null },
+                    one.optString("claim").take(60).ifBlank { null },
+                )
             }
             val sections = o.optJSONArray("sections")
             val lists = o.optJSONArray("lists")

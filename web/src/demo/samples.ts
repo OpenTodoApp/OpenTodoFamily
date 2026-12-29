@@ -396,7 +396,7 @@ const generations: Build = (today, lang) => {
     ],
     shopping: items([
       [s('mele', 'apples'), 'produce', '1 kg'],
-      [s('carote', 'carrots'), 'produce'],
+      [s('carote', 'carrots'), 'produce', undefined, 'toni'],
       [s('banane', 'bananas'), 'produce', '6'],
       [s('pane', 'bread'), 'bakery', '2'],
       [s('latte', 'milk'), 'dairy', '3'],
@@ -405,7 +405,7 @@ const generations: Build = (today, lang) => {
       [s('ceci', 'chickpeas'), 'pantry'],
       [s('pasta', 'pasta'), 'pantry', '2'],
       [s('crocchette per il gatto', 'cat food'), ''],
-      [s('detersivo', 'detergent'), 'household', undefined, 'toni'],
+      [s('detersivo', 'detergent'), 'household'],
     ]),
     mealtimes: mealtimes({
       breakfast: s('Colazione', 'Breakfast'),

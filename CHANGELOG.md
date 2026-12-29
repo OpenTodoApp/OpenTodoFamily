@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **I’ll get it.** Say who gets a thing on Shopping or on a list you share: hold it, or press **Change**, and tap a face.
+  Everyone sees it there, it is still to get, and a tap puts it in the cart as before. In the Android and iPhone apps holding
+  a thing makes it yours at once. Added again the next time, it is nobody's.
 - **Several dishes for a meal.** In a meal, **Another dish** puts one beside what is there, such as pesto with the spaghetti.
   Each opens its own recipe, and **Put on the shopping list** has the ingredients of all.
 - **The Android and iPhone apps have the new look too.** Today and Shopping, which the apps draw themselves, now have the

@@ -58,3 +58,35 @@ test('nobody asks who on a list that I alone see', async ({ page }) => {
   await expect(page.getByRole('dialog')).toBeVisible()
   await expect(page.getByRole('group', { name: 'Who gets it?' })).toHaveCount(0)
 })
+
+test('the app on a phone shows whose it is, and holding a thing makes it mine', async ({ page }) => {
+  await page.addInitScript(() => {
+    const none = () => {}
+    const shell = {
+      bridge: 1,
+      platform: 'android',
+      app: '1',
+      capabilities: ['shopping'],
+      painted: none,
+      keepScreenOn: none,
+    }
+    Object.assign(window, {
+      familyShell: { ...shell, shopping: (json: string) => Object.assign(window, { shown: json && JSON.parse(json) }) },
+    })
+  })
+  await page.goto(at('lists'))
+  const item = (name: string) =>
+    page.evaluate((name) => {
+      const { shown } = window as unknown as { shown?: { sections: { items: { id: string; name: string }[] }[] } }
+      return shown?.sections.flatMap((s) => s.items).find((i) => i.name === name)
+    }, name)
+  await expect.poll(() => item('carrots')).toMatchObject({ face: { name: 'Toni' }, whose: 'Toni gets it' })
+  await expect.poll(() => item('milk')).toMatchObject({ claim: 'I’ll get it' })
+  const { id } = (await item('milk'))!
+  const intent = (detail: object) =>
+    page.evaluate((detail) => dispatchEvent(new CustomEvent('family-intent', { detail })), detail)
+  await intent({ kind: 'claim', id })
+  await expect.poll(() => item('milk')).toMatchObject({ whose: 'Ari gets it', claim: 'Not me after all' })
+  await intent({ kind: 'undo' })
+  await expect.poll(() => item('milk')).not.toHaveProperty('face')
+})

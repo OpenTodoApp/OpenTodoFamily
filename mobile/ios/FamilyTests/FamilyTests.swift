@@ -174,6 +174,15 @@ final class ShoppingTests: XCTestCase {
         XCTAssertEqual(shown.ticked[0].drawing, "food-apple")
     }
 
+    func testAThingIsSomebodys() {
+        let items = ShoppingShown.parse(##"{"title":"Spesa","sections":[{"items":[{"id":"a","name":"latte","face":{"name":"Ari","letter":"A","hue":"orange","drawing":"cat"},"whose":"ci pensa Ari","claim":"Non ci penso io"},{"id":"b","name":"pane","face":{"letter":""}}]}]}"##)!.sections[0].items
+        XCTAssertEqual(items[0].face, ShoppingShown.Face(name: "Ari", letter: "A", hue: "orange", drawing: "cat"))
+        XCTAssertEqual(items[0].whose, "ci pensa Ari")
+        XCTAssertEqual(items[0].claim, "Non ci penso io")
+        // An older page, or a helper's, says none of it.
+        XCTAssertEqual(items[1], ShoppingShown.Item(id: "b", name: "pane"))
+    }
+
     func testThePageSaysWhatToShowInItsWords() {
         let shown = ShoppingShown.parse(##"{"title":"Spesa","left":"3 cose","sections":[{"name":"Frigo","items":[{"id":"a","name":"latte","detail":"2"}]},{"items":[{"id":"b","name":"pane"}]}],"ticked":[{"id":"c","name":"uova"}],"lists":[{"id":"l1","name":"Farmacia"}],"notice":{"text":"latte: nel carrello","undo":true,"n":4},"words":{"undo":"Annulla"}}"##)!
         XCTAssertEqual(shown.title, "Spesa")
