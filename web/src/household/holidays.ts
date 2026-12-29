@@ -26,6 +26,19 @@ export function onWeekdays(days: number[]): Repeat {
   return { days: 7, from: 'fixed', rule: `every ${said}` }
 }
 
+/** How many months a repeat of whole months has between its days: 3 for "every 3 months". */
+export const monthsOf = (repeat?: Repeat): number | undefined => {
+  const said = repeat?.rule?.toLowerCase().match(/^every (?:([1-9]\d*) )?months?$/)
+  return said ? Number(said[1] ?? 1) : undefined
+}
+
+/** A repeat of so many months, by the calendar, in OpenTodo's words. */
+export const everyMonths = (n: number): Repeat => ({
+  days: n * 30,
+  from: 'fixed',
+  rule: n === 1 ? 'every month' : `every ${n} months`,
+})
+
 const falls = (repeat: Repeat, day: Day) => weekdaysOf(repeat)?.includes(weekdayOf(day)) ?? true
 
 /** The first day of a repeat from a day on, that day included. */
@@ -38,7 +51,8 @@ export function firstOf(repeat: Repeat, day: Day): Day {
 export function dayAfter({ days, rule, from }: Repeat, day: Day): Day {
   const repeat = { days, rule, from }
   if (weekdaysOf(repeat)) return firstOf(repeat, addDays(day, 1))
-  return rule === 'every month' ? addMonth(day) : addDays(day, days)
+  const months = monthsOf(repeat)
+  return months ? addMonth(day, months) : addDays(day, days)
 }
 
 /** The first day of a chore from `from` on that is in no holiday; `day` is one of its days. */

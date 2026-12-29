@@ -22,7 +22,7 @@ func TestRepeat(t *testing.T) {
 	if repeat("") != nil || (*Repeat)(nil).rule() != "" {
 		t.Error("no rule is not a rule")
 	}
-	for _, rule := range []string{"every day", "every 3 days after completion", "every monday, thursday"} {
+	for _, rule := range []string{"every day", "every 3 days after completion", "every monday, thursday", "every 3 months"} {
 		if got := repeat(rule).rule(); got != rule {
 			t.Errorf("%s became %s", rule, got)
 		}

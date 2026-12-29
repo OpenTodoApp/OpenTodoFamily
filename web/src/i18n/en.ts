@@ -141,6 +141,9 @@ export const en = {
               : n % 30 === 0
                 ? `Every ${n / 30} months`
                 : `Every ${n} days`,
+  /** Then a number, and days, weeks or months. */
+  custom: 'Every…',
+  howMany: 'How many',
   asInOpenTodo: 'As set in OpenTodo',
   added: (c: string) => `${c}: added`,
 

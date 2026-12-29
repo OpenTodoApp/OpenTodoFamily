@@ -5,6 +5,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **A chore comes back as often as you like.** Under **Again**, **Every…** takes any number of days, weeks or months.
 - **Home is your house, room by room.** Under its roof each room has the colour of who looks after it, and its light is on
   when nothing is left to do. A tap opens the room, and the people of the home stand in front.
 - **Days are easier to read on a phone.** In Calendar an appointment has the colour of whose it is, with meals and chores

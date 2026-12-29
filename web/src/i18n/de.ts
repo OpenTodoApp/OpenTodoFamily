@@ -140,6 +140,8 @@ export const de: Messages = {
               : n % 30 === 0
                 ? `Alle ${n / 30} Monate`
                 : `Alle ${n} Tage`,
+  custom: 'Alle…',
+  howMany: 'Wie viele',
   asInOpenTodo: 'Wie in OpenTodo eingestellt',
   added: (c) => `${c}: hinzugefügt`,
 

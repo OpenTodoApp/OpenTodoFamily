@@ -2,7 +2,7 @@ import { ChevronDown, Minus, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { monthly, usualHolder, type ChoreInput } from '../household/chores'
 import { addDays } from '../household/days'
-import { firstOf, onWeekdays, weekdaysOf } from '../household/holidays'
+import { everyMonths, firstOf, monthsOf, onWeekdays, weekdaysOf } from '../household/holidays'
 import { countFor, nextOf } from '../household/schooldays'
 import { pictureOf, pictures } from '../household/pictures'
 import type { Chore, Repeat } from '../household/types'
@@ -32,17 +32,39 @@ type Often = keyof typeof repeats
 /** Those that go by the calendar or by the day the chore was done, as someone chooses. */
 const canCount = (often: string) => often === 'daily' || often === 'weekly'
 
-const often = (r?: Repeat): Often | 'days' | 'other' =>
+/** Every so many of these, for a rhythm that has no name here. */
+const units = ['day', 'week', 'month'] as const
+type Unit = (typeof units)[number]
+/** The longest interval OpenTodo takes; weeks go to it as days. */
+const most = 999
+
+/** "3 weeks" in two parts, in the words of the language. */
+const unitName = (lang: string, unit: Unit, n: number) =>
+  new Intl.NumberFormat(lang, { style: 'unit', unit, unitDisplay: 'long' })
+    .formatToParts(n)
+    .find((p) => p.type === 'unit')!.value
+
+/** The rhythm a chore has, as a number and a unit; three weeks for one that has none yet. */
+function rhythm(r?: Repeat): { count: number; unit: Unit } {
+  const months = monthsOf(r)
+  if (months) return { count: months, unit: 'month' }
+  if (!r || r.rule) return { count: 3, unit: 'week' }
+  return r.days % 7 ? { count: r.days, unit: 'day' } : { count: r.days / 7, unit: 'week' }
+}
+
+const often = (r?: Repeat): Often | 'days' | 'custom' | 'other' =>
   weekdaysOf(r)
     ? 'days'
     : r?.rule
       ? r.rule === monthly.rule
         ? 'monthly'
-        : 'other'
+        : monthsOf(r)
+          ? 'custom'
+          : 'other'
       : ((Object.keys(repeats) as Often[]).find((k) => {
           const p: Repeat | undefined = repeats[k]
           return p?.days === r?.days && (p?.from === r?.from || canCount(k))
-        }) ?? 'other')
+        }) ?? 'custom')
 
 /** The name of a day of the week, 0 for Sunday. */
 const weekday = (lang: string, d: number, style: 'long' | 'short') =>
@@ -71,7 +93,11 @@ export function ChoreForm({
     countFor(count, from?.schoolDays) ? ('school' as const) : often(from?.repeat),
   )
   /** Counts from the day it was done, not from the day it was due. */
-  const [fromDone, setFromDone] = useState(canCount(repeat) && from?.repeat?.from === 'elastic')
+  const [fromDone, setFromDone] = useState(
+    (canCount(repeat) || repeat === 'custom') && from?.repeat?.from === 'elastic',
+  )
+  const [custom, setCustom] = useState(() => rhythm(from?.repeat))
+  const byDone = canCount(repeat) || (repeat === 'custom' && custom.unit !== 'month')
   const [doneMeans, setDoneMeans] = useState(chore?.doneMeans ?? '')
   /** Chosen by someone; empty for the one guessed from the title. */
   const [picture, setPicture] = useState(chore?.picture ?? '')
@@ -96,22 +122,24 @@ export function ChoreForm({
       return !now.length && holderId && holderId !== id ? [holderId, id] : [...now, id]
     })
   const kept = from?.repeat
-  const every = kept && (kept.rule ? t.asInOpenTodo : t.everyDays(kept.days))
 
   const save = (e: React.FormEvent) => {
     e.preventDefault()
     if (!title.trim()) return
     const bySchool = repeat === 'school'
-    const again =
+    const chosen =
       repeat === 'other'
         ? kept
         : bySchool
           ? onWeekdays([1, 2, 3, 4, 5])
           : repeat === 'days'
             ? onWeekdays(weekdays)
-            : canCount(repeat) && fromDone
-              ? { ...repeats[repeat]!, from: 'elastic' as const }
-              : repeats[repeat]
+            : repeat !== 'custom'
+              ? repeats[repeat]
+              : custom.unit === 'month'
+                ? everyMonths(custom.count)
+                : { days: custom.count * (custom.unit === 'week' ? 7 : 1), from: 'fixed' as const }
+    const again = byDone && fromDone ? { ...chosen!, from: 'elastic' as const } : chosen
     const input = {
       title: title.trim(),
       day: bySchool
@@ -191,7 +219,7 @@ export function ChoreForm({
           <span className={`mb-2 block ${labelClass}`}>{t.repeats}</span>
           <select
             value={repeat}
-            onChange={(e) => setRepeat(e.target.value as Often | 'days' | 'school')}
+            onChange={(e) => setRepeat(e.target.value as Often | 'days' | 'custom' | 'school')}
             className="min-h-12 w-full rounded-xl border border-edge bg-card px-3"
           >
             {(Object.keys(repeats) as Often[]).map((value) => (
@@ -200,10 +228,12 @@ export function ChoreForm({
               </option>
             ))}
             <option value="days">{school.someDays}</option>
+            <option value="custom">{t.custom}</option>
             {count && <option value="school">{school.numbered}</option>}
-            {every && often(kept) === 'other' && <option value="other">{every}</option>}
+            {often(kept) === 'other' && <option value="other">{t.asInOpenTodo}</option>}
           </select>
         </label>
+        {repeat === 'custom' && <Rhythm value={custom} onChange={setCustom} />}
         {repeat === 'days' && (
           <div role="group" aria-label={school.whichDays} className="grid grid-cols-7 gap-1.5">
             {[1, 2, 3, 4, 5, 6, 0].map((d) => (
@@ -246,7 +276,7 @@ export function ChoreForm({
             ))}
           </div>
         )}
-        {canCount(repeat) && <CheckField label={t.fromDone} on={fromDone} set={setFromDone} />}
+        {byDone && <CheckField label={t.fromDone} on={fromDone} set={setFromDone} />}
         {repeat !== 'once' &&
           repeat !== 'school' &&
           (repeat === 'days' || notInHolidays || !!household.holidays?.length) && (
@@ -391,6 +421,39 @@ function StarsField({ value, onChange }: { value: number; onChange: (n: number) 
         {value}
       </output>
       <IconButton icon={Plus} label={t.more} disabled={value >= 10} onClick={() => onChange(value + 1)} />
+    </div>
+  )
+}
+
+/** Every so many days, weeks or months. */
+function Rhythm({ value, onChange }: { value: ReturnType<typeof rhythm>; onChange: (v: typeof value) => void }) {
+  const t = useMessages()
+  const box = 'min-h-12 rounded-xl border border-edge bg-card px-3'
+  return (
+    <div role="group" aria-label={t.custom} className="flex gap-2">
+      <input
+        type="number"
+        inputMode="numeric"
+        aria-label={t.howMany}
+        required
+        min={1}
+        max={value.unit === 'week' ? Math.floor(most / 7) : most}
+        value={value.count || ''}
+        onChange={(e) => onChange({ ...value, count: Number(e.target.value) })}
+        className={`w-24 ${box}`}
+      />
+      <select
+        aria-label={units.map((u) => unitName(t.lang, u, 2)).join(', ')}
+        value={value.unit}
+        onChange={(e) => onChange({ ...value, unit: e.target.value as Unit })}
+        className={`min-w-0 flex-1 ${box}`}
+      >
+        {units.map((u) => (
+          <option key={u} value={u}>
+            {unitName(t.lang, u, value.count || 2)}
+          </option>
+        ))}
+      </select>
     </div>
   )
 }
