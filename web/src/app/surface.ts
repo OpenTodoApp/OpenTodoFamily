@@ -8,18 +8,31 @@ export interface ShoppingSurface {
   /** The home's name, and the faces of who lives there (the app shows the first six): a letter on a hue of the page. */
   home: string
   faces: FaceSurface[]
-  /** `picture`: a ready-made aisle's key, such as "produce", which the app draws in its hue. */
+  /** Who is using the app, at the top beside the title. */
+  me?: FaceSurface
+  /** The sky behind the title; none when the home has a picture. */
+  scene?: { evening: boolean }
+  /** `aisle`: a ready-made aisle's key, such as "produce"; `hue`: the colour of its tiles. */
   sections: {
     name?: string
-    picture?: { key: string; hue: string }
-    items: { id: string; name: string; detail?: string }[]
+    aisle?: string
+    hue: string
+    items: ItemSurface[]
   }[]
-  ticked: { id: string; name: string }[]
+  ticked: ItemSurface[]
   /** The other lists, which open in the page. */
   lists: { id: string; name: string }[]
   /** The last thing done, which can be taken back; `n` tells one from the next. */
   notice?: { text: string; undo: boolean; n: number }
   words: { add: string; ticked: string; empty: string; undo: string; edit: string; shopping: string }
+}
+
+/** Something to buy. `drawing`: one of the drawings the apps carry; its first letter when nobody drew it. */
+export interface ItemSurface {
+  id: string
+  name: string
+  detail?: string
+  drawing?: string
 }
 
 /** A face as the app draws it: a letter on a hue of the page, or the person's drawing in their full colour. */
@@ -46,7 +59,7 @@ export interface TodaySurface {
   /** Instead of my tiles, once all mine are done and I did some of them. */
   calm?: string
   /** What else the day has (the next event, tonight's meal), with its small words above; tapped, the page's Today opens. */
-  day: { above: (string | undefined)[]; text: string }[]
+  day: { above: (string | undefined)[]; text: string; face?: FaceSurface }[]
   /** Groups without rows are not shown. */
   groups: {
     name: string
@@ -54,6 +67,8 @@ export interface TodaySurface {
     take: boolean
     /** Mine: large tiles in my full colour. */
     mine?: boolean
+    /** A card for each person, which opens their rows; the rows of a person follow each other. */
+    people?: boolean
     rows: {
       id: string
       name: string

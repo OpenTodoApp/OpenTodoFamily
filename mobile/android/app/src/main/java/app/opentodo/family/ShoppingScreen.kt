@@ -1,16 +1,16 @@
 package app.opentodo.family
 
-import android.graphics.Paint
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.os.Handler
-import android.os.Looper
+import android.graphics.drawable.RippleDrawable
 import android.text.InputType
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.inputmethod.EditorInfo
-import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
@@ -22,14 +22,15 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Shopping, drawn by the app on a phone (OpenSpec change native-shopping): big rows for one hand, the field at the thumb.
+ * Shopping, drawn by the app on a phone (OpenSpec changes native-shopping and native-house-of-rooms): a tile for each
+ * thing in the colour of its aisle, the cart and the field at the thumb.
  * The page is the engine: it sends what to show, in words, and this sends back what the person did, as an intent. No
  * list semantics here.
  */
 class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObject) -> Unit) {
-    data class Item(val id: String, val name: String, val detail: String?)
-    /** `picture`: a ready-made aisle's key and the name of its hue. */
-    data class Section(val name: String?, val items: List<Item>, val picture: Pair<String, String>? = null)
+    data class Item(val id: String, val name: String, val detail: String?, val drawing: String? = null)
+    /** `hue`: the name of the colour of its tiles. */
+    data class Section(val name: String?, val items: List<Item>, val hue: String = "slate")
     data class Shown(
         val title: String,
         val left: String,
@@ -40,33 +41,50 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
         val lists: List<Pair<String, String>>,
         val notice: Triple<String, Boolean, Int>?,
         val words: Map<String, String>,
+        val me: Kit.Face? = null,
+        /** Whether the sky is the evening's; none when the home has a picture of its own. */
+        val evening: Boolean? = null,
     )
 
     private val context = root.context
-    private val main = Handler(Looper.getMainLooper())
     private val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
     private val scroll = ScrollView(context).apply { isFillViewport = true }
     private val rows = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
     private val field = EditText(context)
-    private val snack = LinearLayout(context)
-    private val snackText = TextView(context)
-    private val snackUndo = Button(context, null, android.R.attr.borderlessButtonStyle)
+    private val cart = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    private val strip = Kit.Strip(context, scroll)
+    private val snack: Kit.Snack
     private var colours: Map<String, Int> = emptyMap()
     private var hues: Map<String, Kit.Hue> = emptyMap()
-    private var lastNotice = 0
     private var view: Shown? = null
+    /** All that is in the cart is shown, not only the last few. */
+    private var wide = false
 
-    val showing get() = root.visibility == android.view.View.VISIBLE
+    /** How much room the clock takes, over the sky. */
+    var top = 0
+        set(value) {
+            if (field == value) return
+            field = value
+            view?.let { draw(it) }
+        }
+
+    val showing get() = root.visibility == View.VISIBLE
 
     init {
         scroll.addView(rows)
-        column.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        val list = FrameLayout(context).apply {
+            addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            addView(strip, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 0))
+        }
+        snack = Kit.Snack(list) { send(JSONObject().put("kind", "undo")) }
+        column.addView(list, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        column.addView(cart, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(dp(16), dp(8), dp(16), 0) })
         field.apply {
             setSingleLine()
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             imeOptions = EditorInfo.IME_ACTION_SEND
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-            setPadding(dp(16), 0, dp(16), 0)
+            setPadding(dp(22), 0, dp(22), 0)
             setOnEditorActionListener { _, action, _ ->
                 if (action != EditorInfo.IME_ACTION_SEND && action != EditorInfo.IME_ACTION_DONE) return@setOnEditorActionListener false
                 val line = text.toString().trim()
@@ -80,25 +98,7 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
         val bottom = FrameLayout(context).apply { setPadding(dp(16), dp(10), dp(16), dp(10)) }
         bottom.addView(field, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(52)))
         column.addView(bottom)
-        snack.apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(4), dp(4), dp(4))
-            visibility = android.view.View.GONE
-            accessibilityLiveRegion = android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE
-            addView(snackText, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            addView(snackUndo, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(48)))
-        }
-        snackText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-        snackUndo.isAllCaps = false
-        snackUndo.setOnClickListener {
-            send(JSONObject().put("kind", "undo"))
-            snack.visibility = android.view.View.GONE
-        }
         root.addView(column, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-        root.addView(snack, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM).apply {
-            setMargins(dp(16), 0, dp(16), dp(84))
-        })
     }
 
     /** What the page sent: a view, or `''` for the page's own screen. */
@@ -107,19 +107,10 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
         this.hues = hues
         val next = if (json.isEmpty()) null else parse(json)
         view = next
-        root.visibility = if (next == null) android.view.View.GONE else android.view.View.VISIBLE
+        root.visibility = if (next == null) View.GONE else View.VISIBLE
         if (next == null) return
         draw(next)
-        val notice = next.notice
-        if (notice != null && notice.third != lastNotice) {
-            lastNotice = notice.third
-            snackText.text = notice.first
-            snackUndo.text = next.words["undo"]
-            snackUndo.visibility = if (notice.second) android.view.View.VISIBLE else android.view.View.GONE
-            snack.visibility = android.view.View.VISIBLE
-            main.removeCallbacksAndMessages(null)
-            main.postDelayed({ snack.visibility = android.view.View.GONE }, 7_000)
-        }
+        snack.say(next.notice, next.words["undo"])
     }
 
     /** The page's colours changed: drawn again in them, if shown. */
@@ -141,48 +132,30 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
         val well = colour("well", R.color.well)
         val brand = colour("brand", R.color.brand)
         val link = colour("link", R.color.brand)
-        // OpenTodo's glow at the top, in the home's colour and a warm one of Family's.
-        root.background = Kit.Glow(page, brand, hues["orange"]?.ink ?: brand, dp(352))
+        val tint = colour("tint", R.color.tint)
+        val night = Color.luminance(page) < 0.5f
+        root.setBackgroundColor(page)
         field.hint = v.words["add"]
         field.setTextColor(ink)
         field.setHintTextColor(soft)
-        field.background = rounded(card, 16, line)
-        snack.background = rounded(card, 8, line)
-        snack.elevation = dp(4).toFloat()
-        snackText.setTextColor(ink)
-        snackUndo.setTextColor(link)
-        snackUndo.typeface = Typeface.DEFAULT_BOLD
+        field.background = rounded(card, 26, line)
+        snack.colour(card, line, ink, link)
 
         val y = scroll.scrollY
         rows.removeAllViews()
-        rows.setPadding(0, dp(8), 0, dp(24))
-        // The home: its mark and name, and the faces of who lives there.
-        val top = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(20), dp(8), dp(20), dp(8))
-            addView(android.widget.ImageView(context).apply {
-                setImageResource(R.drawable.ic_logo)
-                importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }, LinearLayout.LayoutParams(dp(22), dp(22)).apply { marginEnd = dp(8) })
-            addView(text(v.home, 14f, ink, bold = true).apply { maxLines = 1 }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            addView(Kit.faces(context, v.faces, hues, page))
-        }
-        rows.addView(top)
-        rows.addView(text(v.title, 28f, ink, bold = true).apply {
-            setPadding(dp(20), dp(4), dp(20), 0)
-            letterSpacing = -0.025f
-            ViewCompat.setAccessibilityHeading(this, true)
-        })
-        if (v.left.isNotEmpty()) rows.addView(text(v.left, 15f, soft).apply { setPadding(dp(20), dp(2), dp(20), 0) })
+        rows.setPadding(0, 0, 0, dp(16))
+        // The hills of the page's lists behind the title; over them, how much is left and who is using the app.
+        val scene = v.evening?.let { SceneView(context, null, it, night, page, brand) }
+        rows.addView(Kit.title(context, v.title, v.left, v.me, hues, ink, scene, SKY, top))
+        strip.over(page, top, if (scene != null) dp(SKY) else 0)
         // The lists: Shopping is open; another opens in the page.
-        val chips = LinearLayout(context).apply { setPadding(dp(20), dp(12), dp(20), dp(4)) }
+        val chips = LinearLayout(context).apply { setPadding(dp(16), dp(12), dp(8), dp(4)) }
         val chip = { label: String, on: Boolean, action: (() -> Unit)? ->
-            text(label, 14f, if (on) ink else soft, bold = on).apply {
+            text(label, 16f, if (on) link else ink).apply {
                 gravity = Gravity.CENTER
-                minHeight = dp(40)
-                setPadding(dp(12), 0, dp(12), 0)
-                background = rounded(if (on) well else android.graphics.Color.TRANSPARENT, 6, if (on) null else line)
+                minHeight = dp(44)
+                setPadding(dp(18), 0, dp(18), 0)
+                background = rounded(if (on) tint else card, 22, if (on) link else line)
                 isSelected = on
                 if (action != null) setOnClickListener { action() }
             }
@@ -200,107 +173,149 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
                 setPadding(dp(20), dp(48), dp(20), dp(48))
             })
         }
-        // As OpenTodo's lists: each aisle a card of rows, its name and count above it.
-        val group = { items: List<Item>, ticked: Boolean ->
-            val box = LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                background = rounded(card, 16, null)
-                elevation = dp(1).toFloat()
-                outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
-                clipToOutline = true
-            }
-            items.forEachIndexed { n, item ->
-                if (n > 0) box.addView(android.view.View(context).apply { setBackgroundColor(line) }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1).apply { marginStart = dp(60) })
-                box.addView(row(item, ticked, ink, soft, well, card))
-            }
-            rows.addView(box, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                setMargins(dp(16), dp(2), dp(16), dp(8))
+        // One tile after the other, in the order of the store: an aisle begins where its name is.
+        val tiles = v.sections.flatMap { s -> s.items.mapIndexed { n, item -> Triple(item, s.hue, s.name.takeIf { n == 0 }) } }
+        val columns = columns()
+        val cells = { some: List<View?>, tall: Int ->
+            rows.addView(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(dp(12), 0, dp(12), 0)
+                repeat(columns) { n -> addView(some.getOrNull(n) ?: View(context), LinearLayout.LayoutParams(0, tall, 1f).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) }) }
             })
         }
-        for (section in v.sections) {
-            if (section.items.isEmpty()) continue
-            if (section.name != null) rows.addView(header(section.name, section.items.size, section.picture, ink, soft, well))
-            else rows.addView(android.view.View(context), LinearLayout.LayoutParams(1, dp(12)))
-            group(section.items, false)
+        tiles.chunked(columns).forEach { some ->
+            val row = some.map { (item, hue, _) -> tile(item, hues[hue]?.ground ?: well, ink, card).apply { id = View.generateViewId() } }
+            // The names of a row stand on one line, just over their tiles, and each is read before its own.
+            if (some.any { it.third != null }) cells(some.mapIndexed { n, (_, _, aisle) ->
+                aisle?.let { name ->
+                    text(name, 14f, ink, bold = true).apply {
+                        gravity = Gravity.BOTTOM
+                        hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NORMAL
+                        setPadding(dp(4), dp(8), dp(4), 0)
+                        ViewCompat.setAccessibilityHeading(this, true)
+                        accessibilityTraversalBefore = row[n].id
+                    }
+                }
+            }, LinearLayout.LayoutParams.MATCH_PARENT)
+            cells(row, LinearLayout.LayoutParams.MATCH_PARENT)
         }
-        if (v.ticked.isNotEmpty()) {
-            rows.addView(header(v.words["ticked"] ?: "", v.ticked.size, null, ink, soft, well))
-            group(v.ticked, true)
-        }
+        fill(v, brand, ink, card)
         scroll.post { scroll.scrollTo(0, y) }
     }
 
-    private fun row(item: Item, ticked: Boolean, ink: Int, soft: Int, well: Int, card: Int): android.view.View {
-        // OpenTodo's check: a 24 dp ring, filled with the mark when done.
-        val mark = android.widget.ImageView(context).apply {
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(if (ticked) soft else 0)
-                setStroke(dp(2), soft)
-            }
-            if (ticked) setImageResource(R.drawable.ic_check)
-            imageTintList = android.content.res.ColorStateList.valueOf(card)
-            scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
-            setPadding(dp(4), dp(4), dp(4), dp(4))
-            importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    /** Three tiles in a row on a phone, fewer with large letters, more on a wide screen. */
+    private fun columns(): Int = context.resources.configuration.let { ((it.screenWidthDp - 24) / (108f * it.fontScale.coerceIn(1f, 1.6f))).toInt().coerceIn(2, 6) }
+
+    /** The drawing of a thing, or its first letter when nobody drew it. */
+    private fun thing(item: Item, ink: Int, card: Int): View =
+        if (item.drawing != null) DrawingView(context, listOf(item.drawing))
+        else text(item.name.take(item.name.offsetByCodePoints(0, 1)).uppercase(), 20f, ink).apply {
+            typeface = Kit.display(context)
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(card) }
         }
-        val words = LinearLayout(context).apply {
+
+    /** A thing to take, on the colour of its aisle: a tap puts it in the cart. */
+    private fun tile(item: Item, ground: Int, ink: Int, card: Int) = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_HORIZONTAL
+        minimumHeight = dp(124)
+        setPadding(dp(8), dp(12), dp(8), dp(10))
+        background = RippleDrawable(ColorStateList.valueOf(0x22000000), rounded(ground, 24, null), null)
+        isClickable = true
+        isFocusable = true
+        contentDescription = listOfNotNull(item.name, item.detail).joinToString(", ")
+        accessibilityDelegate = Check(false)
+        setOnClickListener { tick(it, item, true) }
+        addView(thing(item, ink, card), LinearLayout.LayoutParams(dp(54), dp(54)))
+        addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            addView(text(item.name, 16f, if (ticked) soft else ink).apply {
-                if (ticked) paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
+            gravity = Gravity.CENTER
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            addView(text(capital(item.name), 16f, ink).apply {
+                gravity = Gravity.CENTER
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NORMAL
             })
-            item.detail?.let { addView(text(it, 13f, soft)) }
-        }
-        return LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(56)
-            setPadding(dp(12), dp(8), dp(16), dp(8))
-            background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(well), null, android.graphics.drawable.ColorDrawable(android.graphics.Color.WHITE))
-            isClickable = true
-            isFocusable = true
-            contentDescription = listOfNotNull(item.name, item.detail).joinToString(", ")
-            accessibilityDelegate = Check(ticked)
-            setOnClickListener { send(JSONObject().put("kind", "tick").put("id", item.id).put("on", !ticked)) }
-            addView(mark, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(24) })
-            addView(words, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        }
+            item.detail?.let { addView(text(it, 14f, ink).apply { gravity = Gravity.CENTER }) }
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(6) })
     }
 
+    /** What is in the cart stays in sight while the list scrolls; a tap puts a thing back. */
+    private fun fill(v: Shown, brand: Int, ink: Int, card: Int) {
+        val on = Kit.on(brand)
+        cart.removeAllViews()
+        cart.visibility = if (v.ticked.isEmpty()) View.GONE else View.VISIBLE
+        cart.background = rounded(brand, 24, null)
+        cart.setPadding(dp(12), dp(8), dp(12), dp(8))
+        val more = v.ticked.size > FEW
+        if (!more) wide = false
+        val line = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        line.addView(LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(48)
+            setPadding(dp(8), 0, dp(8), 0)
+            contentDescription = "${v.ticked.size} ${v.words["ticked"]}"
+            addView(text(v.ticked.size.toString(), 28f, on).apply { typeface = Kit.display(context); includeFontPadding = false; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO })
+            addView(text(v.words["ticked"] ?: "", 14f, on).apply { maxLines = 2; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8) })
+            isFocusable = true
+            if (more) {
+                isClickable = true
+                setOnClickListener { wide = !wide; view?.let { now -> draw(now) } }
+            }
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        if (!wide) v.ticked.takeLast(FEW).forEach { line.addView(back(it, false, ink, card), LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(4) }) }
+        cart.addView(line)
+        if (wide) cart.addView(ScrollView(context).apply {
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                v.ticked.chunked(2).forEach { two ->
+                    addView(LinearLayout(context).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        two.forEachIndexed { n, item -> addView(back(item, true, ink, card), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { if (n > 0) marginStart = dp(8) }) }
+                        if (two.size == 1) addView(View(context), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(8) })
+                    }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
+                }
+            })
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, if (v.ticked.size > 8) dp(224) else LinearLayout.LayoutParams.WRAP_CONTENT))
+    }
+
+    private fun back(item: Item, named: Boolean, ink: Int, card: Int) = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = if (named) Gravity.CENTER_VERTICAL else Gravity.CENTER
+        minimumHeight = dp(48)
+        if (named) setPadding(dp(6), dp(4), dp(10), dp(4))
+        background = rounded(card, 16, null)
+        isClickable = true
+        isFocusable = true
+        contentDescription = item.name
+        accessibilityDelegate = Check(true)
+        setOnClickListener { tick(it, item, false) }
+        addView(thing(item, ink, if (named) colour("well", R.color.well) else card), LinearLayout.LayoutParams(dp(36), dp(36)))
+        if (named) addView(text(capital(item.name), 15f, ink).apply { maxLines = 2; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8) })
+    }
+
+    /** Said once to the page, which sends the list again. */
+    private fun tick(view: View, item: Item, on: Boolean) {
+        if (!view.isEnabled) return
+        view.isEnabled = false
+        view.postDelayed({ view.isEnabled = true }, 1_000) // if nothing came of it
+        view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        send(JSONObject().put("kind", "tick").put("id", item.id).put("on", on))
+    }
+
+    private fun capital(name: String) = name.replaceFirstChar { it.titlecase() }
+
     /** Read as a checkbox, ticked or not. */
-    private class Check(val ticked: Boolean) : android.view.View.AccessibilityDelegate() {
-        override fun onInitializeAccessibilityNodeInfo(host: android.view.View, info: android.view.accessibility.AccessibilityNodeInfo) {
+    private class Check(val ticked: Boolean) : View.AccessibilityDelegate() {
+        override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
             super.onInitializeAccessibilityNodeInfo(host, info)
             info.className = "android.widget.CheckBox"
             info.isCheckable = true
             info.isChecked = ticked
         }
-    }
-
-    /** An aisle's name, with its picture in its hue when it is a ready-made one, and how many are in it. */
-    private fun header(label: String, count: Int, picture: Pair<String, String>?, ink: Int, soft: Int, well: Int) = LinearLayout(context).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        minimumHeight = dp(44)
-        setPadding(dp(24), dp(10), dp(20), dp(2))
-        val icon = picture?.let { AISLES[it.first]?.first }
-        val hue = picture?.let { hues[it.second] }
-        if (icon != null && hue != null) addView(android.widget.ImageView(context).apply {
-            setImageResource(icon)
-            imageTintList = android.content.res.ColorStateList.valueOf(hue.ink)
-            background = rounded(hue.ground, 8, null)
-            setPadding(dp(4), dp(4), dp(4), dp(4))
-            importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(8) })
-        addView(text(label, 14f, ink, bold = true).apply { ViewCompat.setAccessibilityHeading(this, true) })
-        addView(text(count.toString(), 12f, soft).apply {
-            gravity = Gravity.CENTER
-            minWidth = dp(20)
-            setPadding(dp(7), 0, dp(7), 0)
-            background = rounded(well, 10, null)
-            importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(20)).apply { marginStart = dp(8) })
     }
 
     private fun text(value: String, size: Float, colour: Int, bold: Boolean = false) = TextView(context).apply {
@@ -314,26 +329,29 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
         marginEnd = dp(8)
     }
 
-    private fun rounded(fill: Int, radius: Int, stroke: Int?) = GradientDrawable().apply {
-        cornerRadius = dp(radius).toFloat()
-        setColor(fill)
-        stroke?.let { setStroke(dp(1), it) }
-    }
+    private fun rounded(fill: Int, radius: Int, stroke: Int?) = Kit.rounded(context, fill, radius, stroke)
 
     private fun dp(value: Int) = (value * context.resources.displayMetrics.density).toInt()
 
     companion object {
-        /** The pictures of the ready-made aisles and the hue of each, by their key. */
+        /** The sky of a place below the clock, with room for what is left above the hills. */
+        private const val SKY = 112
+        /** So many things of the cart are in sight before it is opened. */
+        private const val FEW = 3
+        private val DRAWING = Regex("^food-[a-z-]{1,30}$")
+        private val HUE = Regex("^[a-z]{1,20}$")
+
+        /** The colour of each ready-made aisle, for a home whose server does not say it yet. */
         val AISLES = mapOf(
-            "produce" to (R.drawable.ic_aisle_produce to "green"),
-            "bakery" to (R.drawable.ic_aisle_bakery to "yellow"),
-            "dairy" to (R.drawable.ic_aisle_dairy to "blue"),
-            "meat" to (R.drawable.ic_aisle_meat to "red"),
-            "pantry" to (R.drawable.ic_aisle_pantry to "orange"),
-            "frozen" to (R.drawable.ic_aisle_frozen to "cyan"),
-            "drinks" to (R.drawable.ic_aisle_drinks to "teal"),
-            "household" to (R.drawable.ic_aisle_household to "violet"),
-            "personal" to (R.drawable.ic_aisle_personal to "pink"),
+            "produce" to "green",
+            "bakery" to "orange",
+            "dairy" to "blue",
+            "meat" to "red",
+            "pantry" to "yellow",
+            "frozen" to "cyan",
+            "drinks" to "teal",
+            "household" to "violet",
+            "personal" to "pink",
         )
 
         /** The page's view, checked and cut to size; `null` when it is not one. */
@@ -343,7 +361,7 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
                 val one = a!!.getJSONObject(i)
                 val id = one.optString("id").take(200)
                 val name = one.optString("name").take(200)
-                if (id.isEmpty() || name.isBlank()) null else Item(id, name, one.optString("detail").take(60).ifBlank { null })
+                if (id.isEmpty() || name.isBlank()) null else Item(id, name, one.optString("detail").take(60).ifBlank { null }, one.optString("drawing").takeIf { DRAWING.matches(it) })
             }
             val sections = o.optJSONArray("sections")
             val lists = o.optJSONArray("lists")
@@ -357,8 +375,7 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
                 faces = (0 until minOf(faces?.length() ?: 0, 6)).mapNotNull { i -> Kit.faceOf(faces!!.optJSONObject(i)) },
                 sections = (0 until minOf(sections?.length() ?: 0, 50)).map { i ->
                     val s = sections!!.getJSONObject(i)
-                    val picture = s.optString("aisle").let { key -> AISLES[key]?.let { key to it.second } }
-                    Section(s.optString("name").take(60).ifBlank { null }, items(s.optJSONArray("items")), picture)
+                    Section(s.optString("name").take(60).ifBlank { null }, items(s.optJSONArray("items")), s.optString("hue").takeIf { HUE.matches(it) } ?: AISLES[s.optString("aisle")] ?: "slate")
                 },
                 ticked = items(o.optJSONArray("ticked")),
                 lists = (0 until minOf(lists?.length() ?: 0, 50)).mapNotNull { i ->
@@ -370,6 +387,8 @@ class ShoppingScreen(private val root: FrameLayout, private val send: (JSONObjec
                 words = buildMap {
                     for (key in listOf("add", "ticked", "empty", "undo", "edit", "shopping")) put(key, words?.optString(key)?.take(60) ?: "")
                 },
+                me = Kit.faceOf(o.optJSONObject("me")),
+                evening = o.optJSONObject("scene")?.optBoolean("evening"),
             )
         } catch (e: Exception) {
             null

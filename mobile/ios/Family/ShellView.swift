@@ -17,6 +17,9 @@ struct ShellView: View {
         ZStack {
             Color("LaunchBackground").ignoresSafeArea()
             VStack(spacing: 0) {
+                // Behind the clock, the sky that the page has at its top.
+                Color.clear.frame(height: 0)
+                    .background((shell.places?.colours["sky"] ?? shell.places?.colours["page"]).map { Color(uiColor: $0) } ?? Color("LaunchBackground"))
                 ZStack {
                     WebViewBox(web: shell.web).ignoresSafeArea(.keyboard, edges: .bottom).accessibilityHidden(shell.shopping != nil || shell.today != nil)
                     if let shown = shell.today {

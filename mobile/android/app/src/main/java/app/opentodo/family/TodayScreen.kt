@@ -7,14 +7,11 @@ import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
-import android.os.Handler
-import android.os.Looper
+import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewOutlineProvider
-import android.widget.Button
-import android.widget.HorizontalScrollView
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -31,14 +28,17 @@ import org.json.JSONObject
  */
 class TodayScreen(private val root: FrameLayout, private val send: (JSONObject) -> Unit) {
     data class Row(val id: String, val name: String, val below: String?, val picture: Pair<String, String>?, val face: Kit.Face?, val tick: Boolean)
-    data class Group(val name: String, val take: Boolean, val rows: List<Row>, val mine: Boolean = false)
+    /** `mine`: large tiles in my full colour; `people`: a card for each person, which opens their rows. */
+    data class Group(val name: String, val take: Boolean, val rows: List<Row>, val mine: Boolean = false, val people: Boolean = false)
+    /** What else the day has, and whose it is. */
+    data class Brief(val above: String, val text: String, val face: Kit.Face? = null)
     data class Done(val name: String, val face: Kit.Face?)
     data class Shown(
         val title: String,
         val lead: String,
         val home: String,
         val faces: List<Kit.Face>,
-        val day: List<Pair<String, String>>,
+        val day: List<Brief>,
         val groups: List<Group>,
         val done: List<Done>,
         val notice: Triple<String, Boolean, Int>?,
@@ -50,41 +50,31 @@ class TodayScreen(private val root: FrameLayout, private val send: (JSONObject) 
     )
 
     private val context = root.context
-    private val main = Handler(Looper.getMainLooper())
     private val scroll = ScrollView(context).apply { isFillViewport = true }
     private val rows = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-    private val snack = LinearLayout(context)
-    private val snackText = TextView(context)
-    private val snackUndo = Button(context, null, android.R.attr.borderlessButtonStyle)
+    private val strip = Kit.Strip(context, scroll)
+    private val snack: Kit.Snack
     private var colours: Map<String, Int> = emptyMap()
     private var hues: Map<String, Kit.Hue> = emptyMap()
-    private var lastNotice = 0
     private var view: Shown? = null
+    /** Whose rows are open among everyone else's; none chosen yet when `null`, and closed by hand when empty. */
+    private var opened: String? = null
+
+    /** How much room the clock takes, over the sky. */
+    var top = 0
+        set(value) {
+            if (field == value) return
+            field = value
+            view?.let { draw(it) }
+        }
 
     val showing get() = root.visibility == View.VISIBLE
 
     init {
         scroll.addView(rows)
         root.addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-        snack.apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(2), dp(4), dp(2))
-            visibility = View.GONE
-            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-            addView(snackText, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            addView(snackUndo, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)))
-        }
-        snackText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-        snackUndo.isAllCaps = false
-        snackUndo.typeface = Typeface.DEFAULT_BOLD
-        snackUndo.setOnClickListener {
-            send(JSONObject().put("kind", "undo"))
-            snack.visibility = View.GONE
-        }
-        root.addView(snack, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM).apply {
-            setMargins(dp(16), 0, dp(16), dp(16))
-        })
+        root.addView(strip, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 0))
+        snack = Kit.Snack(root) { send(JSONObject().put("kind", "undo")) }
     }
 
     /** What the page sent: a view, or `''` for the page's own screen. */
@@ -96,16 +86,7 @@ class TodayScreen(private val root: FrameLayout, private val send: (JSONObject) 
         root.visibility = if (next == null) View.GONE else View.VISIBLE
         if (next == null) return
         draw(next)
-        val notice = next.notice
-        if (notice != null && notice.third != lastNotice) {
-            lastNotice = notice.third
-            snackText.text = notice.first
-            snackUndo.text = next.words["undo"]
-            snackUndo.visibility = if (notice.second) View.VISIBLE else View.GONE
-            snack.visibility = View.VISIBLE
-            main.removeCallbacksAndMessages(null)
-            main.postDelayed({ snack.visibility = View.GONE }, 7_000)
-        }
+        snack.say(next.notice, next.words["undo"])
     }
 
     /** The page's colours changed: drawn again in them, if shown. */
@@ -130,64 +111,39 @@ class TodayScreen(private val root: FrameLayout, private val send: (JSONObject) 
         val night = Color.luminance(page) < 0.5f
         val display = Kit.display(context)
         root.background = ColorDrawable(page)
-        snack.background = rounded(card, 8, line)
-        snack.elevation = dp(4).toFloat()
-        snackText.setTextColor(ink)
-        snackUndo.setTextColor(link)
+        snack.colour(card, line, ink, link)
 
         val y = scroll.scrollY
         rows.removeAllViews()
         rows.setPadding(0, 0, 0, dp(32))
 
         // The home behind the title, its windows lit as chores get done; over it, the day and who is using the app.
-        val scene = v.scene
-        val over = if (scene == null) ink else if (night) 0xFFF3F6FF.toInt() else 0xFF12202B.toInt()
-        rows.addView(FrameLayout(context).apply {
-            if (scene != null) addView(SceneView(context, scene.first, scene.second, night, page, brand), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(240)))
-            addView(LinearLayout(context).apply {
+        val scene = v.scene?.let { SceneView(context, it.first, it.second, night, page, brand) }
+        rows.addView(Kit.title(context, v.title, v.lead, v.me, hues, ink, scene, SKY, top))
+        strip.over(page, top, if (scene != null) dp(SKY) else 0)
+
+        // What else the day has, a card each in the colour of whose it is; tapped, the page's Today with all of it.
+        pairs(v.day.ifEmpty { listOf(Brief("", v.words["day"] ?: "")) }, top = 12) { b ->
+            val hue = b.face?.let { hues[it.hue] }
+            LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
-                setPadding(dp(20), dp(20), dp(20), dp(12))
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = dp(68)
+                setPadding(dp(if (hue != null) 10 else 18), dp(10), dp(12), dp(10))
+                background = RippleDrawable(ColorStateList.valueOf(well), rounded(hue?.ground ?: card, 24, null), null)
+                isClickable = true
+                isFocusable = true
+                contentDescription = listOf(b.above, b.text).filter { it.isNotEmpty() }.joinToString(", ")
+                setOnClickListener { send(JSONObject().put("kind", "page")) }
+                if (b.face != null && hue != null) addView(Kit.face(context, b.face, hues, null), LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginEnd = dp(8) })
                 addView(LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
-                    addView(text(v.title, 40f, over).apply {
-                        typeface = display
-                        letterSpacing = -0.03f
-                        includeFontPadding = false
-                        maxLines = 1
-                        ViewCompat.setAccessibilityHeading(this, true)
-                    })
-                    addView(text(v.lead, 16f, over, medium = true).apply { setPadding(0, dp(6), 0, 0) })
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                    if (b.above.isNotEmpty()) addView(text(b.above, 14f, hue?.ink ?: soft).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END })
+                    addView(text(b.text, 16f, hue?.ink ?: ink, bold = true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END })
                 }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                v.me?.let {
-                    addView(Kit.face(context, it, hues, null).apply { contentDescription = it.name }, LinearLayout.LayoutParams(dp(44), dp(44)))
-                }
-            }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, if (scene != null) dp(240) else FrameLayout.LayoutParams.WRAP_CONTENT))
-        })
-
-        // What else the day has, a pill each; tapped, the page's Today with all of it.
-        rows.addView(HorizontalScrollView(context).apply {
-            isHorizontalScrollBarEnabled = false
-            clipToPadding = false
-            setPadding(dp(16), dp(12), dp(16), dp(4))
-            addView(LinearLayout(context).apply {
-                orientation = LinearLayout.HORIZONTAL
-                val pills = v.day.ifEmpty { listOf("" to (v.words["day"] ?: "")) }
-                pills.forEachIndexed { n, (above, words) ->
-                    addView(LinearLayout(context).apply {
-                        orientation = LinearLayout.VERTICAL
-                        gravity = Gravity.CENTER_VERTICAL
-                        setPadding(dp(16), dp(10), dp(18), dp(10))
-                        minimumHeight = dp(60)
-                        background = RippleDrawable(ColorStateList.valueOf(well), rounded(card, 18, null), null)
-                        isClickable = true
-                        isFocusable = true
-                        setOnClickListener { send(JSONObject().put("kind", "page")) }
-                        if (above.isNotEmpty()) addView(text(above, 13f, soft, medium = true).apply { maxLines = 1 })
-                        addView(text(words, 16f, ink, bold = true).apply { maxLines = 1 })
-                    }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { if (n > 0) marginStart = dp(8) })
-                }
-            })
-        })
+            }
+        }
 
         if (v.groups.isEmpty() && v.calm == null) {
             rows.addView(text(v.words["empty"] ?: "", 17f, soft).apply {
@@ -214,7 +170,7 @@ class TodayScreen(private val root: FrameLayout, private val send: (JSONObject) 
         val box = { build: LinearLayout.() -> Unit ->
             rows.addView(LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                background = rounded(card, 20, null)
+                background = rounded(card, 24, null)
                 elevation = dp(1).toFloat()
                 outlineProvider = ViewOutlineProvider.BACKGROUND
                 clipToOutline = true
@@ -225,22 +181,28 @@ class TodayScreen(private val root: FrameLayout, private val send: (JSONObject) 
         for (group in v.groups) {
             if (group.mine && me != null) {
                 rows.addView(header(group.name, ink, display, 24f))
-                group.rows.chunked(2).forEach { pair ->
-                    rows.addView(LinearLayout(context).apply {
-                        orientation = LinearLayout.HORIZONTAL
-                        pair.forEachIndexed { n, r ->
-                            addView(tile(r, me, brand), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { if (n > 0) marginStart = dp(10) })
-                        }
-                        if (pair.size == 1) addView(View(context), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(10) })
-                    }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(dp(16), 0, dp(16), dp(10)) })
-                }
+                pairs(group.rows) { tile(it, me, brand) }
                 continue
             }
             rows.addView(header(group.name, ink, display, 20f))
+            var shown = group.rows
+            if (group.people) {
+                // Everyone else at a glance: a card for each, and the rows of the one that is open. With only one of them
+                // there is nothing to choose, so theirs are open until they are closed.
+                val people = group.rows.groupBy { it.face }
+                val open = opened ?: people.keys.singleOrNull()?.name
+                pairs(people.entries.toList()) { (face, theirs) ->
+                    person(face, theirs, face?.name == open, ink, card) {
+                        opened = if (face?.name == open) "" else face?.name
+                        draw(v)
+                    }
+                }
+                shown = people.entries.firstOrNull { it.key?.name == open }?.value ?: continue
+            }
             box {
-                group.rows.forEachIndexed { n, r ->
+                shown.forEachIndexed { n, r ->
                     if (n > 0) separator(this)
-                    addView(row(r, group.take, v.words["take"] ?: "", ink, soft, well, card, brand))
+                    addView(row(r, group.take, v.words["take"] ?: "", ink, soft, well, card))
                 }
             }
         }
@@ -265,14 +227,52 @@ class TodayScreen(private val root: FrameLayout, private val send: (JSONObject) 
         scroll.post { scroll.scrollTo(0, y) }
     }
 
+    /** Two in a row, of the same height; one left over has the row to itself. */
+    private fun <T> pairs(all: List<T>, top: Int = 0, view: (T) -> View) {
+        all.chunked(2).forEachIndexed { n, pair ->
+            rows.addView(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                pair.forEachIndexed { i, one ->
+                    addView(view(one), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { if (i > 0) marginStart = dp(10) })
+                }
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(dp(16), dp(if (n == 0) top else 0), dp(16), dp(10)) })
+        }
+    }
+
+    /** A person with something to do: up to three drawings of it, and no number. */
+    private fun person(face: Kit.Face?, theirs: List<Row>, open: Boolean, ink: Int, card: Int, toggle: () -> Unit) = LinearLayout(context).apply {
+        val hue = face?.let { hues[it.hue] }
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = dp(76)
+        setPadding(dp(10), dp(10), dp(12), dp(10))
+        background = rounded(hue?.ground ?: card, 24, null).apply { if (open) setStroke(dp(2), hue?.ink ?: ink) }
+        isClickable = true
+        isFocusable = true
+        contentDescription = (listOfNotNull(face?.name) + theirs.map { it.name }).joinToString(", ")
+        isSelected = open
+        setOnClickListener { toggle() }
+        face?.let { addView(Kit.face(context, it, hues, null), LinearLayout.LayoutParams(dp(52), dp(52)).apply { marginEnd = dp(10) }) }
+        addView(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            addView(text(face?.name ?: "", 16f, hue?.ink ?: ink, bold = true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                theirs.take(3).forEach { addView(DrawingView(context, listOf("chore-${picture(it)}")), LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(2) }) }
+            })
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+    }
+
     /** One of mine, in my full colour: the upper half, with the drawing, ticks it; the name opens it. */
     private fun tile(r: Row, me: Kit.Hue, brand: Int): View {
         val check = ImageView(context).apply {
             setImageResource(R.drawable.ic_check)
-            imageTintList = ColorStateList.valueOf(me.onFull)
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.WHITE) }
+            // An empty circle: still to do.
+            imageTintList = ColorStateList.valueOf(Color.TRANSPARENT)
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x73FFFFFF); setStroke(dp(5) / 2, me.onFull) }
             scaleType = ImageView.ScaleType.CENTER_INSIDE
-            setPadding(dp(9), dp(9), dp(9), dp(9))
+            setPadding(dp(8), dp(8), dp(8), dp(8))
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
         return LinearLayout(context).apply {
@@ -289,7 +289,7 @@ class TodayScreen(private val root: FrameLayout, private val send: (JSONObject) 
                     if (!it.isEnabled) return@setOnClickListener
                     it.isEnabled = false
                     // The check fills at once; the page ticks it and sends the day again.
-                    (check.background as GradientDrawable).setColor(brand)
+                    (check.background as GradientDrawable).apply { setColor(brand); setStroke(0, brand) }
                     check.imageTintList = ColorStateList.valueOf(Color.WHITE)
                     check.animate().scaleX(1.2f).scaleY(1.2f).setDuration(120).withEndAction { check.animate().scaleX(1f).scaleY(1f).setDuration(120) }
                     buzz(it)
@@ -299,7 +299,7 @@ class TodayScreen(private val root: FrameLayout, private val send: (JSONObject) 
                     background = rounded(0x73FFFFFF, 24, null)
                     addView(DrawingView(context, listOf("chore-${picture(r)}")), FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER))
                 }, FrameLayout.LayoutParams(dp(80), dp(80)))
-                addView(check, FrameLayout.LayoutParams(dp(40), dp(40), Gravity.END or Gravity.TOP))
+                addView(check, FrameLayout.LayoutParams(dp(38), dp(38), Gravity.END or Gravity.TOP))
             })
             addView(LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
@@ -336,7 +336,7 @@ class TodayScreen(private val root: FrameLayout, private val send: (JSONObject) 
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
-    private fun row(r: Row, takes: Boolean, take: String, ink: Int, soft: Int, well: Int, card: Int, brand: Int): View {
+    private fun row(r: Row, takes: Boolean, take: String, ink: Int, soft: Int, well: Int, card: Int): View {
         val line = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -362,11 +362,11 @@ class TodayScreen(private val root: FrameLayout, private val send: (JSONObject) 
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         r.face?.let { line.addView(Kit.face(context, it, hues, null), LinearLayout.LayoutParams(dp(32), dp(32)).apply { marginEnd = dp(4) }) }
         if (takes) {
-            line.addView(text(take, 15f, Color.WHITE, bold = true).apply {
+            line.addView(text(take, 15f, ink, medium = true).apply {
                 gravity = Gravity.CENTER
                 minHeight = dp(44)
                 setPadding(dp(16), 0, dp(16), 0)
-                background = RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), rounded(brand, 12, null), null)
+                background = RippleDrawable(ColorStateList.valueOf(0x22000000), rounded(colour("tint", R.color.tint), 22, null), null)
                 isClickable = true
                 isFocusable = true
                 contentDescription = "$take: ${r.name}"
@@ -420,15 +420,13 @@ class TodayScreen(private val root: FrameLayout, private val send: (JSONObject) 
         else if (medium) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
 
-    private fun rounded(fill: Int, radius: Int, stroke: Int?) = GradientDrawable().apply {
-        cornerRadius = dp(radius).toFloat()
-        setColor(fill)
-        stroke?.let { setStroke(dp(1), it) }
-    }
+    private fun rounded(fill: Int, radius: Int, stroke: Int?) = Kit.rounded(context, fill, radius, stroke)
 
     private fun dp(value: Int) = Kit.dp(context, value)
 
     companion object {
+        /** The sky of Today below the clock, as the page's. */
+        private const val SKY = 172
         private val WORD = Regex("^[a-z]{1,20}$")
         private val PICTURE = Regex("^[a-z0-9]{1,20}(-[a-z0-9]{1,20}){0,2}$")
 
@@ -445,13 +443,13 @@ class TodayScreen(private val root: FrameLayout, private val send: (JSONObject) 
                 lead = o.optString("lead").take(80),
                 home = o.optString("home").take(60),
                 faces = list(o.optJSONArray("faces"), 6).mapNotNull { face(it) },
-                day = list(o.optJSONArray("day"), 3).map { b ->
+                day = list(o.optJSONArray("day"), 4).map { b ->
                     val above = b.optJSONArray("above")
                     val words = (0 until minOf(above?.length() ?: 0, 4)).mapNotNull { above!!.optString(it).takeIf { w -> !above.isNull(it) && w.isNotBlank() } }
-                    words.joinToString(" · ").take(80) to b.optString("text").take(120)
-                }.filter { it.second.isNotBlank() },
+                    Brief(words.joinToString(" · ").take(80), b.optString("text").take(120), face(b.optJSONObject("face")))
+                }.filter { it.text.isNotBlank() },
                 groups = list(o.optJSONArray("groups"), 10).map { g ->
-                    Group(g.optString("name").take(60), g.optBoolean("take"), mine = g.optBoolean("mine"), rows = list(g.optJSONArray("rows"), 300).mapNotNull { r ->
+                    Group(g.optString("name").take(60), g.optBoolean("take"), mine = g.optBoolean("mine"), people = g.optBoolean("people"), rows = list(g.optJSONArray("rows"), 300).mapNotNull { r ->
                         val id = r.optString("id").take(200)
                         val name = r.optString("name").take(200)
                         val p = r.optJSONObject("picture")

@@ -1,7 +1,7 @@
 import { ChevronUp } from 'lucide-react'
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react'
 import { foodOf } from '../household/drawn'
-import type { Intent, ShoppingSurface } from './surface'
+import type { Intent, ItemSurface, ShoppingSurface } from './surface'
 import { itemKey, placed, shoppingView } from '../household/shopping'
 import { toBuy } from '../household/toBuy'
 import type { Hue, ShoppingItem } from '../household/types'
@@ -14,6 +14,8 @@ import { useSession } from './context'
 import { faceOf } from './faceOf'
 import { useMood } from './mood'
 import { Gone } from './Gone'
+import { isEvening } from './LitHouse'
+import { useNow } from './useDayline'
 import { AddField } from './items'
 import { ItemSheet, SectionsButton, toolbar } from './sections'
 import { Empty } from '../ui/layout'
@@ -23,7 +25,10 @@ export function Shopping() {
   const say = useSay()
   /** What was said last, which the app's screen shows with its Undo. */
   const notice = useSaid()
-  const { act, household, helper, surface, lists, store } = useSession()
+  const { act, household, helper, surface, lists, store, person, personId } = useSession()
+  const { picture } = useSyncExternalStore(store.subscribe, store.get)
+  const now = useNow()
+  const me = person(personId)
   const mood = useMood()
   /** The app shows Shopping itself until the person asks for the page's (`page`). */
   const [page, setPage] = useState(false)
@@ -58,12 +63,15 @@ export function Shopping() {
         left: view.left > 0 ? t.left(view.left) : '',
         home: household.name,
         faces: household.people.map((p) => faceOf(p, mood)),
+        me: me && faceOf(me, mood),
+        scene: picture ? undefined : { evening: isEvening(now) },
         sections: view.sections.map(({ section, items }) => ({
           name: section?.name ?? (household.aisles.length ? t.noSection : undefined),
           aisle: section?.key,
-          items: items.map((i) => ({ id: i.id, name: i.name, detail: i.quantity })),
+          hue: hueOf(section?.key),
+          items: items.map(itemOf),
         })),
-        ticked: view.ticked.map((i) => ({ id: i.id, name: i.name })),
+        ticked: view.ticked.map(itemOf),
         lists: lists.map((l) => ({ id: l.id, name: l.name })),
         notice: notice && { text: notice.text, undo: !!notice.undo, n: notice.n },
         words: {
@@ -181,6 +189,12 @@ const aisleHues: Record<string, Hue> = {
   personal: 'pink',
 }
 const hueOf = (key = ''): Hue => (Object.hasOwn(aisleHues, key) ? aisleHues[key] : 'slate')
+
+/** A thing as the app shows it. */
+function itemOf({ id, name, quantity }: ShoppingItem): ItemSurface {
+  const food = foodOf(name)
+  return { id, name, detail: quantity, drawing: food && `food-${food}` }
+}
 
 /** The drawing of a thing, or its first letter when nobody drew it. */
 function Thing({ name, className }: { name: string; className: string }) {

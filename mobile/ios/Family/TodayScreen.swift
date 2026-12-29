@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Today, drawn by the app on an iPhone (OpenSpec changes native-today and native-lived-in): the chores of the day in the
+/// Today, drawn by the app on an iPhone (OpenSpec changes native-today and native-house-of-rooms): the chores of the day in the
 /// web app's look, with its house, faces and drawings. The page is the engine: it sends what to show, in words, and this sends back what the person did.
 /// No chore semantics here.
 struct TodayShown: Equatable {
@@ -21,6 +21,8 @@ struct TodayShown: Equatable {
         var rows: [Row]
         /// Mine: large tiles in my full colour.
         var mine = false
+        /// A card for each person, which opens their rows.
+        var people = false
     }
 
     /// The house behind the title: the windows lit, and whether it is evening.
@@ -39,6 +41,8 @@ struct TodayShown: Equatable {
         var id: Int
         var above: String
         var text: String
+        /// Whose it is.
+        var face: ShoppingShown.Face? = nil
     }
 
     var title: String
@@ -75,16 +79,16 @@ struct TodayShown: Equatable {
                 return Row(id: id, name: name, below: below.isEmpty ? nil : below, picture: known ? picture : nil, face: face(r["face"]),
                            tick: r["tick"] as? Bool == true)
             }
-            return Group(id: n, name: cut(g["name"], 60), take: g["take"] as? Bool == true, rows: rows, mine: g["mine"] as? Bool == true)
+            return Group(id: n, name: cut(g["name"], 60), take: g["take"] as? Bool == true, rows: rows, mine: g["mine"] as? Bool == true, people: g["people"] as? Bool == true)
         }.filter { !$0.rows.isEmpty }
         let done = list(o["done"], 100).enumerated().compactMap { n, d -> Done? in
             let name = cut(d["name"], 200)
             return name.trimmingCharacters(in: .whitespaces).isEmpty ? nil : Done(id: n, name: name, face: face(d["face"]))
         }
-        let day = list(o["day"], 3).enumerated().compactMap { n, b -> Brief? in
+        let day = list(o["day"], 4).enumerated().compactMap { n, b -> Brief? in
             let text = cut(b["text"], 120)
             let above = ((b["above"] as? [Any]) ?? []).prefix(4).compactMap { $0 as? String }.filter { !$0.isEmpty }.joined(separator: " · ")
-            return text.trimmingCharacters(in: .whitespaces).isEmpty ? nil : Brief(id: n, above: String(above.prefix(80)), text: text)
+            return text.trimmingCharacters(in: .whitespaces).isEmpty ? nil : Brief(id: n, above: String(above.prefix(80)), text: text, face: face(b["face"]))
         }
         let notice = (o["notice"] as? [String: Any]).map {
             ShoppingShown.Notice(text: cut($0["text"], 200), undo: $0["undo"] as? Bool == true, n: $0["n"] as? Int ?? 0)
@@ -104,63 +108,32 @@ struct TodayScreen: View {
     let colours: [String: UIColor]
     var hues: [String: Places.Hue] = [:]
     let send: ([String: Any]) -> Void
-    @State private var notice: ShoppingShown.Notice?
+    /// Whose rows are open among everyone else's; none chosen yet when `nil`, and closed by hand when empty.
+    @State private var opened: String?
+    /// The sky is in sight behind the clock.
+    @State private var sky = true
     /// Mine ticked a moment ago, until the page sends the day again.
     @State private var ticked: Set<String> = []
     @Environment(\.colorScheme) private var scheme
 
     private func colour(_ name: String, _ fallback: String) -> Color { colours[name].map { Color(uiColor: $0) } ?? Color(fallback) }
 
-    /// The page's display letters, for titles and tiles: Familjen Grotesk, bold.
-    static func display(_ size: CGFloat) -> Font { .custom("FamiljenGrotesk-Bold", size: size, relativeTo: .title) }
-
     var body: some View {
         let page = colour("page", "LaunchBackground"), card = colour("bar", "Field"), ink = colour("ink", "Brand"),
             soft = colour("soft", "Line"), brand = colour("brand", "Brand"), link = colour("link", "Brand"), well = colour("well", "Field"),
             edge = colour("line", "Line")
         let night = scheme == .dark
-        let over = shown.scene == nil ? ink : night ? Color(red: 0.95, green: 0.96, blue: 1) : Color(red: 0.07, green: 0.13, blue: 0.17)
         let me = shown.me.flatMap { hues[$0.hue] }
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 // The home behind the title, its windows lit as chores get done; over it, the day and who is using the app.
-                ZStack(alignment: .topLeading) {
-                    if let scene = shown.scene {
-                        SceneView(lit: scene.lit, evening: scene.evening, night: night, page: page, roof: brand).frame(height: 240)
-                    }
-                    HStack(alignment: .top, spacing: 12) {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(shown.title).font(Self.display(40)).tracking(-1.2).foregroundColor(over).lineLimit(1).minimumScaleFactor(0.7)
-                                .accessibilityAddTraits(.isHeader)
-                            Text(shown.lead).font(.system(size: 16, weight: .medium)).foregroundColor(over)
-                        }
-                        Spacer(minLength: 0)
-                        if let face = shown.me {
-                            FaceDot(face: face, hues: hues, size: 44)
-                        }
-                    }
-                    .padding(.horizontal, 20).padding(.top, 20)
+                TitleView(title: shown.title, lead: shown.lead, me: shown.me, hues: hues, ink: ink,
+                          scene: shown.scene.map { SceneView(lit: $0.lit, evening: $0.evening, night: night, page: page, roof: brand) }, tall: 172)
+                // What else the day has, a card each in the colour of whose it is; tapped, the page's Today with all of it.
+                pairs(shown.day.isEmpty ? [TodayShown.Brief(id: 0, above: "", text: shown.words["day"] ?? "")] : shown.day) { b in
+                    brief(b, ink: ink, soft: soft, card: card)
                 }
-                .frame(minHeight: shown.scene == nil ? 0 : 240, alignment: .top)
-                // What else the day has, a pill each; tapped, the page's Today with all of it.
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        let pills = shown.day.isEmpty ? [TodayShown.Brief(id: 0, above: "", text: shown.words["day"] ?? "")] : shown.day
-                        ForEach(pills) { b in
-                            Button { send(["kind": "page"]) } label: {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    if !b.above.isEmpty { Text(b.above).font(.system(size: 13, weight: .medium)).foregroundColor(soft).lineLimit(1) }
-                                    Text(b.text).font(.system(size: 16, weight: .semibold)).foregroundColor(ink).lineLimit(1)
-                                }
-                                .padding(.leading, 16).padding(.trailing, 18).frame(minHeight: 60)
-                                .background(RoundedRectangle(cornerRadius: 18).fill(card))
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                }
-                .padding(.top, 12).padding(.bottom, 4)
+                .padding(.top, 12)
                 if shown.groups.isEmpty && shown.calm == nil {
                     Text(shown.words["empty"] ?? "").foregroundColor(soft).frame(maxWidth: .infinity).padding(.vertical, 40)
                 }
@@ -168,7 +141,7 @@ struct TodayScreen: View {
                 if let calm = shown.calm, let face = shown.me, let me {
                     HStack(spacing: 20) {
                         FaceDot(face: happy(face), hues: hues, size: 112, onFull: true)
-                        Text(calm).font(Self.display(28)).foregroundColor(Color(uiColor: me.onFull ?? me.ground)).accessibilityAddTraits(.isHeader)
+                        Text(calm).font(Kit.display(28)).foregroundColor(Color(uiColor: me.onFull ?? me.ground)).accessibilityAddTraits(.isHeader)
                         Spacer(minLength: 0)
                     }
                     .padding(20)
@@ -178,20 +151,29 @@ struct TodayScreen: View {
                 ForEach(shown.groups) { group in
                     if group.mine, let me {
                         header(group.name, ink: ink, size: 24)
-                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                            ForEach(group.rows) { r in tile(r, me: me, brand: brand) }
+                        pairs(group.rows) { r in tile(r, me: me, brand: brand) }
+                    } else if group.people {
+                        header(group.name, ink: ink, size: 20)
+                        // Everyone else at a glance: a card for each, and the rows of the one that is open. With only one of
+                        // them there is nothing to choose, so theirs are open until they are closed.
+                        let people = Self.byPerson(group.rows)
+                        let open = opened ?? (people.count == 1 ? people[0].name : nil)
+                        pairs(people) { p in person(p, open: p.name == open, ink: ink, card: card) }
+                        if let theirs = people.first(where: { $0.name == open })?.rows {
+                            box(card: card, edge: edge, ids: theirs.map(\.id)) { n in
+                                row(theirs[n], takes: false, ink: ink, soft: soft, card: card, well: well)
+                            }
                         }
-                        .padding(.horizontal, 16).padding(.bottom, 8)
                     } else {
                         header(group.name, ink: ink, size: 20)
-                        box(edge: edge, card: card, ids: group.rows.map(\.id)) { n in
-                            row(group.rows[n], takes: group.take, ink: ink, soft: soft, card: card, well: well, brand: brand)
+                        box(card: card, edge: edge, ids: group.rows.map(\.id)) { n in
+                            row(group.rows[n], takes: group.take, ink: ink, soft: soft, card: card, well: well)
                         }
                     }
                 }
                 if !shown.done.isEmpty {
                     header(shown.words["done"] ?? "", ink: ink, size: 20)
-                    box(edge: edge, card: card, ids: shown.done.map { "\($0.id)" }) { n in
+                    box(card: card, edge: edge, ids: shown.done.map { "\($0.id)" }) { n in
                         let d = shown.done[n]
                         HStack(spacing: 24) {
                             Ring(done: true, soft: soft, card: card).padding(.leading, 12)
@@ -208,48 +190,102 @@ struct TodayScreen: View {
         }
         .background(page.ignoresSafeArea())
         .onChange(of: shown) { _ in ticked = [] }
-        .overlay(alignment: .bottom) {
-            if let notice {
-                HStack {
-                    Text(notice.text).font(.system(size: 14)).foregroundColor(ink).frame(maxWidth: .infinity, alignment: .leading)
-                    if notice.undo {
-                        Button(shown.words["undo"] ?? "") {
-                            send(["kind": "undo"])
-                            self.notice = nil
-                        }
-                        .font(.system(size: 14, weight: .semibold)).foregroundColor(link).padding(.horizontal, 12).frame(minHeight: 44)
-                    }
+        .clockStrip(page, sky: $sky)
+        .snack(shown.notice, undo: shown.words["undo"] ?? "", card: card, edge: edge, ink: ink, link: link) { send(["kind": "undo"]) }
+    }
+
+    /// The people of some rows, in their order, each with theirs.
+    struct Theirs: Equatable, Identifiable {
+        var id: Int
+        var name: String
+        var face: ShoppingShown.Face?
+        var rows: [TodayShown.Row]
+    }
+
+    static func byPerson(_ rows: [TodayShown.Row]) -> [Theirs] {
+        var out: [Theirs] = []
+        for r in rows {
+            if let n = out.firstIndex(where: { $0.face == r.face }) { out[n].rows.append(r) }
+            else { out.append(Theirs(id: out.count, name: r.face?.name ?? "", face: r.face, rows: [r])) }
+        }
+        return out
+    }
+
+    /// Two in a row, of the same height; one left over has the row to itself.
+    private func pairs<T: Identifiable, Content: View>(_ all: [T], @ViewBuilder content: @escaping (T) -> Content) -> some View {
+        VStack(spacing: 10) {
+            ForEach(Array(stride(from: 0, to: all.count, by: 2)), id: \.self) { n in
+                HStack(spacing: 10) {
+                    content(all[n])
+                    if n + 1 < all.count { content(all[n + 1]) }
                 }
-                .padding(.leading, 14).padding(.trailing, 4).padding(.vertical, 2)
-                .background(RoundedRectangle(cornerRadius: 8).fill(card).shadow(color: .black.opacity(0.12), radius: 6, y: 2))
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(edge))
-                .padding(.horizontal, 16).padding(.bottom, 16)
-                .accessibilityElement(children: .contain)
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .onChange(of: shown.notice) { next in
-            guard let next, next.n != notice?.n else { return }
-            notice = next
-            UIAccessibility.post(notification: .announcement, argument: next.text)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 7) { if notice?.n == next.n { notice = nil } }
+        .padding(.horizontal, 16).padding(.bottom, 10)
+    }
+
+    private func brief(_ b: TodayShown.Brief, ink: Color, soft: Color, card: Color) -> some View {
+        let hue = b.face.flatMap { hues[$0.hue] }
+        return Button { send(["kind": "page"]) } label: {
+            HStack(spacing: 8) {
+                if let face = b.face, hue != nil { FaceDot(face: face, hues: hues, size: 44) }
+                VStack(alignment: .leading, spacing: 1) {
+                    if !b.above.isEmpty { Text(b.above).font(.system(size: 14)).foregroundColor(hue.map { Color(uiColor: $0.ink) } ?? soft).lineLimit(1) }
+                    Text(b.text).font(.system(size: 16, weight: .semibold)).foregroundColor(hue.map { Color(uiColor: $0.ink) } ?? ink).lineLimit(2)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .padding(.leading, hue == nil ? 18 : 10).padding(.trailing, 12).padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 68, maxHeight: .infinity)
+            .background(RoundedRectangle(cornerRadius: 24).fill(hue.map { Color(uiColor: $0.ground) } ?? card))
         }
+        .buttonStyle(Press())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([b.above, b.text].filter { !$0.isEmpty }.joined(separator: ", "))
+        .accessibilityAddTraits(.isButton)
+    }
+
+    /// A person with something to do: up to three drawings of it, and no number.
+    private func person(_ p: Theirs, open: Bool, ink: Color, card: Color) -> some View {
+        let hue = p.face.flatMap { hues[$0.hue] }
+        let on = hue.map { Color(uiColor: $0.ink) } ?? ink
+        return Button { opened = open ? "" : p.name } label: {
+            HStack(spacing: 10) {
+                if let face = p.face { FaceDot(face: face, hues: hues, size: 52) }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(p.name).font(.system(size: 16, weight: .semibold)).foregroundColor(on).lineLimit(1)
+                    HStack(spacing: 2) { ForEach(p.rows.prefix(3)) { r in DrawingView(names: [picture(r)]).frame(width: 28, height: 28) } }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.leading, 10).padding(.trailing, 12).padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 76, maxHeight: .infinity)
+            .background(RoundedRectangle(cornerRadius: 24).fill(hue.map { Color(uiColor: $0.ground) } ?? card))
+            .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(open ? on : .clear, lineWidth: 2))
+        }
+        .buttonStyle(Press())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(([p.name] + p.rows.map(\.name)).joined(separator: ", "))
+        .accessibilityAddTraits(open ? [.isButton, .isSelected] : .isButton)
     }
 
     private func header(_ name: String, ink: Color, size: CGFloat) -> some View {
-        Text(name).font(Self.display(size)).tracking(-0.4).foregroundColor(ink).accessibilityAddTraits(.isHeader)
+        Text(name).font(Kit.display(size)).tracking(-0.4).foregroundColor(ink).accessibilityAddTraits(.isHeader)
             .frame(minHeight: 44, alignment: .bottomLeading)
             .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 6)
     }
 
-    private func box<Content: View>(edge: Color, card: Color, ids: [String], @ViewBuilder content: @escaping (Int) -> Content) -> some View {
+    private func box<Content: View>(card: Color, edge: Color, ids: [String], @ViewBuilder content: @escaping (Int) -> Content) -> some View {
         VStack(spacing: 0) {
             ForEach(Array(ids.enumerated()), id: \.offset) { n, _ in
                 if n > 0 { edge.frame(height: 1).padding(.leading, 76) }
                 content(n)
             }
         }
-        .background(RoundedRectangle(cornerRadius: 20).fill(card))
-        .clipShape(RoundedRectangle(cornerRadius: 20))
+        .background(RoundedRectangle(cornerRadius: 24).fill(card))
+        .clipShape(RoundedRectangle(cornerRadius: 24))
         .shadow(color: .black.opacity(0.05), radius: 8, y: 2)
         .padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 8)
     }
@@ -279,8 +315,10 @@ struct TodayScreen: View {
                     DrawingView(names: [picture(r)]).frame(width: 64, height: 64)
                         .frame(width: 80, height: 80).background(RoundedRectangle(cornerRadius: 24).fill(Color.white.opacity(0.45)))
                     Spacer(minLength: 0)
-                    Image(systemName: "checkmark").font(.system(size: 20, weight: .bold)).foregroundColor(done ? .white : on)
-                        .frame(width: 40, height: 40).background(Circle().fill(done ? brand : .white))
+                    Image(systemName: "checkmark").font(.system(size: 20, weight: .bold)).foregroundColor(done ? Kit.on(colours["brand"]) : .clear)
+                        // An empty circle: still to do.
+                        .frame(width: 38, height: 38).background(Circle().fill(done ? brand : .white.opacity(0.45)))
+                        .overlay(Circle().strokeBorder(done ? .clear : on, lineWidth: 2.5))
                         .scaleEffect(done ? 1.1 : 1).animation(.spring(response: 0.25, dampingFraction: 0.5), value: done)
                 }
                 .padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 4).contentShape(Rectangle())
@@ -291,7 +329,7 @@ struct TodayScreen: View {
             Button { send(["kind": "chore", "id": r.id]) } label: {
                 VStack(alignment: .leading, spacing: 2) {
                     Spacer(minLength: 0)
-                    Text(r.name).font(Self.display(18)).foregroundColor(on).multilineTextAlignment(.leading)
+                    Text(r.name).font(Kit.display(18)).foregroundColor(on).multilineTextAlignment(.leading)
                     if let below = r.below { Text(below).font(.system(size: 14, weight: .medium)).foregroundColor(on) }
                 }
                 .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
@@ -306,7 +344,7 @@ struct TodayScreen: View {
         .background(RoundedRectangle(cornerRadius: 28).fill(full))
     }
 
-    private func row(_ r: TodayShown.Row, takes: Bool, ink: Color, soft: Color, card: Color, well: Color, brand: Color) -> some View {
+    private func row(_ r: TodayShown.Row, takes: Bool, ink: Color, soft: Color, card: Color, well: Color) -> some View {
         HStack(spacing: 0) {
             // The chore's drawing on the pale colour of whose it is.
             DrawingView(names: [picture(r)]).frame(width: 38, height: 38)
@@ -327,9 +365,10 @@ struct TodayScreen: View {
             if let face = r.face { FaceDot(face: face, hues: hues, well: well, ink: ink, size: 32).padding(.trailing, 4) }
             if takes {
                 Button(shown.words["take"] ?? "") { send(["kind": "take", "id": r.id]) }
-                    .font(.system(size: 15, weight: .semibold)).foregroundColor(.white)
+                    .font(.system(size: 15, weight: .medium)).foregroundColor(ink)
                     .padding(.horizontal, 16).frame(minHeight: 44)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(brand))
+                    .background(Capsule().fill(colour("tint", "Tint")))
+                    .buttonStyle(Press())
                     .padding(.leading, 4)
                     .accessibilityLabel("\(shown.words["take"] ?? ""): \(r.name)")
             } else if r.tick {
@@ -393,22 +432,5 @@ struct FaceDot: View {
         .frame(width: size, height: size)
         .overlay(Circle().stroke(ring, lineWidth: 2))
         .accessibilityHidden(true)
-    }
-}
-
-/// Family's faces, overlapping a little, read out as their names.
-struct FaceStack: View {
-    let faces: [ShoppingShown.Face]
-    let hues: [String: Places.Hue]
-    let ring: Color
-    let well: Color
-    let ink: Color
-
-    var body: some View {
-        HStack(spacing: -7) {
-            ForEach(Array(faces.enumerated()), id: \.offset) { _, face in FaceDot(face: face, hues: hues, ring: ring, well: well, ink: ink) }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(faces.map(\.name).joined(separator: ", "))
     }
 }

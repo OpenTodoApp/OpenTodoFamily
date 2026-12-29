@@ -23,16 +23,30 @@ class ShoppingScreenTest {
         assertEquals("Annulla", shown.words["undo"])
     }
 
-    @Test fun theHomeItsFacesAndTheAislePictures() {
+    @Test fun theHomeItsFacesAndTheColourOfEachAisle() {
         val shown = ShoppingScreen.parse(
             """{"title":"Spesa","home":"Casa Rossi","faces":[{"name":"Ari","letter":"A","hue":"orange"},{"name":"x","letter":""}],
                "sections":[{"name":"Frutta","aisle":"produce","items":[]},
-               {"name":"Mio","aisle":"../x","items":[]}]}""",
+               {"name":"Mio","aisle":"../x","items":[]},{"name":"Feste","hue":"pink","items":[]},{"name":"Brutto","hue":"<b>","items":[]}]}""",
         )!!
         assertEquals("Casa Rossi", shown.home)
         assertEquals(listOf(Kit.Face("Ari", "A", "orange")), shown.faces)
-        assertEquals("produce" to "green", shown.sections[0].picture)
-        assertNull(shown.sections[1].picture)
+        // An older server does not say the colour: a ready-made aisle has its own.
+        assertEquals(listOf("green", "slate", "pink", "slate"), shown.sections.map { it.hue })
+        assertNull(shown.me)
+        assertNull(shown.evening)
+    }
+
+    @Test fun thingsAreDrawnUnderTheSky() {
+        val shown = ShoppingScreen.parse(
+            """{"title":"Spesa","me":{"name":"Ari","letter":"A","hue":"orange","drawing":"cat","mood":"happy"},"scene":{"evening":true},
+               "sections":[{"hue":"blue","items":[{"id":"a","name":"latte","drawing":"food-milk"},{"id":"b","name":"x","drawing":"../x"}]}],
+               "ticked":[{"id":"c","name":"mele","drawing":"food-apple"}]}""",
+        )!!
+        assertEquals(Kit.Face("Ari", "A", "orange", "cat", "happy"), shown.me)
+        assertEquals(true, shown.evening)
+        assertEquals(listOf("food-milk", null), shown.sections[0].items.map { it.drawing })
+        assertEquals("food-apple", shown.ticked[0].drawing)
     }
 
     @Test fun whatIsNotAViewIsNothing() {

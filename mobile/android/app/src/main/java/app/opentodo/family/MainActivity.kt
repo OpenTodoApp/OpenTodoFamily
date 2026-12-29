@@ -26,6 +26,7 @@ import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.updateLayoutParams
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 
@@ -69,8 +70,13 @@ class MainActivity : AppCompatActivity(), Bridge.Host {
         bar = TabBar(findViewById(R.id.bar), { id -> openPlace(id) }) { tell(org.json.JSONObject().put("kind", "newChore")) }
         shop = ShoppingScreen(findViewById(R.id.shopping)) { intent -> tell(intent) }
         day = TodayScreen(findViewById(R.id.today)) { intent -> tell(intent) }
-        Insets.pad(root, window, findViewById(R.id.bar)) { bar.wanted }
         web = findViewById(R.id.web)
+        Insets.pad(root, window, findViewById(R.id.bar), { bar.wanted }) { top ->
+            // The app's own screens draw the sky up to the edge; the page begins below the clock.
+            web.updateLayoutParams<android.view.ViewGroup.MarginLayoutParams> { topMargin = top }
+            shop.top = top
+            day.top = top
+        }
         cover = findViewById(R.id.cover)
         trouble = findViewById(R.id.trouble)
         findViewById<Button>(R.id.again).setOnClickListener { load(web.url ?: origin) }
@@ -222,6 +228,9 @@ class MainActivity : AppCompatActivity(), Bridge.Host {
         main.post {
             bar.show(json)
             bar.state?.dark?.let { Insets.look(root, window, it) }
+            // Behind the clock, the sky that the page has at its top.
+            val colours = bar.state?.colours ?: emptyMap()
+            findViewById<View>(R.id.screen).setBackgroundColor(colours["sky"] ?: colours["page"] ?: getColor(R.color.page))
             root.requestApplyInsets()
             // New colours: the app's own screen takes them too.
             shop.recolour(bar.state?.colours ?: emptyMap(), bar.state?.hues ?: emptyMap())

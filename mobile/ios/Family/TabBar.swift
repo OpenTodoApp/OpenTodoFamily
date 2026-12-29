@@ -71,7 +71,7 @@ struct Places: Equatable {
 }
 
 /// The bar as OpenTodo's app draws it (`OpenTodo/Frame/TabBar.swift`): a capsule 12 pt in from the sides and 8 pt above
-/// the home indicator, the open place in the accent on a raised pill, and on Today the round + beside it.
+/// the home indicator, the open place on the pale brand, and on Today the round + beside it.
 struct TabBar: View {
     let places: Places
     let open: (String) -> Void
@@ -83,7 +83,7 @@ struct TabBar: View {
     var body: some View {
         let dark = places.dark == true
         HStack(alignment: .bottom, spacing: 8) {
-            HStack(spacing: 2) {
+            HStack(spacing: 0) {
                 ForEach(places.places, id: \.id) { place in tab(place) }
             }
             .padding(4)
@@ -96,7 +96,7 @@ struct TabBar: View {
                 Button(action: add) {
                     Image(systemName: "plus")
                         .font(.system(size: 22, weight: .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(Kit.on(places.colours["brand"]))
                         .frame(width: 64, height: 64)
                         .background(Circle().fill(colour("brand", "Brand")))
                         .shadow(color: .black.opacity(0.18), radius: 8, y: 2)
@@ -113,13 +113,16 @@ struct TabBar: View {
 
     private func tab(_ place: Places.Place) -> some View {
         let on = place.id == places.current
-        // As OpenTodo's bar: icons only, the label read out.
-        return Image(systemName: Places.symbols[place.id] ?? "circle")
-            .font(.system(size: 20, weight: .regular))
-            .foregroundColor(on ? colour("link", "Brand") : colour("soft", "Line"))
-            .frame(maxWidth: .infinity, minHeight: 56, maxHeight: 56)
-            .background(on ? Capsule().fill(colour(places.dark == true ? "well" : "bar", "Field"))
-            .shadow(color: .black.opacity(places.dark == true ? 0.3 : 0.1), radius: 2, y: 1) : nil)
+        let ink = on ? colour("link", "Brand") : colour("soft", "Line")
+        // As the page's bar: each place's picture over its name, the open one on the pale brand.
+        return VStack(spacing: 3) {
+            Image(systemName: Places.symbols[place.id] ?? "circle").font(.system(size: 18, weight: .regular)).frame(height: 22)
+            Text(place.label).font(.system(size: 11, weight: .medium)).lineLimit(1).fixedSize()
+        }
+        .foregroundColor(ink)
+        .padding(.horizontal, 4)
+        .frame(maxWidth: .infinity, minHeight: 56, maxHeight: 56)
+        .background(on ? Capsule().fill(colour("tint", "Tint")) : nil)
         .contentShape(Capsule())
         .onTapGesture { open(place.id) }
         .accessibilityElement(children: .ignore)

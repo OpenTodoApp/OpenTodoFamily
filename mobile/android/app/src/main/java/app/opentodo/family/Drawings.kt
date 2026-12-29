@@ -199,57 +199,71 @@ class FaceView(context: Context, private val face: Kit.Face, private val hue: Ki
 }
 
 /**
- * The home behind the title of Today, as the page's LitHouse: a house on a hill under the sky of the hour, with one
- * window lit for each chore done today. A picture only; what it shows is said in words below it.
+ * The day outside, behind the title of a place, as the page's Outside. With `lit`, the home of Today: a house on a hill,
+ * with one window lit for each chore done today. Without, the hills and the shopping. A picture only; what it shows is
+ * said in words below it.
  */
-class SceneView(context: Context, private val lit: Int, private val evening: Boolean, private val night: Boolean, private val page: Int, private val roof: Int) : View(context) {
+class SceneView(context: Context, private val lit: Int?, private val evening: Boolean, private val night: Boolean, private val page: Int, private val roof: Int) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val box = RectF()
     private val window = RectF()
-    private val ground = Drawings.path("M-1600 232C-1300 218 -1100 246 -800 234C-500 222 -280 222 0 236C60 238 128 222 196 224C264 226 326 210 390 222C690 242 990 212 1990 228L1990 268L-1600 268Z")
 
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
+    /** What is written on the sky. */
+    val ink get() = if (night) 0xFFF3F6FF.toInt() else 0xFF12202B.toInt()
+
     /** By day, from late afternoon, and always at night in the dark; by day the roof is the home's colour. */
-    private val sky: Map<String, Int>
-        get() = when {
-            night -> SKY_NIGHT
-            evening -> SKY_EVENING
-            else -> SKY_DAY + ("roof" to roof)
-        }
+    private val sky = when {
+        night -> SKY_NIGHT
+        evening -> SKY_EVENING
+        else -> SKY_DAY + ("roof" to roof)
+    } + ("page" to page)
 
     override fun onDraw(canvas: Canvas) {
-        val colours = sky
-        canvas.drawColor(colours.getValue("sky"))
-        // The page's 390 by 250 picture, 88% of its size, standing on the bottom in the middle.
-        val s = resources.displayMetrics.density * 0.88f
+        canvas.drawColor(sky.getValue("sky"))
+        if (lit == null) hills(canvas) else house(canvas, lit)
+    }
+
+    /** The page's 390 by 100 hills, at the right, with the shopping on them. */
+    private fun hills(canvas: Canvas) {
+        val dp = resources.displayMetrics.density
         canvas.save()
-        canvas.translate(width / 2f - 195 * s, height - 250 * s)
+        canvas.translate(width - 390 * dp, height - 100 * dp)
+        canvas.scale(dp, dp)
+        box.set(0f, 0f, 390f, 100f)
+        Drawings.get(context, "hills")?.let { Drawings.draw(canvas, it, box, sky) }
+        box.set(254f, 30f, 314f, 90f)
+        Drawings.get(context, "chore-shopping-cart")?.let { Drawings.draw(canvas, it, box, sky) }
+        canvas.restore()
+    }
+
+    /** The page's 390 by 250 house, 58% of its size, at the right, so that the title has the sky to itself. */
+    private fun house(canvas: Canvas, lit: Int) {
+        val s = resources.displayMetrics.density * 0.58f
+        canvas.save()
+        canvas.translate(width + 56 * resources.displayMetrics.density - 195 * resources.displayMetrics.density - 195 * s, height - 250 * s)
         canvas.scale(s, s)
-        val house = Drawings.get(context, "house")
-        if (house != null) {
-            box.set(0f, 0f, 390f, 250f)
-            Drawings.draw(canvas, house, box, colours)
-        }
+        box.set(0f, 0f, 390f, 250f)
+        Drawings.get(context, "house")?.let { Drawings.draw(canvas, it, box, sky) }
         paint.style = Paint.Style.FILL
-        paint.color = colours.getValue("star")
+        paint.color = sky.getValue("star")
         canvas.drawCircle(352f, 84f, 20f, paint)
         for (i in 0 until 8) {
             val x = 146f + (i % 4) * 41
             val y = 132f + (i shr 2) * 44
-            paint.color = if (ORDER.indexOf(i) < lit) 0xFFFFC93C.toInt() else colours.getValue("unlit")
+            paint.color = if (ORDER.indexOf(i) < lit) 0xFFFFC93C.toInt() else sky.getValue("unlit")
             window.set(x, y, x + 28, y + 32)
             canvas.drawRoundRect(window, 6f, 6f, paint)
-            paint.color = colours.getValue("frame")
+            paint.color = sky.getValue("frame")
             canvas.drawRect(x + 12.5f, y, x + 15.5f, y + 32, paint)
             canvas.drawRect(x, y + 14.5f, x + 28, y + 17.5f, paint)
             window.set(x - 3, y + 31, x + 31, y + 36)
             canvas.drawRoundRect(window, 2.5f, 2.5f, paint)
         }
-        paint.color = page
-        canvas.drawPath(ground, paint)
+        Drawings.get(context, "ground")?.let { Drawings.draw(canvas, it, box, sky) }
         canvas.restore()
     }
 

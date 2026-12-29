@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **The Android and iPhone apps have the new look too.** Today and Shopping, which the apps draw themselves, now have the
+  sky up to the top edge, whose it is in colour, everyone else as a card that opens, and shopping as drawn tiles with the
+  cart in sight. The places at the bottom have their names.
 - **A chore comes back as often as you like.** Under **Again**, **Every…** takes any number of days, weeks or months.
 - **Home is your house, room by room.** Under its roof each room has the colour of who looks after it, and its light is on
   when nothing is left to do. A tap opens the room, and the people of the home stand in front.
