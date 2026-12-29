@@ -6,6 +6,7 @@ import { ChorePicture } from '../ui/ChorePicture'
 import { Face } from '../ui/Face'
 import { useMessages } from '../i18n'
 import { Button, IconButton } from '../ui/controls'
+import { Markdown } from '../ui/MarkdownView'
 import { useOneTap } from '../ui/useOneTap'
 import { useSession } from './context'
 import { countStars } from './ticking'
@@ -109,7 +110,7 @@ export default function One({ onClose, who, only }: { onClose: () => void; who?:
               <h2 className="text-4xl leading-tight font-semibold tracking-tight text-balance break-words">
                 {step?.title ?? chore.title}
               </h2>
-              {chore.doneMeans && !step && <p className="text-lg whitespace-pre-line text-soft">{chore.doneMeans}</p>}
+              {chore.doneMeans && !step && <Markdown source={chore.doneMeans} className="text-lg text-soft" />}
             </div>
           ) : someone ? (
             <div className="arrives flex flex-col items-center gap-5 text-center">

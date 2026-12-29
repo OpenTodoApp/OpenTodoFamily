@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Recipe } from '../household/types'
+import { plainText } from '../household/plain'
 import { problem, useMessages } from '../i18n'
 import { Button, Sheet } from '../ui/controls'
 import { CheckField } from '../ui/fields'
@@ -35,7 +36,7 @@ function BuyInMealie({
   const t = useMessages()
   const w = mealieWords(t.lang)
   const say = useSay()
-  const [all] = useState(() => [...new Set(recipe.ingredients.map((i) => i.trim()).filter(Boolean))])
+  const [all] = useState(() => [...new Set(recipe.ingredients.map((i) => plainText(i).trim()).filter(Boolean))])
   const [out, setOut] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()

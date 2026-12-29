@@ -17,6 +17,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Your other apps, one press away.** OpenTodo and OpenTodo Read are at the foot of the menu on a computer, and at the top of
   Settings on a phone. The app adds itself to the list that OpenTodo keeps for each person, so they show it too. The list
   needs the next OpenTodo; before it, only OpenTodo is there. The kitchen tablet and a helper's link show none.
+- **What you write shows as you wrote it.** Bold, lists, check lists, quotes and links in recipes, “Done means” and
+  rooms appear as such, not as Markdown signs. Links open outside the app, pictures are never fetched, and the shopping
+  list gets the words only.
 - **Several lines stay several lines** in “Done means” and in what a room has in it. Changing them here used to join what
   was written in OpenTodo into one line.
 - **Less to look for, every day.** **+** is on every screen, and the places in the bar never move. What the day has opens
