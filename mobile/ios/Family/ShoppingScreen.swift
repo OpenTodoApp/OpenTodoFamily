@@ -11,6 +11,10 @@ struct ShoppingShown: Equatable {
         var detail: String?
         /// One of the drawings the app carries; its first letter when nobody drew it.
         var drawing: String? = nil
+        /// Who gets it, and the same in words; what holding it does, nothing without (OpenSpec change i-get-it).
+        var face: Face? = nil
+        var whose: String? = nil
+        var claim: String? = nil
     }
 
     struct Section: Equatable, Identifiable {
@@ -84,9 +88,10 @@ struct ShoppingShown: Equatable {
             ((v as? [[String: Any]]) ?? []).prefix(500).compactMap { i in
                 let id = cut(i["id"], 200), name = cut(i["name"], 200)
                 if id.isEmpty || name.trimmingCharacters(in: .whitespaces).isEmpty { return nil }
-                let detail = cut(i["detail"], 60)
+                let detail = cut(i["detail"], 60), whose = cut(i["whose"], 120), claim = cut(i["claim"], 60)
                 return Item(id: id, name: name, detail: detail.isEmpty ? nil : detail,
-                            drawing: (i["drawing"] as? String).flatMap { $0.hasPrefix("food-") && Drawings.all[$0] != nil ? $0 : nil })
+                            drawing: (i["drawing"] as? String).flatMap { $0.hasPrefix("food-") && Drawings.all[$0] != nil ? $0 : nil },
+                            face: Face.parse(i["face"]), whose: whose.isEmpty ? nil : whose, claim: claim.isEmpty ? nil : claim)
             }
         }
         let sections = ((o["sections"] as? [[String: Any]]) ?? []).prefix(50).enumerated().map { n, s -> Section in
@@ -123,6 +128,8 @@ struct ShoppingScreen: View {
     @State private var line = ""
     /// All that is in the cart is shown, not only the last few.
     @State private var wide = false
+    /// The thing under the finger.
+    @State private var pressed: String?
     /// The sky is in sight behind the clock.
     @State private var sky = true
     @FocusState private var typing: Bool
@@ -254,25 +261,51 @@ struct ShoppingScreen: View {
         send(["kind": "tick", "id": item.id, "on": on])
     }
 
-    /// A thing to take, on the colour of its aisle: a tap puts it in the cart.
-    private func tile(_ t: Tile, ink: Color, card: Color, well: Color) -> some View {
-        Button { tick(t.item, true) } label: {
-            VStack(spacing: 6) {
-                thing(t.item, size: 54, ink: ink, ground: card)
-                VStack(spacing: 1) {
-                    Text(capital(t.item.name)).font(.system(size: 16, weight: .medium))
-                    if let detail = t.item.detail { Text(detail).font(.system(size: 14)) }
-                }
-                .foregroundColor(ink).multilineTextAlignment(.center).frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            .padding(.horizontal, 8).padding(.top, 12).padding(.bottom, 10)
-            .frame(maxWidth: .infinity, minHeight: 124, maxHeight: .infinity)
-            .background(RoundedRectangle(cornerRadius: 24).fill(hues[t.hue].map { Color(uiColor: $0.ground) } ?? well))
+    /// A thing to take, on the colour of its aisle: a tap puts it in the cart, holding it says who gets it.
+    @ViewBuilder private func tile(_ t: Tile, ink: Color, card: Color, well: Color) -> some View {
+        let words = [t.item.name, t.item.detail, t.item.whose].compactMap { $0 }.joined(separator: ", ")
+        if let claim = t.item.claim {
+            // Not a button: it would also take the thing when the finger that held it lets go.
+            picture(t, ink: ink, card: card, well: well)
+                .contentShape(Rectangle())
+                .scaleEffect(pressed == t.item.id ? 0.96 : 1)
+                .onTapGesture { tick(t.item, true) }
+                .onLongPressGesture(minimumDuration: 0.5, maximumDistance: 10, perform: { hold(t.item) },
+                                    onPressingChanged: { pressed = $0 ? t.item.id : nil })
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(words)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { tick(t.item, true) }
+                .accessibilityAction(named: Text(claim)) { hold(t.item) }
+        } else {
+            Button { tick(t.item, true) } label: { picture(t, ink: ink, card: card, well: well) }
+                .buttonStyle(Press())
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(words)
+                .accessibilityAddTraits(.isButton)
         }
-        .buttonStyle(Press())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel([t.item.name, t.item.detail].compactMap { $0 }.joined(separator: ", "))
-        .accessibilityAddTraits(.isButton)
+    }
+
+    private func hold(_ item: ShoppingShown.Item) {
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        send(["kind": "claim", "id": item.id])
+    }
+
+    private func picture(_ t: Tile, ink: Color, card: Color, well: Color) -> some View {
+        VStack(spacing: 6) {
+            thing(t.item, size: 54, ink: ink, ground: card)
+            VStack(spacing: 1) {
+                Text(capital(t.item.name)).font(.system(size: 16, weight: .medium))
+                if let detail = t.item.detail { Text(detail).font(.system(size: 14)) }
+            }
+            .foregroundColor(ink).multilineTextAlignment(.center).frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .padding(.horizontal, 8).padding(.top, 12).padding(.bottom, 10)
+        .frame(maxWidth: .infinity, minHeight: 124, maxHeight: .infinity)
+        .background(RoundedRectangle(cornerRadius: 24).fill(hues[t.hue].map { Color(uiColor: $0.ground) } ?? well))
+        .overlay(alignment: .topTrailing) {
+            if let face = t.item.face { FaceDot(face: face, hues: hues, ring: card, well: well, ink: ink, size: 32).padding(5) }
+        }
     }
 
     /// What is in the cart stays in sight while the list scrolls; a tap puts a thing back.

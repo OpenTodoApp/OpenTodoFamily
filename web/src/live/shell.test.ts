@@ -89,6 +89,8 @@ describe('what the app says the person did', () => {
     expect(intentOf({ kind: 'tick', id: 'a', on: true })).toEqual({ kind: 'tick', id: 'a', on: true })
     expect(intentOf({ kind: 'add', line: 'milk' })).toEqual({ kind: 'add', line: 'milk' })
     expect(intentOf({ kind: 'take', id: 'c1' })).toEqual({ kind: 'take', id: 'c1' })
+    expect(intentOf({ kind: 'claim', id: 's1', person: 'x' })).toEqual({ kind: 'claim', id: 's1' })
+    expect(intentOf({ kind: 'claim' })).toBeUndefined()
     expect(intentOf({ kind: 'chore', id: '' })).toBeUndefined()
     expect(intentOf({ kind: 'undo', extra: 1 })).toEqual({ kind: 'undo' })
     expect(intentOf({ kind: 'tick', id: 'a', on: 'yes' })).toBeUndefined()

@@ -2,6 +2,7 @@ import { ChevronUp } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react'
 import { foodOf } from '../household/drawn'
 import type { Intent, ItemSurface, ShoppingSurface } from './surface'
+import { getters } from '../household/lists'
 import { itemKey, placed, shoppingView } from '../household/shopping'
 import { toBuy } from '../household/toBuy'
 import type { Hue, ShoppingItem } from '../household/types'
@@ -13,11 +14,12 @@ import { useOneTap } from '../ui/useOneTap'
 import { useSession } from './context'
 import { faceOf } from './faceOf'
 import { useMood } from './mood'
+import { Gets } from './Gets'
 import { Gone } from './Gone'
 import { isEvening } from './LitHouse'
 import { useNow } from './useDayline'
 import { AddField } from './items'
-import { ItemSheet, SectionsButton, toolbar } from './sections'
+import { ItemSheet, SectionsButton, toolbar, useClaim } from './sections'
 import { Empty } from '../ui/layout'
 
 export function Shopping() {
@@ -25,7 +27,7 @@ export function Shopping() {
   const say = useSay()
   /** What was said last, which the app's screen shows with its Undo. */
   const notice = useSaid()
-  const { act, household, helper, surface, lists, store, person, personId } = useSession()
+  const { act, household, helper, shared, surface, lists, store, person, personId } = useSession()
   const { picture } = useSyncExternalStore(store.subscribe, store.get)
   const now = useNow()
   const me = person(personId)
@@ -57,6 +59,25 @@ export function Shopping() {
   }
   const tick = (i: ShoppingItem, on: boolean) =>
     say(on ? t.got(i.name) : t.back(i.name), act({ type: 'tickItem', item: i.id, on }))
+  const claim = useClaim()
+  const able = helper ? [] : getters(household, personId)
+  /** Holding a thing on the app's screen makes it mine, or nobody's again. */
+  const hold = (i: ShoppingItem) => {
+    if (!shared && able.some((p) => p.id === personId)) claim(i, i.personId === personId ? null : personId)
+  }
+  /** A thing as the app shows it. */
+  const itemOf = (i: ShoppingItem): ItemSurface => {
+    const food = foodOf(i.name)
+    const who = person(i.personId)
+    return {
+      id: i.id,
+      name: i.name,
+      detail: i.quantity,
+      drawing: food && `food-${food}`,
+      ...(who && { face: faceOf(who, mood), whose: t.getsIt(who.name) }),
+      ...(!shared && able.length && { claim: i.personId === personId ? t.notMe : t.iGet }),
+    }
+  }
   const shown: ShoppingSurface | null = native
     ? {
         title: t.shopping,
@@ -94,19 +115,20 @@ export function Shopping() {
     },
     [surface],
   )
-  const latest = useRef({ household, add, tick, notice })
+  const latest = useRef({ household, add, tick, hold, notice })
   useEffect(() => {
-    latest.current = { household, add, tick, notice }
+    latest.current = { household, add, tick, hold, notice }
   })
   useEffect(
     () =>
       surface?.listen((intent: Intent) => {
         const now = latest.current
-        if (intent.kind === 'tick') {
+        if (intent.kind === 'tick' || intent.kind === 'claim') {
           // An item added a moment ago may have its server's id by now.
           const id = store.idNow(intent.id)
           const item = now.household.shopping.find((i) => i.id === id)
-          if (item) now.tick(item, intent.on)
+          if (item && intent.kind === 'tick') now.tick(item, intent.on)
+          else if (item && !item.tickedAt) now.hold(item)
         } else if (intent.kind === 'add') now.add(intent.line)
         else if (intent.kind === 'undo') {
           now.notice?.undo?.()
@@ -170,7 +192,7 @@ export function Shopping() {
         {view.ticked.length > 0 && <Cart items={view.ticked} onBack={(i, e) => oneTap(e) && tick(i, false)} />}
       </div>
       {opened && !opened.tickedAt && (
-        <ItemSheet item={opened} sections={household.aisles} onClose={() => setSheet(undefined)} />
+        <ItemSheet item={opened} getters={able} sections={household.aisles} onClose={() => setSheet(undefined)} />
       )}
     </>
   )
@@ -189,12 +211,6 @@ const aisleHues: Record<string, Hue> = {
   personal: 'pink',
 }
 const hueOf = (key = ''): Hue => (Object.hasOwn(aisleHues, key) ? aisleHues[key] : 'slate')
-
-/** A thing as the app shows it. */
-function itemOf({ id, name, quantity }: ShoppingItem): ItemSurface {
-  const food = foodOf(name)
-  return { id, name, detail: quantity, drawing: food && `food-${food}` }
-}
 
 /** The drawing of a thing, or its first letter when nobody drew it. */
 function Thing({ name, className }: { name: string; className: string }) {
@@ -243,7 +259,7 @@ function Tile({
       <button
         type="button"
         {...(changing
-          ? { 'aria-label': t.sectionOf(item.name), 'aria-haspopup': 'dialog' as const }
+          ? { 'aria-label': t.changeNamed(item.name), 'aria-haspopup': 'dialog' as const }
           : { role: 'checkbox', 'aria-checked': false })}
         onClick={onTap}
         onContextMenu={(e) => {
@@ -259,6 +275,7 @@ function Tile({
           <span className="block font-medium break-words hyphens-auto first-letter:uppercase">{item.name}</span>
           {item.quantity && <span className="block text-sm">{item.quantity}</span>}
         </span>
+        <Gets id={item.personId} className="absolute top-1 right-1 rounded-full border-2 border-card" />
       </button>
     </li>
   )

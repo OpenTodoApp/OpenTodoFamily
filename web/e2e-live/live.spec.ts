@@ -266,6 +266,35 @@ test('shopping: written on one phone, ticked on another, and undone', async ({ b
   await audit(aris)
 })
 
+test('shopping: two people want the milk, and the second is told whose it is', async ({ browser, home }) => {
+  const [aris, sams] = [await enter(browser, home, home.ari), await enter(browser, home, home.sam)]
+  for (const page of [aris, sams]) await page.getByRole('link', { name: 'Lists' }).click()
+  await aris.getByLabel('What do we need?').fill('milk, bread')
+  await aris.keyboard.press('Enter')
+  const milk = (page: Page) => page.getByRole('checkbox', { name: /^milk/ })
+  const pick = async (page: Page, name: string) => {
+    await milk(page).click({ button: 'right' })
+    await page.getByRole('group', { name: 'Who gets it?' }).getByRole('button', { name }).click()
+  }
+  await expect(milk(sams)).toBeVisible()
+  // The news does not reach Sam's phone.
+  const news = /\/api\/(events|household)$/
+  await sams.route(news, (route) => route.abort())
+  await sams.reload().catch(() => undefined)
+  await expect(milk(sams)).toHaveAccessibleName('milk')
+  await pick(aris, 'Ari')
+  await expect(milk(aris)).toHaveAccessibleName('milk Ari gets it')
+  await sams.unroute(news)
+  await sams.route(/\/api\/events$/, (route) => route.abort())
+  await pick(sams, 'Sam')
+  await expect(sams.getByText('Someone else was first.')).toBeVisible()
+  await expect(milk(sams)).toHaveAccessibleName('milk Ari gets it')
+  // Now it is known, and a decision.
+  await pick(sams, 'Sam')
+  await sams.unroute(/\/api\/events$/)
+  await expect(milk(aris)).toHaveAccessibleName('milk Sam gets it')
+})
+
 test('turns: done in OpenTodo, and someone without an account is away, said in the kitchen', async ({
   browser,
   home,
@@ -660,7 +689,7 @@ test('sections: added and filled on one phone, removed and undone on another', a
   await aris.getByLabel('Name of Dairy and eggs').fill('Fridge')
   await aris.keyboard.press('Enter')
   await aris.getByRole('button', { name: 'Close' }).click()
-  await aris.getByRole('button', { name: 'Where tahini goes' }).click()
+  await aris.getByRole('button', { name: 'Change “tahini”' }).click()
   await aris.getByRole('button', { name: 'For the cat' }).click()
   await expect(group(sams, 'For the cat')).toContainText('tahini')
   await expect(group(sams, 'Fridge')).toContainText('milk')

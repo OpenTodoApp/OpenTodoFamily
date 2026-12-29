@@ -116,10 +116,12 @@ type action struct {
 	Chore string `json:"chore"`
 	Day   string `json:"day"`
 	// At is when a chore was ticked, in milliseconds, or 0 for now.
-	At       int64                `json:"at"`
-	Person   *string              `json:"person"`
-	Area     string               `json:"area"`
-	Item     string               `json:"item"`
+	At     int64   `json:"at"`
+	Person *string `json:"person"`
+	Area   string  `json:"area"`
+	Item   string  `json:"item"`
+	// Was is who had the item on the screen.
+	Was      *string              `json:"was"`
 	List     string               `json:"list"`
 	Section  string               `json:"section"`
 	On       bool                 `json:"on"`
@@ -185,7 +187,7 @@ var actionID = regexp.MustCompile(`^[A-Za-z0-9-]{8,64}$`)
 // everyday is what a shared screen may do: the things of every day, and nothing about who lives here or looks after what.
 var everyday = map[string]bool{
 	"take": true, "giveBack": true, "tick": true, "tickStep": true, "addChore": true, "changeChore": true, "removeChore": true, "setRides": true, "answer": true,
-	"addShopping": true, "tickItem": true, "moveItem": true, "renameItem": true, "addToList": true, "removeItem": true,
+	"addShopping": true, "tickItem": true, "claimItem": true, "moveItem": true, "renameItem": true, "addToList": true, "removeItem": true,
 	"addSection": true, "renameSection": true, "removeSection": true, "orderSections": true,
 	"setAway": true, "setMeal": true, "removeMeal": true, "setMeals": true, "addRecipe": true, "changeRecipe": true, "removeRecipe": true,
 	"addDate": true, "changeDate": true, "removeDate": true,
@@ -294,6 +296,8 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 		return h.AddShopping(ctx, by, a.ID, a.Entries)
 	case "tickItem":
 		return h.TickItem(ctx, by, a.Item, a.On)
+	case "claimItem":
+		return h.ClaimItem(ctx, by, a.Item, a.Person, a.Was)
 	case "moveItem":
 		return h.MoveItem(ctx, by, a.Item, a.Section)
 	case "renameItem":

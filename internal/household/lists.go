@@ -51,6 +51,11 @@ func (h *Household) accounts(makerID string) []string {
 	return ids
 }
 
+// sees says whether a person sees a list, as far as is known here to by.
+func (l *List) sees(id string, by Actor) bool {
+	return id == l.By || slices.Contains(l.With, id) || l.With == nil && id == by.ID && !by.Shared
+}
+
 // lists are the other projects of the workspace that the person sees. A shared screen gets only those that were made for
 // everyone here, as far as OpenTodo does not say otherwise: what is not known is not shown.
 func (s *source) lists(h *Household, l Lists, by Actor) []List {
@@ -80,7 +85,7 @@ func (s *source) lists(h *Household, l Lists, by Actor) []List {
 			if t.DeletedAt != nil || t.ParentID != "" || t.SeriesID != "" {
 				continue
 			}
-			i := Item{ID: t.ID, Name: t.Title, SectionID: sectionOf(list.Sections, t)}
+			i := Item{ID: t.ID, Name: t.Title, SectionID: sectionOf(list.Sections, t), PersonID: h.holder(t.AssigneeID, "")}
 			if t.CompletedAt != nil {
 				i.TickedAt = int64(*t.CompletedAt)
 			}
@@ -207,7 +212,11 @@ func (m *Home) AddToList(ctx context.Context, by Actor, key, id string, entries 
 		case "":
 			undos = append(undos, func(ctx context.Context, by Actor) error { return gone(by.Caller.DeleteTask(ctx, got.ID)) })
 		case "reopened":
-			undos = append(undos, func(ctx context.Context, by Actor) error {
+			back, err := nobodys(ctx, by, got)
+			if err != nil {
+				return nil, err
+			}
+			undos = append(undos, back, func(ctx context.Context, by Actor) error {
 				_, err := m.TickItem(ctx, by, got.ID, true)
 				return err
 			})

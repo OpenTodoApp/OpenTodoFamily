@@ -30,6 +30,8 @@ import {
 import {
   addList,
   addToList,
+  claimItem,
+  getters,
   removeItem,
   removeList,
   renameItem,
@@ -53,7 +55,7 @@ import {
 } from './sections'
 import { addShopping, parseLine, placed, shoppingView, tickItem } from './shopping'
 import { inOrder, setAway } from './turns'
-import type { Chore, Household, Repeat } from './types'
+import type { Chore, Household, List, Person, Repeat } from './types'
 
 const now = new Date(2026, 11, 14, 12).getTime()
 const today = '2026-12-14'
@@ -361,6 +363,39 @@ describe('shopping', () => {
     const once = tickItem(h, row, true, 10_000).household
     expect(tickItem(once, row, true, 10_300).household).toBe(once)
     expect(tickItem(once, row, false, 12_000).household).toEqual(h)
+  })
+  it('is somebody’s until it is added again', () => {
+    let h = shop(home(), 'latte').household
+    const row = h.shopping[0].id
+    const who = () => h.shopping[0].personId ?? null
+    const claimed = claimItem(h, row, 'ari', null)
+    h = claimed.household
+    expect(who()).toBe('ari')
+    // Somebody else has it on a screen that did not know.
+    expect(claimItem(h, row, 'sam', null).household).toBe(h)
+    expect(claimItem(h, row, null, 'sam').household).toBe(h)
+    expect(claimed.undo(claimItem(h, row, 'sam', 'ari').household).shopping[0].personId).toBe('sam')
+    expect(claimed.undo(h).shopping[0].personId).toBeNull()
+
+    h = shop(h, 'latte').household
+    h = tickItem(tickItem(h, row, true, 1).household, row, false, 2).household
+    expect(who()).toBe('ari')
+    h = tickItem(h, row, true, 3).household
+    const again = shop(h, 'latte')
+    expect(again.household.shopping[0].personId).toBeUndefined()
+    expect(again.undo(again.household)).toEqual(h)
+  })
+  it('can only be given to someone who sees its list', () => {
+    const bo: Person = { id: 'bo', name: 'Bo', icon: 'dog', hue: 'red', account: false }
+    const h = home({ people: [...home().people, bo] })
+    const list = (seers: Partial<List>): List => ({ id: 'l', name: 'L', by: 'ari', with: [], everyone: false, sections: [], items: [], ...seers }) // prettier-ignore
+    const ids = (l?: List) => getters(h, 'ari', l).map((p) => p.id)
+    const accounts = ['ari', 'sam']
+    expect(ids()).toEqual(accounts)
+    expect(ids(list({}))).toEqual([])
+    expect(ids(list({ with: ['sam'] })).sort()).toEqual(['ari', 'sam'])
+    expect(ids(list({ with: null }))).toEqual(['ari'])
+    expect(ids(list({ everyone: true }))).toEqual(accounts)
   })
   it('follows the order of the store', () => {
     let h = shop(home(), 'pane, mele, latte').household

@@ -49,6 +49,19 @@ class ShoppingScreenTest {
         assertEquals("food-apple", shown.ticked[0].drawing)
     }
 
+    @Test fun aThingIsSomebodys() {
+        val items = ShoppingScreen.parse(
+            """{"title":"Spesa","sections":[{"items":[
+               {"id":"a","name":"latte","face":{"name":"Ari","letter":"A","hue":"orange","drawing":"cat"},"whose":"ci pensa Ari","claim":"Non ci penso io"},
+               {"id":"b","name":"pane","face":{"letter":""}}]}]}""",
+        )!!.sections[0].items
+        assertEquals(Kit.Face("Ari", "A", "orange", "cat"), items[0].face)
+        assertEquals("ci pensa Ari", items[0].whose)
+        assertEquals("Non ci penso io", items[0].claim)
+        // An older page, or a helper's, says none of it.
+        assertEquals(ShoppingScreen.Item("b", "pane", null), items[1])
+    }
+
     @Test fun whatIsNotAViewIsNothing() {
         assertNull(ShoppingScreen.parse("<html>"))
         assertNull(ShoppingScreen.parse("""{"sections":[]}"""))

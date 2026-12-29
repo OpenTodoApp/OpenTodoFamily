@@ -107,13 +107,17 @@ becomes anyone's, and all of it comes back by itself when you do.
 ## Lists
 
 **Shopping** comes first. Write "milk, 6 eggs and bread" and each thing goes to its aisle; move one once and the app
-remembers. While you write, what you buy often is offered below the field: a tap adds it. A tap puts a thing in the cart, and a tap there puts it back. **Change**, or a long press on a thing, moves it or
-takes it off; **Aisles** beside it changes the aisles and their order.
+remembers. While you write, what you buy often is offered below the field: a tap adds it. A tap puts a thing in the cart, and a tap there puts it back. **Change**, or a long press on a thing, says who gets
+it, moves it or takes it off; **Aisles** beside it changes the aisles and their order.
 
 **+** makes another list: for a suitcase, a party, a present. Only you see it, or some people, or everyone. Sharing asks for
 your OpenTodo password, or an [admin token](install.md#an-account-without-a-password) when your account has none. Whoever may not see a list finds no trace of it, and the shared tablet shows only those for everyone.
 
-**⋯** beside a thing gives it another name, puts it in another section or takes it off.
+**⋯** beside a thing says who gets it, gives it another name, puts it in another section or takes it off.
+
+**Who gets it** can be anyone with an account who sees the list. Their face is on the thing for everyone, until it is changed or
+the thing is added again another time. It is still to get, and whoever finds it first can put it in the cart. In OpenTodo it is
+the task's assignee.
 
 What was ticked more than two days ago is behind **Show all**. **Use it again** makes everything that was ticked on a list to do once more: the suitcase for the next trip.
 
@@ -126,7 +130,7 @@ Over https, the app opens with what it last knew. You can tick chores, and tick,
 that device, also when you close the app, and is sent the next time the app is open with a network. A chore counts from the
 moment you ticked it, up to seven days back. If someone else did it meanwhile, it is done once.
 
-Everything else needs the network, such as taking a chore or planning a meal, and the app says when it was not saved.
+Everything else needs the network, such as taking a chore, saying who gets something or planning a meal, and the app says when it was not saved.
 
 ## Meals
 
