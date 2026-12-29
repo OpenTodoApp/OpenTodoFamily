@@ -306,7 +306,7 @@ export function ChoreForm({
                 />
               </div>
             )}
-            <TextField
+            <TextArea
               label={t.doneMeans}
               hint={t.optional}
               value={doneMeans}
