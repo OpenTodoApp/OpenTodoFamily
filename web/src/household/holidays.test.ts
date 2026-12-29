@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { samples } from '../demo/samples'
 import { addChore, tick } from './chores'
-import { onWeekdays, outOfHolidays, setHolidays, weekdaysOf } from './holidays'
+import { dayAfter, everyMonths, monthsOf, onWeekdays, outOfHolidays, setHolidays, weekdaysOf } from './holidays'
 import type { Household } from './types'
 
 // 2026-12-21 is a Monday.
@@ -58,5 +58,20 @@ describe('school holidays', () => {
     const h = { ...home(), holidays: [{ from: '2026-01-01', to: '2099-01-01' }] }
     const chore = { ...pack(home()).chores[0] }
     expect(outOfHolidays(h, chore, today).day > today).toBe(true)
+  })
+})
+
+describe('chores every few months', () => {
+  it('are written in the words of OpenTodo, and read back', () => {
+    expect([1, 3].map((n) => everyMonths(n).rule)).toEqual(['every month', 'every 3 months'])
+    expect([1, 3].map((n) => monthsOf(everyMonths(n)))).toEqual([1, 3])
+    for (const rule of ['every 0 months', 'every 2 months after completion', 'every 2 months on the last friday'])
+      expect(monthsOf({ days: 7, from: 'fixed', rule })).toBeUndefined()
+  })
+
+  it('stay on their date, or on the last day of a shorter month', () => {
+    expect(dayAfter(everyMonths(3), '2027-01-14')).toBe('2027-04-14')
+    expect(dayAfter(everyMonths(3), '2026-11-30')).toBe('2027-02-28')
+    expect(dayAfter(everyMonths(14), '2026-12-31')).toBe('2028-02-29')
   })
 })

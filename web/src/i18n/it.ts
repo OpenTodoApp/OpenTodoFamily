@@ -136,6 +136,8 @@ export const it: Messages = {
               : n % 30 === 0
                 ? `Ogni ${n / 30} mesi`
                 : `Ogni ${n} giorni`,
+  custom: 'Ogni…',
+  howMany: 'Quanti',
   asInOpenTodo: 'Come in OpenTodo',
   added: (c) => `${c}: aggiunto`,
 
