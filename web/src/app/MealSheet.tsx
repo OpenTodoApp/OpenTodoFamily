@@ -1,15 +1,28 @@
-import { ShoppingBasket } from 'lucide-react'
+import { ShoppingBasket, X } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
-import { cooked, mealOn, recipeOf, suggestions, toBuy } from '../household/meals'
+import {
+  cooked,
+  dishesOf,
+  mealOn,
+  mealRecipe,
+  mostDishes,
+  recipeOf,
+  suggestions,
+  toBuy,
+  withDish,
+  withoutDish,
+} from '../household/meals'
+import { plainText } from '../household/plain'
 import { daysBetween } from '../household/days'
 import type { Day, Recipe } from '../household/types'
 import { useMessages } from '../i18n'
-import { Button, Chips, Sheet } from '../ui/controls'
+import { Button, Chips, IconButton, Sheet } from '../ui/controls'
 import { DishDrawing } from '../ui/DishDrawing'
 import { CheckField, TextField } from '../ui/fields'
 import { FacePicker } from '../ui/Face'
 import { useSay } from '../ui/Toast'
 import { useSession } from './context'
+import { mealWords } from './mealWords'
 import { RecipeForm } from './RecipeForm'
 import { CardList, labelClass } from '../ui/layout'
 
@@ -44,18 +57,22 @@ export function MealSheet({
   const say = useSay()
   const dayName = useDayName()
   const { act, household } = useSession()
-  const [step, setStep] = useState<'choose' | 'buy' | 'write'>()
+  const [step, setStep] = useState<'choose' | 'also' | 'buy' | 'write'>()
   const meal = mealOn(household, day, mealtime)
-  const recipe = meal && recipeOf(household, meal.dish)
+  const dishes = meal ? dishesOf(household, meal.dish) : []
+  const recipe = meal && mealRecipe(household, meal.dish)
+  const words = mealWords(t.lang)
+  const change = (dish: string, person = meal?.cookId ?? null) => act({ type: 'setMeal', day, mealtime, dish, person })
   const name = household.mealtimes.find((m) => m.id === mealtime)?.name ?? ''
   const when = [dayName(day), name].filter(Boolean).join(' · ')
 
-  if (!meal || step === 'choose')
+  if (!meal || step === 'choose' || step === 'also')
     return (
       <Choose
         title={<span className="block first-letter:uppercase">{when}</span>}
         mealtime={mealtime}
-        question={t.whatsFor(name)}
+        question={step === 'also' ? words.also : t.whatsFor(name)}
+        without={step === 'also' ? dishes : []}
         before={
           !meal &&
           onAnother &&
@@ -70,7 +87,7 @@ export function MealSheet({
         }
         onClose={onClose}
         onPick={(dish) => {
-          act({ type: 'setMeal', day, mealtime, dish, person: meal?.cookId ?? null })
+          change(step === 'also' ? withDish(household, meal!.dish, dish) : dish)
           setStep(undefined)
         }}
       />
@@ -80,11 +97,44 @@ export function MealSheet({
   return (
     <Sheet title={meal.dish} onClose={onClose}>
       <p className="-mt-4 text-soft first-letter:uppercase">{when}</p>
-      <DishDrawing dish={meal.dish} className="mx-auto h-28 w-44" />
+      {dishes.length === 1 && <DishDrawing dish={meal.dish} className="mx-auto h-28 w-44" />}
       {meal.mealie && (
         <Suspense>
           <MealieParts />
         </Suspense>
+      )}
+      {dishes.length > 1 && (
+        <CardList>
+          {dishes.map((dish) => {
+            const written = recipeOf(household, dish)
+            return (
+              <li key={dish} className="flex items-center gap-3 pr-1 pl-4">
+                <DishDrawing dish={dish} className="size-9 shrink-0" />
+                {written ? (
+                  <a
+                    href={`#/meals/${written.id}`}
+                    onClick={onClose}
+                    className="flex min-h-13 min-w-0 flex-1 items-center py-2 break-words underline decoration-line underline-offset-4"
+                  >
+                    {dish}
+                  </a>
+                ) : (
+                  <span className="flex min-h-13 min-w-0 flex-1 items-center py-2 break-words">{dish}</span>
+                )}
+                {!meal.mealie && (
+                  <IconButton
+                    icon={X}
+                    label={`${t.remove}: ${dish}`}
+                    onClick={() => {
+                      say(t.removed(dish), change(withoutDish(household, meal.dish, dish)))
+                      onClose() // Undo is behind the sheet
+                    }}
+                  />
+                )}
+              </li>
+            )
+          })}
+        </CardList>
       )}
       {cooked(meal.dish) && !meal.mealie && (
         <div>
@@ -93,9 +143,7 @@ export function MealSheet({
             label={t.whoCooks}
             people={household.people}
             chosen={meal.cookId}
-            onPick={(id) =>
-              act({ type: 'setMeal', day, mealtime, dish: meal.dish, person: id === meal.cookId ? null : id })
-            }
+            onPick={(id) => change(meal.dish, id === meal.cookId ? null : id)}
           />
         </div>
       )}
@@ -107,20 +155,27 @@ export function MealSheet({
               {t.toShopping}
             </Button>
           )}
-          <a
-            href={`#/meals/${recipe.id}`}
-            onClick={onClose}
-            className="flex min-h-11 items-center justify-center rounded-xl bg-well px-4 py-2 font-medium"
-          >
-            {t.recipe}
-          </a>
+          {dishes.length === 1 && (
+            <a
+              href={`#/meals/${recipe.id}`}
+              onClick={onClose}
+              className="flex min-h-11 items-center justify-center rounded-xl bg-well px-4 py-2 font-medium"
+            >
+              {t.recipe}
+            </a>
+          )}
         </>
       )}
-      {!recipe && cooked(meal.dish) && !household.missing.includes('meals') && (
+      {!recipe && dishes.length === 1 && cooked(meal.dish) && !household.missing.includes('meals') && (
         <Button onClick={() => setStep('write')}>{t.writeRecipe}</Button>
       )}
       {!meal.mealie && (
         <div className="-my-2 -ml-4 flex flex-wrap">
+          {dishes.length < mostDishes && (
+            <Button kind="quiet" onClick={() => setStep('also')}>
+              {words.also}
+            </Button>
+          )}
           <Button kind="quiet" onClick={() => setStep('choose')}>
             {t.somethingElse}
           </Button>
@@ -144,6 +199,7 @@ function Choose({
   title,
   mealtime,
   question,
+  without,
   before,
   onPick,
   onClose,
@@ -151,6 +207,8 @@ function Choose({
   title: React.ReactNode
   mealtime: string
   question: string
+  /** Dishes that are there already. */
+  without: string[]
   before?: React.ReactNode
   onPick: (dish: string) => void
   onClose: () => void
@@ -158,7 +216,9 @@ function Choose({
   const t = useMessages()
   const { household, today } = useSession()
   const [line, setLine] = useState('')
-  const dishes = suggestions(household, today, mealtime, line).slice(0, 8)
+  const dishes = suggestions(household, today, mealtime, line)
+    .filter((d) => !without.includes(d))
+    .slice(0, 8)
   return (
     <Sheet title={title} onClose={onClose}>
       {before}
@@ -230,7 +290,7 @@ function BuyHere({ recipe, onClose }: { recipe: Recipe; onClose: () => void }) {
   const t = useMessages()
   const say = useSay()
   const { act, household } = useSession()
-  const [all] = useState(() => toBuy(household, recipe.ingredients))
+  const [all] = useState(() => toBuy(household, recipe.ingredients.map(plainText)))
   const [out, setOut] = useState<string[]>([])
   const missing = all.filter((e) => !e.there)
   const entries = missing.filter((e) => !out.includes(e.name)).map(({ there: _, ...e }) => e)

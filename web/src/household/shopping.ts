@@ -66,9 +66,10 @@ export function addShopping(h: Household, id: string, entries: Placed[]): Change
       return
     }
     if (known.tickedAt === undefined && (!quantity || quantity === known.quantity)) return
-    // Bought before: last week's quantity says nothing about today's.
+    // Bought before: last week's quantity says nothing about today's, nor does who got it.
     const { tickedAt, ...rest } = known
     const item: ShoppingItem = { ...rest, quantity: quantity ?? (tickedAt ? undefined : known.quantity) }
+    if (tickedAt !== undefined) item.personId = undefined
     items = items.map((i) => (i.id === item.id ? item : i))
     if (!before.has(item.id)) before.set(item.id, known)
     after.set(item.id, item)

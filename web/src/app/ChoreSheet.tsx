@@ -12,6 +12,7 @@ import { useSession } from './context'
 import { stepWords } from './stepWords'
 import { useChoreActions } from './ticking'
 import { Card, labelClass, Section } from '../ui/layout'
+import { Markdown } from '../ui/MarkdownView'
 
 const One = lazy(() => import('./One'))
 
@@ -98,7 +99,7 @@ export default function ChoreSheet({
       {chore.doneMeans && (
         <Card>
           <h3 className={`mb-1 ${labelClass}`}>{t.doneMeans}</h3>
-          <p className="whitespace-pre-line">{chore.doneMeans}</p>
+          <Markdown source={chore.doneMeans} />
         </Card>
       )}
       {days <= 0 && !chore.steps && whose(chore) !== null && (

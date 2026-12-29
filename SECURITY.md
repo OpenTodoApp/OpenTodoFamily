@@ -6,7 +6,7 @@ Found a problem? Please report it privately through
 ## What there is to protect
 
 This server holds, for each person signed in, a token that can read and change **one workspace** of their OpenTodo
-account. It holds no password and no household data: that is in OpenTodo.
+account, and their list of apps there. It holds no password and no household data: that is in OpenTodo.
 
 ## Who could want it, and what stops them
 
@@ -22,6 +22,10 @@ account. It holds no password and no household data: that is in OpenTodo.
 | **Whoever stands at the shared screen** | Can do daily things for the home. Cannot sign out other devices, change areas, or add people. Making the screen one person's own needs a sign-in; the server has no other way back. |
 | **Whoever has a helper's link** | Can do what a shared screen does for one person without an account, and less: take, tick and give back chores, ask for a reward for that person, and add to and tick on lists, nothing else, on any route. The link is shown once and stored as a hash, is in the address after `#` so that no server or preview sees it, and ends after a day, a week or a month, when it is stopped, and when its maker is no longer signed in. What it does, OpenTodo records as done by its maker. |
 | **A member of the home** | Acts with their own token, so OpenTodo's own rules decide. They can also open OpenTodo, where everything shared with them can be changed, their role included: roles keep a home tidy, they do not keep anyone out. |
+
+With the same token the app puts its own address on that person's list of apps in OpenTodo, and reads the list to show the
+others on their own devices, never on the shared screen or to a helper. An address from the list becomes a link only when it
+is http or https without credentials, a query or a fragment (`internal/opentodo/apps.go`); the server never opens it.
 
 The server contacts the OpenTodo address it was given, the one being tried when someone with the code changes it, and, for phones where someone turned notifications on, the push
 service of that browser: Apple's, Google's, Mozilla's or Microsoft's, and no other address. It follows no redirects. There

@@ -11,6 +11,7 @@ computer the day is beside the chores. The next dates are at the end, or at the 
 
 - **Yours** is what you look after. Tap the circle when it is done, or the chore to open it and choose **Done** there. **I can't today** makes it anyone's, for that day only.
 - **Up for grabs** is what nobody has. **I'll take it** makes it yours, for that day only.
+- **Everyone else** shows what each person has as drawings. Tap someone to open their list.
 - **Coming up** has what belongs to no room. The rest is in Cleaning, which opens from Home.
 - **One at a time** goes through yours with nothing else on the screen: done, later, or not today.
 - **Steps** are for a chore that is several things in order, such as closing the home at night. Add them when you make the
@@ -60,6 +61,11 @@ Some schools count Day 1 to Day 5, over and over, and a day off moves all that f
 **Numbered school days**, say how many there are and which one today is. Monday to Friday count, and the days without school do not. A
 chore can then come back **On certain numbered school days**: the library books on Day 3, whatever weekday that is.
 
+**Every day** and **Every week** go by the calendar: done a day late, the next one is still due on its day. With **Count from
+the day it is done**, done on Saturday means due again on Sunday, or a week after that Saturday. In turns, whoever is late keeps their turn until it is done.
+
+**Every…** is for any other rhythm: say how many days, weeks or months. Months always go by the calendar.
+
 ## The cleaning plan
 
 In **Home → Cleaning**, choose **Make the cleaning plan**. With rooms there already, it is **Add** beside them.
@@ -78,9 +84,18 @@ more falls on that day.
 
 ## Rooms and areas
 
+**Home** shows them as one house. Each has the colour of who looks after it, and its light is on when nothing is left to do
+today. Tap a room to open it.
+
 An area is anything someone looks after: a room, the pets, the garden. Open it, then **Change** beside who looks after it. Put
 someone else in your own place and they are asked first, and can say "Not now". Its chores follow whoever looks after it. A
 chore you gave to someone in particular stays theirs.
+
+## Writing
+
+A recipe, “Done means” and what a room has in it are read as Markdown, as in OpenTodo: `**bold**`, `- ` for a list,
+`- [ ]` for a check list, `>` for a quote, and links. The boxes of a check list are not ticked here, and pictures are
+shown as their description only.
 
 ## Turns, and being away
 
@@ -92,11 +107,17 @@ becomes anyone's, and all of it comes back by itself when you do.
 ## Lists
 
 **Shopping** comes first. Write "milk, 6 eggs and bread" and each thing goes to its aisle; move one once and the app
-remembers. While you write, what you buy often is offered below the field: a tap adds it. A tap puts a thing in the cart, and a tap there puts it back. **Change**, or a long press on a thing, moves it or
-takes it off; **Aisles** beside it changes the aisles and their order.
+remembers. While you write, what you buy often is offered below the field: a tap adds it. A tap puts a thing in the cart, and a tap there puts it back. **Change**, or a long press on a thing, says who gets
+it, moves it or takes it off; **Aisles** beside it changes the aisles and their order.
 
 **+** makes another list: for a suitcase, a party, a present. Only you see it, or some people, or everyone. Sharing asks for
 your OpenTodo password, or an [admin token](install.md#an-account-without-a-password) when your account has none. Whoever may not see a list finds no trace of it, and the shared tablet shows only those for everyone.
+
+**⋯** beside a thing says who gets it, gives it another name, puts it in another section or takes it off.
+
+**Who gets it** can be anyone with an account who sees the list. Their face is on the thing for everyone, until it is changed or
+the thing is added again another time. It is still to get, and whoever finds it first can put it in the cart. In OpenTodo it is
+the task's assignee.
 
 What was ticked more than two days ago is behind **Show all**. **Use it again** makes everything that was ticked on a list to do once more: the suitcase for the next trip.
 
@@ -109,13 +130,16 @@ Over https, the app opens with what it last knew. You can tick chores, and tick,
 that device, also when you close the app, and is sent the next time the app is open with a network. A chore counts from the
 moment you ticked it, up to seven days back. If someone else did it meanwhile, it is done once.
 
-Everything else needs the network, such as taking a chore or planning a meal, and the app says when it was not saved.
+Everything else needs the network, such as taking a chore, saying who gets something or planning a meal, and the app says when it was not saved.
 
 ## Meals
 
 One week at a time, up to four weeks ahead. On a phone this week begins with today; **Earlier this week** has the days before. Choose a dish for a meal and say who cooks; the app proposes what you have not
 eaten for longest. The **⋯** of a day adds a meal, and moves, copies or clears them, and the one of the week does the same for all seven days. In a
 week that is over, **Plan this week again** fills what is free.
+
+A meal can have several dishes: open it and choose **Another dish**. They are one task in OpenTodo, "Spaghetti + Pesto", and you can
+write it that way too. What there is to buy is then for all of them.
 
 **Recipes** are beside the week. **Put on the shopping list** adds the ingredients that are not there yet.
 
@@ -209,8 +233,8 @@ settings. Turn it off in **Settings** if the tablet runs on its battery.
 ## Time format
 
 Open **Settings → Time format** and choose **12-hour** or **24-hour**. The default is **24-hour**. The choice is saved on
-this device and applies to appointment and ride times and the resting tablet clock. The appointment time picker follows
-your browser or phone.
+this device and applies to appointment and ride times, including the calendar's **People** view, and the resting tablet
+clock. The appointment time picker follows your browser or phone.
 
 ## Your home's own look
 
@@ -237,11 +261,22 @@ In the **app** for Android, iPhone and iPad ([Apps](apps.md)) nothing needs the 
 the phone and arrives on time, even without a network; the others reach the app when it looks at your server, about every
 half hour on Android and when iOS allows on an iPhone, so they can come later than in a browser.
 
+## Your other apps
+
+If you also use [OpenTodo Read](https://read.open-todo.app), its icon and OpenTodo's are at the foot of the menu on a computer, and at
+the top of **Settings** on a phone. Press one to go there. The app adds itself to your list in OpenTodo, under **Settings →
+Integrations → Your apps**, where you can remove it; signing out on your last device takes it off too. With an OpenTodo from
+before that list, only OpenTodo is there. The tablet of the whole home and a helper's link show none.
+
 ## The calendar
 
 **Calendar** has what the home writes down itself, its dates, and the other calendars it reads. A phone shows one day after
 the other, or the month; a tablet or a computer seven days side by side, and a face above them shows one person's. **Meals
 and chores** puts those of each day beside the appointments, or leaves them out; each device keeps its choice.
+
+**People** shows the week as on a calendar on the wall: a row for each day and a column for each person, with your own first on
+your phone. What is for everyone goes across. Whoever drops someone off or picks them up has it in their own column, with a
+dashed edge. Tap an empty place to add an appointment for that person on that day.
 
 An appointment called like one of your meals, such as **Dinner** or **Family dinner**, says what is planned for it, also when
 the plan comes from Mealie. "Dinner with Noor" does not.

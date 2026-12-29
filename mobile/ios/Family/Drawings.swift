@@ -153,10 +153,11 @@ struct DrawingView: View {
     }
 }
 
-/// The home behind the title of Today, as the page's LitHouse: a house on a hill under the sky of the hour, with one
-/// window lit for each chore done today. A picture only; what it shows is said in words below it.
+/// The day outside, behind the title of a place, as the page's Outside. With `lit`, the home of Today: a house on a hill,
+/// with one window lit for each chore done today. Without, the hills and the shopping. A picture only; what it shows is
+/// said in words below it.
 struct SceneView: View {
-    let lit: Int
+    let lit: Int?
     let evening: Bool
     let night: Bool
     let page: Color
@@ -164,7 +165,6 @@ struct SceneView: View {
 
     /// The order in which the windows light up: here and there, as in a real house.
     static let order = [5, 2, 0, 7, 3, 4, 1, 6]
-    static let ground = Drawings.path("M-1600 232C-1300 218 -1100 246 -800 234C-500 222 -280 222 0 236C60 238 128 222 196 224C264 226 326 210 390 222C690 242 990 212 1990 228L1990 268L-1600 268Z")
 
     private static func of(_ pairs: [String: String]) -> [String: Color] { pairs.compactMapValues { Places.colour($0).map { Color(uiColor: $0) } } }
     static let day = of(["sky": "#bfe6ff", "star": "#ffd23f", "hill": "#a5ddb6", "tree": "#3fae74", "trunk": "#8a5a3b", "chimney": "#d9777f",
@@ -174,29 +174,50 @@ struct SceneView: View {
     static let dark = of(["sky": "#232f66", "star": "#f6efc8", "hill": "#2e3e82", "tree": "#1f6a66", "trunk": "#101838", "chimney": "#7a5b9c",
                           "wall": "#4456a0", "roof": "#6b7cd0", "frame": "#2a3670", "unlit": "#1c2656"])
 
+    /// By day, from late afternoon, and always at night in the dark; by day the roof is the home's colour.
+    private var colours: [String: Color] {
+        (night ? Self.dark : evening ? Self.late : Self.day.merging(["roof": roof]) { $1 }).merging(["page": page]) { $1 }
+    }
+
+    var sky: Color { colours["sky"] ?? .blue }
+    /// What is written on the sky.
+    var ink: Color { night ? Color(red: 0.95, green: 0.96, blue: 1) : Color(red: 0.07, green: 0.13, blue: 0.17) }
+
     var body: some View {
-        // By day, from late afternoon, and always at night in the dark; by day the roof is the home's colour.
-        let colours = night ? Self.dark : evening ? Self.late : Self.day.merging(["roof": roof]) { $1 }
+        let colours = colours
         Canvas { ctx, size in
-            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(colours["sky"] ?? .blue))
-            // The page's 390 by 250 picture, 88% of its size, standing on the bottom in the middle.
-            var c = ctx
-            c.translateBy(x: size.width / 2 - 195 * 0.88, y: size.height - 250 * 0.88)
-            c.scaleBy(x: 0.88, y: 0.88)
-            if let house = Drawings.all["house"] { Drawings.draw(c, house, in: CGRect(x: 0, y: 0, width: 390, height: 250), colours: colours) }
-            c.fill(Path(ellipseIn: CGRect(x: 332, y: 64, width: 40, height: 40)), with: .color(colours["star"] ?? .yellow))
-            for i in 0 ..< 8 {
-                let x = CGFloat(146 + (i % 4) * 41), y = CGFloat(132 + (i >> 2) * 44)
-                let on = (Self.order.firstIndex(of: i) ?? 8) < lit
-                c.fill(Path(roundedRect: CGRect(x: x, y: y, width: 28, height: 32), cornerRadius: 6),
-                       with: .color(on ? Color(red: 1, green: 0.79, blue: 0.24) : colours["unlit"] ?? .gray))
-                let frame = colours["frame"] ?? .white
-                c.fill(Path(CGRect(x: x + 12.5, y: y, width: 3, height: 32)), with: .color(frame))
-                c.fill(Path(CGRect(x: x, y: y + 14.5, width: 28, height: 3)), with: .color(frame))
-                c.fill(Path(roundedRect: CGRect(x: x - 3, y: y + 31, width: 34, height: 5), cornerRadius: 2.5), with: .color(frame))
-            }
-            c.fill(Self.ground, with: .color(page))
+            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(sky))
+            if let lit { house(ctx, size, lit, colours) } else { hills(ctx, size, colours) }
         }
         .accessibilityHidden(true)
+    }
+
+    /// The page's 390 by 100 hills, at the right, with the shopping on them.
+    private func hills(_ ctx: GraphicsContext, _ size: CGSize, _ colours: [String: Color]) {
+        var c = ctx
+        c.translateBy(x: size.width - 390, y: size.height - 100)
+        if let hills = Drawings.all["hills"] { Drawings.draw(c, hills, in: CGRect(x: 0, y: 0, width: 390, height: 100), colours: colours) }
+        if let bag = Drawings.all["chore-shopping-cart"] { Drawings.draw(c, bag, in: CGRect(x: 254, y: 30, width: 60, height: 60), colours: colours) }
+    }
+
+    /// The page's 390 by 250 house, 58% of its size, at the right, so that the title has the sky to itself.
+    private func house(_ ctx: GraphicsContext, _ size: CGSize, _ lit: Int, _ colours: [String: Color]) {
+        let all = CGRect(x: 0, y: 0, width: 390, height: 250)
+        var c = ctx
+        c.translateBy(x: size.width + 56 - 195 - 195 * 0.58, y: size.height - 250 * 0.58)
+        c.scaleBy(x: 0.58, y: 0.58)
+        if let house = Drawings.all["house"] { Drawings.draw(c, house, in: all, colours: colours) }
+        c.fill(Path(ellipseIn: CGRect(x: 332, y: 64, width: 40, height: 40)), with: .color(colours["star"] ?? .yellow))
+        for i in 0 ..< 8 {
+            let x = CGFloat(146 + (i % 4) * 41), y = CGFloat(132 + (i >> 2) * 44)
+            let on = (Self.order.firstIndex(of: i) ?? 8) < lit
+            c.fill(Path(roundedRect: CGRect(x: x, y: y, width: 28, height: 32), cornerRadius: 6),
+                   with: .color(on ? Color(red: 1, green: 0.79, blue: 0.24) : colours["unlit"] ?? .gray))
+            let frame = colours["frame"] ?? .white
+            c.fill(Path(CGRect(x: x + 12.5, y: y, width: 3, height: 32)), with: .color(frame))
+            c.fill(Path(CGRect(x: x, y: y + 14.5, width: 28, height: 3)), with: .color(frame))
+            c.fill(Path(roundedRect: CGRect(x: x - 3, y: y + 31, width: 34, height: 5), cornerRadius: 2.5), with: .color(frame))
+        }
+        if let ground = Drawings.all["ground"] { Drawings.draw(c, ground, in: all, colours: colours) }
     }
 }

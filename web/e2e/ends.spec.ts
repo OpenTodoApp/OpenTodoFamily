@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { openNextOther } from './others'
 
 const open = async (page: Page, query: string, screen = 'today') => {
   await page.goto(`/?lang=en&${query}#/${screen}`)
@@ -65,6 +66,7 @@ test.describe('A list is used again', () => {
 
 test.describe('A good end', () => {
   test('the circle fills before the row goes, and a double tap does one', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
     await open(page, 'sample=generations')
     const tick = page.getByRole('button', { name: 'Done: Hang the washing' })
     await tick.evaluate((button) => {
@@ -96,6 +98,7 @@ test.describe('A good end', () => {
           if (shared && (await asks.isVisible())) await asks.click()
           await expect(ticks).toHaveCount(left - 1)
           await page.waitForTimeout(550)
+          if (left === 1) await openNextOther(page)
         }
         const end = page.locator('main div').filter({ has: page.getByText('All done for today.', { exact: true }) })
         await expect(end.last().getByRole('img')).toHaveCount(shared ? 3 : 2)

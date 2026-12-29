@@ -266,6 +266,35 @@ test('shopping: written on one phone, ticked on another, and undone', async ({ b
   await audit(aris)
 })
 
+test('shopping: two people want the milk, and the second is told whose it is', async ({ browser, home }) => {
+  const [aris, sams] = [await enter(browser, home, home.ari), await enter(browser, home, home.sam)]
+  for (const page of [aris, sams]) await page.getByRole('link', { name: 'Lists' }).click()
+  await aris.getByLabel('What do we need?').fill('milk, bread')
+  await aris.keyboard.press('Enter')
+  const milk = (page: Page) => page.getByRole('checkbox', { name: /^milk/ })
+  const pick = async (page: Page, name: string) => {
+    await milk(page).click({ button: 'right' })
+    await page.getByRole('group', { name: 'Who gets it?' }).getByRole('button', { name }).click()
+  }
+  await expect(milk(sams)).toBeVisible()
+  // The news does not reach Sam's phone.
+  const news = /\/api\/(events|household)$/
+  await sams.route(news, (route) => route.abort())
+  await sams.reload().catch(() => undefined)
+  await expect(milk(sams)).toHaveAccessibleName('milk')
+  await pick(aris, 'Ari')
+  await expect(milk(aris)).toHaveAccessibleName('milk Ari gets it')
+  await sams.unroute(news)
+  await sams.route(/\/api\/events$/, (route) => route.abort())
+  await pick(sams, 'Sam')
+  await expect(sams.getByText('Someone else was first.')).toBeVisible()
+  await expect(milk(sams)).toHaveAccessibleName('milk Ari gets it')
+  // Now it is known, and a decision.
+  await pick(sams, 'Sam')
+  await sams.unroute(/\/api\/events$/)
+  await expect(milk(aris)).toHaveAccessibleName('milk Sam gets it')
+})
+
 test('turns: done in OpenTodo, and someone without an account is away, said in the kitchen', async ({
   browser,
   home,
@@ -660,7 +689,7 @@ test('sections: added and filled on one phone, removed and undone on another', a
   await aris.getByLabel('Name of Dairy and eggs').fill('Fridge')
   await aris.keyboard.press('Enter')
   await aris.getByRole('button', { name: 'Close' }).click()
-  await aris.getByRole('button', { name: 'Where tahini goes' }).click()
+  await aris.getByRole('button', { name: 'Change “tahini”' }).click()
   await aris.getByRole('button', { name: 'For the cat' }).click()
   await expect(group(sams, 'For the cat')).toContainText('tahini')
   await expect(group(sams, 'Fridge')).toContainText('milk')
@@ -1329,6 +1358,44 @@ test('settings on the shared screen, and when the address is set on the server',
   await expect(screen.getByRole('link', { name: 'Ari: settings' })).toBeVisible()
 })
 
+test('the other apps: in the settings of a phone, in the rail of a computer, not in the kitchen', async ({
+  browser,
+  home,
+}) => {
+  const apps = [
+    { app: 'opentodo', url: 'https://todo.example.com' },
+    { app: 'read', url: 'https://read.example.com' },
+    { app: 'people', url: 'https://people.example.com' }, // not known to this version
+  ]
+  const withApps = async (device: typeof phone) => {
+    const context = await browser.newContext(device)
+    // What an OpenTodo with the list answers through the server (TestYourAppsInOpenTodo).
+    await context.route('**/api/apps', (route) => route.fulfill({ json: { apps } }))
+    return context
+  }
+  const links = (page: Page) => page.getByRole('navigation', { name: 'Your apps' }).getByRole('link')
+  const onPhone = await enter(browser, home, home.ari, phone, false, await withApps(phone))
+  await expect(links(onPhone)).toHaveCount(0)
+  await onPhone.getByRole('link', { name: 'Ari: settings' }).click()
+  await expect(links(onPhone)).toHaveText(['OpenTodo', 'OpenTodo Read'])
+  await expect(links(onPhone).last()).toHaveAttribute('href', 'https://read.example.com')
+  await audit(onPhone)
+
+  const desk = { ...phone, viewport: { width: 1280, height: 800 }, hasTouch: false }
+  const onDesk = await enter(browser, home, home.ari, desk, false, await withApps(desk))
+  await expect(links(onDesk)).toHaveCount(2)
+  await expect(onDesk.getByRole('link', { name: 'OpenTodo Read' })).toBeInViewport()
+  await onDesk.getByRole('link', { name: 'Ari: settings' }).click()
+  await expect(links(onDesk)).toHaveCount(2) // in the rail only
+  await audit(onDesk)
+
+  const kitchen = await enter(browser, home, home.ari, tablet, true, await withApps(tablet))
+  await expect(links(kitchen)).toHaveCount(0)
+  // Someone signed out, and the kitchen, learn nothing from the server itself.
+  expect((await (await browser.newContext()).request.get(`${home.url}/api/apps`)).status()).toBe(401)
+  expect(await (await kitchen.context().request.get(`${home.url}/api/apps`)).json()).toEqual({ apps: [] })
+})
+
 test('an icon opens the page it was saved from', async ({ browser, home }) => {
   const page = await enter(browser, home, home.sam)
   const browserSays = await page.context().newCDPSession(page)
@@ -1403,7 +1470,7 @@ test('a link for Nonna, who has no account: she takes a chore, and the link is s
   await audit(nonna)
 
   await aris.getByRole('link', { name: 'Today' }).click()
-  await group(aris, 'Everyone else').getByRole('button', { name: 'Nonna' }).click({ timeout: 15_000 })
+  // The only other one with something to do: the list is open already.
   await expect(aris.getByRole('list', { name: 'Nonna' })).toContainText('Water the plants', { timeout: 15_000 })
   await aris.getByRole('link', { name: 'Home' }).click()
   await aris.getByRole('button', { name: /Nonna$/ }).click()

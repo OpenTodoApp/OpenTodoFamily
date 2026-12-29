@@ -8,11 +8,11 @@ const toUTC = (day: Day) => {
 export const addDays = (day: Day, count: number): Day =>
   new Date(toUTC(day) + count * 86_400_000).toISOString().slice(0, 10)
 
-/** The same date a month later, or the last day of a shorter month. */
-export function addMonth(day: Day): Day {
+/** The same date a month later, or more, or the last day of a shorter month. */
+export function addMonth(day: Day, count = 1): Day {
   const [y, m, d] = day.split('-').map(Number)
-  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate()
-  return new Date(Date.UTC(y, m, Math.min(d, last))).toISOString().slice(0, 10)
+  const last = new Date(Date.UTC(y, m + count, 0)).getUTCDate()
+  return new Date(Date.UTC(y, m - 1 + count, Math.min(d, last))).toISOString().slice(0, 10)
 }
 
 /** The Monday of a day's week. */

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { openNextOther } from './others'
 
 const open = (page: Page, query: string, screen = 'today') => page.goto(`/?lang=en&${query}#/${screen}`)
 const group = (page: Page, name: string) =>
@@ -288,6 +289,47 @@ test.describe('Today on a phone', () => {
     await expect(page.getByRole('dialog')).not.toContainText('Done means')
   })
 
+  // Descriptions written in OpenTodo have several lines; an edit here must not join them.
+  test('what done means keeps its lines', async ({ page }) => {
+    await open(page, 'sample=flatmates')
+    const chore = page.getByRole('button', { name: /^Dishes/ })
+    const sheet = page.getByRole('dialog')
+    await chore.click()
+    await sheet.getByRole('button', { name: 'Change', exact: true }).click()
+    await sheet.getByLabel('Done means').fill('Sink empty\nWorktop clean')
+    await sheet.getByRole('button', { name: 'Save' }).click()
+    await expect(sheet).toHaveCount(0)
+    await chore.click()
+    await expect(sheet.getByText('Sink empty')).toHaveJSProperty('innerText', 'Sink empty\nWorktop clean') // toHaveText ignores line breaks
+    await sheet.getByRole('button', { name: 'Change', exact: true }).click()
+    await expect(sheet.getByLabel('Done means')).toHaveValue('Sink empty\nWorktop clean')
+  })
+
+  test('what done means shows as it was written', async ({ page }) => {
+    await open(page, 'sample=flatmates')
+    const chore = page.getByRole('button', { name: /^Dishes/ })
+    const sheet = page.getByRole('dialog')
+    await chore.click()
+    await sheet.getByRole('button', { name: 'Change', exact: true }).click()
+    await sheet
+      .getByLabel('Done means')
+      .fill('Everything **in its place**\n- [x] sink\n- [ ] see the [guide](https://example.org/g)')
+    await sheet.getByRole('button', { name: 'Save' }).click()
+    await expect(sheet).toHaveCount(0)
+    await chore.click()
+    await expect(sheet.locator('strong')).toHaveText('in its place')
+    await expect(sheet.getByRole('checkbox', { name: 'sink' })).toBeChecked()
+    await expect(sheet.getByRole('checkbox', { name: 'sink' })).toBeDisabled()
+    const guide = sheet.getByRole('link', { name: 'guide' })
+    await expect(guide).toHaveAttribute('href', 'https://example.org/g')
+    await expect(guide).toHaveAttribute('target', '_blank')
+    await expect(sheet).not.toContainText('**')
+    await audit(page)
+    // What is changed is what was written, marks and all.
+    await sheet.getByRole('button', { name: 'Change', exact: true }).click()
+    await expect(sheet.getByLabel('Done means')).toHaveValue(/^Everything \*\*in its place\*\*\n- \[x\] sink/)
+  })
+
   test('a chore needs only its name', async ({ page }) => {
     await open(page, 'sample=river')
     await page.getByRole('button', { name: 'Add something' }).click()
@@ -300,10 +342,11 @@ test.describe('Today on a phone', () => {
     await open(page, 'sample=river')
     const tick = page.getByRole('button', { name: /^Done:/ })
     await tick.first().waitFor()
-    for (let left = await tick.count(); left > 0; left--) {
+    for (let left = await tick.count(); left > 0; left = await tick.count()) {
       await tick.first().focus()
       await page.keyboard.press('Enter')
       await expect(tick).toHaveCount(left - 1)
+      if (left === 1) await openNextOther(page)
     }
     await expect(page.getByText('All done for today.')).toBeVisible()
   })
@@ -334,7 +377,7 @@ test.describe('Shopping', () => {
     await field.fill('tahini')
     await page.keyboard.press('Enter')
     await page.getByRole('main').getByRole('button', { name: 'Change', exact: true }).click()
-    await page.getByRole('button', { name: 'Where tahini goes' }).click()
+    await page.getByRole('button', { name: 'Change “tahini”' }).click()
     await page.getByRole('button', { name: 'Cupboard' }).click()
     await page.getByRole('button', { name: 'Done', exact: true }).click()
     await page.getByRole('checkbox').click()
@@ -412,6 +455,30 @@ test.describe('Areas', () => {
     await expect(group(page, 'Everyone else')).toContainText('Clean the bathroom')
     await page.getByRole('button', { name: 'I will' }).click()
     await expect(group(page, 'Yours today')).toContainText('Clean the bathroom')
+  })
+
+  test('a room shows what was written, and the hand-over card its words', async ({ page }) => {
+    await open(page, 'sample=flatmates&as=sam', 'cleaning')
+    const sheet = page.getByRole('dialog')
+    await page.getByRole('button', { name: /^Bathroom/ }).click()
+    await sheet.getByRole('button', { name: 'Change the area' }).click()
+    await sheet.getByLabel('What is in it').fill('**Shower**, [towels](https://example.org/t)')
+    await sheet.getByRole('button', { name: 'Save' }).click()
+    await expect(sheet).toHaveCount(0)
+    await page.getByRole('button', { name: /^Bathroom/ }).click()
+    await expect(sheet.locator('strong')).toHaveText('Shower')
+    await expect(sheet.getByRole('link', { name: 'towels' })).toHaveAttribute('href', 'https://example.org/t')
+    await sheet.getByRole('button', { name: 'Change who looks after it' }).click()
+    const who = sheet.getByRole('group', { name: 'Who looks after it' })
+    await who.getByRole('button', { name: 'Ari' }).click()
+    await who.getByRole('button', { name: 'Sam' }).click()
+    await page.getByRole('button', { name: 'Ask Ari' }).click()
+    await page.getByRole('button', { name: 'Close' }).click()
+    await page.getByRole('button', { name: 'Change' }).click()
+    await page.getByRole('group', { name: 'You are' }).getByRole('button', { name: 'Ari' }).click()
+    await page.getByRole('button', { name: 'Close' }).click()
+    await page.getByRole('link', { name: 'Today' }).click()
+    await expect(page.getByText('Shower, towels', { exact: true })).toBeVisible()
   })
 
   test('a week each: whose week it is first, said once in their Today, and back to one', async ({ page }) => {
@@ -505,6 +572,21 @@ test.describe('Areas', () => {
     await expect(sheet).toContainText('It has 4 chores.')
     await sheet.getByRole('button', { name: 'Remove the chores too' }).click()
     await expect(rooms.getByRole('button', { name: /^Bathroom/ })).toHaveCount(0)
+  })
+
+  test('what is in a room keeps its lines', async ({ page }) => {
+    await open(page, 'sample=generations', 'cleaning')
+    const room = group(page, 'Rooms and areas').getByRole('button', { name: /^Bathroom/ })
+    const sheet = page.getByRole('dialog')
+    await room.click()
+    await sheet.getByRole('button', { name: 'Change the area' }).click()
+    await sheet.getByLabel('What is in it').fill('Shower and sink\nTowels')
+    await sheet.getByRole('button', { name: 'Save' }).click()
+    await expect(sheet).toHaveCount(0)
+    await room.click()
+    await expect(sheet.getByText('Shower and sink')).toHaveJSProperty('innerText', 'Shower and sink\nTowels') // toHaveText ignores line breaks
+    await sheet.getByRole('button', { name: 'Change the area' }).click()
+    await expect(sheet.getByLabel('What is in it')).toHaveValue('Shower and sink\nTowels')
   })
 
   test('who looks after a room changes when it is saved, with one Undo', async ({ page }) => {
@@ -686,7 +768,17 @@ test.describe('Lists', () => {
     await expect(page.getByRole('checkbox')).toHaveText(['3 shirts', 'socks'])
     await page.getByRole('checkbox', { name: 'socks' }).click()
     await expect(group(page, 'Done')).toContainText('socks')
-    await page.getByRole('button', { name: 'Take off 3 shirts' }).click()
+    await page.getByRole('button', { name: 'Change “3 shirts”' }).click()
+    await sheet.getByLabel('What?').fill('Socks')
+    await expect(sheet.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await expect(sheet).toContainText('There is already one with this name.')
+    await audit(page)
+    await sheet.getByLabel('What?').fill('4 shirts')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('checkbox', { name: '4 shirts' })).toBeVisible()
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await page.getByRole('button', { name: 'Change “3 shirts”' }).click()
+    await sheet.getByRole('button', { name: 'Remove' }).click()
     await expect(page.getByRole('checkbox')).toHaveCount(1)
     await page.getByRole('button', { name: 'Undo' }).click()
     await expect(page.getByRole('checkbox')).toHaveCount(2)
@@ -694,9 +786,10 @@ test.describe('Lists', () => {
     await sheet.getByLabel('New section').fill('Clothes')
     await page.keyboard.press('Enter')
     await page.getByRole('button', { name: 'Close' }).click()
-    await page.getByRole('button', { name: 'Where 3 shirts goes' }).click()
+    await page.getByRole('button', { name: 'Change “3 shirts”' }).click()
+    await sheet.getByLabel('What?').fill('5 shirts')
     await sheet.getByRole('button', { name: 'Clothes' }).click()
-    await expect(group(page, 'Clothes')).toContainText('3 shirts')
+    await expect(group(page, 'Clothes')).toContainText('5 shirts')
     await page.getByRole('button', { name: 'Change “Bags”' }).click()
     await sheet.getByRole('button', { name: 'Remove' }).click()
     await expect(page.getByRole('link', { name: 'Bags' })).toHaveCount(0)
@@ -784,6 +877,25 @@ test.describe('Turns and being away', () => {
     await page.getByRole('button', { name: 'Done: Bins' }).click()
     const next = group(page, 'Coming up').getByRole('listitem').filter({ hasText: 'Bins' })
     await expect(next.getByRole('img', { name: 'Sam' })).toBeVisible()
+  })
+
+  test('a daily chore counts from the day it is done, when someone wants that', async ({ page }) => {
+    await open(page, 'sample=flatmates')
+    const sheet = page.getByRole('dialog')
+    const counts = sheet.getByRole('checkbox', { name: 'Count from the day it is done' })
+    await page.getByRole('button', { name: 'Add something' }).click()
+    await sheet.getByLabel('What?').fill('Bins')
+    await sheet.getByRole('button', { name: 'Details' }).click()
+    await expect(counts).toHaveCount(0)
+    await sheet.getByLabel('Again').selectOption('Every day')
+    await expect(counts).not.toBeChecked()
+    await counts.check()
+    await audit(page)
+    await sheet.getByRole('button', { name: 'Add', exact: true }).click()
+    await page.getByRole('button', { name: 'Bins', exact: true }).click()
+    await sheet.getByRole('button', { name: 'Change', exact: true }).click()
+    await expect(sheet.getByLabel('Again')).toHaveValue('daily')
+    await expect(counts).toBeChecked()
   })
 
   test('a chore says who did it lately', async ({ page }) => {
@@ -882,6 +994,8 @@ test.describe('Meals', () => {
   })
 
   test('an evening without cooking asks nothing more', async ({ page }) => {
+    // On a Saturday or a Sunday the demo has planned more of the week after.
+    await page.clock.setFixedTime(new Date('2026-12-16T09:00:00')) // a Wednesday
     await open(page, 'sample=generations', 'meals')
     await nextWeek(page)
     await expect(days(page)).toHaveCount(7)
@@ -928,6 +1042,29 @@ test.describe('Meals', () => {
     await page.getByRole('link', { name: 'Week', exact: true }).click()
     await nextWeek(page)
     await expect(days(page).nth(4)).toContainText('Leek tart')
+  })
+
+  test('a recipe shows as it was written, and buys the words', async ({ page }) => {
+    await open(page, 'sample=generations', 'meals')
+    await nextWeek(page)
+    await plan(page, 4, 'Dinner', 'Leek pie')
+    const sheet = page.getByRole('dialog')
+    await sheet.getByRole('button', { name: 'Write the recipe' }).click()
+    await sheet.getByLabel('Ingredients').fill('200 g [chestnut flour](https://example.org/f)\n**3** leeks')
+    await sheet.getByLabel('How it is made').fill('1. Cut the *leeks*.\n2. Bake.\n\n> Let it rest.')
+    await sheet.getByRole('button', { name: 'Add', exact: true }).click()
+    await sheet.getByRole('link', { name: 'Recipe' }).click()
+    await expect(page.getByRole('link', { name: 'chestnut flour' })).toHaveAttribute('href', 'https://example.org/f')
+    await expect(page.locator('li strong')).toHaveText('3')
+    await expect(page.getByRole('listitem').filter({ hasText: 'Cut the leeks.' }).locator('em')).toHaveText('leeks')
+    await expect(page.locator('blockquote')).toHaveText('Let it rest.')
+    await audit(page)
+    await page.getByRole('button', { name: 'Put on the shopping list' }).click()
+    await sheet.getByRole('button', { name: 'Put on the shopping list' }).click()
+    await page.getByRole('link', { name: 'Lists' }).click()
+    await expect(page.getByRole('checkbox', { name: /chestnut flour/ })).toContainText('200 g')
+    await expect(page.getByRole('checkbox', { name: /leeks/ })).not.toContainText('*')
+    await expect(page.getByRole('checkbox', { name: /\[|\]\(/ })).toHaveCount(0)
   })
 
   test('a day is moved, copied and cleared at once', async ({ page }) => {

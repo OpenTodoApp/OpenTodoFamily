@@ -1,6 +1,7 @@
 // What the app draws for Today on a phone (OpenSpec change native-today): the chores of the day, in words. The page
 // stays the engine: it decides what is whose and when, and does what the person asks through its own actions.
 import { whose } from '../household/chores'
+import { inSharedOrder } from '../household/order'
 import { pictureOf } from '../household/pictures'
 import type { Chore, Day, Household, Person } from '../household/types'
 import type { Messages } from '../i18n/en'
@@ -39,7 +40,7 @@ export function todayView({
   }
   /** The small line under a chore, as the page's row has it. */
   below: (c: Chore) => string
-  brief: TodaySurface['day']
+  brief: (Omit<TodaySurface['day'][number], 'face'> & { who?: Person })[]
   said?: { text: string; undo?: () => void; n: number }
 }): TodaySurface {
   const person = (id: string | null | undefined) => household.people.find((p) => p.id === id)
@@ -66,7 +67,16 @@ export function todayView({
       rows: rows(day.mine),
     },
     { name: t.anyones, take: true, rows: rows(day.anyones) },
-    { name: t.others, take: false, rows: rows(day.others, true, true) },
+    {
+      name: t.others,
+      take: false,
+      people: true,
+      rows: rows(
+        inSharedOrder(household.people).flatMap((p) => day.others.filter((c) => whose(c) === p.id)),
+        true,
+        true,
+      ),
+    },
     { name: t.later, take: false, rows: rows(day.later, false, true) },
   ]
   return {
@@ -77,7 +87,7 @@ export function todayView({
     me: me && face(me),
     scene,
     calm: me && !day.mine.length && day.done.some((c) => c.personId === me.id) ? t.partDone : undefined,
-    day: brief,
+    day: brief.map(({ who, ...b }) => ({ ...b, face: who && face(who) })),
     groups,
     done: day.done.map((c) => {
       const p = person(c.personId)

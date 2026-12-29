@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Area } from '../household/types'
 import { useMessages } from '../i18n'
+import { plainText } from '../household/plain'
 import { Button, Sheet } from '../ui/controls'
 import { Face, FacePicker } from '../ui/Face'
 import { Card } from '../ui/layout'
@@ -48,7 +49,7 @@ export function AreaRequests() {
                       ? t.askedOther(from.name, to.name, area.name)
                       : t.asked(from.name, area.name)}
                 </p>
-                {area.includes && <p className="truncate text-sm text-soft">{area.includes}</p>}
+                {area.includes && <p className="truncate text-sm text-soft">{plainText(area.includes)}</p>}
               </div>
             </div>
             <div className="flex flex-wrap gap-2">

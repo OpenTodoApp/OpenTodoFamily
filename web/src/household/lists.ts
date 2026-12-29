@@ -1,5 +1,5 @@
 import { itemKey, type Entry } from './shopping'
-import type { Change, Household, List, ListItem, Seers } from './types'
+import type { Change, Household, List, ListItem, Person, Seers } from './types'
 
 const nothing = (household: Household): Change => ({ household, undo: (h) => h })
 const clean = (name: string) => name.trim().replace(/\s+/g, ' ')
@@ -66,7 +66,7 @@ export function addToList(h: Household, id: string, listId: string, entries: Ent
       items = [...items, { id: `${id}-${n}`, name }]
       before.set(`${id}-${n}`, null)
     } else if (known.tickedAt !== undefined) {
-      items = items.map((i) => (i === known ? { ...i, tickedAt: undefined } : i))
+      items = items.map((i) => (i === known ? { ...i, tickedAt: undefined, personId: undefined } : i))
       before.set(known.id, known)
     }
   })
@@ -79,6 +79,48 @@ export function addToList(h: Household, id: string, listId: string, entries: Ent
         items: l.items.flatMap((i) => (before.has(i.id) ? (before.get(i.id) ?? []) : i)),
       })),
   }
+}
+
+/** Whether the list of a thing has another one with this name. */
+export const itemTaken = (l: List, itemId: string, name: string) =>
+  l.items.some((i) => i.id !== itemId && itemKey(i.name) === itemKey(name))
+
+/** Gives a thing on a list another name; not on Shopping, where the name says the aisle too. */
+export function renameItem(h: Household, itemId: string, name: string): Change {
+  const list = h.lists.find((l) => l.items.some((i) => i.id === itemId))
+  const before = list?.items.find((i) => i.id === itemId)
+  if (!list || !before || !clean(name) || clean(name) === before.name || itemTaken(list, itemId, name))
+    return nothing(h)
+  const call = (x: Household, to: string) =>
+    put(x, list.id, (l) => ({ ...l, items: l.items.map((i) => (i.id === itemId ? { ...i, name: to } : i)) }))
+  return { household: call(h, clean(name)), undo: (now) => call(now, before.name) }
+}
+
+/**
+ * Who can get a thing: whoever has an account and sees its list; without a `list` it is on Shopping. Only `me` when nobody
+ * says who sees the list, and nobody when I alone do.
+ */
+export function getters(h: Household, me: string, list?: List): Person[] {
+  const all = h.people.filter((p) => p.account)
+  if (list && !list.with) return all.filter((p) => p.id === me)
+  const some = list && !(list.everyone && !list.with?.length) ? [list.by, ...list.with!] : undefined
+  const seeing = some ? all.filter((p) => some.includes(p.id)) : all
+  return seeing.length > 1 ? seeing : []
+}
+
+/** Says who gets a thing, or nobody. `was` is who had it when it was asked; when it is somebody else's by now, it stays so. */
+export function claimItem(h: Household, itemId: string, person: string | null, was: string | null): Change {
+  const item = [...h.shopping, ...h.lists.flatMap((l) => l.items)].find((i) => i.id === itemId)
+  const has = item?.personId ?? null
+  if (!item || has === person || has !== was) return nothing(h)
+  const give = <T extends ListItem>(items: T[], from: string | null, to: string | null) =>
+    items.map((i) => (i.id === itemId && (i.personId ?? null) === from ? { ...i, personId: to } : i))
+  const all = (x: Household, from: string | null, to: string | null): Household => ({
+    ...x,
+    shopping: give(x.shopping, from, to),
+    lists: x.lists.map((l) => (l.items.some((i) => i.id === itemId) ? { ...l, items: give(l.items, from, to) } : l)),
+  })
+  return { household: all(h, was, person), undo: (now) => all(now, person, was) }
 }
 
 /** Takes a thing off Shopping or another list. */

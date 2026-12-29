@@ -11,6 +11,7 @@ been tried with a home yet: [tell us](https://github.com/OpenTodoApp/OpenTodoFam
 | A chore | a task in **Chores**, with a day and perhaps a repeat |
 | A room or area | a section of **Chores** |
 | Something to buy, and its aisle | a task in **Shopping**, and its section |
+| Who gets it, there or on another list | the task's assignee |
 | Another list | a project, shared with whoever sees it |
 | A person, and a role | a task in **People** |
 | A date | a task in **People**, in the section **Dates** |

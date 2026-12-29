@@ -8,6 +8,7 @@ import { DishDrawing } from '../ui/DishDrawing'
 import { TextField } from '../ui/fields'
 import { Segmented } from '../ui/Segmented'
 import { CardList, Empty, quiet, Row, Section } from '../ui/layout'
+import { Markdown, MarkdownLine } from '../ui/MarkdownView'
 import { useSession } from './context'
 import { Buy } from './MealSheet'
 import { Gone } from './Gone'
@@ -96,13 +97,6 @@ function Recipes({ views }: { views: ReactNode }) {
   )
 }
 
-/** Notes may come from OpenTodo, with its marks for bold and headings. */
-const plain = (text: string) =>
-  text
-    .replace(/^#{1,6}\s+/gm, '')
-    .replace(/(\*\*|__)(?=\S)(.+?)\1/g, '$2')
-    .replace(/\\([\\`*_{}[\]()#+\-.!>~|])/g, '$1')
-
 function OneRecipe({ recipe }: { recipe: Recipe }) {
   const t = useMessages()
   useScreenOn()
@@ -131,7 +125,7 @@ function OneRecipe({ recipe }: { recipe: Recipe }) {
             <CardList>
               {recipe.ingredients.map((i, n) => (
                 <li key={`${n} ${i}`} className="px-4 py-2.5 break-words">
-                  {plain(i)}
+                  <MarkdownLine source={i} />
                 </li>
               ))}
             </CardList>
@@ -143,7 +137,7 @@ function OneRecipe({ recipe }: { recipe: Recipe }) {
         )}
         {recipe.text && (
           <Section title={t.method} level={3} className="min-w-0">
-            <p className="max-w-prose px-1 leading-relaxed break-words whitespace-pre-line">{plain(recipe.text)}</p>
+            <Markdown source={recipe.text} className="max-w-prose px-1 leading-relaxed" />
           </Section>
         )}
       </div>

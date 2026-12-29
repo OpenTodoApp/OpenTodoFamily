@@ -20,6 +20,7 @@ const span = (from: Day, to: Day) =>
 export const it: Messages = {
   lang: 'it',
   nav: 'Principale',
+  yourApps: 'Le tue app',
   today: 'Oggi',
   shopping: 'Spesa',
   lists: 'Liste',
@@ -118,6 +119,7 @@ export const it: Messages = {
   daily: 'Ogni giorno',
   weekly: 'Ogni settimana',
   loosely: 'Circa ogni due settimane',
+  fromDone: 'Conta da quando è stata fatta',
   monthly: 'Ogni mese',
   everyDays: (n) =>
     n === 1
@@ -133,6 +135,8 @@ export const it: Messages = {
               : n % 30 === 0
                 ? `Ogni ${n / 30} mesi`
                 : `Ogni ${n} giorni`,
+  custom: 'Ogni…',
+  howMany: 'Quanti',
   asInOpenTodo: 'Come in OpenTodo',
   added: (c) => `${c}: aggiunto`,
 
@@ -149,6 +153,11 @@ export const it: Messages = {
   newSection: 'Nuova sezione',
   noSection: 'Altro',
   sectionOf: (c) => `Dove va ${c}`,
+  whoGets: 'Chi ci pensa?',
+  getsIt: (name) => `ci pensa ${name}`,
+  freed: (c) => `${c}: può pensarci chiunque`,
+  iGet: 'Ci penso io',
+  notMe: 'Non ci penso io',
   sectionName: (c) => `Nome di ${c}`,
   removeSection: (c) => `Togli ${c}`,
   up: (c) => `${c}: prima`,

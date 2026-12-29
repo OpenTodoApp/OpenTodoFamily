@@ -77,6 +77,9 @@ export const foodOf = (name: string) => find(food, name)
 export const dishOf = (name: string) => find(dish, name)
 /** The dish, or else what is in it; a pot for the others, a set table for eating out. */
 export function dishDrawing(name: string): string {
+  // Of a meal with several dishes, the first that is drawn.
+  const [first, ...more] = name.split(' + ')
+  if (more.length) return dishDrawing([first, ...more].find(dishOf) ?? first)
   const known = dishOf(name)
   if (known) return `dish-${known}`
   if (!cooked(name)) return 'chore-utensils'

@@ -19,6 +19,35 @@ export const weeksBack = 51
 
 export const recipeOf = (h: Household, dish: string) => h.recipes.find((r) => itemKey(r.name) === itemKey(dish))
 
+/** Between the dishes of one meal, which is one task in OpenTodo: "Spaghetti + Pesto". */
+const plus = ' + '
+/** As many as fit a table, and a line. */
+export const mostDishes = 6
+
+/** What a meal is made of. A recipe that has the sign in its own name is one dish. */
+export const dishesOf = (h: Household, meal: string): string[] =>
+  recipeOf(h, meal) ? [meal] : meal.split(plus).map(tidy).filter(Boolean)
+
+/** The meal with one more dish, or without one of them. */
+export const withDish = (h: Household, meal: string, dish: string) =>
+  [...withoutDish(h, meal, dish).split(plus), tidy(dish)].filter(Boolean).join(plus)
+export const withoutDish = (h: Household, meal: string, dish: string) =>
+  dishesOf(h, meal)
+    .filter((d) => itemKey(d) !== itemKey(dish))
+    .join(plus)
+
+/** The meal with another name for one of its dishes. */
+const renamed = (meal: string, from: string, to: string) => {
+  const swap = (d: string) => (itemKey(d) === itemKey(from) ? to : d)
+  return swap(meal) === meal ? meal.split(plus).map(swap).join(plus) : to
+}
+
+/** All there is to buy for a meal: its recipes as one. */
+export function mealRecipe(h: Household, meal: string): Recipe | undefined {
+  const all = dishesOf(h, meal).flatMap((d) => recipeOf(h, d) ?? [])
+  return all.length < 2 ? all[0] : { id: '', name: meal, text: '', ingredients: all.flatMap((r) => r.ingredients) }
+}
+
 /** Where a meal shows: at its mealtime, or at none once that was removed. */
 const timeOf = (h: Household, meal: Meal) => (h.mealtimes.some((m) => m.id === meal.mealtimeId) ? meal.mealtimeId : '')
 export const mealOn = (h: Household, day: Day, mealtime: string) =>
@@ -140,11 +169,13 @@ function found(h: Household, dish: string, line: string) {
 export function suggestions(h: Household, today: Day, mealtime: string, line = ''): string[] {
   const all = new Map<string, { dish: string; last: Day; fits: boolean }>()
   for (const meal of h.meals) {
-    const { dish, day } = meal
-    if (!cooked(dish)) continue
-    const known = all.get(itemKey(dish))
-    const fits = timeOf(h, meal) === mealtime || !!known?.fits
-    all.set(itemKey(dish), known && known.last > day ? { ...known, fits } : { dish, last: day, fits })
+    const { day } = meal
+    for (const dish of dishesOf(h, meal.dish)) {
+      if (!cooked(dish)) continue
+      const known = all.get(itemKey(dish))
+      const fits = timeOf(h, meal) === mealtime || !!known?.fits
+      all.set(itemKey(dish), known && known.last > day ? { ...known, fits } : { dish, last: day, fits })
+    }
   }
   for (const { name } of h.recipes)
     all.set(itemKey(name), { last: '', fits: true, ...all.get(itemKey(name)), dish: name })
@@ -160,7 +191,7 @@ export const findRecipes = (h: Household, line: string): Recipe[] =>
 /** The ingredients as things to buy, without what is only for the cook: "2 onions, sliced (or a leek)". */
 export function toBuy(h: Household, ingredients: string[]): (Placed & { there: boolean })[] {
   const open = new Set(h.shopping.filter((i) => i.tickedAt === undefined).map((i) => itemKey(i.name)))
-  const seen = new Set<string>()
+  const seen = new Map<string, Placed & { there: boolean }>()
   return ingredients.flatMap((line) => {
     const text = line
       .replace(/\(.*?\)/g, ' ')
@@ -169,9 +200,16 @@ export function toBuy(h: Household, ingredients: string[]): (Placed & { there: b
       .trim()
     const entry = parseThing(text)
     const key = itemKey(entry.name)
-    if (!key || seen.has(key)) return []
-    seen.add(key)
-    return [{ ...entry, sectionId: aisleOf(h, key), there: open.has(key) }]
+    if (!key) return []
+    const before = seen.get(key)
+    if (before) {
+      // Two dishes with onions need the onions of both.
+      before.quantity = [before.quantity, entry.quantity].filter(Boolean).join(' + ') || undefined
+      return []
+    }
+    const thing = { ...entry, sectionId: aisleOf(h, key), there: open.has(key) }
+    seen.set(key, thing)
+    return [thing]
   })
 }
 
@@ -206,10 +244,7 @@ export function changeRecipe(h: Household, id: string, input: RecipeInput): Chan
   const swap = (x: Household, from: Recipe, to: Recipe): Household => ({
     ...x,
     recipes: x.recipes.map((r) => (r === from ? to : r)),
-    meals:
-      from.name === to.name
-        ? x.meals
-        : x.meals.map((d) => (itemKey(d.dish) === itemKey(from.name) ? { ...d, dish: to.name } : d)),
+    meals: from.name === to.name ? x.meals : x.meals.map((d) => ({ ...d, dish: renamed(d.dish, from.name, to.name) })),
   })
   return {
     household: swap(h, before, after),

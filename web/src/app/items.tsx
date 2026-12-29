@@ -4,12 +4,14 @@ import { foodOf } from '../household/drawn'
 import { AddInput } from '../ui/AddInput'
 import { chip } from '../ui/controls'
 import { Drawing } from '../ui/Drawing'
+import { Gets } from './Gets'
 
 /** A thing on a list: tapping anywhere ticks it, and one small button at the end does the rest. */
 export function ItemRow({
   mark,
   name,
   detail,
+  who,
   tickedAt,
   lit,
   oneTap,
@@ -20,6 +22,8 @@ export function ItemRow({
   mark?: string
   name: string
   detail?: string
+  /** The id of who gets it. */
+  who?: string | null
   tickedAt?: number
   lit?: boolean
   /** Of the whole list: the next row slides under the finger. */
@@ -49,6 +53,7 @@ export function ItemRow({
         </span>
         <span className={`min-w-0 break-words ${ticked ? 'text-soft line-through' : ''}`}>{name}</span>
         {detail && <span className="ml-auto shrink-0 pl-2 text-soft">{detail}</span>}
+        {who && <Gets id={who} className="ml-auto" />}
       </button>
       {children}
     </li>

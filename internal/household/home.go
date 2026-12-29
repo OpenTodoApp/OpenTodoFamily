@@ -16,7 +16,9 @@ type Home struct {
 	Store *store.Store
 	Now   func() time.Time
 	// Tell hears what one person should know about, if set.
-	Tell    func(News)
+	Tell func(News)
+	// Left hears who was signed in and is no longer in the home, if set.
+	Left    func(context.Context, store.Person)
 	locks   locks
 	members sync.Mutex // who belongs to the home
 }

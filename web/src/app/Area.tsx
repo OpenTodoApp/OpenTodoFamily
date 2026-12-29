@@ -6,9 +6,10 @@ import { every, givenTo, goesWith, intervals, moreOrLess } from '../household/ro
 import type { Area, Chore, Repeat, Which } from '../household/types'
 import { type Lang, useMessages } from '../i18n'
 import { Button, Sheet } from '../ui/controls'
-import { CheckField, TextField } from '../ui/fields'
+import { CheckField, TextArea, TextField } from '../ui/fields'
 import { fromThisWeek } from '../household/weekly'
 import { Face, FaceButton } from '../ui/Face'
+import { Markdown } from '../ui/MarkdownView'
 import { useSay } from '../ui/Toast'
 import { PictureTick } from '../ui/Tick'
 import { pictureOf } from '../household/pictures'
@@ -215,7 +216,11 @@ export function AreaSheet({ area, onClose }: { area: Area; onClose: () => void }
     return chore!.asking ? <WhoDidIt chore={opened} onClose={back} /> : <ChoreForm chore={opened} onClose={back} />
   return (
     <Sheet title={area.name} onClose={onClose}>
-      {area.includes && <Card>{area.includes}</Card>}
+      {area.includes && (
+        <Card>
+          <Markdown source={area.includes} />
+        </Card>
+      )}
       <AreaChores
         area={area}
         onEdit={(c) => setChore({ id: c.id, asking: false })}
@@ -355,7 +360,7 @@ function AreaForm({ area, onClose }: { area: Area; onClose: () => void }) {
           autoComplete="off"
           error={problem && t.errors[problem]}
         />
-        <TextField
+        <TextArea
           label={t.includes}
           hint={t.optional}
           value={includes}

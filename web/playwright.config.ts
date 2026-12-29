@@ -9,6 +9,9 @@ export default defineConfig({
     baseURL: external ?? 'http://127.0.0.1:5190',
     viewport: { width: 390, height: 844 },
     hasTouch: true,
+    // The fade between places keeps the old screen for one more frame, where a test would still find its buttons. The
+    // fade has a test of its own (house.spec.ts).
+    contextOptions: { reducedMotion: 'reduce' },
     launchOptions: { executablePath: process.env.CHROMIUM_PATH },
   },
   webServer: external

@@ -18,12 +18,28 @@ import {
   swapDays,
   copyDays,
   clearDays,
+  dishesOf,
+  mealRecipe,
+  withDish,
+  withoutDish,
   againIn,
   week,
   suggestions,
   toBuy,
 } from './meals'
-import { addList, addToList, removeItem, removeList, renameList, sees, shareList, tickListItem } from './lists'
+import {
+  addList,
+  addToList,
+  claimItem,
+  getters,
+  removeItem,
+  removeList,
+  renameItem,
+  renameList,
+  sees,
+  shareList,
+  tickListItem,
+} from './lists'
 import { addPerson, admit, changePerson, removePerson } from './people'
 import { addRooms, every, firstDays, moreOrLess } from './rooms'
 import { addRole, changeRole, giveRole, may, removeRole } from './roles'
@@ -39,7 +55,7 @@ import {
 } from './sections'
 import { addShopping, parseLine, placed, shoppingView, tickItem } from './shopping'
 import { inOrder, setAway } from './turns'
-import type { Chore, Household } from './types'
+import type { Chore, Household, List, Person, Repeat } from './types'
 
 const now = new Date(2026, 11, 14, 12).getTime()
 const today = '2026-12-14'
@@ -137,6 +153,13 @@ describe('ticking', () => {
   it('does not bring back old days of a chore left for a week', () => {
     const h = tickDishes(home({ chores: [chore({ day: '2026-12-07' })] }), 'ari', '2026-12-07').household
     expect(h.chores[0].day).toBe('2026-12-15')
+  })
+  it('leaves today’s to do when yesterday’s is done today, as OpenTodo does', () => {
+    const next = (repeat: Repeat) =>
+      tickDishes(home({ chores: [chore({ day: '2026-12-13', repeat })] }), 'ari', '2026-12-13').household.chores[0].day
+    expect(next({ days: 1, from: 'fixed' })).toBe(today)
+    expect(next({ days: 1, from: 'elastic' })).toBe('2026-12-15')
+    expect(next({ days: 7, from: 'elastic' })).toBe('2026-12-21')
   })
   it('keeps the weekday of a weekly chore', () => {
     const weekly = chore({ day: '2026-12-11', repeat: { days: 7, from: 'fixed' } })
@@ -341,6 +364,39 @@ describe('shopping', () => {
     expect(tickItem(once, row, true, 10_300).household).toBe(once)
     expect(tickItem(once, row, false, 12_000).household).toEqual(h)
   })
+  it('is somebody’s until it is added again', () => {
+    let h = shop(home(), 'latte').household
+    const row = h.shopping[0].id
+    const who = () => h.shopping[0].personId ?? null
+    const claimed = claimItem(h, row, 'ari', null)
+    h = claimed.household
+    expect(who()).toBe('ari')
+    // Somebody else has it on a screen that did not know.
+    expect(claimItem(h, row, 'sam', null).household).toBe(h)
+    expect(claimItem(h, row, null, 'sam').household).toBe(h)
+    expect(claimed.undo(claimItem(h, row, 'sam', 'ari').household).shopping[0].personId).toBe('sam')
+    expect(claimed.undo(h).shopping[0].personId).toBeNull()
+
+    h = shop(h, 'latte').household
+    h = tickItem(tickItem(h, row, true, 1).household, row, false, 2).household
+    expect(who()).toBe('ari')
+    h = tickItem(h, row, true, 3).household
+    const again = shop(h, 'latte')
+    expect(again.household.shopping[0].personId).toBeUndefined()
+    expect(again.undo(again.household)).toEqual(h)
+  })
+  it('can only be given to someone who sees its list', () => {
+    const bo: Person = { id: 'bo', name: 'Bo', icon: 'dog', hue: 'red', account: false }
+    const h = home({ people: [...home().people, bo] })
+    const list = (seers: Partial<List>): List => ({ id: 'l', name: 'L', by: 'ari', with: [], everyone: false, sections: [], items: [], ...seers }) // prettier-ignore
+    const ids = (l?: List) => getters(h, 'ari', l).map((p) => p.id)
+    const accounts = ['ari', 'sam']
+    expect(ids()).toEqual(accounts)
+    expect(ids(list({}))).toEqual([])
+    expect(ids(list({ with: ['sam'] })).sort()).toEqual(['ari', 'sam'])
+    expect(ids(list({ with: null }))).toEqual(['ari'])
+    expect(ids(list({ everyone: true }))).toEqual(accounts)
+  })
   it('follows the order of the store', () => {
     let h = shop(home(), 'pane, mele, latte').household
     const order = () => shoppingView(h).sections.map((g) => g.section?.id)
@@ -383,6 +439,19 @@ describe('sections', () => {
     const back = moveItem(h, socks, '')
     expect(where(back.household, list)).toEqual(['-: socks,hat'])
     expect(back.undo(back.household)).toEqual(h)
+  })
+  it('gives a thing on a list another name, once, and never that of another', () => {
+    const h = withList()
+    const renamed = renameItem(h, 'b-0', '  Wool   socks ')
+    expect(where(renamed.household, 'bag')).toEqual(['-: Wool socks,hat'])
+    expect(renameItem(renamed.household, 'b-0', 'Wool socks').household).toBe(renamed.household)
+    expect(renamed.undo(renamed.household)).toEqual(h)
+    for (const [id, name] of [
+      ['b-0', 'HAT'],
+      ['b-0', ' '],
+      ['s-0', 'gloves'],
+    ])
+      expect(renameItem(h, id, name).household).toBe(h)
   })
   it('refuses the name of another section', () => {
     const h = home()
@@ -646,6 +715,32 @@ describe('meals', () => {
       '|salt|pantry|',
       '1/2 tsp|pepper|pantry|',
     ])
+  })
+
+  it('a meal has several dishes, each of them the home’s own', () => {
+    const yesterday = addDays(today, -1)
+    const h = home({
+      meals: [eaten(yesterday, 'Spaghetti + Pesto'), eaten(today, 'Rice')],
+      recipes: [
+        recipe('Pesto', '2 garlic', 'basil'),
+        recipe('Spaghetti', '1 garlic', 'spaghetti'),
+        recipe('Mac + cheese'),
+      ],
+    })
+    expect(withDish(h, 'Spaghetti', ' Bolognese ')).toBe('Spaghetti + Bolognese')
+    expect(withDish(h, 'Spaghetti + Pesto', 'spaghetti')).toBe('Pesto + spaghetti') // never twice
+    expect(withoutDish(h, 'Spaghetti + Pesto', 'Spaghetti')).toBe('Pesto')
+    expect(dishesOf(h, 'Mac + cheese')).toEqual(['Mac + cheese'])
+    expect(suggestions(h, today, 'dinner').sort()).toEqual(['Mac + cheese', 'Pesto', 'Spaghetti'])
+    const all = mealRecipe(h, 'Spaghetti + Pesto')!.ingredients
+    expect(toBuy(h, all).map((e) => [e.quantity, e.name])).toEqual([
+      ['1 + 2', 'garlic'],
+      [undefined, 'spaghetti'],
+      [undefined, 'basil'],
+    ])
+    const to = changeRecipe(h, 'Pesto', recipe('Green pesto'))
+    expect(to.household.meals[0].dish).toBe('Spaghetti + Green pesto')
+    expect(to.undo(to.household).meals[0].dish).toBe('Spaghetti + Pesto')
   })
 
   it('a recipe’s new name follows to the meals, and there and back', () => {

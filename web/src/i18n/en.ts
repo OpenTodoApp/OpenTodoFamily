@@ -23,6 +23,7 @@ const span = (from: Day, to: Day) =>
 export const en = {
   lang: 'en' as 'it' | 'en' | 'de',
   nav: 'Main',
+  yourApps: 'Your apps',
   today: 'Today',
   shopping: 'Shopping',
   lists: 'Lists',
@@ -123,6 +124,7 @@ export const en = {
   daily: 'Every day',
   weekly: 'Every week',
   loosely: 'About every two weeks',
+  fromDone: 'Count from the day it is done',
   monthly: 'Every month',
   everyDays: (n: number) =>
     n === 1
@@ -138,6 +140,9 @@ export const en = {
               : n % 30 === 0
                 ? `Every ${n / 30} months`
                 : `Every ${n} days`,
+  /** Then a number, and days, weeks or months. */
+  custom: 'Every…',
+  howMany: 'How many',
   asInOpenTodo: 'As set in OpenTodo',
   added: (c: string) => `${c}: added`,
 
@@ -154,6 +159,11 @@ export const en = {
   newSection: 'New section',
   noSection: 'Other',
   sectionOf: (c: string) => `Where ${c} goes`,
+  whoGets: 'Who gets it?',
+  getsIt: (name: string) => `${name} gets it`,
+  freed: (c: string) => `${c} is anyone’s again`,
+  iGet: 'I’ll get it',
+  notMe: 'Not me after all',
   sectionName: (c: string) => `Name of ${c}`,
   removeSection: (c: string) => `Remove ${c}`,
   up: (c: string) => `${c}: earlier`,

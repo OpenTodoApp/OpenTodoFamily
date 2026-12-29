@@ -1,11 +1,14 @@
 import { ArrowDown, ArrowUp, Ellipsis, LayoutList, Plus, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { getters, itemTaken } from '../household/lists'
 import { mealtimes, sectionsOf } from '../household/sections'
 import { itemKey } from '../household/shopping'
-import type { ListItem, Section } from '../household/types'
+import type { List, ListItem, Person, Section } from '../household/types'
 import { useMessages } from '../i18n'
 import { Button, Chips, IconButton, Sheet } from '../ui/controls'
 import { AddInput } from '../ui/AddInput'
+import { FacePicker } from '../ui/Face'
+import { TextField } from '../ui/fields'
 import { SheetStatus } from '../ui/SheetStatus'
 import { CardList, Section as Titled } from '../ui/layout'
 import { useSay } from '../ui/Toast'
@@ -123,13 +126,13 @@ export function SectionsSheet({ list, onClose }: { list: string; onClose: () => 
   )
 }
 
-/** The end of a row: takes the thing off, or first asks where it should go when the list has sections. */
-export function ItemEnd({ item, sections }: { item: ListItem; sections: Section[] }) {
+/** The end of a row of a list: opens the thing. One that is ticked, or that a helper sees, is only taken off. */
+export function ItemEnd({ item, list }: { item: ListItem; list: List }) {
   const t = useMessages()
   const say = useSay()
-  const { act } = useSession()
+  const { act, helper, household, personId } = useSession()
   const [open, setOpen] = useState(false)
-  if (!sections.length || item.tickedAt !== undefined)
+  if (item.tickedAt !== undefined || (helper && !list.sections.length))
     return (
       <IconButton
         icon={X}
@@ -143,29 +146,110 @@ export function ItemEnd({ item, sections }: { item: ListItem; sections: Section[
     <>
       <IconButton
         icon={Ellipsis}
-        label={t.sectionOf(item.name)}
+        label={helper ? t.sectionOf(item.name) : t.changeNamed(item.name)}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
         className="mr-0.5"
       />
-      {open && <ItemSheet item={item} sections={sections} onClose={() => setOpen(false)} />}
+      {open && (
+        <ItemSheet
+          item={item}
+          list={helper ? undefined : list}
+          getters={helper ? [] : getters(household, personId, list)}
+          sections={list.sections}
+          onClose={() => setOpen(false)}
+        />
+      )}
     </>
   )
 }
 
-/** Where a thing goes, and the way to take it off. */
-export function ItemSheet({ item, sections, onClose }: { item: ListItem; sections: Section[]; onClose: () => void }) {
+/** Who gets a thing, says it, and takes it back. `person` is null for nobody. */
+export function useClaim() {
+  const t = useMessages()
+  const say = useSay()
+  const { act, person } = useSession()
+  return (item: ListItem, to: string | null) => {
+    const who = person(to)
+    const undo = act({ type: 'claimItem', item: item.id, person: to, was: item.personId ?? null })
+    if (undo) say(who ? `${item.name}: ${t.getsIt(who.name)}` : t.freed(item.name), undo)
+  }
+}
+
+/** Who gets a thing, where it goes, its name when its `list` is given, and the way to take it off. */
+export function ItemSheet({
+  item,
+  list,
+  getters,
+  sections,
+  onClose,
+}: {
+  item: ListItem
+  list?: List
+  /** Who can get it. */
+  getters: Person[]
+  sections: Section[]
+  onClose: () => void
+}) {
   const t = useMessages()
   const say = useSay()
   const { act } = useSession()
+  const claim = useClaim()
+  const [name, setName] = useState(item.name)
+  const given = name.trim().replace(/\s+/g, ' ')
+  const taken = !!list && itemTaken(list, item.id, given)
+  const ready = !!given && !taken
+  const rename = () => {
+    if (!list || !ready || given === item.name) return
+    say(t.changed(given), act({ type: 'renameItem', item: item.id, name: given }))
+  }
   return (
     <Sheet title={item.name} onClose={onClose}>
+      {getters.length > 0 && (
+        <FacePicker
+          label={t.whoGets}
+          people={getters}
+          chosen={item.personId ?? null}
+          anyone={t.anyone}
+          onPick={(id) => {
+            // What was typed is kept, too.
+            rename()
+            claim(item, id)
+            onClose()
+          }}
+        />
+      )}
+      {list && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!ready) return
+            rename()
+            onClose()
+          }}
+          className="flex flex-col gap-3"
+        >
+          <TextField
+            label={t.what}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            error={taken ? t.errors.name_taken : undefined}
+            enterKeyHint="done"
+            autoComplete="off"
+          />
+          <Button kind="main" type="submit" disabled={!ready}>
+            {t.save}
+          </Button>
+        </form>
+      )}
       {sections.length > 0 && (
         <Chips
           label={t.sectionOf(item.name)}
           value={sections.some((s) => s.id === item.sectionId) ? item.sectionId! : ''}
           options={[...sections.map((s) => ({ value: s.id, label: s.name })), { value: '', label: t.noSection }]}
           onChange={(section) => {
+            // What was typed is kept, too.
+            rename()
             act({ type: 'moveItem', item: item.id, section })
             onClose()
           }}

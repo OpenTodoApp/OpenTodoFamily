@@ -5,7 +5,33 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
-- **Time format.** Choose 12-hour or 24-hour time for appointments, rides, and the kitchen clock in Settings on each device. The default is 24-hour.
+- **Time format.** Choose 12-hour or 24-hour time for appointments, rides, and the kitchen clock in Settings on each
+  device. The default is 24-hour.
+- **I’ll get it.** Say who gets a thing on Shopping or on a list you share: hold it, or press **Change**, and tap a face.
+  Everyone sees it there, it is still to get, and a tap puts it in the cart as before. In the Android and iPhone apps holding
+  a thing makes it yours at once. Added again the next time, it is nobody's.
+- **Several dishes for a meal.** In a meal, **Another dish** puts one beside what is there, such as pesto with the spaghetti.
+  Each opens its own recipe, and **Put on the shopping list** has the ingredients of all.
+- **The Android and iPhone apps have the new look too.** Today and Shopping, which the apps draw themselves, now have the
+  sky up to the top edge, whose it is in colour, everyone else as a card that opens, and shopping as drawn tiles with the
+  cart in sight. The places at the bottom have their names.
+- **A chore comes back as often as you like.** Under **Again**, **Every…** takes any number of days, weeks or months.
+- **Home is your house, room by room.** Under its roof each room has the colour of who looks after it, and its light is on
+  when nothing is left to do. A tap opens the room, and the people of the home stand in front.
+- **Days are easier to read on a phone.** In Calendar an appointment has the colour of whose it is, with meals and chores
+  small below it. In Meals each day is a card with its dish drawn large. Today shows what everyone else has before you tap.
+- **Warmer colours** by day, a blue night, and round buttons. A home that chose its own colour keeps it.
+- **The same sky over every place.** The sky and hills of Today are now behind the title of Calendar, Lists, Meals, Home,
+  Cleaning and Settings, by day, in the evening and at night. A home with its own picture keeps it. On the kitchen tablet
+  the names of appointments are no longer cut in two, and on a computer the week of meals has its drawings.
+- **Your other apps, one press away.** OpenTodo and OpenTodo Read are at the foot of the menu on a computer, and at the top of
+  Settings on a phone. The app adds itself to the list that OpenTodo keeps for each person, so they show it too. The list
+  needs the next OpenTodo; before it, only OpenTodo is there. The kitchen tablet and a helper's link show none.
+- **What you write shows as you wrote it.** Bold, lists, check lists, quotes and links in recipes, “Done means” and
+  rooms appear as such, not as Markdown signs. Links open outside the app, pictures are never fetched, and the shopping
+  list gets the words only.
+- **Several lines stay several lines** in “Done means” and in what a room has in it. Changing them here used to join what
+  was written in OpenTodo into one line.
 - **Less to look for, every day.** **+** is on every screen, and the places in the bar never move. What the day has opens
   from its line in Today. A chore can be finished from its sheet too, and one that is still to do has an empty circle.
 - **Shopping finishes the word:** what your home buys often is offered while you write, and the field stays where it is
@@ -21,6 +47,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
   phone apps. Nothing to do when you update: addresses, the Docker image, settings and data stay as they are. An app on
   your phone from before this version still opens your home; to add a new home with it, update it first. In OpenTodo, new
   sign-ins are listed as "OpenTodo Family" and earlier ones keep the old name.
+- **Things on a list can be changed.** **⋯** beside a thing on a list of your own gives it another name; removing it is there
+  too.
+- **Every day, or a day after it was done.** A chore of every day or every week can count from the day it is done, so that
+  dishes washed a day late are not due again at once.
+- **The kitchen tablet says since when** a chore waits, such as "from yesterday", and how many of its steps are done, as the
+  phone does.
 - **The image has a `stable` tag** from this release on, as OpenTodo's has. Here it is the same as `latest`: the newest
   release. Nothing to change.
 - **Notifications work on an iPhone, an iPad and in Safari on a Mac.** Apple refused the first one, so
@@ -46,6 +78,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
   day off moves the ones that follow ([how](docs/using.md#certain-days-and-days-without-school)).
 - **Dinner in the calendar says what there is.** An appointment called like one of your meals shows the dish planned for it,
   from Family or from Mealie.
+- **A column for each person in the calendar.** **People**, beside Week and Month, has a row for each day, so you see who has
+  what and when, and who takes whom ([how](docs/using.md#the-calendar)).
 
 ## 0.8.0 - 2026-12-23
 

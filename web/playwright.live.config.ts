@@ -12,6 +12,7 @@ export default defineConfig({
   use: {
     channel: 'chromium', // the whole browser: the smaller one for tests refuses notifications
     launchOptions: { executablePath: process.env.CHROMIUM_PATH },
+    contextOptions: { reducedMotion: 'reduce' }, // as in playwright.config.ts
     trace: 'retain-on-failure',
   },
 })

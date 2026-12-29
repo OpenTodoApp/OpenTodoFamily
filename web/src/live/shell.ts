@@ -60,6 +60,10 @@ export interface Bar extends Places {
     page: string
     brand: string
     link: string
+    /** The pale brand: behind the open place and quiet buttons. */
+    tint: string
+    /** What is at the top of the page now, where it is a sky: the app draws it on, behind the clock. */
+    sky?: string
   }
   /** Each of the page's hues: the ground and the ink on it, for faces and pictures, then its full colour and the ink on
    * that, for drawings and tiles (OpenSpec change native-lived-in). */
@@ -157,12 +161,17 @@ function read(name: string, probe: HTMLElement, paint: CanvasRenderingContext2D)
   }
 }
 
+/** The sky behind the title, until it is scrolled away. */
+const skyAtTop = () => (scrollY < 48 ? document.querySelector('.scene') : null)
+let skyTold = false
+
 function colours(): Pick<Bar, 'colours' | 'hues' | 'dark'> {
   const paint = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', {
     willReadFrequently: true,
   })
   const probe = document.createElement('span')
-  document.body.append(probe)
+  const outside = skyAtTop() ?? document.body // the sky's colour is only there
+  outside.append(probe)
   try {
     const of = (name: string) => (paint ? read(name, probe, paint) : { hex: '', light: 255 })
     // The bar's name of each colour, and the page's variable.
@@ -175,10 +184,13 @@ function colours(): Pick<Bar, 'colours' | 'hues' | 'dark'> {
       page: 'page',
       brand: 'act',
       link: 'link',
+      tint: 'tint',
     }
     const colours = Object.fromEntries(
       Object.entries(names).map(([name, variable]) => [name, of(`--${variable}`).hex]),
     ) as Bar['colours']
+    skyTold = outside !== document.body
+    if (skyTold) colours.sky = of('--sky').hex
     const pairs = hues.map(
       (hue) =>
         [
@@ -203,6 +215,7 @@ const tellPlaces = (places: Places | null) => {
     // The look or the colour changes the page's colours: the bar follows.
     new MutationObserver(tell).observe(document.documentElement, { attributeFilter: ['style', 'data-look'] })
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', tell)
+    addEventListener('scroll', () => !!skyAtTop() !== skyTold && tell(), { passive: true })
   }
   told = places
   tell()
@@ -220,7 +233,8 @@ export function intentOf(detail: unknown): Intent | undefined {
     return { kind: 'tick', id: d.id as string, on: d.on }
   if (d.kind === 'add' && text(d.line)) return { kind: 'add', line: d.line as string }
   if (d.kind === 'open' && text(d.list)) return { kind: 'open', list: d.list as string }
-  if ((d.kind === 'take' || d.kind === 'chore') && text(d.id)) return { kind: d.kind, id: d.id as string }
+  if ((d.kind === 'take' || d.kind === 'chore' || d.kind === 'claim') && text(d.id))
+    return { kind: d.kind, id: d.id as string }
   if (d.kind === 'undo' || d.kind === 'page' || d.kind === 'newChore') return { kind: d.kind }
 }
 

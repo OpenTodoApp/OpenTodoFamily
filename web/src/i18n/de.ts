@@ -24,6 +24,7 @@ const longDate = (at: number) =>
 export const de: Messages = {
   lang: 'de',
   nav: 'Hauptmenü',
+  yourApps: 'Deine Apps',
   today: 'Heute',
   shopping: 'Einkauf',
   lists: 'Listen',
@@ -122,6 +123,7 @@ export const de: Messages = {
   daily: 'Jeden Tag',
   weekly: 'Jede Woche',
   loosely: 'Etwa alle zwei Wochen',
+  fromDone: 'Zählt ab dem Tag, an dem es erledigt ist',
   monthly: 'Jeden Monat',
   everyDays: (n) =>
     n === 1
@@ -137,6 +139,8 @@ export const de: Messages = {
               : n % 30 === 0
                 ? `Alle ${n / 30} Monate`
                 : `Alle ${n} Tage`,
+  custom: 'Alle…',
+  howMany: 'Wie viele',
   asInOpenTodo: 'Wie in OpenTodo eingestellt',
   added: (c) => `${c}: hinzugefügt`,
 
@@ -153,6 +157,11 @@ export const de: Messages = {
   newSection: 'Neuer Abschnitt',
   noSection: 'Sonstiges',
   sectionOf: (c) => `Wohin ${c} gehört`,
+  whoGets: 'Wer kümmert sich darum?',
+  getsIt: (name) => `${name} kümmert sich darum`,
+  freed: (c) => `${c} ist wieder zu vergeben`,
+  iGet: 'Ich kümmere mich darum',
+  notMe: 'Doch nicht ich',
   sectionName: (c) => `Name von ${c}`,
   removeSection: (c) => `${c} entfernen`,
   up: (c) => `${c}: früher`,

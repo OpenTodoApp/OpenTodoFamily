@@ -12,7 +12,8 @@ same app as in the browser, with what only an app can do.
 - **Today and Shopping on a phone** are drawn by the app, in the home's colours with its name and faces at the top. Today
   has the day's chores with their pictures; the card of the day opens the page's Today, with the week, requests and
   dates. Shopping has big rows for one hand, a picture for each ready-made aisle and the field at the bottom; **Aisles**
-  opens the page's own Shopping, to make and change aisles. Both have Undo for the last tap.
+  opens the page's own Shopping, to make and change aisles, or to say that someone else gets a thing; holding a thing makes it
+  yours, or no longer. Both have Undo for the last tap.
 - **Notifications:** Settings → Notifications, on each phone. The daily one is kept on the phone and arrives on time; the
   other two arrive when the app looks at your server: about every half hour on Android, when iOS allows on an iPhone.
   Nothing goes through Google's or Apple's push services, or anyone else's.

@@ -26,6 +26,7 @@ test('a sentence becomes an appointment with who takes them, and one Undo takes 
 })
 
 test('things to buy land on the list, and a meal in the week', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-16T09:00:00')) // a Wednesday: on a Sunday, tomorrow is in the next week
   await open(page)
   const field = page.getByLabel('What?')
   await field.fill('tofu, 3 lemons and rice')

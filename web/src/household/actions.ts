@@ -17,7 +17,17 @@ import {
   type MealChange,
   type RecipeInput,
 } from './meals'
-import { addList, addToList, removeItem, removeList, renameList, shareList, tickListItem } from './lists'
+import {
+  addList,
+  addToList,
+  claimItem,
+  removeItem,
+  removeList,
+  renameItem,
+  renameList,
+  shareList,
+  tickListItem,
+} from './lists'
 import { addPerson, admit, changePerson, orderPeople, removePerson, type PersonInput } from './people'
 import { setRides, type RideInput } from './rides'
 import { addRooms, type Room } from './rooms'
@@ -96,7 +106,11 @@ type Doing =
   | { type: 'addShopping'; entries: Placed[] }
   /** On Shopping or another list. */
   | { type: 'tickItem'; item: string; on: boolean }
+  /** `person` gets it, or nobody; `was` is who had it on the screen. */
+  | { type: 'claimItem'; item: string; person: string | null; was: string | null }
   | { type: 'removeItem'; item: string }
+  /** On a list other than Shopping. */
+  | { type: 'renameItem'; item: string; name: string }
   /** The server only makes a list for oneself this way: sharing one needs a password. */
   | ({ type: 'addList'; name: string } & Seers)
   | ({ type: 'shareList'; list: string } & Seers)
@@ -246,6 +260,10 @@ export function apply(h: Household, a: Action, { me, now, shared = false }: By):
       return h.shopping.some((i) => i.id === a.item)
         ? tickItem(h, a.item, a.on, now)
         : tickListItem(h, a.item, a.on, now)
+    case 'claimItem':
+      return claimItem(h, a.item, a.person, a.was)
+    case 'renameItem':
+      return renameItem(h, a.item, a.name)
     case 'removeItem':
       return removeItem(h, a.item)
     case 'addList':

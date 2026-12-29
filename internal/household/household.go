@@ -247,6 +247,8 @@ type Item struct {
 	Quantity  string `json:"quantity,omitempty"`
 	SectionID string `json:"sectionId"`
 	TickedAt  int64  `json:"tickedAt,omitempty"`
+	// PersonID is who gets it: its assignee in OpenTodo.
+	PersonID *string `json:"personId"`
 }
 
 // Bought remembers an item's aisle.
@@ -686,7 +688,7 @@ func (s *source) addShopping(h *Household, l Lists, now time.Time) {
 		if t.DeletedAt != nil || t.ParentID != "" {
 			continue
 		}
-		i := Item{ID: t.ID, Name: t.Title, Quantity: text(t, l.Quantity), SectionID: sectionOf(h.Aisles, t)}
+		i := Item{ID: t.ID, Name: t.Title, Quantity: text(t, l.Quantity), SectionID: sectionOf(h.Aisles, t), PersonID: h.holder(t.AssigneeID, "")}
 		if t.CompletedAt != nil {
 			if now.Sub(t.CompletedAt.Time()) > recent {
 				h.Bought = append(h.Bought, Bought{i.Name, i.SectionID})
