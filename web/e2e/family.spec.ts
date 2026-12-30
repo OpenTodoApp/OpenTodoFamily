@@ -428,7 +428,7 @@ test.describe('Shopping', () => {
     await expect(page.getByRole('checkbox', { name: 'a secret' })).toBeVisible()
     const other = await (await browser.newContext()).newPage()
     await open(other, 'sample=river', 'lists')
-    await expect(other.getByText('A demo home')).toBeVisible()
+    await expect(other.getByRole('complementary', { name: 'Demo' })).toBeVisible()
     await expect(other.getByLabel('What do we need?')).toBeVisible()
     await expect(other.getByText('a secret')).toHaveCount(0)
     await other.context().close()
