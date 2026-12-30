@@ -37,4 +37,6 @@ stays out. No blame: no ranking, no streak to lose, no red overdue. A screen tha
 - A change to what people do updates the guides in `docs/`.
 - Changelog: a line under "Unreleased" in `CHANGELOG.md`, for the people who use or run it.
 - The name is "OpenTodo Family", in two words. `OpenTodoFamily` is only the repository, the image and file names.
+- Merge `main` into a branch only to resolve a conflict: each push runs every check again, on runners all the
+  repositories share. A branch that is only behind merges as it is.
 - Pull request titles follow Conventional Commits (`feat(today): take a chore`).
