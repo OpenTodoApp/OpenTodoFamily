@@ -6,6 +6,7 @@ import { dayOf } from '../household/days'
 import { browserStore } from '../household/store'
 import type { Household } from '../household/types'
 import { browserLang, isLang, MessagesContext, useLanguage, type Lang } from '../i18n'
+import { ExternalLink } from 'lucide-react'
 import { Button, Chips, Sheet } from '../ui/controls'
 import { FacePicker } from '../ui/Face'
 import { firstPerson, offered, samples, type SampleId } from './samples'
@@ -113,12 +114,25 @@ export function Demo() {
           !location.search.includes('shot') && (
             <aside
               aria-label={t.demoTitle}
-              className="flex items-center justify-center gap-1 border-b border-line px-4 text-sm text-soft"
+              className="flex items-center justify-center flex-wrap gap-x-1 border-b border-line px-3 text-sm text-soft"
             >
-              <p className="py-1">{t.demoLine}</p>
-              <Button kind="quiet" onClick={() => setOpen(true)} className="shrink-0">
+              {/* A phone has no room for the sentence beside the two buttons. */}
+              <p className="py-1">
+                <span className="md:hidden">{t.demoTitle}</span>
+                <span className="hidden md:inline">{t.demoLine}</span>
+              </p>
+              <Button kind="quiet" onClick={() => setOpen(true)} className="shrink-0 px-3!">
                 {t.demoOpen}
               </Button>
+              <a
+                href="https://family.open-todo.app"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="my-1 flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-line bg-card px-3 font-medium text-ink"
+              >
+                family.open-todo.app
+                <ExternalLink aria-hidden className="size-4 text-soft" strokeWidth={1.75} />
+              </a>
             </aside>
           )
         }

@@ -5,6 +5,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **The demo leads to the website.** The line at the top of the demo has a link to family.open-todo.app. A home does not show it.
 - **A missed day can be over.** A chore can say **A missed day is over at midnight**: the cat that nobody fed yesterday is to
   feed once today, not twice, and Friday's school bag is not there on Saturday. Off until you choose it, for each chore.
 - **Chores for part of the year.** Under **More**, a chore that comes back can be **Only part of the year**, such as the lawn from
