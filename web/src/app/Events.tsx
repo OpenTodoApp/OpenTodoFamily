@@ -8,6 +8,7 @@ import { rideOf, ways } from '../household/rides'
 import { useMessages } from '../i18n'
 import { Face } from '../ui/Face'
 import { useMayOpen, useSession } from './context'
+import { useTimeLabel } from './timeFormat'
 
 const EventSheet = lazy(() => import('./EventSheet'))
 const AppointmentSheet = lazy(() => import('./AppointmentSheet'))
@@ -21,6 +22,7 @@ const line = 'flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left'
 /** What the home's calendars have for a day. */
 export function Events({ events }: { events: OnDay[] }) {
   const t = useMessages()
+  const timeLabel = useTimeLabel()
   const { household, person } = useSession()
   const mayOpen = useMayOpen()
   const [open, setOpen] = useState<string>()
@@ -43,7 +45,9 @@ export function Events({ events }: { events: OnDay[] }) {
           const inside = (
             <>
               <span className={timed}>
-                <span className={time}>{from ?? (until ? t.untilTime(until) : t.allDay)} </span>
+                <span className={time}>
+                  {from ? timeLabel(from) : until ? t.untilTime(timeLabel(until)) : t.allDay}{' '}
+                </span>
                 <span className="min-w-0 flex-1">
                   <span className="block break-words">{event.title} </span>
                   {meal && <span className="block text-sm break-words">{meal.dish} </span>}
