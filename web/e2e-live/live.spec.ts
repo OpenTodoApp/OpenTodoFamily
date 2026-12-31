@@ -1334,6 +1334,7 @@ test('settings on the shared screen, and when the address is set on the server',
   await expect(screen.getByRole('button', { name: 'Sign out' })).toBeVisible()
   await expect(screen.getByRole('heading', { level: 2 })).toHaveText([
     'Language',
+    'Time format',
     'Light or dark',
     'This device is for',
     'When nobody touches it',
