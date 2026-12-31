@@ -72,7 +72,7 @@ func (f *listing) set(do func()) {
 
 func TestYourApps(t *testing.T) {
 	f := &listing{self: map[string]string{}, others: []opentodo.App{{App: "people", URL: "https://people.example"}, {App: "read", URL: "https://read.example/"},
-		{App: "family", URL: "https://cabin.example"}, {App: "read", URL: "javascript:alert(1)"}, {App: "No!", URL: "https://no.example"}, {App: "opentodo", URL: "https://todo.example"}}}
+		{App: "family", URL: "https://cabin.example"}, {App: "read", URL: "javascript:alert(1)"}, {App: "No!", URL: "https://no.example"}, {App: "wall", URL: "https://wall.example"}, {App: "opentodo", URL: "https://todo.example"}}}
 	srv := httptest.NewServer(f)
 	t.Cleanup(srv.Close)
 	base, _ := url.Parse(srv.URL)
@@ -102,7 +102,7 @@ func TestYourApps(t *testing.T) {
 			}
 		})
 	}
-	const all = "opentodo https://todo.example, family https://cabin.example, read https://read.example, people https://people.example"
+	const all = "opentodo https://todo.example, family https://cabin.example, read https://read.example, wall https://wall.example, people https://people.example"
 
 	want("signed in", aris, all)
 	said("signed in", home+" ", 1)

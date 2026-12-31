@@ -10,6 +10,7 @@ const names: Record<MarkedApp, string> = {
   opentodo: 'OpenTodo',
   family: 'OpenTodo Family',
   read: 'OpenTodo Read',
+  wall: 'OpenTodo Wall',
 }
 
 /** The apps this version can draw, each with its name, and its host when the same app is there twice. */

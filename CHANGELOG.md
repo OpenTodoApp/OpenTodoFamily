@@ -5,6 +5,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **OpenTodo Wall among your other apps.** When Wall is on the list in your OpenTodo, its icon is there with the others.
 - **The demo leads to the website.** The line at the top of the demo has a link to family.open-todo.app. A home does not show it.
 - **A missed day can be over.** A chore can say **A missed day is over at midnight**: the cat that nobody fed yesterday is to
   feed once today, not twice, and Friday's school bag is not there on Saturday. Off until you choose it, for each chore.

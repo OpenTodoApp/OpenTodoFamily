@@ -31,6 +31,17 @@ const marks = {
       <path d="M680 760h570M680 966h570M680 1172h360" stroke="#12b886" strokeWidth="130" />
     </>,
   ],
+  wall: [
+    apps,
+    <>
+      {frame}
+      <g fill="#12b886">
+        <rect x="650" y="690" width="280" height="560" rx="60" />
+        <rect x="1010" y="690" width="280" height="220" rx="60" />
+        <rect x="1010" y="990" width="280" height="260" rx="60" />
+      </g>
+    </>,
+  ],
 } satisfies Record<string, [string, ReactNode]>
 
 export type MarkedApp = keyof typeof marks
