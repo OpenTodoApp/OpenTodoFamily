@@ -13,6 +13,7 @@ import { Face } from '../ui/Face'
 import { appointmentWords } from './appointmentWords'
 import { useMayOpen, useSession } from './context'
 import { useDateName } from './Dates'
+import { useTimeLabel } from './timeFormat'
 
 /** What a day has besides appointments: a meal or a chore, and whose it is. */
 export interface Besides {
@@ -49,6 +50,7 @@ export default function ByPerson({
   onDate: (id: string) => void
 }) {
   const m = useMessages()
+  const timeLabel = useTimeLabel()
   const t = { ...m, ...appointmentWords(m.lang) }
   const { household: home, personId, shared, today } = useSession()
   const mayOpen = useMayOpen()
@@ -85,7 +87,8 @@ export default function ByPerson({
   const event = (e: OnDay, on: Day, of?: Person, way?: Way) => {
     const owners = ownersOf(e)
     const others = owners.filter((p) => p !== of)
-    const time = way ? rideAt(e.event, way).time : (e.from ?? (e.until && t.untilTime(e.until)))
+    const at = way ? rideAt(e.event, way).time : e.from
+    const time = at ? timeLabel(at) : !way && e.until ? t.untilTime(timeLabel(e.until)) : undefined
     const dish = mealAt(home, e.event.title, on)?.dish
     const inside = (
       <>

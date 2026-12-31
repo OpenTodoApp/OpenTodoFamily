@@ -136,6 +136,19 @@ test.describe('The tablet at rest', () => {
   const rest = (page: Page) => page.getByRole('dialog', { name: 'When nobody touches it' })
   const minutes = (n: number) => n * 60_000
 
+  test('the resting clock distinguishes noon from midnight in 12-hour time', async ({ page }) => {
+    await page.clock.setFixedTime(at(12))
+    await open(page, 'sample=generations&shared=1', 'settings')
+    await page.getByRole('group', { name: 'Time format' }).getByRole('button', { name: '12-hour' }).click()
+    const show = page.getByRole('button', { name: 'Show it now' })
+    await show.click()
+    await expect(rest(page).getByText('12:00 PM', { exact: true })).toBeVisible()
+    await rest(page).press('Escape')
+    await page.clock.setFixedTime(at(0))
+    await show.click()
+    await expect(rest(page).getByText('12:00 AM', { exact: true })).toBeVisible()
+  })
+
   test('after three minutes it shows the day, and one touch only wakes it', async ({ page }) => {
     await page.clock.install({ time: at(9, 30) })
     await open(page, 'sample=generations&shared=1')
