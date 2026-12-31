@@ -98,11 +98,12 @@ docker run -d --name family --restart unless-stopped -p 8081:8080 \
 
 ## The OpenTodo ecosystem
 
-Three apps you host yourself. Family needs an OpenTodo server; Read runs on its own.
+Four apps you host yourself. Family needs an OpenTodo server; Read and Wall run on their own.
 
 - **[OpenTodo](https://github.com/OpenTodoApp/OpenTodo)**: tasks, notes and a calendar for your day, your home and your team.
 - **OpenTodo Family**: chores, shopping and meals for the people you live with, on your OpenTodo.
 - **[OpenTodo Read](https://github.com/OpenTodoApp/OpenTodoRead)**: what you follow, and what you keep of it.
+- **[OpenTodo Wall](https://github.com/OpenTodoApp/OpenTodoWall)**: everything that belongs together, side by side. The newest, with no release yet.
 
 ## Support
 

@@ -124,7 +124,7 @@ func (s *Server) leaveApps(ctx context.Context, people ...store.Person) {
 }
 
 // appOrder is the family's; another app comes after.
-var appOrder = []string{"opentodo", "family", "read"}
+var appOrder = []string{"opentodo", "family", "read", "wall"}
 
 func appPlace(app string) int {
 	if i := slices.Index(appOrder, app); i >= 0 {
