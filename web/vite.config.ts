@@ -56,6 +56,7 @@ export default defineConfig({
             { name: 'household', test: /src[\\/]household[\\/](?!sentence|drawn)/ },
             { name: 'icons', test: /lucide-react/ },
             { name: 'ui', test: /src[\\/]ui[\\/](use|Toast|controls|layout|ChorePicture|Tick|fields|Segmented)/ },
+            { name: 'today', test: /src[\\/]app[\\/](timeFormat|chores|ticking|useDayline|mood|faceOf)\./ },
             { name: 'words', test: /src[\\/]app[\\/][a-z]+Words\./ },
           ],
         },
