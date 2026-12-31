@@ -143,6 +143,7 @@ test.describe('The tablet at rest', () => {
     const show = page.getByRole('button', { name: 'Show it now' })
     await show.click()
     await expect(rest(page).getByText('12:00 PM', { exact: true })).toBeVisible()
+    await expect(rest(page).getByText('Glass bins', { exact: true })).toBeVisible() // what lasts all day, by name
     await rest(page).press('Escape')
     await page.clock.setFixedTime(at(0))
     await show.click()

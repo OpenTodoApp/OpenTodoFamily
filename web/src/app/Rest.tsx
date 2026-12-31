@@ -135,7 +135,9 @@ export default function Rest({ onWake }: { onWake: () => void }) {
                   end={meal.cook && <Face person={meal.cook} size="l" />}
                 />
               )}
-              {allDay.length > 0 && <p className="line-clamp-2 text-xl text-soft">{allDay.join(', ')}</p>}
+              {allDay.length > 0 && (
+                <p className="line-clamp-2 text-xl text-soft">{allDay.map((e) => e.event.title).join(', ')}</p>
+              )}
             </div>
           )}
           <ul className={`flex flex-col gap-4 ${card}`}>
