@@ -158,6 +158,12 @@ func (m *Home) view(ctx context.Context, by Actor) (*view, error) {
 	if src.schoolDays, err = m.schoolDays(ctx); err != nil {
 		return nil, err
 	}
+	if src.cartEmptied, err = m.Store.CartEmptied(ctx); err != nil {
+		return nil, err
+	}
+	if src.loose, err = m.Store.Loose(ctx); err != nil {
+		return nil, err
+	}
 	h := src.household(lists, m.Now())
 	h.Holidays, h.SchoolDays = src.holidays, src.schoolDays
 	h.Lists = src.lists(h, lists, by)

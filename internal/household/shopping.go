@@ -125,6 +125,34 @@ func (m *Home) TickItem(ctx context.Context, by Actor, id string, ticked bool) (
 	})
 }
 
+// EmptyCart puts away what is in the trolley, which otherwise goes by itself after two days. Nothing changes in OpenTodo,
+// where each thing stays ticked off.
+func (m *Home) EmptyCart(ctx context.Context, by Actor) (Undo, error) {
+	defer m.locks.lock("cart")()
+	v, err := m.view(ctx, by)
+	if err != nil {
+		return nil, err
+	}
+	if !slices.ContainsFunc(v.Shopping, func(i Item) bool { return i.TickedAt > 0 }) {
+		return nothing, nil
+	}
+	was, err := m.Store.CartEmptied(ctx)
+	if err != nil {
+		return nil, err
+	}
+	at := m.Now().UnixMilli()
+	if err := m.Store.SetCartEmptied(ctx, at); err != nil {
+		return nil, err
+	}
+	return func(ctx context.Context, _ Actor) error {
+		defer m.locks.lock("cart")()
+		if now, err := m.Store.CartEmptied(ctx); err != nil || now != at {
+			return err // emptied again since
+		}
+		return m.Store.SetCartEmptied(ctx, was)
+	}, nil
+}
+
 // nobodys clears who got a thing the last time, now that it is on the list again: OpenTodo keeps them.
 func nobodys(ctx context.Context, by Actor, t *opentodo.Task) (Undo, error) {
 	was := t.AssigneeID

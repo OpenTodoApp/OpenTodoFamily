@@ -151,6 +151,8 @@ export const en = {
   shoppingEmpty: 'Nothing to buy.',
   left: (n: number) => (n === 1 ? '1 thing' : `${n} things`),
   inTrolley: 'In the cart',
+  emptyCart: 'Empty the cart',
+  cartEmptied: 'The cart is empty',
   onList: (names: string[]) => `${list(names)}: on the list`,
   got: (c: string) => `${c}: in the cart`,
   back: (c: string) => `${c}: back on the list`,
@@ -213,6 +215,22 @@ export const en = {
 
   /** Offered where a home adds one. */
   mealtimes: ['Breakfast', 'Lunch', 'Snack', 'Packed lunch', 'Dinner'],
+  /** The aisles and mealtimes a home starts with, as the server names them too. */
+  ready: {
+    breakfast: 'Breakfast',
+    lunch: 'Lunch',
+    snack: 'Snack',
+    dinner: 'Dinner',
+    produce: 'Fruit and veg',
+    bakery: 'Bakery',
+    dairy: 'Dairy and eggs',
+    meat: 'Meat and fish',
+    pantry: 'Cupboard',
+    frozen: 'Frozen',
+    drinks: 'Drinks',
+    household: 'For the home',
+    personal: 'Personal care',
+  } as Record<string, string>,
   newMealtime: 'Another meal',
   whatsFor: (mealtime: string) => (mealtime ? `What’s for ${mealtime.toLowerCase()}?` : 'What’s to eat?'),
   plan: (mealtime: string) => `${mealtime}: choose`,

@@ -43,11 +43,42 @@ func (m *Home) MoveItem(ctx context.Context, by Actor, id, sectionID string) (Un
 		if _, err := by.Caller.PatchTask(ctx, id, map[string]any{"section_id": orNull(sectionID)}); err != nil {
 			return nil, gone(err)
 		}
+		if t.ProjectID != v.lists.Shopping {
+			return func(ctx context.Context, by Actor) error {
+				_, err := m.MoveItem(ctx, by, id, was)
+				return err
+			}, nil
+		}
+		loose := slices.Contains(v.src.loose, id)
+		if err := m.setLoose(ctx, v, id, sectionID == ""); err != nil {
+			return nil, err
+		}
 		return func(ctx context.Context, by Actor) error {
-			_, err := m.MoveItem(ctx, by, id, was)
-			return err
+			if _, err := m.MoveItem(ctx, by, id, was); err != nil {
+				return err
+			}
+			return m.setLoose(ctx, v, id, loose)
 		}, nil
 	})
+}
+
+// setLoose remembers whether someone wants a thing to buy in no aisle, and forgets those that are gone.
+func (m *Home) setLoose(ctx context.Context, v *view, id string, loose bool) error {
+	defer m.locks.lock("loose")()
+	ids, err := m.Store.Loose(ctx)
+	if err != nil {
+		return err
+	}
+	next := slices.DeleteFunc(slices.Clone(ids), func(o string) bool {
+		return o == id || !slices.ContainsFunc(v.src.shopping, func(t opentodo.Task) bool { return t.ID == o })
+	})
+	if loose {
+		next = append(next, id)
+	}
+	if slices.Equal(ids, next) {
+		return nil
+	}
+	return m.Store.SetLoose(ctx, next)
 }
 
 // onSections runs change on the sections of a list, one change at a time.

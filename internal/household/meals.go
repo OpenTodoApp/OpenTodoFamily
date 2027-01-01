@@ -61,7 +61,16 @@ func (s *source) planned(h *Household, l Lists, now time.Time) []Meal {
 }
 
 func (s *source) addMeals(h *Household, l Lists, now time.Time) {
-	h.Mealtimes = s.sectionsOf(l.Meals)
+	h.Mealtimes = ready(s.sectionsOf(l.Meals), func(w words, m Section) (string, bool) {
+		if same(m.Name, w.snack) {
+			return "snack", true
+		}
+		i := slices.IndexFunc(w.mealtimes, func(name string) bool { return same(m.Name, name) })
+		if i < 0 {
+			return "", false
+		}
+		return usualMeals[i], true
+	})
 	old := now.Add(-allMeals).Format(time.DateOnly)
 	for _, d := range s.planned(h, l, now) {
 		if d.Day < old && slices.ContainsFunc(h.Meals, func(o Meal) bool { return o.MealtimeID == d.MealtimeID && same(o.Dish, d.Dish) }) {

@@ -239,6 +239,8 @@ export interface Section {
   name: string
   /** What a ready-made aisle has, such as "produce", also under another name; empty for a section of one's own. */
   key: string
+  /** Which ready-made aisle or mealtime it is, while nobody gave it another name: each reads it in their language. */
+  ready?: string
 }
 
 export interface ShoppingItem {
@@ -247,6 +249,8 @@ export interface ShoppingItem {
   quantity?: string
   /** Empty for what is in no aisle. */
   sectionId: string
+  /** Someone put it in no aisle; otherwise nobody placed it yet. */
+  loose?: boolean
   /** When it was ticked, in milliseconds. */
   tickedAt?: number
   /** Who gets it: its assignee in OpenTodo. */

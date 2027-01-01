@@ -74,7 +74,7 @@ func (s *Store) Disconnect(ctx context.Context) error {
 				return err
 			}
 		}
-		_, err := tx.ExecContext(ctx, "DELETE FROM settings WHERE name IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", workspaceSetting, listsSetting, membersSetting, colourSetting, mealieSetting, starsNameSetting, starsWaitSetting, holidaysSetting, schoolSetting, rewardsSetting)
+		_, err := tx.ExecContext(ctx, "DELETE FROM settings WHERE name IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", workspaceSetting, listsSetting, membersSetting, colourSetting, mealieSetting, starsNameSetting, starsWaitSetting, holidaysSetting, schoolSetting, rewardsSetting, cartSetting, looseSetting)
 		return err
 	})
 }

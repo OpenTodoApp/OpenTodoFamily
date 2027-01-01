@@ -94,6 +94,17 @@ describe('the household from the server', () => {
     expect(h.aisleMemory).toEqual({ tahini: 'a1' })
     expect(h.chores[1].day).toBe(today)
   })
+  it('finds the aisle of what was added elsewhere, unless someone wants it in none', () => {
+    const shopping = [
+      { id: '1', name: 'Tahini', sectionId: '' }, // where it was the last time
+      { id: '2', name: 'Milk', sectionId: '' }, // a guess
+      { id: '3', name: 'Butter', sectionId: '', loose: true },
+      { id: '4', name: 'Something', sectionId: '' },
+    ]
+    const h = received({ ...start, shopping }, today, itemKey)
+    expect(h.shopping.map((i) => i.sectionId)).toEqual(['a1', 'a1', '', ''])
+    expect(h.aisleMemory).toEqual({ tahini: 'a1', butter: '' })
+  })
   it('shows a change before the server has answered', async () => {
     const { s, store } = open()
     s.set({ hold: true })

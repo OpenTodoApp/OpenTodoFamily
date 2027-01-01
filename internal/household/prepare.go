@@ -16,7 +16,8 @@ type words struct {
 	role, may, mayPeople, mayChores          string
 	choresNote, peopleNote                   string
 	meals, mealsNote, ingredients, method    string
-	mealtimes                                []string // the last is what a home had before there were others
+	mealtimes                                []string // usualMeals; the last is what a home had before there were others
+	snack                                    string   // offered in the app, not made at the start
 	turns, away                              string
 	dates, since, birthdayOf, birthday       string
 	appointments, whose, where               string
@@ -45,7 +46,7 @@ var languages = map[string]words{
 		dayparts: []string{"morning", "afternoon", "evening"},
 		rewards:  "Rewards", askedBy: "Asked by",
 		mealsNote: "What there is to eat on which day, and the home's recipes as notes. OpenTodo Family shows them too.",
-		mealtimes: []string{"Breakfast", "Lunch", "Dinner"},
+		mealtimes: []string{"Breakfast", "Lunch", "Dinner"}, snack: "Snack",
 		aisles: map[string]string{"produce": "Fruit and veg", "bakery": "Bakery", "dairy": "Dairy and eggs", "meat": "Meat and fish",
 			"pantry": "Cupboard", "frozen": "Frozen", "drinks": "Drinks", "household": "For the home", "personal": "Personal care"},
 	},
@@ -64,7 +65,7 @@ var languages = map[string]words{
 		dayparts: []string{"mattina", "pomeriggio", "sera"},
 		rewards:  "Premi", askedBy: "Chiesto da",
 		mealsNote: "Cosa si mangia e quando, e le ricette di casa come note. Si vedono anche in OpenTodo Family.",
-		mealtimes: []string{"Colazione", "Pranzo", "Cena"},
+		mealtimes: []string{"Colazione", "Pranzo", "Cena"}, snack: "Merenda",
 		aisles: map[string]string{"produce": "Frutta e verdura", "bakery": "Pane", "dairy": "Latticini e uova", "meat": "Carne e pesce",
 			"pantry": "Dispensa", "frozen": "Surgelati", "drinks": "Bevande", "household": "Per la casa", "personal": "Igiene"},
 	},
@@ -83,11 +84,14 @@ var languages = map[string]words{
 		dayparts: []string{"morgens", "nachmittags", "abends"},
 		rewards:  "Belohnungen", askedBy: "Gewünscht von",
 		mealsNote: "Was es an welchem Tag zu essen gibt, und die Rezepte des Zuhauses als Notizen. OpenTodo Family zeigt sie auch.",
-		mealtimes: []string{"Frühstück", "Mittagessen", "Abendessen"},
+		mealtimes: []string{"Frühstück", "Mittagessen", "Abendessen"}, snack: "Snack",
 		aisles: map[string]string{"produce": "Obst und Gemüse", "bakery": "Brot", "dairy": "Milchprodukte und Eier", "meat": "Fleisch und Fisch",
 			"pantry": "Vorrat", "frozen": "Tiefkühl", "drinks": "Getränke", "household": "Für den Haushalt", "personal": "Pflege"},
 	},
 }
+
+// usualMeals are the mealtimes a home starts with, as Mealie calls them too.
+var usualMeals = []string{"breakfast", "lunch", "dinner"}
 
 var aisleOrder = []string{"produce", "bakery", "dairy", "meat", "pantry", "frozen", "drinks", "household", "personal"}
 

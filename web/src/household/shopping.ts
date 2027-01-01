@@ -101,6 +101,20 @@ export function tickItem(h: Household, itemId: string, ticked: boolean, now: num
   return { household: put(h, item, next), undo: (x) => put(x, next, item) }
 }
 
+/** Puts away what is in the trolley. */
+export function emptyCart(h: Household): Change {
+  const gone = h.shopping.filter((i) => i.tickedAt !== undefined)
+  if (!gone.length) return { household: h, undo: (x) => x }
+  return {
+    household: { ...h, shopping: h.shopping.filter((i) => i.tickedAt === undefined) },
+    // What was put on the list again meanwhile is not in the cart as well.
+    undo: (x) => ({
+      ...x,
+      shopping: [...x.shopping, ...gone.filter((i) => !x.shopping.some((o) => itemKey(o.name) === itemKey(i.name)))],
+    }),
+  }
+}
+
 /** What is left to take, by aisle in the order of the store, and what is in the trolley. */
 export function shoppingView(h: Household) {
   const open = h.shopping.filter((i) => i.tickedAt === undefined)

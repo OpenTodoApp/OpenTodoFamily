@@ -189,7 +189,14 @@ export function Shopping() {
             )
           })}
         </div>
-        {view.ticked.length > 0 && <Cart items={view.ticked} onBack={(i, e) => oneTap(e) && tick(i, false)} />}
+        {view.ticked.length > 0 && (
+          <Cart
+            items={view.ticked}
+            done={view.left === 0}
+            onBack={(i, e) => oneTap(e) && tick(i, false)}
+            onEmpty={helper ? undefined : () => say(t.cartEmptied, act({ type: 'emptyCart' }))}
+          />
+        )}
       </div>
       {opened && !opened.tickedAt && (
         <ItemSheet item={opened} getters={able} sections={household.aisles} onClose={() => setSheet(undefined)} />
@@ -283,10 +290,22 @@ function Tile({
 
 const few = 4
 /** What is in the cart stays in sight while the list scrolls; a tap puts a thing back. */
-function Cart({ items, onBack }: { items: ShoppingItem[]; onBack: (i: ShoppingItem, e: MouseEvent) => void }) {
+function Cart({
+  items,
+  done,
+  onBack,
+  onEmpty,
+}: {
+  items: ShoppingItem[]
+  /** Nothing is left to take. */
+  done: boolean
+  onBack: (i: ShoppingItem, e: MouseEvent) => void
+  onEmpty?: () => void
+}) {
   const t = useMessages()
   const [open, setOpen] = useState(false)
   const all = open || items.length <= few
+  const opens = items.length > few || (!!onEmpty && !done)
   return (
     <section
       data-cart
@@ -296,16 +315,14 @@ function Cart({ items, onBack }: { items: ShoppingItem[]; onBack: (i: ShoppingIt
       <div className={open ? 'max-h-[50dvh] overflow-y-auto' : 'flex items-center gap-3'}>
         <button
           type="button"
-          aria-expanded={items.length > few ? open : undefined}
-          disabled={items.length <= few}
+          aria-expanded={opens ? open : undefined}
+          disabled={!opens}
           onClick={() => setOpen(!open)}
           className="flex min-h-12 min-w-0 shrink-0 items-center gap-2 px-2 text-left"
         >
           <span className="font-display text-3xl leading-none font-bold">{items.length}</span>
           <span className="text-sm leading-tight">{t.inTrolley}</span>
-          {items.length > few && (
-            <ChevronUp aria-hidden className={`size-5 ${open ? 'rotate-180' : ''}`} strokeWidth={2} />
-          )}
+          {opens && <ChevronUp aria-hidden className={`size-5 ${open ? 'rotate-180' : ''}`} strokeWidth={2} />}
         </button>
         <ul className={open ? 'flex flex-wrap gap-2 pt-2' : 'flex min-w-0 flex-1 justify-end gap-1'}>
           {(all ? items : items.slice(-few)).map((i) => (
@@ -325,6 +342,11 @@ function Cart({ items, onBack }: { items: ShoppingItem[]; onBack: (i: ShoppingIt
           ))}
         </ul>
       </div>
+      {onEmpty && (open || done) && (
+        <button type="button" onClick={onEmpty} className="mt-2 min-h-12 w-full rounded-2xl bg-card px-4 text-ink">
+          {t.emptyCart}
+        </button>
+      )}
     </section>
   )
 }

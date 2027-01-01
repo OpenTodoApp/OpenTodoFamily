@@ -149,6 +149,8 @@ export const de: Messages = {
   shoppingEmpty: 'Nichts zu kaufen.',
   left: (n) => (n === 1 ? '1 Sache' : `${n} Sachen`),
   inTrolley: 'Im Wagen',
+  emptyCart: 'Wagen leeren',
+  cartEmptied: 'Der Wagen ist leer',
   onList: (names) => `${list(names)}: auf der Liste`,
   got: (c) => `${c}: im Wagen`,
   back: (c) => `${c}: wieder auf der Liste`,
@@ -211,6 +213,22 @@ export const de: Messages = {
 
   /** Offered where a home adds one. */
   mealtimes: ['Frühstück', 'Mittagessen', 'Snack', 'Pausenbrot', 'Abendessen'],
+  /** The aisles and mealtimes a home starts with, as the server names them too. */
+  ready: {
+    breakfast: 'Frühstück',
+    lunch: 'Mittagessen',
+    snack: 'Snack',
+    dinner: 'Abendessen',
+    produce: 'Obst und Gemüse',
+    bakery: 'Brot',
+    dairy: 'Milchprodukte und Eier',
+    meat: 'Fleisch und Fisch',
+    pantry: 'Vorrat',
+    frozen: 'Tiefkühl',
+    drinks: 'Getränke',
+    household: 'Für den Haushalt',
+    personal: 'Pflege',
+  },
   newMealtime: 'Noch eine Mahlzeit',
   whatsFor: (mealtime) => (mealtime ? `Was gibt’s zum ${mealtime}?` : 'Was gibt’s zu essen?'),
   plan: (mealtime) => `${mealtime}: auswählen`,

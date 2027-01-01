@@ -4,6 +4,8 @@ import { may, type Permission } from '../household/roles'
 import type { CalendarInput, OnDay } from '../household/calendars'
 import type { HouseholdStore } from '../household/store'
 import { sees } from '../household/lists'
+import { inWords } from '../household/sections'
+import { useMessages } from '../i18n'
 import type { Kind } from '../household/sentence'
 import type { CalendarEvent, Day, Household, Meal, Seers } from '../household/types'
 import { onHere, readHere } from './here'
@@ -96,7 +98,11 @@ export function useSession() {
   const here = useSyncExternalStore(onHere, readHere)
   const { shared } = session
   // A person's own device goes where they go; a screen on the wall has to be told.
-  const household = useMemo(() => (shared && kept.homes ? { ...kept, here } : kept), [shared, kept, here])
+  const { ready } = useMessages()
+  const household = useMemo(
+    () => inWords(shared && kept.homes ? { ...kept, here } : kept, ready),
+    [shared, kept, here, ready],
+  )
   const person = (id: string | null | undefined) => household.people.find((p) => p.id === id)
   /** Makes a change and gives back how to undo it, or nothing when there was nothing to change. */
   const act = (doing: Doing, id = newId()) =>
