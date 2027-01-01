@@ -577,6 +577,7 @@ export const de: Messages = {
   choosePicture: 'Bild auswählen',
   anotherPicture: 'Anderes auswählen',
   removePicture: 'Entfernen',
+  pictureOnTop: 'Bild oben auf jeder Seite',
   lookChanged: 'Dein Zuhause sieht jetzt anders aus',
   look: 'Hell oder dunkel',
   looks: { auto: 'Automatisch', light: 'Hell', dark: 'Dunkel' },

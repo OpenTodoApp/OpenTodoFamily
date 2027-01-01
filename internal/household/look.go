@@ -16,9 +16,11 @@ type LookInput struct {
 	Colour *string
 	// Picture is a data address, or empty for none.
 	Picture *string
+	// Plain is for nothing behind the titles, neither the home's own picture nor the drawn one.
+	Plain *bool
 }
 
-// SetLook changes the colour or the picture of the home.
+// SetLook changes the colour or the picture of the home, or whether one is behind the titles.
 func (m *Home) SetLook(ctx context.Context, by Actor, in LookInput) (Undo, error) {
 	defer m.locks.lock(peopleLock)()
 	if _, err := m.allowed(ctx, by, mayPeople); err != nil {
@@ -34,6 +36,10 @@ func (m *Home) SetLook(ctx context.Context, by Actor, in LookInput) (Undo, error
 	if err != nil {
 		return nil, err
 	}
+	wasPlain, err := m.Store.Plain(ctx)
+	if err != nil {
+		return nil, err
+	}
 	putBack, err := m.setPhoto(ctx, homePicture, in.Picture)
 	if err != nil {
 		return nil, err
@@ -43,7 +49,17 @@ func (m *Home) SetLook(ctx context.Context, by Actor, in LookInput) (Undo, error
 			return nil, err
 		}
 	}
+	if in.Plain != nil {
+		if err := m.Store.SetPlain(ctx, *in.Plain); err != nil {
+			return nil, err
+		}
+	}
 	return func(ctx context.Context, by Actor) error {
+		if in.Plain != nil {
+			if err := m.Store.SetPlain(ctx, wasPlain); err != nil {
+				return err
+			}
+		}
 		if in.Colour != nil {
 			if err := m.Store.SetColour(ctx, before); err != nil {
 				return err

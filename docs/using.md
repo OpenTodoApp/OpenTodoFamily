@@ -262,6 +262,9 @@ clock. The appointment time picker follows your browser or phone.
 In **Settings → The home → Your home**, choose one of ten colours, and a picture if you like. Every device follows. The picture is softly
 behind the title of each screen, and fills the kitchen tablet when nobody touches it. Whoever may change people may change this.
 
+For no picture at all there, neither yours nor the house and the hills, turn off **Picture at the top of each page**. The kitchen
+tablet at rest keeps its picture.
+
 **Light or dark** is for each device.
 
 ## On your phone

@@ -110,6 +110,8 @@ type Household struct {
 	// Colour is the home's own, and Picture where the app finds its picture; both may be empty.
 	Colour  string `json:"colour,omitempty"`
 	Picture string `json:"picture,omitempty"`
+	// Plain says that the home wants no picture behind the titles.
+	Plain bool `json:"plain,omitempty"`
 	// Missing names the lists that were deleted or archived in OpenTodo: "chores", "people", "shopping", "meals"; and "roles".
 	Missing []string `json:"missing"`
 	// Load is how the work was shared lately. A shared screen does not get it.

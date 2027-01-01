@@ -111,6 +111,34 @@ test.describe('The look of the home', () => {
       await expect(behind(page)).toBeVisible()
     })
 
+  for (const colorScheme of ['light', 'dark'] as const)
+    test(`a home can have nothing behind the titles: ${colorScheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+      await page.setViewportSize({ width: 390, height: 844 })
+      const sky = page.locator('.scene[aria-hidden]')
+      await open(page, 'settings/home')
+      await home(page).locator('input[type=file]').setInputFiles('e2e/files/evening.jpg')
+      await expect(behind(page)).toBeVisible()
+      const choice = home(page).getByRole('checkbox', { name: 'Picture at the top of each page' })
+      await choice.uncheck()
+      for (const screen of ['today', 'calendar', 'lists', 'cleaning', 'meals', 'home', 'settings/home']) {
+        await open(page, screen)
+        await expect(behind(page)).toHaveCount(0)
+        await expect(sky).toHaveCount(0)
+        await audit(page)
+      }
+      // The picture is kept, for the tablet at rest and for when it is wanted again.
+      await expect(home(page).getByRole('img', { name: 'The picture of your home' })).toBeVisible()
+      await choice.check()
+      await expect(behind(page)).toBeVisible()
+      await page.getByRole('button', { name: 'Undo' }).click()
+      await expect(behind(page)).toHaveCount(0)
+      await home(page).getByRole('button', { name: 'Remove' }).click()
+      await expect(sky).toHaveCount(0)
+      await choice.check()
+      await expect(sky).toHaveCount(1)
+    })
+
   test('is not for someone whose role may not change people', async ({ page }) => {
     await open(page, 'settings/home', '&shared=0&as=luce')
     await expect(page.getByRole('link', { name: 'The home', exact: true })).toBeVisible()

@@ -181,6 +181,9 @@ func (m *Home) view(ctx context.Context, by Actor) (*view, error) {
 	if h.Colour, err = m.Store.Colour(ctx); err != nil {
 		return nil, err
 	}
+	if h.Plain, err = m.Store.Plain(ctx); err != nil {
+		return nil, err
+	}
 
 	if h.CanInvite = !by.Shared && slices.Contains([]string{"owner", "admin"}, src.workspace.Role); by.Shared {
 		h.Outside, h.Load = []Outsider{}, nil

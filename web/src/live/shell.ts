@@ -162,7 +162,7 @@ function read(name: string, probe: HTMLElement, paint: CanvasRenderingContext2D)
 }
 
 /** The sky behind the title, until it is scrolled away. */
-const skyAtTop = () => (scrollY < 48 ? document.querySelector('.scene') : null)
+const skyAtTop = () => (scrollY < 48 ? document.querySelector('.scene[aria-hidden]') : null)
 let skyTold = false
 
 function colours(): Pick<Bar, 'colours' | 'hues' | 'dark'> {
