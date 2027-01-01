@@ -166,7 +166,7 @@ func (m *Home) view(ctx context.Context, by Actor) (*view, error) {
 	}
 	h := src.household(lists, m.Now())
 	h.Holidays, h.SchoolDays = src.holidays, src.schoolDays
-	h.Lists = src.lists(h, lists, by)
+	h.Lists = src.lists(h, lists, by, m.Now())
 	h.addRides(rides)
 	photoOf := func(id string) string {
 		if hash := photos[id]; hash != "" {

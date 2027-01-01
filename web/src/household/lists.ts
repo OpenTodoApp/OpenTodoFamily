@@ -7,6 +7,9 @@ const clean = (name: string) => name.trim().replace(/\s+/g, ' ')
 /** Who can see a list besides its maker: whoever has an account. The others look at the shared screen. */
 export const accounts = (h: Household, makerId: string) => h.people.filter((p) => p.account && p.id !== makerId)
 
+/** The id of what this person put in no list in OpenTodo. It can be ticked, renamed and taken off; the rest is done there. */
+export const inbox = 'inbox'
+
 /** Whether a list is shown here. In a real home the server has sent no others; the demo has them all. */
 export const sees = (l: List, personId: string, shared: boolean) =>
   l.everyone || (!shared && (l.by === personId || !l.with || l.with.includes(personId)))

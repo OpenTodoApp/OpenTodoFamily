@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/opentodo"
 	"github.com/OpenTodoApp/OpenTodoFamily/internal/store"
@@ -25,6 +26,13 @@ type List struct {
 	Items    []Item    `json:"items"`
 	position float64
 }
+
+// inbox is the id of the list of what a person put in no project. It is no project in OpenTodo, so that it cannot be
+// renamed, shared, divided, removed or added to here.
+const inbox = "inbox"
+
+// sealed begins a title that only OpenTodo's own apps can read, on an account with end-to-end encryption.
+const sealed = "enc:v"
 
 // Seers is who besides its maker sees a list.
 type Seers struct {
@@ -58,7 +66,7 @@ func (l *List) sees(id string, by Actor) bool {
 
 // lists are the other projects of the workspace that the person sees. A shared screen gets only those that were made for
 // everyone here, as far as OpenTodo does not say otherwise: what is not known is not shown.
-func (s *source) lists(h *Household, l Lists, by Actor) []List {
+func (s *source) lists(h *Household, l Lists, by Actor, now time.Time) []List {
 	all := []List{}
 	for id, p := range s.projects {
 		if id == l.Chores || id == l.People || id == l.Shopping || id == l.Meals {
@@ -94,7 +102,36 @@ func (s *source) lists(h *Household, l Lists, by Actor) []List {
 		all = append(all, list)
 	}
 	slices.SortFunc(all, func(a, b List) int { return cmp.Or(cmp.Compare(a.position, b.position), cmp.Compare(a.ID, b.ID)) })
+	if own := s.ownInbox(by, now); own != nil {
+		all = append(all, *own)
+	}
 	return all
+}
+
+// ownInbox is the Inbox as a list, while there is something in it. What was ticked long ago is not sent: it is a whole life
+// of tasks for some. A shared screen, a helper's included, never gets it.
+func (s *source) ownInbox(by Actor, now time.Time) *List {
+	if by.Shared {
+		return nil
+	}
+	list := &List{ID: inbox, Name: "Inbox", By: by.ID, With: []string{}, Sections: []Section{}, Items: []Item{}}
+	things := slices.Clone(s.inbox)
+	slices.SortStableFunc(things, func(a, b opentodo.Task) int { return cmp.Compare(a.Position, b.Position) })
+	for _, t := range things {
+		if t.DeletedAt != nil || t.ParentID != "" || t.SeriesID != "" || strings.HasPrefix(t.Title, sealed) ||
+			t.CompletedAt != nil && now.Sub(t.CompletedAt.Time()) > recent {
+			continue
+		}
+		i := Item{ID: t.ID, Name: t.Title}
+		if t.CompletedAt != nil {
+			i.TickedAt = int64(*t.CompletedAt)
+		}
+		list.Items = append(list.Items, i)
+	}
+	if len(list.Items) == 0 {
+		return nil
+	}
+	return list
 }
 
 func listName(name string) (string, error) {
@@ -143,7 +180,7 @@ func (m *Home) onList(ctx context.Context, by Actor, id string, change func(l *L
 	}
 	l := v.list(id)
 	switch {
-	case l == nil:
+	case l == nil || id == inbox:
 		return nil, errMissing
 	case l.By != by.ID || by.Shared:
 		return nil, errNotYours
@@ -191,7 +228,7 @@ func (m *Home) AddToList(ctx context.Context, by Actor, key, id string, entries 
 		return nil, err
 	}
 	l := v.list(id)
-	if l == nil {
+	if l == nil || id == inbox {
 		return nil, errMissing
 	}
 	var undos []Undo
@@ -238,7 +275,7 @@ func (m *Home) RenameItem(ctx context.Context, by Actor, id, name string) (Undo,
 		return nil, err
 	}
 	return m.onItem(ctx, by, id, func(v *view, t *opentodo.Task) (Undo, error) {
-		l := v.list(t.ProjectID)
+		l := v.list(cmp.Or(t.ProjectID, inbox))
 		if l == nil || !slices.ContainsFunc(l.Items, func(i Item) bool { return i.ID == id }) {
 			return nil, errMissing
 		}
@@ -294,7 +331,7 @@ func (m *Home) ShareList(ctx context.Context, by Actor, session *opentodo.Caller
 	if id != "" {
 		l := v.list(id)
 		switch {
-		case l == nil:
+		case l == nil || id == inbox:
 			return errMissing
 		case l.By != by.ID:
 			return errNotYours

@@ -47,6 +47,9 @@ Did it move? [Change the address](server.md#change-the-connection).
 **A change appears only after a while on other devices.** Something in front of the server holds back `/api/events`. See
 [https](server.md#https).
 
+**A task I made in OpenTodo is not here.** It is probably in another workspace, such as Personal. Choose the home's at the top
+of OpenTodo's sidebar, and add it there. [Where each thing shows](in-opentodo.md#what-you-add-in-opentodo).
+
 **Meals or chores change day at the wrong hour.** Set [`TZ`](server.md#settings) to your time zone.
 
 **"There is no list for meals in OpenTodo", or another list is missing.** Choose **Make it**, or let the owner of the workspace

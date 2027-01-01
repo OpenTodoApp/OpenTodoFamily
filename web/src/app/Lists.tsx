@@ -1,5 +1,6 @@
 import { Lock, Pencil, Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { inbox } from '../household/lists'
 import { grouped } from '../household/sections'
 import { splitLine } from '../household/shopping'
 import type { List } from '../household/types'
@@ -78,6 +79,8 @@ function OneList({ list }: { list: List }) {
   const { act, personId, shared, helper } = useSession()
   const oneTap = useOneTap()
   const [changing, setChanging] = useState(false)
+  // What came from elsewhere: nothing is added to it here, and nothing in it is for a next time.
+  const own = list.id === inbox
   const open = list.items.filter((i) => i.tickedAt === undefined)
   const ticked = list.items.filter((i) => i.tickedAt !== undefined)
   // As long as on Shopping. What is ticked while the list is open stays in sight.
@@ -109,20 +112,22 @@ function OneList({ list }: { list: List }) {
   return (
     <>
       <div className="flex flex-col gap-6">
-        <AddField
-          label={t.listField}
-          onAdd={(line) => {
-            const entries = splitLine(line).map((name) => ({ name }))
-            if (!entries.length) return false
-            say(t.onList(entries.map((i) => i.name)), act({ type: 'addToList', list: list.id, entries }))
-            return true
-          }}
-        />
+        {!own && (
+          <AddField
+            label={t.listField}
+            onAdd={(line) => {
+              const entries = splitLine(line).map((name) => ({ name }))
+              if (!entries.length) return false
+              say(t.onList(entries.map((i) => i.name)), act({ type: 'addToList', list: list.id, entries }))
+              return true
+            }}
+          />
+        )}
         <div className={toolbar}>
           <p className="px-1 text-soft">{open.length > 0 && t.left(open.length)}</p>
           <div className="flex">
-            {!helper && <SectionsButton list={list.id} />}
-            {list.by === personId && !shared && (
+            {!helper && !own && <SectionsButton list={list.id} />}
+            {list.by === personId && !shared && !own && (
               <IconButton
                 icon={Pencil}
                 label={t.changeList(list.name)}
@@ -133,7 +138,7 @@ function OneList({ list }: { list: List }) {
           </div>
         </div>
         {open.length === 0 && (
-          <Empty action={ticked.length > 0 && <Button onClick={again}>{t.useAgain}</Button>}>
+          <Empty action={ticked.length > 0 && !own && <Button onClick={again}>{t.useAgain}</Button>}>
             {ticked.length ? t.listDone : t.listEmpty}
           </Empty>
         )}
@@ -145,7 +150,7 @@ function OneList({ list }: { list: List }) {
         {ticked.length > 0 && (
           <Section
             title={t.listTicked}
-            action={open.length > 0 && <SectionAction onClick={again}>{t.useAgain}</SectionAction>}
+            action={open.length > 0 && !own && <SectionAction onClick={again}>{t.useAgain}</SectionAction>}
           >
             <ul>{shown.map(row)}</ul>
             {shown.length < ticked.length && (

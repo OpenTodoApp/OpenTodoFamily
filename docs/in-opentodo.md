@@ -13,6 +13,7 @@ been tried with a home yet: [tell us](https://github.com/OpenTodoApp/OpenTodoFam
 | Something to buy, and its aisle | a task in **Shopping**, and its section |
 | Who gets it, there or on another list | the task's assignee |
 | Another list | a project, shared with whoever sees it |
+| Your **Inbox**, under Lists | your tasks without a project, in the home's workspace |
 | A person, and a role | a task in **People** |
 | A date | a task in **People**, in the section **Dates** |
 | A meal | a task with a day in **Meals**, in the section of that mealtime |
@@ -20,6 +21,21 @@ been tried with a home yet: [tell us](https://github.com/OpenTodoApp/OpenTodoFam
 
 The lists have these names in a home set up in English; in Italian they are Faccende, Spesa, Persone and Pasti. You can rename
 them. If you delete one, the app says so and offers to make it again.
+
+## What you add in OpenTodo
+
+It shows here within about ten seconds, when it is in the **home's workspace**. That is the one you chose when you connected the
+home; its name is at the top of the sidebar in OpenTodo, and a press on it changes workspace. What is in another workspace, such as **Personal**,
+stays out on purpose: Family cannot read it.
+
+- In **Chores**, a task is a chore. Without a date it is there today.
+- In another project, it is on that list, under **Lists**.
+- Without a project, it is in your **Inbox**, the last of your lists. Only you see it, never the shared tablet. Tick it, rename it or take it off here;
+  to make it a chore or something to buy, move it to **Chores** or **Shopping** in OpenTodo. On an account with end-to-end
+  encryption it stays in OpenTodo, as only its own apps can read it.
+
+To bring over what you already have in another workspace, choose **Move to workspace…** in a project's menu in OpenTodo, or pick one
+of the home's lists in a task's **Project**.
 
 ## Meals and recipes
 
