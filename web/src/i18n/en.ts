@@ -580,6 +580,7 @@ export const en = {
   choosePicture: 'Choose a picture',
   anotherPicture: 'Choose another',
   removePicture: 'Remove',
+  pictureOnTop: 'Picture at the top of each page',
   lookChanged: 'Your home has a new look',
   look: 'Light or dark',
   looks: { auto: 'Automatic', light: 'Light', dark: 'Dark' },

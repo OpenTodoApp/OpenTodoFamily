@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **No picture at the top, if you prefer.** **Picture at the top of each page**, in Settings under Your home, takes the house and
+  the hills away from every page, or your own picture. The kitchen tablet at rest keeps its picture.
 - **Empty the cart.** Back from the shop, one button puts away what you bought, with Undo. It is at the foot of the cart.
 - **Things from elsewhere find their aisle.** What Home Assistant or OpenTodo adds to Shopping without a section shows where your
   home last had it, or where the app would put it.

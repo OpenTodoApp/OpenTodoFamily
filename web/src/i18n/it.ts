@@ -574,6 +574,7 @@ export const it: Messages = {
   choosePicture: 'Scegli un’immagine',
   anotherPicture: 'Scegline un’altra',
   removePicture: 'Togli',
+  pictureOnTop: 'Immagine in cima a ogni pagina',
   lookChanged: 'La casa ha un nuovo aspetto',
   look: 'Chiaro o scuro',
   looks: { auto: 'Automatico', light: 'Chiaro', dark: 'Scuro' },

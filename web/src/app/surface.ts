@@ -10,7 +10,7 @@ export interface ShoppingSurface {
   faces: FaceSurface[]
   /** Who is using the app, at the top beside the title. */
   me?: FaceSurface
-  /** The sky behind the title; none when the home has a picture. */
+  /** The sky behind the title; none when the home has a picture, or wants nothing there. */
   scene?: { evening: boolean }
   /** `aisle`: a ready-made aisle's key, such as "produce"; `hue`: the colour of its tiles. */
   sections: {
@@ -59,7 +59,7 @@ export interface TodaySurface {
   faces: FaceSurface[]
   /** Who is using the app, at the top beside the title. */
   me?: FaceSurface
-  /** The house behind the title, with as many windows lit as chores done today; none when the home has a picture. */
+  /** The house behind the title, with as many windows lit as chores done today; none when the home has a picture, or wants nothing there. */
   scene?: { lit: number; evening: boolean }
   /** Instead of my tiles, once all mine are done and I did some of them. */
   calm?: string
