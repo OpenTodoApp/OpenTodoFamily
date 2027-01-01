@@ -3,12 +3,17 @@
 # merges. Cooldown (supply-chain hardening): a version is proposed only once it has been public for 7 days (30 for a
 # new major), so a hijacked release that is yanked within days never reaches a pull request. Security updates are not
 # delayed. Not covered: the OpenSpec CLI (ci.yml), and the tools pinned in scripts/ and security.yml.
+# They come early on Sunday, one app after the other: all the repositories share 20 runners, and by day these runs
+# queued before the pull requests of the day.
 version: 2
 updates:
   - package-ecosystem: gomod
     directory: /
     schedule:
       interval: weekly
+      day: sunday
+      time: '04:00'
+      timezone: Europe/Berlin
     cooldown:
       default-days: 7
       semver-major-days: 30
@@ -20,6 +25,9 @@ updates:
     directory: /web
     schedule:
       interval: weekly
+      day: sunday
+      time: '04:00'
+      timezone: Europe/Berlin
     cooldown:
       default-days: 7
       semver-major-days: 30
@@ -37,6 +45,9 @@ updates:
     directory: /mobile/android
     schedule:
       interval: weekly
+      day: sunday
+      time: '04:00'
+      timezone: Europe/Berlin
     cooldown:
       default-days: 7
       semver-major-days: 30
@@ -51,6 +62,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+      day: sunday
+      time: '04:00'
+      timezone: Europe/Berlin
     cooldown:
       default-days: 7
     groups:
@@ -61,6 +75,9 @@ updates:
     directories: ['/', '/demo']
     schedule:
       interval: weekly
+      day: sunday
+      time: '04:00'
+      timezone: Europe/Berlin
     cooldown:
       default-days: 7
     # Node stays on a long-term support version and nginx (the demo) on its stable branch: the next one of each is
