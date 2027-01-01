@@ -22,6 +22,9 @@ That is the demo, with made-up people and no server. `npm run house` keeps a rea
 
 ## Workflow
 
+A new idea starts in [Discussions](https://github.com/OpenTodoApp/OpenTodo/discussions/categories/ideas), shared by the OpenTodo apps, where people vote for it. One that is picked
+becomes an issue here, and that is the moment to build it. Bugs go straight to the issues.
+
 1. Plan the change, or say in the pull request why it needs no spec.
 2. Build it. Add a line under "Unreleased" in [CHANGELOG.md](CHANGELOG.md).
 3. Run the checks: in `web/`, `npm run check`, `npm test` and `npm run e2e`; for the server, `scripts/check-go.sh`.
