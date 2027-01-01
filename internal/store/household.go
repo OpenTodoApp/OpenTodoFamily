@@ -74,7 +74,7 @@ func (s *Store) Disconnect(ctx context.Context) error {
 				return err
 			}
 		}
-		_, err := tx.ExecContext(ctx, "DELETE FROM settings WHERE name IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", workspaceSetting, listsSetting, membersSetting, colourSetting, mealieSetting, starsNameSetting, starsWaitSetting, holidaysSetting, schoolSetting, rewardsSetting, cartSetting, looseSetting)
+		_, err := tx.ExecContext(ctx, "DELETE FROM settings WHERE name IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", workspaceSetting, listsSetting, membersSetting, colourSetting, mealieSetting, starsNameSetting, starsWaitSetting, holidaysSetting, schoolSetting, rewardsSetting, cartSetting, looseSetting, plainSetting)
 		return err
 	})
 }
@@ -93,6 +93,27 @@ func (s *Store) Colour(ctx context.Context) (string, error) {
 // SetColour remembers the one the home chose, or "" for none.
 func (s *Store) SetColour(ctx context.Context, colour string) error {
 	_, err := s.db.ExecContext(ctx, "INSERT INTO settings VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value", colourSetting, []byte(colour))
+	return err
+}
+
+const plainSetting = "nothing behind the titles"
+
+// Plain says whether the home wants no picture behind the titles.
+func (s *Store) Plain(ctx context.Context) (bool, error) {
+	v, err := s.setting(ctx, plainSetting)
+	if errors.Is(err, ErrNotFound) {
+		return false, nil
+	}
+	return string(v) == "1", err
+}
+
+// SetPlain takes the picture behind the titles away, or puts it back.
+func (s *Store) SetPlain(ctx context.Context, plain bool) error {
+	v := "0"
+	if plain {
+		v = "1"
+	}
+	_, err := s.db.ExecContext(ctx, "INSERT INTO settings VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value", plainSetting, []byte(v))
 	return err
 }
 

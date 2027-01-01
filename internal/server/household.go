@@ -132,6 +132,7 @@ type action struct {
 	Photo    *string              `json:"photo"`
 	Colour   *string              `json:"colour"`
 	Picture  *string              `json:"picture"`
+	Plain    *bool                `json:"plain"`
 	Input    household.ChoreInput `json:"input"`
 	Entries  []household.Entry    `json:"entries"`
 	Order    []string             `json:"order"`
@@ -370,7 +371,7 @@ func (s *Server) do(ctx context.Context, by household.Actor, a action) (househol
 		}
 		return undo, err
 	case "setLook":
-		return h.SetLook(ctx, by, household.LookInput{Colour: a.Colour, Picture: a.Picture})
+		return h.SetLook(ctx, by, household.LookInput{Colour: a.Colour, Picture: a.Picture, Plain: a.Plain})
 	case "addRole":
 		return h.AddRole(ctx, by, a.ID, role, person)
 	case "changeRole":

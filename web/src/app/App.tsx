@@ -313,10 +313,10 @@ export function App({
   )
   const fresh = useSyncExternalStore(store.subscribe, store.fresh)
   const waits = useSyncExternalStore(store.subscribe, store.waits)
-  const { colour, picture: chosen } = useSyncExternalStore(store.subscribe, store.get)
+  const { colour, picture: chosen, plain } = useSyncExternalStore(store.subscribe, store.get)
   /** A picture that could not be loaded. */
   const [lost, setLost] = useState<string>()
-  const picture = chosen !== lost && chosen
+  const picture = !plain && chosen !== lost && chosen
   useLayoutEffect(() => showColour(colour), [colour])
   useLayoutEffect(() => {
     document.documentElement.lang = t.lang
@@ -328,7 +328,7 @@ export function App({
   const days = screen === 'today' && at === 'days'
   useIcon(screen, at, days ? t.later : t[screen])
   const ofToday = screen === 'today' && !days
-  /** The house of Today; a home with a picture of its own has that instead, everywhere. */
+  /** The house of Today; a home with a picture of its own has that instead, everywhere, and a plain one nothing. */
   const house = ofToday && !picture
   const Current = screen === 'settings' ? undefined : screens[screen]
   /** The place in the bar that this screen belongs to. */
@@ -350,7 +350,9 @@ export function App({
             </p>
           )}
           <div className="relative" data-living>
-            {!picture && <Outside thing={ofToday ? undefined : (things[screen] ?? false)} tall={screen === 'home'} />}
+            {!picture && !plain && (
+              <Outside thing={ofToday ? undefined : (things[screen] ?? false)} tall={screen === 'home'} />
+            )}
             {picture && (
               <img
                 src={picture}
@@ -363,7 +365,7 @@ export function App({
               className={`relative mx-auto px-5 pt-5 pb-[calc(8rem+env(safe-area-inset-bottom))] wide:pb-24 barred:pb-[calc(3rem+env(safe-area-inset-bottom))] ${shared ? '' : `max-w-2xl lg:px-8 lg:pt-8 ${screen === 'calendar' ? 'lg:max-w-7xl' : 'lg:max-w-5xl'}`}`}
             >
               <header
-                className={`mb-5 flex items-start justify-between gap-3 ${picture ? 'pt-14 [--soft:var(--ink)]' : `over-house ${house ? 'min-h-33 wide:min-h-[180px]' : 'min-h-16 wide:min-h-22'}`}`}
+                className={`mb-5 flex items-start justify-between gap-3 ${plain ? '' : picture ? 'pt-14 [--soft:var(--ink)]' : `over-house ${house ? 'min-h-33 wide:min-h-[180px]' : 'min-h-16 wide:min-h-22'}`}`}
               >
                 {(days || screen === 'cleaning') && (
                   <IconButton

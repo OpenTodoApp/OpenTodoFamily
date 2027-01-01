@@ -388,6 +388,8 @@ export interface Household {
   colour?: string
   /** The home's own picture: an address, or the picture itself before it has one. */
   picture?: string
+  /** The home wants no picture behind the titles. */
+  plain?: boolean
   /** The aisle a person chose for an item, by its `itemKey`. */
   aisleMemory: Record<string, string>
   /** Lists that are gone from OpenTodo. */

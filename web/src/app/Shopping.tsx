@@ -28,7 +28,7 @@ export function Shopping() {
   /** What was said last, which the app's screen shows with its Undo. */
   const notice = useSaid()
   const { act, household, helper, shared, surface, lists, store, person, personId } = useSession()
-  const { picture } = useSyncExternalStore(store.subscribe, store.get)
+  const { picture, plain } = useSyncExternalStore(store.subscribe, store.get)
   const now = useNow()
   const me = person(personId)
   const mood = useMood()
@@ -85,7 +85,7 @@ export function Shopping() {
         home: household.name,
         faces: household.people.map((p) => faceOf(p, mood)),
         me: me && faceOf(me, mood),
-        scene: picture ? undefined : { evening: isEvening(now) },
+        scene: picture || plain ? undefined : { evening: isEvening(now) },
         sections: view.sections.map(({ section, items }) => ({
           name: section?.name ?? (household.aisles.length ? t.noSection : undefined),
           aisle: section?.key,

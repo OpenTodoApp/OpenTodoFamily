@@ -7,6 +7,7 @@ import { Card, Section } from '../ui/layout'
 import { useSay } from '../ui/Toast'
 import { tones } from './colour'
 import { useSession } from './context'
+import { CheckField } from '../ui/fields'
 import { jpeg, pictures } from './jpeg'
 
 const longest = 1600
@@ -79,6 +80,7 @@ export function HomeLook() {
             </Button>
           )}
         </div>
+        <CheckField label={t.pictureOnTop} on={!household.plain} set={(on) => set({ plain: !on })} />
         {unread && <p role="alert">{t.photoUnread}</p>}
         <input
           ref={choose}

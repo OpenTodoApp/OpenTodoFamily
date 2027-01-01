@@ -49,7 +49,7 @@ export default function AppToday({
   const { next, meal } = useDayline(now)
   const said = useSaid()
   const mood = useMood()
-  const { picture } = useSyncExternalStore(store.subscribe, store.get)
+  const { picture, plain } = useSyncExternalStore(store.subscribe, store.get)
   const view =
     shown &&
     todayView({
@@ -60,8 +60,8 @@ export default function AppToday({
       below: (c) => below(c),
       me: person(personId),
       mood,
-      // The house of the page's Today; a home with a picture of its own has none.
-      scene: picture ? undefined : { lit: litWindows(household, personId, today), evening: isEvening(now) },
+      // The house of the page's Today; a home with a picture of its own has none, as a plain one.
+      scene: picture || plain ? undefined : { lit: litWindows(household, personId, today), evening: isEvening(now) },
       title: capital(new Intl.DateTimeFormat(t.lang, { weekday: 'long', timeZone: 'UTC' }).format(new Date(today))),
       brief: [
         next && { above: [next.from, next.who?.name], text: next.title, who: next.who },

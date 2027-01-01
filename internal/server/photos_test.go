@@ -163,6 +163,15 @@ func TestPhotos(t *testing.T) {
 		if got := ask(s, "GET", h.Picture, ""); got.Code != http.StatusUnauthorized {
 			t.Error("without signing in:", got.Code)
 		}
+		if h, refused := act(aris, "look-plain", map[string]any{"type": "setLook", "plain": true}); refused != "" || !h.Plain || h.Picture == "" || h.Colour != "honey" {
+			t.Error(refused, h)
+		}
+		if _, refused := act(tablet, "look-plain-on-tablet", map[string]any{"type": "setLook", "plain": false}); refused != "not_here" {
+			t.Error(refused)
+		}
+		if now := undo("look-plain"); now.Plain || now.Picture == "" {
+			t.Error(now.Plain, now.Picture)
+		}
 		if now := undo("look-with-all"); now.Colour != "sky" || now.Picture != "" {
 			t.Error(now.Colour, now.Picture)
 		}

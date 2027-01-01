@@ -19,12 +19,14 @@ export type Colour = (typeof colours)[number]
 export interface LookInput {
   colour?: Colour
   picture?: string
+  /** Nothing behind the titles. */
+  plain?: boolean
 }
 
 export function setLook(h: Household, input: LookInput): Change {
-  const { colour = h.colour, picture = h.picture } = input
+  const { colour = h.colour, picture = h.picture, plain = h.plain } = input
   return {
-    household: { ...h, colour, picture },
-    undo: (now) => ({ ...now, colour: h.colour, picture: h.picture }),
+    household: { ...h, colour, picture, plain },
+    undo: (now) => ({ ...now, colour: h.colour, picture: h.picture, plain: h.plain }),
   }
 }
