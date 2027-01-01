@@ -32,6 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2 # and the commit before, for the npm packages
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -39,6 +40,15 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
+      # On a pull request only when the lockfile changed: a new advisory is handled by an update, not by failing
+      # unrelated work. main always checks.
+      - name: Known vulnerabilities in the npm packages
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && git diff --quiet HEAD^1 HEAD -- package-lock.json; then
+            echo "package-lock.json unchanged: skipped"
+          else
+            npm audit --omit=dev --audit-level=high
+          fi
       - run: npm run check
       - run: npm test
       - run: npx playwright install --with-deps chromium
@@ -93,6 +103,27 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build -t opentodofamily .
+      # The scanner downloads itself and its database, which sometimes fails: a failed first scan runs once more, and a
+      # real finding fails both times. As in OpenTodo.
+      - name: Vulnerability scan (fails on critical findings that have a fix)
+        id: scan
+        continue-on-error: true
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: opentodofamily
+          fail-build: true
+          severity-cutoff: critical
+          only-fixed: true
+          output-format: table
+      - name: Vulnerability scan, second attempt
+        if: steps.scan.outcome == 'failure'
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: opentodofamily
+          fail-build: true
+          severity-cutoff: critical
+          only-fixed: true
+          output-format: table
       - run: ./scripts/check-image.sh opentodofamily
       - name: The templates agree, and start
         run: |
@@ -101,6 +132,31 @@ jobs:
           ./scripts/try-deploy.sh opentodofamily
       - name: compose.yaml from an empty folder, up to Create the home
         run: ./scripts/try-compose.sh opentodofamily
+      - name: The public demo builds, and starts without root
+        run: |
+          docker build -f demo/Dockerfile -t opentodofamily-demo .
+          docker run -d --name demo --read-only --tmpfs /tmp --tmpfs /var/cache/nginx:uid=101,gid=101 -p 8081:8080 opentodofamily-demo
+          for i in $(seq 1 20); do curl -fs http://127.0.0.1:8081/ >/dev/null && break; sleep 1; done
+          curl -fsI http://127.0.0.1:8081/ | grep -i "content-security-policy"
+      - name: Vulnerability scan of the demo (fails on critical findings that have a fix)
+        id: demo-scan
+        continue-on-error: true
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: opentodofamily-demo
+          fail-build: true
+          severity-cutoff: critical
+          only-fixed: true
+          output-format: table
+      - name: Vulnerability scan of the demo, second attempt
+        if: steps.demo-scan.outcome == 'failure'
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: opentodofamily-demo
+          fail-build: true
+          severity-cutoff: critical
+          only-fixed: true
+          output-format: table
   specs:
     name: Specs
     runs-on: ubuntu-latest
