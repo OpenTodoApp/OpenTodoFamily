@@ -1,3 +1,4 @@
+import { inbox } from './lists'
 import { itemKey } from './shopping'
 import type { Change, Household, Section } from './types'
 
@@ -11,14 +12,19 @@ export const mealtimes = 'mealtimes'
 export const sectionsOf = (h: Household, list: string): Section[] | undefined =>
   list === '' ? h.aisles : list === mealtimes ? h.mealtimes : h.lists.find((l) => l.id === list)?.sections
 
-/** The home with its ready-made aisles and mealtimes named in a language. A name that another one has stays as it is. */
+/** The home with its ready-made aisles and mealtimes, and the Inbox, named in a language. A name that another one has stays as it is. */
 export function inWords(h: Household, words: Record<string, string>): Household {
   const named = (sections: Section[]) =>
     sections.map((s) => {
       const name = words[s.ready ?? '']
       return name && !taken(sections, name, s.id) ? { ...s, name } : s
     })
-  return { ...h, aisles: named(h.aisles), mealtimes: named(h.mealtimes) }
+  return {
+    ...h,
+    aisles: named(h.aisles),
+    mealtimes: named(h.mealtimes),
+    lists: h.lists.map((l) => (l.id === inbox ? { ...l, name: words.inbox } : l)),
+  }
 }
 
 const put = (h: Household, list: string, change: (s: Section[]) => Section[]): Household =>

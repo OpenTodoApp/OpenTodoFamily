@@ -215,8 +215,9 @@ export const en = {
 
   /** Offered where a home adds one. */
   mealtimes: ['Breakfast', 'Lunch', 'Snack', 'Packed lunch', 'Dinner'],
-  /** The aisles and mealtimes a home starts with, as the server names them too. */
+  /** The aisles and mealtimes a home starts with, as the server names them too, and OpenTodo’s own word for its Inbox. */
   ready: {
+    inbox: 'Inbox',
     breakfast: 'Breakfast',
     lunch: 'Lunch',
     snack: 'Snack',

@@ -26,7 +26,7 @@ func (v *view) partsOf(listID string) (projectID string, sections []Section, thi
 		return v.lists.Meals, v.Mealtimes, v.src.meals, nil
 	}
 	l := v.list(listID)
-	if l == nil {
+	if l == nil || listID == inbox {
 		return "", nil, nil, errMissing
 	}
 	return l.ID, l.Sections, v.src.others[l.ID], nil

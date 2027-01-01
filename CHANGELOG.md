@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Your OpenTodo Inbox is here too.** A task you make in OpenTodo without a project, in the home's workspace, shows under Lists in
+  **Inbox**, for you alone. The guide says [where each thing made in OpenTodo shows](docs/in-opentodo.md#what-you-add-in-opentodo).
 - **Empty the cart.** Back from the shop, one button puts away what you bought, with Undo. It is at the foot of the cart.
 - **Things from elsewhere find their aisle.** What Home Assistant or OpenTodo adds to Shopping without a section shows where your
   home last had it, or where the app would put it.

@@ -11,6 +11,7 @@
 //   - a thing to buy is a task of the shopping project, whose sections are the aisles;
 //   - a meal is a task of the meals project, with the dish as its title, and a recipe is a note there;
 //   - every other project of the workspace is a list, and OpenTodo decides who sees it;
+//   - what someone put in no project is in their own Inbox, which is a list for them alone;
 //   - a calendar is one that someone shared with the workspace. Whose it is, only this app knows.
 package household
 
@@ -296,6 +297,7 @@ type source struct {
 	sections                 []opentodo.Section
 	chores, people, shopping []opentodo.Task
 	others                   map[string][]opentodo.Task // by project
+	inbox                    []opentodo.Task            // of this person, in no project
 	meals                    []opentodo.Task
 	notes                    []opentodo.Note // of the meals project
 	standIns                 map[string]store.StandIn
@@ -356,10 +358,9 @@ func fetch(ctx context.Context, c *opentodo.Caller, workspaceID string, l Lists,
 		}
 	}
 	for _, t := range tasks {
-		if t.ProjectID == "" {
-			continue
-		}
 		switch t.ProjectID {
+		case "": // only the person's own, and only of this workspace, which is all that their token reaches
+			s.inbox = append(s.inbox, t)
 		case l.Chores:
 			s.chores = append(s.chores, t)
 		case l.People:

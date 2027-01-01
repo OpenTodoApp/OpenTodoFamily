@@ -132,6 +132,8 @@ the app would put it.
 **+** makes another list: for a suitcase, a party, a present. Only you see it, or some people, or everyone. Sharing asks for
 your OpenTodo password, or an [admin token](install.md#an-account-without-a-password) when your account has none. Whoever may not see a list finds no trace of it, and the shared tablet shows only those for everyone.
 
+Tasks that you put in no project in OpenTodo are in **Inbox**, the last list, for you alone. It is there while it has something in it.
+
 **⋯** beside a thing says who gets it, gives it another name, puts it in another section or takes it off.
 
 **Who gets it** can be anyone with an account who sees the list. Their face is on the thing for everyone, until it is changed or

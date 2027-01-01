@@ -1,6 +1,7 @@
 package household
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -97,6 +98,9 @@ func (m *Home) onItem(ctx context.Context, by Actor, id string, change func(v *v
 	for _, l := range v.Lists {
 		here = append(here, v.src.others[l.ID])
 	}
+	if !by.Shared {
+		here = append(here, v.src.inbox)
+	}
 	for _, things := range here {
 		if i := slices.IndexFunc(things, func(t opentodo.Task) bool { return t.ID == id && t.DeletedAt == nil }); i >= 0 {
 			return change(v, &things[i])
@@ -178,7 +182,7 @@ func (m *Home) ClaimItem(ctx context.Context, by Actor, id string, person, was *
 			if p == nil || !p.Account {
 				return nil, errMissing
 			}
-			if l := v.list(t.ProjectID); l != nil && !l.sees(to, by) {
+			if l := v.list(cmp.Or(t.ProjectID, inbox)); l != nil && !l.sees(to, by) {
 				return nil, errMissing
 			}
 		}

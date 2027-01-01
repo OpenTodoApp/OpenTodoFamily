@@ -210,6 +210,7 @@ export const it: Messages = {
   mealtimes: ['Colazione', 'Pranzo', 'Merenda', 'Cena'],
   /** The aisles and mealtimes a home starts with, as the server names them too. */
   ready: {
+    inbox: 'In arrivo',
     breakfast: 'Colazione',
     lunch: 'Pranzo',
     snack: 'Merenda',
