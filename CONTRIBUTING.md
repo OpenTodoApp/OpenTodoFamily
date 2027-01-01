@@ -32,10 +32,10 @@ That is the demo, with made-up people and no server. `npm run house` keeps a rea
 
 | Check | Runs |
 | --- | --- |
-| Web | prettier, tsc, oxlint, both builds and their size, vitest, the demo in a browser, every story with the WCAG 2.2 AA rules |
+| Web | `npm audit` of what ships, prettier, tsc, oxlint, both builds and their size, vitest, the demo in a browser, every story with the WCAG 2.2 AA rules |
 | Server | gofmt, `go vet`, staticcheck, govulncheck, `go test` against a real OpenTodo |
 | Whole | the app on a real server and a real OpenTodo, and homes made by earlier releases |
-| Image | builds the container, starts it read-only, tries the templates in `deploy/` |
+| Image | builds the container and the demo, scans both for known vulnerabilities, starts them read-only, tries the templates in `deploy/` |
 | Specs | `openspec validate --all --strict` |
 | Apps | the Android and iOS apps, when `mobile/` changes |
 | Security scans | CodeQL (Go, TypeScript) and gosec, results on the Security tab |
