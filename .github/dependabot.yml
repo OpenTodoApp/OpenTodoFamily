@@ -25,6 +25,9 @@ updates:
       semver-major-days: 30
     open-pull-requests-limit: 5
     groups:
+      # Storybook's packages ask for one another at the same version: one alone does not install.
+      storybook:
+        patterns: ['storybook', '@storybook/*']
       web-minor-and-patch:
         update-types: [minor, patch]
 
