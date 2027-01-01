@@ -11,7 +11,7 @@ Una webapp semplice per chi vive insieme. Usa un workspace di OpenTodo: chi vuol
 | Tema | Decisione |
 | --- | --- |
 | Prodotto | App separata e facoltativa, con un suo indirizzo scelto dall'admin |
-| Dati | Nel workspace OpenTodo creato dall'admin. Family conserva solo accessi, token e configurazione |
+| Dati | Nel workspace OpenTodo creato dall'admin. Family conserva solo accessi, token e configurazione (cambia: vedi «Family da sola») |
 | Famiglia | Un gruppo che cambia nel tempo. Nessun numero prestabilito di adulti o bambini, nessun genere |
 | Ruoli | Configurabili: nome libero e permessi scelti dalla famiglia |
 | Dispositivi | Prima il telefono; sul tablet condiviso è la stessa app con più spazio |
@@ -207,6 +207,21 @@ Un'app OpenTodoFamily per iPhone, iPad e Android, costruita come quelle di OpenT
 | 3 | **Schermate native**, una alla volta: barra, Spesa, Oggi, Oggi condiviso e il tablet a riposo, Pasti |
 
 Ogni schermata nativa si sceglie prima: due o tre prototipi cliccabili, sceglie il maintainer, la scelta va nello Storybook sotto «Native», poi si costruisce. Notifiche senza un servizio nostro: UnifiedPush su Android, su iPhone quella del giorno locale e le altre con l'aggiornamento in background (fino a un'ora).
+
+### Family da sola (deciso il 1 gennaio 2027)
+
+**I dati di una casa vivono sempre in Family**, come Read tiene i suoi, e OpenTodo è qualcosa che una persona collega. Così
+Family può crescere a modo suo e chi non usa OpenTodo non deve installarlo. Sostituisce la regola «i dati di casa stanno in
+OpenTodo», che vale per le case collegate finché non si spostano.
+
+| | Cosa |
+| --- | --- |
+| 1 | **Una casa nuova ha bisogno solo di Family** (change `family-on-its-own`): archivio e account propri. Le case collegate restano come sono |
+| 2 | **Le case di oggi si spostano:** Family copia la casa da OpenTodo quando qualcuno lo chiede; in OpenTodo non si tocca niente |
+| 3 | **Si collega il proprio OpenTodo**, ognuno il suo: le proprie faccende compaiono lì, e una spunta vale da tutte e due le parti |
+
+Si perde l'accesso di API, MCP, riga di comando e Home Assistant di OpenTodo a spesa, pasti e ricette. Se serve un'API di
+Family si decide dopo averlo chiesto a chi la usa.
 
 ## 5. Più avanti e mai
 
