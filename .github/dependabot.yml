@@ -30,6 +30,7 @@ updates:
         patterns: ['storybook', '@storybook/*']
       web-minor-and-patch:
         update-types: [minor, patch]
+        exclude-patterns: ['storybook', '@storybook/*']
 
   # The Android app: AndroidX, the Android Gradle plugin, Kotlin, the Gradle wrapper.
   - package-ecosystem: gradle
