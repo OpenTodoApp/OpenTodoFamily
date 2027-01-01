@@ -33,6 +33,14 @@ is changed there: clearing a week here leaves it.
 The server ticks off a meal once its day is over. It goes by its own clock: set [`TZ`](server.md#settings), such as
 `TZ=Europe/Rome`, if meals leave OpenTodo too early or too late.
 
+## Shopping
+
+What was ticked shows in the cart for two days, or until someone empties it. In OpenTodo it stays a finished task. A thing
+without a section is shown in the aisle that Family finds for it, and has none in OpenTodo until someone moves it.
+
+Mealtimes and aisles with a name that came with the app are shown in the language of whoever reads them. Their name in
+OpenTodo stays the one the home was set up with.
+
 ## Dates
 
 Birthdays and other dates are in the section **Dates** of the list People in OpenTodo, made with the first one. Each is a

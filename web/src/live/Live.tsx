@@ -36,15 +36,25 @@ type View =
   | { at: 'home'; me: Me; store: RemoteStore }
 
 const langKey = 'family-lang'
-const firstLang = (): Lang => {
+/** What was chosen on this device. */
+const savedLang = (): Lang | undefined => {
   try {
     const saved = localStorage.getItem(langKey)
     if (saved && isLang(saved)) return saved
   } catch {
     /* not allowed to look */
   }
-  return browserLang()
 }
+const saveLang = (lang: Lang) => {
+  try {
+    localStorage.setItem(langKey, lang)
+  } catch {
+    /* until the next visit */
+  }
+}
+const firstLang = () => savedLang() ?? browserLang()
+/** The server remembers it for a browser that forgets. */
+const tellLang = (lang: Lang) => void call('PUT', '/language', { lang }).catch(() => {})
 
 /** OpenTodo may be silent because it moved: whoever is signed in can say where it is now. */
 function AwayConnection({ onChanged }: { onChanged: () => Promise<void> }) {
@@ -110,6 +120,11 @@ export function Live() {
         if (copy) writeCopy({ me: copy.me, waiting: copy.waiting })
         return setView({ at: 'signIn' })
       }
+      const here = savedLang()
+      if (!here && me.lang && isLang(me.lang)) {
+        saveLang(me.lang)
+        chooseLang(me.lang)
+      } else if (here && me.lang === '' && !me.shared) tellLang(here)
       if (early && copy.me.id === me.id && copy.me.shared === me.shared && !!copy.me.helper === !!me.helper)
         return void early.refresh()
       const first = received(await call<Sent>('GET', '/household'), dayOf(new Date()), itemKey)
@@ -155,15 +170,12 @@ export function Live() {
 
   const setLang = (next: Lang) => {
     startTransition(() => chooseLang(next))
-    try {
-      localStorage.setItem(langKey, next)
-    } catch {
-      /* until the next visit */
-    }
-    if (view.at === 'home' && !view.me.shared)
-      readNotifications()
-        .then((set) => (set.on ? change(next, set.hour ?? -1) : undefined))
-        .catch(() => {}) // they go on in the language from before
+    saveLang(next)
+    if (view.at !== 'home' || view.me.shared || view.me.helper) return
+    tellLang(next)
+    readNotifications()
+      .then((set) => (set.on ? change(next, set.hour ?? -1) : undefined))
+      .catch(() => {}) // they go on in the language from before
   }
   const repair = useMemo(() => () => setView({ at: 'setup', again: true }), [])
 

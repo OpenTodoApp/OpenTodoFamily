@@ -36,7 +36,7 @@ import { setHomes, setStay } from './homes'
 import { setLook, type LookInput } from './home'
 import { addRole, changeRole, giveRole, removeRole, type RoleInput } from './roles'
 import { addSection, moveItem, orderSections, removeSection, renameSection } from './sections'
-import { addShopping, tickItem, type Entry, type Placed } from './shopping'
+import { addShopping, emptyCart, tickItem, type Entry, type Placed } from './shopping'
 import {
   askReward,
   confirm,
@@ -118,6 +118,7 @@ type Doing =
   | { type: 'removeList'; list: string }
   | { type: 'addToList'; list: string; entries: Entry[] }
   /** An empty `section` is none. */
+  | { type: 'emptyCart' }
   | { type: 'moveItem'; item: string; section: string }
   /** An empty `list` is Shopping. */
   | { type: 'addSection'; list: string; name: string }
@@ -276,6 +277,8 @@ export function apply(h: Household, a: Action, { me, now, shared = false }: By):
       return removeList(h, a.list)
     case 'addToList':
       return addToList(h, a.id, a.list, a.entries)
+    case 'emptyCart':
+      return emptyCart(h)
     case 'moveItem':
       return moveItem(h, a.item, a.section)
     case 'addSection':

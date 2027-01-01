@@ -122,8 +122,12 @@ becomes anyone's, and all of it comes back by itself when you do.
 ## Lists
 
 **Shopping** comes first. Write "milk, 6 eggs and bread" and each thing goes to its aisle; move one once and the app
-remembers. While you write, what you buy often is offered below the field: a tap adds it. A tap puts a thing in the cart, and a tap there puts it back. **Change**, or a long press on a thing, says who gets
+remembers. While you write, what you buy often is offered below the field: a tap adds it. A tap puts a thing in the cart, and a tap there puts it back. What is in the
+cart leaves after two days, or at once with **Empty the cart**. **Change**, or a long press on a thing, says who gets
 it, moves it or takes it off; **Aisles** beside it changes the aisles and their order.
+
+What another app adds to Shopping in OpenTodo, such as Home Assistant, shows in the aisle where your home last had it, or where
+the app would put it.
 
 **+** makes another list: for a suitcase, a party, a present. Only you see it, or some people, or everyone. Sharing asks for
 your OpenTodo password, or an [admin token](install.md#an-account-without-a-password) when your account has none. Whoever may not see a list finds no trace of it, and the shared tablet shows only those for everyone.

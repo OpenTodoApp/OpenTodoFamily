@@ -171,7 +171,7 @@ func (m *Home) ImportMealie(ctx context.Context, by Actor, key string, c *mealie
 // mealtimeOf is the home's mealtime for one of Mealie's: the section of that name in any of the app's languages. A home
 // without mealtimes plans dinners only. ok is false when the home does not plan that meal.
 func mealtimeOf(mealtimes []Section, entryType string) (id string, ok bool) {
-	which := slices.Index([]string{"breakfast", "lunch", "dinner"}, entryType)
+	which := slices.Index(usualMeals, entryType)
 	if which < 0 {
 		return "", false
 	}

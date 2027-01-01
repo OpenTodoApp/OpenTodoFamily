@@ -48,6 +48,7 @@ func (s *Server) signInRoutes() {
 	s.handle("GET /api/devices", signedIn, s.devices)
 	s.handle("DELETE /api/devices/{id}", signedIn, s.endDevice)
 	s.handle("POST /api/device/shared", signedIn, s.shareDevice)
+	s.handle("PUT /api/language", signedIn, s.setLanguage)
 }
 
 func (s *Server) status(w http.ResponseWriter, r *http.Request, v *visitor) error {
@@ -67,12 +68,38 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request, v *visitor) erro
 		}
 	}
 	if v != nil {
-		answer["me"] = map[string]any{"id": v.person.ID, "name": v.person.Name, "shared": v.signIn.Shared}
+		lang, err := s.Store.Language(r.Context(), v.person.ID)
+		if err != nil {
+			return err
+		}
+		answer["me"] = map[string]any{"id": v.person.ID, "name": v.person.Name, "shared": v.signIn.Shared, "lang": lang}
 		if v.signIn.Helper != "" { // the app is theirs, and the name is in the household
 			answer["me"] = map[string]any{"id": v.signIn.Helper, "name": "", "shared": false, "helper": true, "until": v.signIn.Until.UnixMilli()}
 		}
 	}
 	s.answer(w, http.StatusOK, answer)
+	return nil
+}
+
+// setLanguage remembers what a person reads the app in, for a browser that forgets it. What a shared screen speaks is
+// nobody's own choice, and stays on that screen.
+func (s *Server) setLanguage(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	var in struct {
+		Lang string `json:"lang"`
+	}
+	if err := read(r, &in); err != nil {
+		return err
+	}
+	if titles[in.Lang] == nil {
+		return errUnclear
+	}
+	if v.signIn.Shared {
+		return errNotHere
+	}
+	if err := s.Store.SetLanguage(r.Context(), v.person.ID, in.Lang); err != nil {
+		return err
+	}
+	s.answer(w, http.StatusOK, map[string]any{})
 	return nil
 }
 

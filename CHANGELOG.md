@@ -5,6 +5,13 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Empty the cart.** Back from the shop, one button puts away what you bought, with Undo. It is at the foot of the cart.
+- **Things from elsewhere find their aisle.** What Home Assistant or OpenTodo adds to Shopping without a section shows where your
+  home last had it, or where the app would put it.
+- **Meals and aisles in your language.** Breakfast, lunch, dinner and the aisles the app came with are in the language you
+  chose, also in a home set up in another one. Names of your own stay as you wrote them.
+- **Your language comes back** when you sign in on a browser that forgets it.
+- **Bring your chores from another app** with a CSV file: there is [a guide](docs/bring-chores.md).
 - **OpenTodo Wall among your other apps.** When Wall is on the list in your OpenTodo, its icon is there with the others.
 - **The demo leads to the website.** The line at the top of the demo has a link to family.open-todo.app. A home does not show it.
 - **A missed day can be over.** A chore can say **A missed day is over at midnight**: the cat that nobody fed yesterday is to

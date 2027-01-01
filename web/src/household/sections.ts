@@ -11,6 +11,16 @@ export const mealtimes = 'mealtimes'
 export const sectionsOf = (h: Household, list: string): Section[] | undefined =>
   list === '' ? h.aisles : list === mealtimes ? h.mealtimes : h.lists.find((l) => l.id === list)?.sections
 
+/** The home with its ready-made aisles and mealtimes named in a language. A name that another one has stays as it is. */
+export function inWords(h: Household, words: Record<string, string>): Household {
+  const named = (sections: Section[]) =>
+    sections.map((s) => {
+      const name = words[s.ready ?? '']
+      return name && !taken(sections, name, s.id) ? { ...s, name } : s
+    })
+  return { ...h, aisles: named(h.aisles), mealtimes: named(h.mealtimes) }
+}
+
 const put = (h: Household, list: string, change: (s: Section[]) => Section[]): Household =>
   list === ''
     ? { ...h, aisles: change(h.aisles) }
@@ -35,9 +45,9 @@ export function renameSection(h: Household, list: string, id: string, name: stri
   const before = sections?.find((s) => s.id === id)
   if (!sections || !before || !clean(name) || clean(name) === before.name || taken(sections, name, id))
     return nothing(h)
-  const call = (x: Household, to: string) =>
-    put(x, list, (all) => all.map((s) => (s.id === id ? { ...s, name: to } : s)))
-  return { household: call(h, clean(name)), undo: (now) => call(now, before.name) }
+  const call = (x: Household, to: string, ready?: string) =>
+    put(x, list, (all) => all.map((s) => (s.id === id ? { ...s, name: to, ready } : s)))
+  return { household: call(h, clean(name)), undo: (now) => call(now, before.name, before.ready) }
 }
 
 /** Its things stay where they are, and show as having no section. */

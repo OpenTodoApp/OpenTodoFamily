@@ -1,4 +1,5 @@
 import type { Day, Household } from '../household/types'
+import { aisleOf } from '../household/aisles'
 
 /** A call the server refused, or that never reached it. `code` is the server's own; see `errors` in the messages. */
 export class Refused extends Error {
@@ -41,22 +42,28 @@ export const call: Call = async (method, path, body) => {
 
 /** What the server sends: an undated chore has no day, and the aisles of bought things are a list. */
 export interface Sent extends Omit<Household, 'aisleMemory'> {
-  bought: { name: string; sectionId: string }[]
+  bought: { name: string; sectionId: string; loose?: boolean }[]
 }
 
 export function received(sent: Sent, today: Day, key: (name: string) => string): Household {
   const { bought, ...h } = sent
-  return {
+  const placed = [...bought, ...h.shopping].filter((i) => i.sectionId || i.loose)
+  const home: Household = {
     ...h,
     chores: h.chores.map((c) => (c.day ? c : { ...c, day: today })),
-    aisleMemory: Object.fromEntries([...bought, ...h.shopping].map((i) => [key(i.name), i.sectionId])),
+    aisleMemory: Object.fromEntries(placed.map((i) => [key(i.name), i.sectionId])),
   }
+  // What was added elsewhere, such as by Home Assistant, has no aisle: it goes where it would if it was written here.
+  const shopping = h.shopping.map((i) => (i.sectionId || i.loose ? i : { ...i, sectionId: aisleOf(home, key(i.name)) }))
+  return { ...home, shopping }
 }
 
 export interface Me {
   id: string
   name: string
   shared: boolean
+  /** The language the person chose last, on any device of their own; empty when they never did. */
+  lang?: string
   /** Signed in with a helper's link, until then (ms): someone of the home without an account. */
   helper?: boolean
   until?: number

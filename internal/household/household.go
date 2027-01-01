@@ -245,9 +245,12 @@ type Passing struct {
 
 // Section is a part of a list, such as an aisle of the shop. Key is OpenTodo's fixed word for an aisle, such as "produce".
 type Section struct {
-	ID       string `json:"id"`
-	Name     string `json:"name"`
-	Key      string `json:"key"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Key  string `json:"key"`
+	// Ready says which ready-made section this is, such as "lunch", while it has the name the app gave it in one of its
+	// languages. The app then shows that name in the language of who reads it.
+	Ready    string `json:"ready,omitempty"`
 	position float64
 }
 
@@ -257,7 +260,9 @@ type Item struct {
 	Name      string `json:"name"`
 	Quantity  string `json:"quantity,omitempty"`
 	SectionID string `json:"sectionId"`
-	TickedAt  int64  `json:"tickedAt,omitempty"`
+	// Loose says that someone put it in no aisle. Otherwise nobody placed it yet, and the app finds its aisle.
+	Loose    bool  `json:"loose,omitempty"`
+	TickedAt int64 `json:"tickedAt,omitempty"`
 	// PersonID is who gets it: its assignee in OpenTodo.
 	PersonID *string `json:"personId"`
 }
@@ -266,6 +271,7 @@ type Item struct {
 type Bought struct {
 	Name      string `json:"name"`
 	SectionID string `json:"sectionId"`
+	Loose     bool   `json:"loose,omitempty"`
 }
 
 // Someone is written in "Who" when nobody says who did a chore.
@@ -304,6 +310,8 @@ type source struct {
 	mealiePlan               bool // the meal plan comes from Mealie
 	holidays                 []Away
 	schoolDays               *SchoolDays
+	cartEmptied              int64    // when, in milliseconds
+	loose                    []string // things to buy that someone put in no aisle
 }
 
 // ErrGone says that the workspace itself is out of reach.
@@ -682,11 +690,24 @@ func (s *source) sectionsOf(projectID string) []Section {
 	all := []Section{}
 	for _, o := range s.sections {
 		if o.ProjectID == projectID && o.DeletedAt == nil {
-			all = append(all, Section{o.ID, strings.TrimSpace(o.Name), o.Aisle, o.Position})
+			all = append(all, Section{o.ID, strings.TrimSpace(o.Name), o.Aisle, "", o.Position})
 		}
 	}
 	slices.SortStableFunc(all, func(a, b Section) int { return cmp.Compare(a.position, b.position) })
 	return all
+}
+
+// ready marks the sections that still have a name of the app's own. Of two with the same one, the first is marked, so that
+// no two are shown under one name.
+func ready(sections []Section, is func(words, Section) (string, bool)) []Section {
+	for i := range sections {
+		for _, w := range languages {
+			if name, ok := is(w, sections[i]); ok && !slices.ContainsFunc(sections[:i], func(s Section) bool { return s.Ready == name }) {
+				sections[i].Ready = name
+			}
+		}
+	}
+	return sections
 }
 
 // sectionOf is where a thing is, or "" when it is in no section that is still there.
@@ -698,7 +719,9 @@ func sectionOf(sections []Section, t opentodo.Task) string {
 }
 
 func (s *source) addShopping(h *Household, l Lists, now time.Time) {
-	h.Aisles = s.sectionsOf(l.Shopping)
+	h.Aisles = ready(s.sectionsOf(l.Shopping), func(w words, a Section) (string, bool) {
+		return a.Key, a.Key != "" && same(a.Name, w.aisles[a.Key])
+	})
 	items := slices.Clone(s.shopping)
 	slices.SortStableFunc(items, func(a, b opentodo.Task) int { return cmp.Compare(a.Position, b.Position) })
 	for _, t := range items {
@@ -706,9 +729,10 @@ func (s *source) addShopping(h *Household, l Lists, now time.Time) {
 			continue
 		}
 		i := Item{ID: t.ID, Name: t.Title, Quantity: text(t, l.Quantity), SectionID: sectionOf(h.Aisles, t), PersonID: h.holder(t.AssigneeID, "")}
+		i.Loose = i.SectionID == "" && slices.Contains(s.loose, t.ID)
 		if t.CompletedAt != nil {
-			if now.Sub(t.CompletedAt.Time()) > recent {
-				h.Bought = append(h.Bought, Bought{i.Name, i.SectionID})
+			if now.Sub(t.CompletedAt.Time()) > recent || int64(*t.CompletedAt) <= s.cartEmptied {
+				h.Bought = append(h.Bought, Bought{i.Name, i.SectionID, i.Loose})
 				continue
 			}
 			i.TickedAt = int64(*t.CompletedAt)

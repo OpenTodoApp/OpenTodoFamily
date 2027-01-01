@@ -6,7 +6,7 @@ Found a problem? Please report it privately through
 ## What there is to protect
 
 This server holds, for each person signed in, a token that can read and change **one workspace** of their OpenTodo
-account, and their list of apps there. It holds no password and no household data: that is in OpenTodo.
+account, their list of apps there, and the language they chose. It holds no password and no household data: that is in OpenTodo.
 
 ## Who could want it, and what stops them
 
