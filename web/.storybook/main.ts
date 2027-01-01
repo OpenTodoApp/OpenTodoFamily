@@ -6,6 +6,8 @@ const config: StorybookConfig = {
   framework: '@storybook/react-vite',
   stories: ['../src/**/*.mdx', '../src/**/*.stories.tsx'],
   addons: ['@storybook/addon-a11y', '@storybook/addon-docs'],
+  // The sidebar's order.
+  storySorts: [{ order: ['Introduction', 'Foundations', 'Components', 'Patterns', 'Screens'] }],
   core: { disableTelemetry: true },
   // vite.config.ts (React, Tailwind), without the plugin that writes the service worker.
   async viteFinal(cfg) {

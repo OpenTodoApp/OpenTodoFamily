@@ -97,9 +97,6 @@ const preview: Preview = {
   parameters: {
     layout: 'padded',
     backgrounds: { disable: true },
-    options: {
-      storySort: { order: ['Introduction', 'Foundations', 'Components', 'Patterns', 'Screens'] },
-    },
     viewport: {
       options: {
         phone: { name: 'Phone 390', styles: { width: '390px', height: '844px' }, type: 'mobile' },

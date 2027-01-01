@@ -18,7 +18,7 @@
     "house": "node e2e-live/house.ts",
     "shots": "node shots.mjs",
     "pictures": "node pictures.mjs",
-    "storybook": "storybook dev -p 6007 --no-open",
+    "storybook": "storybook dev -p 6007",
     "build-storybook": "storybook build -o storybook-static --loglevel warn",
     "stories:check": "playwright test -c playwright.stories.config.ts"
   },
