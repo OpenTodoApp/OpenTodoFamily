@@ -2,6 +2,7 @@ import { StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { readColour, showColour } from './app/colour'
 import { readLook, showLook } from './app/look'
+import { reloadOnce } from './live/reload'
 import { lendWakeLock } from './live/shell'
 import './index.css'
 
@@ -11,10 +12,7 @@ showColour(readColour())
 
 // A new version has replaced a part that this page had not loaded yet.
 addEventListener('vite:preloadError', () => {
-  const last = Number(sessionStorage.getItem('reloaded'))
-  if (!navigator.onLine || Date.now() - last < 60_000) return // it is not the version
-  sessionStorage.setItem('reloaded', String(Date.now()))
-  location.reload()
+  if (navigator.onLine) reloadOnce() // without a network it is not the version
 })
 
 // The samples are in the demo build only.

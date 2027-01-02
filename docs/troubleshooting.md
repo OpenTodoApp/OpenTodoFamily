@@ -36,6 +36,10 @@ new password.
 
 **Signed out by itself.** A sign-in ends after 90 days without use, or when its token is revoked in OpenTodo.
 
+**A sign-in in front of the server, such as Authelia, oauth2-proxy, Cloudflare Access or Pangolin.** When it ends, the browser
+shows it, also while the app is open, and leads back to the app afterwards. The Android and iPhone apps open no other address, so
+they need a way to the server without it.
+
 ## Every day
 
 **"Open the app at its own address."** Changes are accepted only from the address in `OTF_PUBLIC_URL`, `http` or `https`
