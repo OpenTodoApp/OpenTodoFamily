@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Behind a sign-in of its own, the app asks for it again.** When a sign-in in front of the server (Authelia, oauth2-proxy,
+  Cloudflare Access, Pangolin and the like) has ended, the browser shows it. The app used to open with what it last knew and say
+  that there is no connection, until its data was cleared in the browser.
 - **No picture at the top, if you prefer.** **Picture at the top of each page**, in Settings under Your home, takes the house and
   the hills away from every page, or your own picture. The kitchen tablet at rest keeps its picture.
 - **Empty the cart.** Back from the shop, one button puts away what you bought, with Undo. It is at the foot of the cart.

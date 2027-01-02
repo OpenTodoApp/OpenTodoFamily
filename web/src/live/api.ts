@@ -1,5 +1,6 @@
 import type { Day, Household } from '../household/types'
 import { aisleOf } from '../household/aisles'
+import { reloadOnce } from './reload'
 
 /** A call the server refused, or that never reached it. `code` is the server's own; see `errors` in the messages. */
 export class Refused extends Error {
@@ -24,17 +25,25 @@ export const call: Call = async (method, path, body) => {
   try {
     answer = await fetch(`/api${path}`, {
       method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      // Asked for JSON, a sign-in in front of the server can answer 401 in place of its page.
+      headers: { Accept: 'application/json', ...(text && { 'Content-Type': 'application/json' }) },
       body: text,
       // It still arrives when the app is closed right after a tap. A browser takes 64 KB this way: no photos.
       keepalive: !!text && text.length < 16_000,
       signal: AbortSignal.timeout(30_000),
+      redirect: 'manual', // the server sends no call elsewhere
     })
   } catch {
     throw new Refused('offline')
   }
   const read = await answer.json().catch(() => null)
   if (answer.ok && read) return read
+  // Not the server's words: a sign-in in front of it has ended, and the page opened again shows it. The app on a phone
+  // opens no other address.
+  if (answer.type === 'opaqueredirect' || (answer.status === 401 && !read?.error?.code)) {
+    if (!window.familyShell) reloadOnce()
+    throw new Refused('offline')
+  }
   // A proxy in between answers in its own words when the server is away.
   const code = read?.error?.code ?? ([502, 503, 504].includes(answer.status) ? 'offline' : 'internal')
   throw new Refused(code, answer.status)

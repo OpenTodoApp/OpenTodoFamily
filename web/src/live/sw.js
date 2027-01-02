@@ -26,7 +26,10 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url)
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return
   if (e.request.mode === 'navigate') {
+    if (url.pathname !== '/') return // not the app: such as the way back from a sign-in in front of the server
     const answer = fetch(e.request, { signal: AbortSignal.timeout(patience) }).then((r) => {
+      // That sign-in, here or elsewhere: the server answers the app's page with none of these.
+      if (r.type === 'opaqueredirect' || r.status === 401 || r.status === 403) return r
       if (!r.ok) throw new Error(`${r.status}`)
       return r
     })
